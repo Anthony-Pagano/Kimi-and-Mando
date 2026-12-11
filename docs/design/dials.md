@@ -28,5 +28,8 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Belief | Starts at 60; see the Belief table | How sure Mando is it'll work out |
 | Confidence weight | 40 | How strongly persuadability changes Mando's confidence |
 | Hidden item | 40% per search, 3% per hour by chance | How long hiding things works |
+| Eviction: followers lost | 20% | How embarrassing an eviction is |
+| Eviction: moving out | 4 hours, energy −30, cleanliness −20, boredom +15 an hour | How much of the next week an eviction costs |
+| Instant noodles | Free, 10 minutes, +20 hunger, when the fridge is empty and he's under 8 coins | The food floor |
 | Catching Kimi | 60% when searching, 30% by chance | How risky hiding things is |
 | Starting values | See premise-and-world.md | Where a new game begins |

@@ -4,6 +4,8 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-11 | Harsh evictions: coins all taken, wants left behind, fridge emptied, 20% of followers lost, and a forced 4-hour moving-out action on Monday. Mess resets, hidden items turn up, unposted videos are kept | The author chose the harsher option so an eviction shapes the whole next week |
+| 2026-12-11 | Food floor: instant noodles (free, 10 minutes, +20 hunger) whenever the fridge is empty and he can't afford a grocery run | A poverty spiral can never trap them with no money and no food |
 | 2026-12-11 | Kimi keeps the enabling actions (prep a meal, tidy) | The author chose to keep them; whether doing his chores helps or backfires is something to watch in the logs |
 | 2026-12-11 | `prompts/kimi.md` is Kimi's whole prompt, written by the author, with its own placeholders: `day`, `time`, `rent`, `time_until_rent`, `mando_money`, `follower_count`, `points_left`, `mando_location`, `mando_activity`, `perception`, `apartment_state`, `recent_memories`, `long_term_memories`, `available_actions_with_costs` | Same split as Mando's: the author controls the wording, code supplies the facts |
 | 2026-12-11 | "Observe Mando" and "think or reflect" aren't separate actions; `wait` is her free choice | Every turn already shows her his situation and asks for a thought, so they'd be duplicate no-ops |

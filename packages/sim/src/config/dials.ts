@@ -340,6 +340,23 @@ export const DIALS = {
   },
 
   // ---------------------------------------------------------------------------
+  // Evictions and the food floor (built with the weekly cycle)
+  // docs/design/economy-and-luck.md, "When rent is missed"
+  // Coins are all taken, the fridge is emptied, wants are left behind, mess
+  // goes back to start.apartmentMess and hidden items turn up.
+  // ---------------------------------------------------------------------------
+  eviction: {
+    /** Share of followers lost: getting evicted is embarrassing. */
+    followersLost: 0.2,
+    /** The forced "moving out" big action that starts the week after an eviction. */
+    movingOut: { minutes: 240, energy: -30, cleanliness: -20, boredomPerHour: 15 },
+  },
+  foodFloor: {
+    /** Instant noodles: offered when the fridge is empty and he can't afford a grocery run. Free. */
+    instantNoodles: { minutes: 10, hunger: 20 },
+  },
+
+  // ---------------------------------------------------------------------------
   // Content payouts: one roll per posted video
   // docs/design/economy-and-luck.md, "Content payouts" table
   // Chances in each column add up to 1.

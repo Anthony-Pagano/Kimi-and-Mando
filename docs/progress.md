@@ -64,7 +64,6 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 ## Still open, for later steps
 
-- **Evictions:** what resets (coins, fridge, mess, hidden items), and whether there's a food floor (already in `open-questions.md`).
 - **Wants:** the list of things Mando can buy, their costs and effects (in `open-questions.md`).
 - **Rent isn't taken yet:** the deadline resets Kimi's points, but nothing collects the rent or evicts. Needed before a whole-week run.
 - **Lies and long-term memory:** being caught hiding something goes into Mando's short-term memory only. Uncovered lies and big events wait for the memory step.
@@ -81,6 +80,9 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 - Step 4 was reviewed by a fresh reviewer: no critical problems. Fixed:
   - The fridge could show more prepped meals than meals (he ate or cooked the meal she was prepping).
   - A failed AI call with speech waiting retried every tick instead of waiting for the heartbeat.
+- **Live day with both agents** (96 AI calls, no rejected replies or failed calls, the key not in the log):
+  - Kimi staged everything overnight (clothes, camera, idea, plan), waited until he woke, then nudged once. He worked a shift. He also filmed 3 videos and ended on 37 coins.
+  - She waited 47 times. While he slept she checked in about every 40 minutes, repeating nearly the same thought each time, which uses calls but no points.
 - From the step 4 review, left for later:
   - **Kimi's monologues:** while he's in a long small action (TV), her finished talking actions re-trigger her, so she can say 6 lines he can't answer for 30 minutes. That burns points and calls.
   - **Kimi's memory fills up:** her 10 action slots fill with his routine ("started", "finished", what he said), so she forgets her own earlier attempts.

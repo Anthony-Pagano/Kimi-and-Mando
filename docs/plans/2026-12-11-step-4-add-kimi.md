@@ -298,10 +298,10 @@ export function runBoth(start: WorldState, options: RunOptions): Promise<{ world
 
 ### Task 8: Docs, live run, review
 
-- [ ] Update:
+- [x] Update:
   - `docs/progress.md`;
   - `docs/decisions.md` (the rulings above);
   - `docs/design/brain-loop.md`: Kimi's placeholders, and the slower check while he's asleep;
   - `docs/design/needs-and-actions.md`: speech rules and hiding rules.
-- [ ] Do a live run of `npm run live -- --hours 24`. Report calls, rejections and highlights.
-- [ ] Get a fresh whole-branch review, fix real problems, then hand over and stop.
+- [x] Do a live run of `npm run live -- --hours 24`. Report calls, rejections and highlights.
+- [x] Get a fresh whole-branch review, fix real problems, then hand over and stop.

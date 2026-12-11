@@ -39,7 +39,20 @@ An eviction resets the apartment and adds to the fail count, shown as a running 
 - **Mando:** can't afford things like food, and his luck baseline drops.
 - **Kimi:** her points budget drops for the following weeks.
 
-A basic food floor, such as instant noodles, is worth considering so a poverty spiral can't trap them forever.
+What an eviction does, all at 12am Monday:
+
+| What | After an eviction | Why |
+| --- | --- | --- |
+| Coins | All taken as back rent; he starts the week at 0 | The next week starts urgent, which is Kimi's opening |
+| Wants | Everything he bought is left behind | They're the visible record of progress, so losing them hurts most |
+| Fridge | Emptied | Moving out; food becomes the first worry |
+| Followers | 20% lost | Getting evicted is embarrassing; his audience shrinks but his dream survives |
+| Moving day | He starts the week with a forced 4-hour "moving out" big action: energy −30, cleanliness −20, boredom +15 an hour | Turns the eviction into something viewers watch, and costs him the first morning |
+| Mess, hidden items | New place: mess back to the starting level, and anything hidden turns up in the boxes | It's a new apartment |
+| Unposted videos | Kept | They're on his phone |
+| Belief and fortune | Belief −30; fortune moves as in "Baseline" | Already designed |
+
+**Food floor: instant noodles.** Whenever the fridge is empty and he has fewer coins than a grocery run costs (8), he can eat instant noodles: free, 10 minutes, +20 hunger (a fridge meal gives +35). It's always there when he's broke, not just after an eviction, so a poverty spiral can never trap them with no money and no food.
 
 ## Luck
 

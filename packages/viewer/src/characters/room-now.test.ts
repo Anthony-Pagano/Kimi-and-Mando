@@ -1,0 +1,102 @@
+// What's on in the room for what they're doing: decided from the world and
+// where they are, with nothing drawn.
+
+import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
+import { describe, expect, it } from "vitest";
+import { VISUALS, type EffectName, type FloorPoint, type ReactionName } from "../config/visuals";
+import { mockStartState } from "../data/mock-script";
+import { mandoNow } from "./look-now";
+import { roomNow, type RoomNow } from "./room-now";
+
+const HOUR = 3_600_000;
+const MORNING = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+const START: WorldState = { ...MORNING, items: { phone: "withMando", controller: "livingArea" } };
+
+interface Ask {
+  readonly kimi?: KimiActionName;
+  readonly done?: number;
+  readonly settled?: boolean;
+  readonly mandoAt?: FloorPoint | null;
+  readonly kimiAt?: FloorPoint;
+  readonly change?: Partial<WorldState>;
+}
+/** What's on while Mando does `action` in a room, `done` of the way through it (default half), settled unless told otherwise. */
+function ask(room: MandoLocation, action: MandoActionName | null, { kimi, done = 0.5, settled = true, mandoAt = [0, 0], kimiAt = [0, 0], change = {} }: Ask = {}): RoomNow {
+  const world: WorldState = {
+    ...START,
+    ...change,
+    mando: { ...START.mando, location: room, activity: action && { action, startedAt: 0, endsAt: HOUR } },
+    kimi: { ...START.kimi, activity: kimi ? { action: kimi, startedAt: 0, endsAt: HOUR, words: "" } : null },
+  };
+  return roomNow(world, mandoNow(world.mando, world.items, done * HOUR, null, VISUALS), { settled, mando: mandoAt, kimi: kimiAt }, "calm", VISUALS);
+}
+const on = (now: RoomNow): ReactionName[] => (Object.keys(now.reactions) as ReactionName[]).sort();
+
+describe("what the room does for what he's doing", () => {
+  const CASES: readonly [MandoLocation, MandoActionName, ReactionName[], EffectName[]][] = [
+    ["livingArea", "watchTv", ["tvSoft"], []],
+    ["livingArea", "gamingMarathon", ["tvGame"], []],
+    ["kitchen", "cookMeal", ["stoveOn"], ["cookSteam"]],
+    ["kitchen", "doDishes", ["cleanPlates", "sinkOn"], ["dishBubbles"]],
+    ["kitchen", "eatInstantNoodles", [], ["noodleSteam"]],
+    ["bathroom", "shower", [], ["showerWater", "showerSteam"]],
+    ["bedroom", "filmContent", ["cameraLight", "ringLight"], []],
+    ["livingArea", "filmContent", [], []],
+    ["bedroom", "lateNightGrind", ["laptop"], []],
+    ["bedroom", "sleep", [], ["sleepZs"]],
+    ["bedroom", "nap", [], ["napZs"]],
+    ["livingArea", "nap", [], ["napZs"]],
+    ["livingArea", "scrollPhone", [], []],
+    ["kitchen", "eatFromFridge", [], []],
+  ];
+  for (const [room, action, reactions, effects] of CASES) {
+    it(`${action} in the ${room}: ${[...reactions, ...effects].join(", ") || "nothing"}`, () => {
+      const now = ask(room, action);
+      expect(on(now)).toEqual(reactions);
+      expect(now.effects).toEqual(effects);
+    });
+  }
+
+  it("is nothing while he does nothing, or is out", () => {
+    for (const now of [ask("livingArea", null), ask("away", "workShift")]) expect(now).toEqual({ reactions: {}, effects: [] });
+  });
+
+  it("is nothing until he has settled at the spot", () => {
+    for (const [room, action] of CASES) expect(ask(room, action, { settled: false }), action).toEqual({ reactions: {}, effects: [] });
+  });
+
+  it("piles up the clean plates as the dishes go on", () => {
+    expect(ask("kitchen", "doDishes", { done: 0.25 }).reactions.cleanPlates).toBeCloseTo(0.25);
+    expect(ask("kitchen", "doDishes", { done: 0.75 }).reactions.cleanPlates).toBeCloseTo(0.75);
+    // The tap is simply on.
+    expect(ask("kitchen", "doDishes", { done: 0.25 }).reactions.sinkOn).toBe(1);
+  });
+});
+
+describe("the ring light", () => {
+  const help = { ...START.help, cameraSetUp: true };
+
+  it("is softly on once Kimi has set the camera up, whatever he does", () => {
+    const soft = VISUALS.characters.setUpRingLight;
+    expect(ask("livingArea", "watchTv", { change: { help } }).reactions.ringLight).toBe(soft);
+    expect(ask("away", "workShift", { change: { help } }).reactions).toEqual({ ringLight: soft });
+    expect(soft).toBeLessThan(1);
+  });
+
+  it("is fully on while he films, and dark otherwise", () => {
+    expect(ask("bedroom", "filmContent", { change: { help } }).reactions.ringLight).toBe(1);
+    expect(ask("bedroom", "filmContent").reactions.ringLight).toBe(1);
+    expect(ask("bedroom", null).reactions.ringLight).toBeUndefined();
+  });
+});
+
+describe("Kimi's mood", () => {
+  it("smokes or flames beside whatever else is on", () => {
+    const world: WorldState = { ...START, mando: { ...START.mando, location: "kitchen", activity: { action: "cookMeal", startedAt: 0, endsAt: HOUR } } };
+    const now = mandoNow(world.mando, world.items, 0, null, VISUALS);
+    const where = { settled: true, mando: [0, 0] as FloorPoint, kimi: [0, 0] as FloorPoint };
+    expect(roomNow(world, now, where, "frustrated", VISUALS).effects).toEqual(["cookSteam", "kimiSmoke"]);
+    expect(roomNow(world, now, where, "fed up", VISUALS).effects).toEqual(["cookSteam", "kimiFlame"]);
+    expect(roomNow(world, now, where, "calm", VISUALS).effects).toEqual(["cookSteam"]);
+  });
+});

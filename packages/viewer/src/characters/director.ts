@@ -20,6 +20,7 @@ import { clipFor, liftFor } from "./mando-clips";
 import { createKimi, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
 import { mandoNow, type MandoNow, type Target } from "./look-now";
+import { roomNow } from "./room-now";
 import { createHeldProps, createRoomProps } from "./props";
 import { facingAlong, facingOf, turnTowards, Walker } from "./walker";
 
@@ -197,6 +198,21 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     roomProps.show({ phoneRest: now.phoneRest, controllerOnTable: now.controller === "table" });
   }
 
+  /** Puts on what the room does for what they're doing now: the furniture's reactions and the particles. */
+  function showRoom(): void {
+    if (world === null || now === null) return;
+    const at = kimi.root.position;
+    const room = roomNow(
+      world,
+      now,
+      { settled, mando: mando.root.visible ? walker.position : null, kimi: [at.x, at.z] },
+      moods.kimi,
+      visuals,
+    );
+    reactions.show(room.reactions);
+    particles.show(room.effects);
+  }
+
   function moveMando(seconds: number): void {
     // Nothing to do until the first update says where he is (a live world
     // takes a moment to say hello, and frames keep coming meanwhile).
@@ -237,8 +253,6 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   function feel(next: Moods): void {
     if (next.mando !== moods.mando) face.show(next.mando);
-    const effect = config.kimi.moodEffects[next.kimi];
-    particles.show(effect ? [effect] : []);
     moods = next;
   }
 
@@ -385,8 +399,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       refresh();
       moveMando(seconds);
       swingDoor(seconds);
-      reactions.update(seconds);
       if (kimiPlaced) moveKimi(seconds);
+      showRoom();
+      reactions.update(seconds);
       particles.update(seconds);
     },
   };

@@ -5,7 +5,7 @@
 // the world: the world says his room and action; this picks how that looks.
 
 import type { EpochMs, MandoState, WorldState } from "@kimi-mando/shared";
-import type { ClipName, LookChange, MandoLook, PhoneRest, PropHold, SpotName, Visuals } from "../config/visuals";
+import type { ClipName, EffectName, LookChange, MandoLook, PhoneRest, PropHold, ReactionName, SpotName, Visuals } from "../config/visuals";
 
 /** Where Mando should be: a spot, or out of the apartment. */
 export type Target = SpotName | "away";
@@ -23,6 +23,11 @@ export interface MandoNow {
   readonly phoneRest: PhoneRest | null;
   /** The controller: in his hands, on the coffee table, or not shown (hidden by Kimi). */
   readonly controller: "hands" | "table" | "none";
+  /** What the furniture does for his action, and the particles it lets out (shown once he's there: see room-now.ts). */
+  readonly room: readonly ReactionName[];
+  readonly effects: readonly EffectName[];
+  /** How far through his action he is, from 0 to (just short of) 1. */
+  readonly done: number;
 }
 
 /**
@@ -66,12 +71,16 @@ export function mandoNow(
   let clip: ClipName | null = null;
   let holds: readonly PropHold[] = [];
   let holdsPhone = look === null;
+  let reactions: readonly ReactionName[] = [];
+  let effects: readonly EffectName[] = [];
   for (const change of changes) {
     if (!change) continue;
     if (change.clip !== undefined) clip = change.clip;
     // A phase that names its own clip is a new part of the action: it says what's held afresh.
     if (change.holds !== undefined || change === phase) holds = change.holds ?? [];
     if (change.holdsPhone !== undefined || change === phase) holdsPhone = change.holdsPhone ?? false;
+    if (change.room !== undefined || change === phase) reactions = change.room ?? [];
+    if (change.effects !== undefined || change === phase) effects = change.effects ?? [];
   }
   const stop = look && typeof look.where === "object" && "route" in look.where ? routeStop(look.where.route, fraction) : null;
   if (stop?.clip !== undefined) clip = stop.clip;
@@ -91,6 +100,9 @@ export function mandoNow(
     phone,
     phoneRest: phone === "rest" ? (spot?.phoneRest ?? null) : null,
     controller: items.controller === "hidden" ? "none" : holds.some((hold) => hold.prop === "controller") ? "hands" : "table",
+    room: reactions,
+    effects,
+    done: fraction,
   };
 }
 

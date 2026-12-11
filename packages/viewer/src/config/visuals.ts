@@ -1389,12 +1389,16 @@ export interface PropHold {
   readonly hand: "right" | "left" | "front";
 }
 
-/** What can change within a look: the clip, what he holds, whether he's using his phone. */
+/** What can change within a look: the clip, what he holds, whether he's using his phone, and what the room does. */
 export interface LookChange {
   readonly clip?: ClipName;
   readonly holds?: readonly PropHold[];
   /** He's using his phone, so it's in his hand (if he has it). */
   readonly holdsPhone?: boolean;
+  /** What the furniture does while he's at it. */
+  readonly room?: readonly ReactionName[];
+  /** The particles it lets out. */
+  readonly effects?: readonly EffectName[];
 }
 
 /** A part of an action, from `from` (0 = its start, 1 = its end) until the next part. */
@@ -1555,16 +1559,16 @@ const front = (prop: PropName): PropHold => ({ prop, hand: "front" });
 const MANDO_LOOKS = {
   workShift: { where: { spots: {} } },
   groceryRun: { where: { spots: {} } },
-  lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "sitGaming" },
+  lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "sitGaming", room: ["laptop"] },
   filmContent: {
     where: { spots: { bedroom: "deskStool", livingArea: "livingFilm" } },
     clip: "talk",
-    // In the living area he films himself, phone held up.
-    inRoom: { livingArea: { holdsPhone: true } },
+    // At the desk the ring light and the camera are on; in the living area he films himself, phone held up.
+    inRoom: { bedroom: { room: ["ringLight", "cameraLight"] }, livingArea: { holdsPhone: true } },
   },
-  gamingMarathon: { where: { spots: { livingArea: "couch" } }, clip: "sitGaming", holds: [front("controller")] },
-  sleep: { where: { spots: { bedroom: "bed" } }, clip: "lieDown" },
-  nap: { where: { spots: { bedroom: "bed", livingArea: "couchLie" } }, clip: "lieDown" },
+  gamingMarathon: { where: { spots: { livingArea: "couch" } }, clip: "sitGaming", holds: [front("controller")], room: ["tvGame"] },
+  sleep: { where: { spots: { bedroom: "bed" } }, clip: "lieDown", effects: ["sleepZs"] },
+  nap: { where: { spots: { bedroom: "bed", livingArea: "couchLie" } }, clip: "lieDown", effects: ["napZs"] },
   deepClean: {
     where: {
       route: [{ spot: "cleanBedroom" }, { spot: "cleanBathroom" }, { spot: "cleanKitchen" }, { spot: "cleanLiving" }],
@@ -1587,10 +1591,10 @@ const MANDO_LOOKS = {
     holds: [right("foodPlate")],
     preppedMeal: { holds: [right("preppedBox")] },
   },
-  eatInstantNoodles: { where: { spots: { kitchen: "kitchenStool" } }, clip: "eat", holds: [left("noodleCup"), right("chopsticks")] },
-  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "idle", holds: [right("spatula")] },
-  doDishes: { where: { spots: { kitchen: "sink" } }, clip: "idle", holds: [left("plate"), right("sponge")] },
-  shower: { where: { spots: { bathroom: "shower" } }, clip: "idle" },
+  eatInstantNoodles: { where: { spots: { kitchen: "kitchenStool" } }, clip: "eat", holds: [left("noodleCup"), right("chopsticks")], effects: ["noodleSteam"] },
+  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "idle", holds: [right("spatula")], room: ["stoveOn"], effects: ["cookSteam"] },
+  doDishes: { where: { spots: { kitchen: "sink" } }, clip: "idle", holds: [left("plate"), right("sponge")], room: ["sinkOn", "cleanPlates"], effects: ["dishBubbles"] },
+  shower: { where: { spots: { bathroom: "shower" } }, clip: "idle", effects: ["showerWater", "showerSteam"] },
   orderTakeout: {
     where: "phoneSpot",
     // Ordering on his phone, then eating it when it comes.
@@ -1602,7 +1606,7 @@ const MANDO_LOOKS = {
   scrollPhone: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
   postContent: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
   checkFollowerStats: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
-  watchTv: { where: { spots: { livingArea: "couch" } }, clip: "sit" },
+  watchTv: { where: { spots: { livingArea: "couch" } }, clip: "sit", room: ["tvSoft"] },
   talkToKimi: { where: "stay", clip: "talk", holdsPhone: true },
 } as const satisfies Record<MandoActionName, MandoLook>;
 
@@ -1633,6 +1637,8 @@ const CHARACTERS = {
    * says the action is over, and never ends by itself.
    */
   actionProgressCap: 0.999,
+  /** How brightly the ring light shines once Kimi has set the camera up, before he films (1 = full, as while filming). */
+  setUpRingLight: 0.45,
   mando: {
     model: MANDO_MODEL,
     /** How each of his actions looks: where, what he plays, what he holds. */

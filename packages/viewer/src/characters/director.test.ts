@@ -1,10 +1,10 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
-import { Box3, Vector3 } from "three";
+import { Box3, Vector3, type Mesh, type MeshStandardMaterial } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import type { LogEntry, Words, WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
-import { createApartment } from "../scene/apartment";
+import { createApartment, type Apartment } from "../scene/apartment";
 import { createNavGrid } from "./nav-grid";
 import { createDirector, distanceToLeg, type Director } from "./director";
 
@@ -47,6 +47,7 @@ const shoulderOf = (director: Director): Vector3 => {
 };
 
 let director: Director;
+let apartment: Apartment;
 beforeEach(() => {
   // A repeatable stand-in for Math.random (a simple seeded generator).
   let seed = 1;
@@ -54,7 +55,8 @@ beforeEach(() => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  director = createDirector(createApartment(VISUALS), VISUALS, { random });
+  apartment = createApartment(VISUALS);
+  director = createDirector(apartment, VISUALS, { random });
 });
 
 describe("the director", () => {
@@ -642,5 +644,58 @@ describe("the director, as an action goes on", () => {
     expect(visibleProps(director)).toEqual([]);
     expect(roomProp(director, "controllerOnTable")).toBe(true);
   });
-});
 
+  // --- The room answering him ---
+  /** How brightly the TV's screen glows. */
+  const tvGlow = (): number => {
+    const screen = apartment.pieces["tv.screen"]!.children[0] as Mesh<never, MeshStandardMaterial>;
+    return screen.material.emissiveIntensity;
+  };
+  const tvPicture = (): number[] => {
+    const screen = apartment.pieces["tv.screen"]!.children[0] as Mesh<never, MeshStandardMaterial>;
+    return Array.from((screen.material.emissiveMap!.image as { data: Uint8Array }).data);
+  };
+  const particlesOut = (name: string): number => director.group.getObjectByName(name)!.children.filter((each) => each.visible).length;
+
+  it("turns the TV on once he has sat down, not while he walks to it, and off when he stops", () => {
+    director.apply(update("bedroom", null));
+    run(director, 1);
+    expect(tvGlow()).toBe(0);
+    director.apply(timed("livingArea", "watchTv", 1, 0.2));
+    run(director, 1);
+    expect(director.mandoClip).toBe("walk");
+    expect(tvGlow()).toBe(0);
+    run(director, 20);
+    expect(tvGlow()).toBeGreaterThan(0.5);
+    director.apply(update("livingArea", null));
+    run(director, 1);
+    expect(tvGlow()).toBe(0);
+  });
+
+  it("changes the picture without him getting up when he goes from watching to playing", () => {
+    director.apply(timed("livingArea", "watchTv", 1, 0.2));
+    run(director, 1);
+    const before = tvPicture();
+    director.apply(timed("livingArea", "gamingMarathon", 1, 0));
+    run(director, 0.1);
+    expect(at(director, "couch")).toBe(true);
+    const change = tvPicture().reduce((sum, value, index) => sum + Math.abs(value - before[index]!), 0) / before.length;
+    expect(change).toBeGreaterThan(20);
+  });
+
+  it("shows the plates done so far when the page opens partway through the dishes", () => {
+    director.apply(timed("kitchen", "doDishes", 1, 0.5));
+    run(director, 0.1);
+    const plates = apartment.pieces["sink.cleanPlates"]!.children;
+    expect(plates.filter((each) => each.visible)).toHaveLength(Math.ceil(plates.length / 2));
+  });
+
+  it("steams over the pan while he cooks, and stops letting any out when he's done", () => {
+    director.apply(timed("kitchen", "cookMeal", 1, 0.5));
+    run(director, 3);
+    expect(particlesOut("cookSteam")).toBeGreaterThan(5);
+    director.apply(update("kitchen", null));
+    run(director, VISUALS.effects.cookSteam.life + 0.2);
+    expect(particlesOut("cookSteam")).toBe(0);
+  });
+});

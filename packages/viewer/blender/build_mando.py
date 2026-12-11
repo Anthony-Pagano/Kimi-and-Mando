@@ -5,7 +5,7 @@
 #
 # Everything is made from scratch by this script: his rounded pieces, a
 # skeleton with Mixamo's bone names, his animation clips, and a painted
-# face for each of his four moods. So the model is changed by editing this
+# face for each of his four moods and one for when he sleeps. So the model is changed by editing this
 # file and running it again, never by hand in Blender.
 #
 # Sizes match the placeholder in packages/viewer/src/config/visuals.ts
@@ -60,7 +60,8 @@ COLORS = {
     "sweat": "#9BD3F0",
 }
 
-MOODS = ["bored", "smug", "guilty", "excited"]
+# His faces: one for each mood, and one for when he's asleep.
+FACES = ["bored", "smug", "guilty", "excited", "asleep"]
 
 # Face pictures: pixels across (square).
 FACE_PIXELS = 512
@@ -210,15 +211,15 @@ def add_grips(arm):
 
 
 # --- Faces ----------------------------------------------------------------------
-# Each mood's face is painted into a picture and shown on a thin decal that
+# Each face is painted into a picture and shown on a thin decal that
 # hugs the front of his cream mask. The painting is done in the viewer's
 # front view: x across, y up, in metres, over the square below.
 FACE_CENTRE = (0.0, 1.21)
 FACE_SPAN = 0.42
 
 
-def paint_face(mood):
-    """The picture for a mood (see FacePicture for how it's painted)."""
+def paint_face(face):
+    """The picture for one of his faces (see FacePicture for how it's painted)."""
     picture = FacePicture(FACE_CENTRE, FACE_SPAN, FACE_PIXELS)
     ellipse, stroke = picture.ellipse, picture.stroke
 
@@ -237,25 +238,25 @@ def paint_face(mood):
             ellipse(s * 0.075, y, white_r, white_r * white_squash, "eyeWhite")
             ellipse(s * 0.075 + dx, y + dy, pupil_r, pupil_r, "pupil")
 
-    if mood == "bored":
+    if face == "bored":
         eyes(0.026, 0.35, 1.236, 0.009, 0, -0.002)
         # Sleepy lids: patch colour over the top of each eye.
         for s in (1, -1):
             ellipse(s * 0.075, 1.252, 0.03, 0.012, "eyePatches")
         mouth_line(0.008, 1.118, 0.045, 10, 0.007)
-    elif mood == "smug":
+    elif face == "smug":
         eyes(0.026, 0.3, 1.238, 0.008, 0.012, 0)
         for s in (1, -1):
             ellipse(s * 0.075, 1.254, 0.03, 0.012, "eyePatches", angle=math.radians(8))
         # A smirk: up to one side.
         mouth_line(0.018, 1.122, 0.06, 28, 0.008)
-    elif mood == "guilty":
+    elif face == "guilty":
         eyes(0.026, 0.8, 1.242, 0.011, -0.013, 0.002)
         # A small wobbly mouth.
         stroke(-0.016, 1.114, -0.005, 1.118, 0.006, "mouth")
         stroke(-0.005, 1.118, 0.006, 1.113, 0.006, "mouth")
         stroke(0.006, 1.113, 0.017, 1.117, 0.006, "mouth")
-    elif mood == "excited":
+    elif face == "excited":
         eyes(0.032, 1.05, 1.244, 0.017, 0, -0.002)
         for s in (1, -1):
             ellipse(s * 0.075 + 0.007, 1.253, 0.006, 0.006, "eyeWhite")
@@ -263,6 +264,18 @@ def paint_face(mood):
         # A wide open smile with a tongue.
         ellipse(0, 1.124, 0.046, 0.034, "mouth", below=1.124)
         ellipse(0, 1.098, 0.022, 0.01, "tongue", below=1.124)
+    elif face == "asleep":
+        # Closed eyes: each a curve hanging down in the middle, in the cream
+        # of his face, because a dark line wouldn't show on the dark patches.
+        wide, sag, pieces = 0.052, 0.012, 8
+        for s in (1, -1):
+            # From -1 (one end of the eye) to 1 (the other), joined by short lines.
+            along = [2 * i / pieces - 1 for i in range(pieces + 1)]
+            curve = [(s * 0.075 + u * wide / 2, 1.236 - sag * (1 - u * u)) for u in along]
+            for (x0, y0), (x1, y1) in zip(curve, curve[1:]):
+                stroke(x0, y0, x1, y1, 0.005, "face")
+        # A small mouth, a little open.
+        ellipse(0.01, 1.115, 0.016, 0.012, "mouth")
     return picture
 
 
@@ -290,9 +303,9 @@ def front_of_head(x, y):
     return best
 
 
-def face_decal(mood, arm):
-    """The mood's face: its picture on a thin shell over the front of his head, pinned to his head bone."""
-    obj = face_shell("face" + mood.capitalize(), paint_face(mood), front_of_head, HEAD_CENTRE[2] + FRONT_ONLY)
+def face_decal(face, arm):
+    """One of his faces: its picture on a thin shell over the front of his head, pinned to his head bone."""
+    obj = face_shell("face" + face.capitalize(), paint_face(face), front_of_head, HEAD_CENTRE[2] + FRONT_ONLY)
     pin(obj, arm, "Head")
     return obj
 
@@ -390,13 +403,16 @@ CLIPS = {
         "LeftForeArm": [(0, 0, -71, 0), (0.2, 0, -70, 0), (0.4, 0, -72, 0), (0.6, 0, -70, 0), (0.8, 0, -72, 0), (1, 0, -70, 0), (1.2, 0, -72, 0), (1.4, 0, -70, 0), (1.6, 0, -71, 0)],
     }),
     "lieDown": (5, {
-        # Tipped onto his back about his feet (like the placeholder), arms flopped out.
+        # Tipped onto his back about his feet (like the placeholder), one arm
+        # flopped out, the other hand on his belly (it would go through the couch's back).
         "Hips": hold(5, -90, 0, 0),
-        "LeftArm": hold(5, 0, 0, -40),
-        "RightArm": hold(5, 0, 0, 40),
+        "LeftArm": hold(5, 0, 0, -56),
+        "RightArm": hold(5, 2, 60, 57),
+        "RightForeArm": hold(5, 0, 64, 0),
         # Chin tucked a little, as on a pillow: his round head is deeper than
-        # his body, so this keeps the back of it on the bed, not in it.
-        "Head": [(0, 10, 0, 0), (2.5, 10, 6, 0), (5, 10, 0, 0)],
+        # his body, so this keeps the back of it on the bed, not in it. Turned
+        # to his left, the audience's side, so his nose hides neither eye.
+        "Head": [(0, 14, 26, 0), (2.5, 14, 30, 0), (5, 14, 26, 0)],
     }),
     "eat": (2.4, {
         # The food stays level in his left claws. The right ones (a fork or
@@ -586,6 +602,10 @@ HIPS_MOVES = {
     "carry": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 0, -0.04, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
 }
 
+# Breathing: how much his chest swells, as a share of its size, in and out once
+# a loop. (The viewer swells his blanket in step: `breath` in visuals.ts.)
+BREATH = {"lieDown": 0.07}
+
 FPS = 30
 
 
@@ -605,6 +625,7 @@ def build_clips(arm):
         for pb in bones:
             pb.rotation_quaternion = (1, 0, 0, 0)
             pb.location = (0, 0, 0)
+            pb.scale = (1, 1, 1)
         for bone_name, frames in keys.items():
             pb = bones[PREFIX + bone_name]
             rest = pb.bone.matrix_local.to_3x3().normalized()
@@ -632,6 +653,14 @@ def build_clips(arm):
             for t, *to in moves if isinstance(moves, list) else hold(seconds, *moves):
                 hips.location = to_hips @ B(*to)
                 hips.keyframe_insert("location", frame=t * FPS)
+        if clip in BREATH:
+            # Spine2, which his head and arms hang from, shrinks by as much as
+            # the chest below it swells, so they stay the size they are.
+            full = 1 + BREATH[clip]
+            for bone_name, at_full in (("Spine1", full), ("Spine2", 1 / full)):
+                for t, size in ((0, 1), (seconds / 2, at_full), (seconds, 1)):
+                    bones[PREFIX + bone_name].scale = (size, size, size)
+                    bones[PREFIX + bone_name].keyframe_insert("scale", frame=t * FPS)
         # Smooth in and out of each key.
         for curve in action_curves(action):
             for point in curve.keyframe_points:
@@ -658,12 +687,12 @@ def main():
     use_palette(COLORS)
     arm = build_skeleton()
     build_body(arm)
-    faces = [face_decal(mood, arm) for mood in MOODS]
+    faces = [face_decal(face, arm) for face in FACES]
     drop = sweat_drop()
     # The sweat drop belongs to the guilty face: it shows and hides with it.
     drop.parent = None
     world = drop.matrix_world.copy()
-    drop.parent = faces[MOODS.index("guilty")]
+    drop.parent = faces[FACES.index("guilty")]
     bpy.context.view_layer.update()
     drop.matrix_world = world
     build_clips(arm)

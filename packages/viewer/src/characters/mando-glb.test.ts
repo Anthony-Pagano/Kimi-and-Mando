@@ -3,9 +3,10 @@
 // his faces, and that sitting and lying put him where the seat and bed
 // heights expect.
 
-import { AnimationMixer, Box3, Line3, Mesh, Quaternion, Vector3, type Material, type Object3D } from "three";
+import { AnimationMixer, Box3, Line3, Mesh, Quaternion, Raycaster, Vector3, type Material, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { CLIP_NAMES, degrees, faceName, MANDO_MOODS, VISUALS, type ClipName, type PropHold, type PropName } from "../config/visuals";
+import { CLIP_NAMES, degrees, faceName, MANDO_FACE_NAMES, VISUALS, type ClipName, type PropHold, type PropName } from "../config/visuals";
+import { createApartment } from "../scene/apartment";
 import { createMandoFace } from "./mando-face";
 import { loadMando, type MandoModel } from "./load-mando";
 import { createHeldProps, GRIPS, type HeldProps } from "./props";
@@ -63,10 +64,10 @@ beforeAll(async () => {
 });
 
 describe("the Blender Mando file", () => {
-  it("loads with every piece, clip and mood face the viewer uses", () => {
+  it("loads with every piece, clip and face the viewer uses", () => {
     for (const piece of ["head"]) expect(model.pieces[piece], piece).toBeDefined();
     expect(model.clips.map((clip) => clip.name).sort()).toEqual([...CLIP_NAMES].sort());
-    for (const mood of MANDO_MOODS) expect(model.pieces[faceName(mood)], mood).toBeDefined();
+    for (const mood of MANDO_FACE_NAMES) expect(model.pieces[faceName(mood)], mood).toBeDefined();
   });
 
   it("has grips in both hands and in front of him, lined up with his body at rest", () => {
@@ -132,7 +133,7 @@ describe("the Blender Mando file", () => {
   });
 
   it("has see-through face shells, so only the painted face shows over his head", () => {
-    for (const mood of MANDO_MOODS) {
+    for (const mood of MANDO_FACE_NAMES) {
       let shells = 0;
       model.pieces[faceName(mood)]!.traverse((part) => {
         if (!(part instanceof Mesh) || !part.name.startsWith("face")) return;
@@ -160,7 +161,7 @@ describe("the Blender Mando file", () => {
 
   it("shows one face at a time, starting bored", () => {
     const face = createMandoFace(model);
-    const shown = () => MANDO_MOODS.filter((mood) => model.pieces[faceName(mood)]!.visible);
+    const shown = () => MANDO_FACE_NAMES.filter((mood) => model.pieces[faceName(mood)]!.visible);
     expect(shown()).toEqual(["bored"]);
     face.show("guilty");
     expect(shown()).toEqual(["guilty"]);
@@ -194,6 +195,97 @@ describe("the Blender Mando file", () => {
     expect(torso.min.y).toBeCloseTo(-mando.lieLift, 2);
     // Nothing hangs more than a little below his back (arms and head lie on the bed too).
     expect(all.min.y).toBeGreaterThan(-mando.lieLift - 0.03);
+  });
+});
+
+describe("his legs where he sits", () => {
+  it("hang in front of every seat, not through it, in every seated clip", () => {
+    const apartment = createApartment(VISUALS);
+    apartment.group.updateMatrixWorld(true);
+    const furniture: Mesh[] = [];
+    for (const piece of Object.values(apartment.furniture)) piece.traverse((part) => part instanceof Mesh && furniture.push(part));
+    for (const part of furniture) part.geometry.computeBoundingBox();
+    /** How deep a point is inside the block a part fits in, in metres (0 or less: outside it). */
+    const depthIn = (point: Vector3, part: Mesh): number => {
+      const { min, max } = part.geometry.boundingBox!;
+      const at = part.worldToLocal(point.clone());
+      return Math.min(at.x - min.x, max.x - at.x, at.y - min.y, max.y - at.y, at.z - min.z, max.z - at.z);
+    };
+    const clips = CLIP_NAMES.filter((name) => mando.clips.poses[name] === "sit");
+    const deepest: string[] = [];
+    for (const [name, spot] of Object.entries(VISUALS.characters.spots)) {
+      if (spot.pose !== "sit") continue;
+      for (const clip of clips) {
+        pose(model, clip, 1);
+        model.root.position.set(spot.at[0], VISUALS.apartment.floorThickness, spot.at[1]);
+        model.root.rotation.y = degrees(spot.facing);
+        model.pieces.body!.position.y = (spot.seat ?? 0) - mando.sitBottom;
+        model.root.updateMatrixWorld(true);
+        let most = 0;
+        model.root.traverse((part) => {
+          // His shins and shoes.
+          if (!(part instanceof Mesh) || !/(Left|Right)(Leg|Foot|ToeBase)$/.test(boneOf(part))) return;
+          const points = part.geometry.getAttribute("position");
+          for (let index = 0; index < points.count; index += 7) {
+            const point = part.localToWorld(new Vector3().fromBufferAttribute(points, index));
+            for (const each of furniture) most = Math.max(most, depthIn(point, each));
+          }
+        });
+        // Touching, or pressed in a little at a rounded edge, is fine.
+        if (most > 0.04) deepest.push(`${name} ${clip} ${most.toFixed(2)}`);
+      }
+    }
+    model.root.position.set(0, 0, 0);
+    model.root.rotation.y = 0;
+    model.pieces.body!.position.y = 0;
+    expect(deepest).toEqual([]);
+  });
+});
+
+describe("him asleep", () => {
+  const chest = (): Box3 => boxOf(model, (bone) => bone === "Spine1");
+  const head = (): Vector3 => boxOf(model, (bone) => bone === "Head").getSize(new Vector3());
+
+  it("breathes: his chest swells and sinks once a loop, as long as the blanket's breath, and his head stays its size", () => {
+    const { seconds } = VISUALS.reactionMotion.breath;
+    expect(model.clips.find((clip) => clip.name === "lieDown")!.duration).toBeCloseTo(seconds);
+    pose(model, "lieDown", 0);
+    const [out, headOut] = [chest().getSize(new Vector3()), head()];
+    pose(model, "lieDown", seconds / 2);
+    const [full, headFull] = [chest().getSize(new Vector3()), head()];
+    expect(full.y / out.y).toBeGreaterThan(1.05);
+    expect(full.y / out.y).toBeLessThan(1.09);
+    // It turns a little on the pillow, which moves its outline by a few millimetres.
+    expect(headFull.distanceTo(headOut)).toBeLessThan(0.02);
+    // Every other clip leaves his chest alone.
+    pose(model, "idle", 0);
+    expect(chest().getSize(new Vector3()).x).toBeCloseTo(out.x, 2);
+  });
+
+  it("has his legs and belly under the blanket, and his face out of it, all through a breath", () => {
+    const { bed } = VISUALS.characters.spots;
+    const apartment = createApartment(VISUALS);
+    apartment.group.updateMatrixWorld(true);
+    const blanket = apartment.pieces["bed.blanket"]!;
+    const covered = (point: Vector3): boolean => new Raycaster(new Vector3(point.x, 5, point.z), new Vector3(0, -1, 0)).intersectObject(blanket, true).some((hit) => hit.point.y > point.y - 0.005);
+    for (const seconds of [0, 1.25, 2.5]) {
+      pose(model, "lieDown", seconds);
+      blanket.scale.y = 1 + (VISUALS.reactionMotion.breath.swell * (1 - Math.cos((seconds / 5) * 2 * Math.PI))) / 2;
+      blanket.updateMatrixWorld(true);
+      model.root.position.set(bed.at[0], VISUALS.apartment.floorThickness, bed.at[1]);
+      model.pieces.body!.position.y = bed.seat! + mando.lieLift;
+      model.root.updateMatrixWorld(true);
+      model.root.traverse((part) => {
+        if (!(part instanceof Mesh) || !/(Leg|Foot|ToeBase)$/.test(boneOf(part))) return;
+        const points = part.geometry.getAttribute("position");
+        for (let index = 0; index < points.count; index += 11) {
+          expect(covered(part.localToWorld(new Vector3().fromBufferAttribute(points, index))), `${part.name} at ${seconds}`).toBe(true);
+        }
+      });
+      expect(covered(model.pieces.head!.localToWorld(new Vector3(0, 0.115, 0.23))), `mouth at ${seconds}`).toBe(false);
+    }
+    model.root.position.set(0, 0, 0);
+    model.pieces.body!.position.y = 0;
   });
 });
 

@@ -225,6 +225,11 @@ describe("where his phone and the controller are", () => {
     expect(now("nap", "livingArea")).toMatchObject({ phone: "rest", phoneRest: "couchArm" });
   });
 
+  it("is asleep only for a sleep or a nap", () => {
+    for (const action of MANDO_ACTIONS) expect(now(action, "bedroom").asleep, action).toBe(action === "sleep" || action === "nap");
+    expect(now(null, "bedroom").asleep).toBe(false);
+  });
+
   it("shows a hidden phone nowhere, even for an action that would use it", () => {
     const hidden = { ...ITEMS, phone: "hidden" as const };
     expect(now("scrollPhone", "kitchen", hidden).phone).toBe("none");

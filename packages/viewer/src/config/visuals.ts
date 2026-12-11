@@ -127,6 +127,8 @@ export interface PartGroup {
 export interface FurniturePiece extends PartGroup {
   readonly on: "show" | "glow" | "hinge" | "grow";
   readonly openAngle?: number;
+  /** While it's on, it swells and sinks as he breathes (his blanket). */
+  readonly breathes?: boolean;
   readonly light?: { readonly at: Vec3; readonly color: string; readonly intensity: number; readonly reach: number };
 }
 
@@ -212,6 +214,7 @@ const WOOD = { light: "#E0BE98", mid: "#C9A27E", dark: "#B88F6B" };
 const PORCELAIN = "#FFFFFF";
 const METAL = "#BFC7CC";
 const GADGET = "#4A4A5A";
+const BLANKET = "#9DB7E0";
 const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4" };
 
 /** Four rounded legs under a table top, `x` and `z` out from the middle. */
@@ -477,8 +480,21 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "box", size: [1.6, 0.3, 2.15], round: 0.1, at: [0, 0.15, 0], color: WOOD.mid },
       { shape: "box", size: [1.7, 1, 0.16], round: 0.08, at: [0, 0.5, -1.08], color: WOOD.dark },
       { shape: "box", size: [1.5, 0.22, 2], round: 0.1, at: [0, 0.41, 0.02], color: "#FFF8F0" },
-      { shape: "box", size: [1.54, 0.08, 1.3], round: 0.04, at: [0, 0.55, 0.35], color: "#9DB7E0" },
+      { shape: "box", size: [1.54, 0.08, 1.3], round: 0.04, at: [0, 0.55, 0.35], color: BLANKET },
       { shape: "box", size: [0.9, 0.16, 0.4], round: 0.08, at: [0, 0.58, -0.72], color: PORCELAIN },
+    ],
+    pieces: [
+      {
+        // Pulled up over his legs and belly while he sleeps: one soft mound, and the rest flat on the mattress, his near arm out on top of it. Measured from the top of the mattress, so it swells up from there as he breathes.
+        name: "blanket",
+        pivot: [0, 0.55, 0],
+        parts: [
+          { shape: "box", size: [1.55, 0.14, 1.06], round: 0.07, at: [0, 0.05, 0.49], color: BLANKET },
+          { shape: "capsule", radius: 0.42, length: 0.29, at: [0, 0.08, 0.505], turn: [90, 0, 0], color: BLANKET },
+        ],
+        on: "show",
+        breathes: true,
+      },
     ],
   },
   {
@@ -802,7 +818,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   // Big slow "Z"s drifting up from his pillow, in the teal of his slides (purple would look like Kimi's).
   sleepZs: {
     shape: "zed",
-    from: { of: "mando", name: "head", at: [0, 0, 0], above: 0.4 },
+    from: { of: "mando", name: "head", at: [0, 0, 0], above: 0.5 },
     spread: [0.03, 0, 0.03],
     colors: ["#3E8E9B"],
     every: 1.1,
@@ -816,7 +832,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   // A nap: fewer and smaller.
   napZs: {
     shape: "zed",
-    from: { of: "mando", name: "head", at: [0, 0, 0], above: 0.35 },
+    from: { of: "mando", name: "head", at: [0, 0, 0], above: 0.5 },
     spread: [0.03, 0, 0.03],
     colors: ["#3E8E9B"],
     every: 2,
@@ -920,6 +936,7 @@ export const REACTION_NAMES = [
   "laptop",
   "fridgeOpen",
   "fridgeFood",
+  "blanket",
 ] as const;
 export type ReactionName = (typeof REACTION_NAMES)[number];
 
@@ -943,6 +960,7 @@ const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
   laptop: { pieces: ["desk.laptop"] },
   fridgeOpen: { pieces: ["fridge.door", "fridge.inside"] },
   fridgeFood: { pieces: ["fridge.food"] },
+  blanket: { pieces: ["bed.blanket"] },
 };
 
 // --- Characters -------------------------------------------------------------
@@ -981,9 +999,13 @@ export { KIMI_MOODS, MANDO_MOODS };
 export type MandoMoodName = MandoMood;
 export type KimiMoodName = KimiMood;
 
+/** Mando's faces: one for each mood, and one for while he's asleep, whatever his mood. */
+export const MANDO_FACE_NAMES = [...MANDO_MOODS, "asleep"] as const;
+export type MandoFaceName = (typeof MANDO_FACE_NAMES)[number];
+
 /** The name of the piece holding one of Mando's faces: "bored" → "faceBored". */
-export function faceName(mood: MandoMoodName): string {
-  return `face${mood.charAt(0).toUpperCase()}${mood.slice(1)}`;
+export function faceName(face: MandoFaceName): string {
+  return `face${face.charAt(0).toUpperCase()}${face.slice(1)}`;
 }
 
 /** A pair of eyes: a white on each eye patch, with a pupil (left eye +x first). */
@@ -1004,11 +1026,11 @@ const BLUSH: Part[] = [1, -1].map((side) => ({
 }));
 
 /**
- * His faces, one per mood (art-style.md), on the front of his head. Only the
- * current mood's is shown. The fur, cream mask, eye patches and nose are on
+ * His faces, one per mood (art-style.md) and one asleep, on the front of his
+ * head. Only one is shown at a time. The fur, cream mask, eye patches and nose are on
  * the head itself and never change.
  */
-const MANDO_FACES: Readonly<Record<MandoMoodName, readonly Part[]>> = {
+const MANDO_FACES: Readonly<Record<MandoFaceName, readonly Part[]>> = {
   // Sleepy half-closed eyes, a lazy half-smile.
   bored: [
     ...eyes({ radius: 0.026, stretch: [1, 0.35, 0.5], y: 0.236 }, { radius: 0.009, dx: 0, dy: -0.002 }),
@@ -1036,6 +1058,16 @@ const MANDO_FACES: Readonly<Record<MandoMoodName, readonly Part[]>> = {
     ),
     { shape: "sphere", radius: 0.034, stretch: [1.35, 0.75, 0.35], at: [0, 0.112, 0.226], color: MANDO_COLORS.mouth },
     { shape: "sphere", radius: 0.018, stretch: [1.3, 0.6, 0.35], at: [0, 0.098, 0.234], color: MANDO_COLORS.tongue },
+    ...BLUSH,
+  ],
+  // Closed eyes: each two short cream lines meeting in a low point. A small mouth, a little open.
+  asleep: [
+    ...[1, -1].flatMap((side) =>
+      [1, -1].map(
+        (end): Part => ({ shape: "capsule", radius: 0.005, length: 0.026, at: [side * 0.075 + end * 0.013, 0.23, 0.262], turn: [0, 0, end * -65], color: MANDO_COLORS.face }),
+      ),
+    ),
+    { shape: "sphere", radius: 0.016, stretch: [1, 0.75, 0.5], at: [0.01, 0.115, 0.232], color: MANDO_COLORS.mouth },
     ...BLUSH,
   ],
 };
@@ -1126,8 +1158,8 @@ const MANDO_MODEL: PartGroup = {
         { shape: "sphere", radius: 0.05, at: [-0.06, 0.465, 0.03], color: MANDO_COLORS.tuft },
         { shape: "sphere", radius: 0.05, at: [0.06, 0.465, 0.03], color: MANDO_COLORS.tuft },
       ],
-      // One face per mood, named "face" + the mood ("faceBored"…); only one is shown at a time.
-      children: MANDO_MOODS.map((mood) => ({ name: faceName(mood), pivot: [0, 0, 0], parts: MANDO_FACES[mood] })),
+      // His faces, each named "face" + its name ("faceBored"…); only one is shown at a time.
+      children: MANDO_FACE_NAMES.map((face) => ({ name: faceName(face), pivot: [0, 0, 0], parts: MANDO_FACES[face] })),
     },
     // Arms are named for his own left and right (he faces +z, so his left is +x), like a rig's bones.
     mandoArm("armLeft", 1),
@@ -1385,12 +1417,12 @@ const SPOTS = {
   // Bedroom
   bedroomIdle: { room: "bedroom", at: [-2.7, -0.6], facing: 45, pose: "stand" },
   bed: { room: "bedroom", at: [-4.2, -1.95], facing: 0, pose: "lie", seat: 0.52, from: [-4.2, -1.3], phoneRest: "nightstand" },
-  bedEdge: { room: "bedroom", at: [-3.6, -2.6], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -2.6] },
+  bedEdge: { room: "bedroom", at: [-3.53, -2.6], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -2.6] },
   deskStool: { room: "bedroom", at: [-2.07, -2.4], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -1.75] },
   // Bathroom
   bathroomIdle: { room: "bathroom", at: [-2.6, 2.9], facing: 45, pose: "stand" },
   shower: { room: "bathroom", at: [-4.85, 1.65], facing: 60, pose: "stand", seat: 0.1, from: [-3.85, 2.6] },
-  toilet: { room: "bathroom", at: [-5, 3.3], facing: 90, pose: "sit", seat: 0.44, from: [-4.3, 3.3] },
+  toilet: { room: "bathroom", at: [-4.87, 3.3], facing: 90, pose: "sit", seat: 0.44, from: [-4.3, 3.3] },
   // Kitchen
   // To the side of the TV, which would hide his legs from further left.
   kitchenIdle: { room: "kitchen", at: [4.95, -2], facing: 20, pose: "stand" },
@@ -1402,7 +1434,7 @@ const SPOTS = {
   kitchenStool: { room: "kitchen", at: [2.75, -3.3], facing: 70, pose: "sit", seat: 0.54, from: [2.1, -3.1] },
   // Living area
   livingIdle: { room: "livingArea", at: [2.7, 1.1], facing: 45, pose: "stand" },
-  couch: { room: "livingArea", at: [-0.28, 1.7], facing: 95, pose: "sit", seat: 0.57, from: [0.52, 1.7] },
+  couch: { room: "livingArea", at: [0.05, 1.7], facing: 95, pose: "sit", seat: 0.57, from: [0.52, 1.7] },
   // His head at the far end, his feet towards the camera.
   couchLie: { room: "livingArea", at: [-0.2, 2.5], facing: 5, pose: "lie", seat: 0.57, from: [0.52, 2.5], phoneRest: "couchArm" },
   livingFilm: { room: "livingArea", at: [2.4, 0.3], facing: 45, pose: "stand" },
@@ -1513,6 +1545,7 @@ export interface RouteStop {
  * - `via`: a spot he stops at for a moment on his way there, when he starts
  *   the action (the fridge, to get the food).
  * - `usesFridge`: the fridge opens for him while he's near it.
+ * - `asleep`: once he's there his eyes are closed, whatever his mood.
  */
 export interface MandoLook extends LookChange {
   readonly where:
@@ -1526,6 +1559,7 @@ export interface MandoLook extends LookChange {
   readonly phases?: readonly LookPhase[];
   readonly via?: SpotName;
   readonly usesFridge?: boolean;
+  readonly asleep?: boolean;
 }
 
 /** How one of Kimi's actions looks: where she goes (a spot, beside Mando, or wandering the rooms), and whether the fridge opens for her there. */
@@ -1714,8 +1748,9 @@ const MANDO_LOOKS = {
     },
   },
   gamingMarathon: { where: { spots: { livingArea: "couch" } }, clip: "sitGaming", holds: [front("controller", { at: [0, 0.07, 0.065], turn: [-20, 0, 0], leans: true })], room: ["tvGame"] },
-  sleep: { where: { spots: { bedroom: "bed" } }, clip: "lieDown", effects: ["sleepZs"] },
-  nap: { where: { spots: { bedroom: "bed", livingArea: "couchLie" } }, clip: "lieDown", effects: ["napZs"] },
+  sleep: { where: { spots: { bedroom: "bed" } }, clip: "lieDown", asleep: true, room: ["blanket"], effects: ["sleepZs"] },
+  // On top of the covers.
+  nap: { where: { spots: { bedroom: "bed", livingArea: "couchLie" } }, clip: "lieDown", asleep: true, effects: ["napZs"] },
   deepClean: {
     where: {
       // From one end of the home to the other, so no walk between stops is long.
@@ -1901,8 +1936,8 @@ const CHARACTERS = {
         gripFront: "gripFront",
       } as Readonly<Record<"head" | "gripRight" | "gripLeft" | "gripFront", string>>,
       /**
-       * The file's node for each mood's face: a thin shell over the front of
-       * his head wearing that mood's painted picture. Only the current one
+       * The file's node for each of his faces: a thin shell over the front of
+       * his head wearing that face's painted picture. Only the current one
        * shows. Optional: a file without them keeps one face.
        */
       faces: {
@@ -1910,7 +1945,8 @@ const CHARACTERS = {
         smug: "faceSmug",
         guilty: "faceGuilty",
         excited: "faceExcited",
-      } as Readonly<Record<MandoMoodName, string>>,
+        asleep: "faceAsleep",
+      } as Readonly<Record<MandoFaceName, string>>,
     },
   },
   kimi: {
@@ -2219,6 +2255,8 @@ export const VISUALS = {
     fadeSeconds: 0.4,
     /** Degrees per second a hinged piece (the fridge's door) swings. */
     swingSpeed: 160,
+    /** His blanket, as he breathes: the seconds each breath takes (as long as his lying clip, so the two go together), and how much higher it gets, as a share of its height. */
+    breath: { seconds: 5, swell: 0.06 },
   },
 
   characters: CHARACTERS,

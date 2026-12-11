@@ -30,6 +30,8 @@ export interface MandoNow {
   readonly effects: readonly EffectName[];
   /** A spot to stop at on his way, when he starts this action; null for none. */
   readonly via: SpotName | null;
+  /** He's asleep once he's there: his eyes are closed, whatever his mood. */
+  readonly asleep: boolean;
   /** The fridge opens for him while he's near it. */
   readonly usesFridge: boolean;
   /** How far through his action he is, from 0 to (just short of) 1. */
@@ -112,6 +114,7 @@ export function mandoNow(
     room: reactions,
     effects,
     via: look?.via ?? null,
+    asleep: look?.asleep ?? false,
     usesFridge: look?.usesFridge ?? false,
     done: fraction,
   };

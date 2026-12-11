@@ -282,8 +282,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let moods = DEFAULT_MOODS;
 
   function feel(next: Moods): void {
-    if (next.mando !== moods.mando) face.show(next.mando);
     moods = next;
+    showFace();
+  }
+
+  /** The face for his mood, unless he's lying there asleep. */
+  function showFace(): void {
+    face.show(settled && now?.asleep ? "asleep" : moods.mando);
   }
 
   // --- Kimi ----------------------------------------------------------------
@@ -416,6 +421,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       // A new spot, or the same place with a new action (he starts talking to Kimi from the couch).
       refresh();
       moveMando(0);
+      showFace();
 
       const nextAim = aimFor(state);
       if (nextAim.kind !== "wander") wanderPoint = null;
@@ -431,6 +437,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       elapsed += seconds;
       refresh();
       moveMando(seconds);
+      showFace();
       swingDoor(seconds);
       if (kimiPlaced) moveKimi(seconds);
       showRoom();

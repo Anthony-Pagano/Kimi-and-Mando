@@ -1,25 +1,32 @@
 // The spots against the built apartment: each seat really is on its
 // furniture, at the right height, and he faces the thing he uses.
 
-import { Box3, Mesh, Raycaster, Vector3 } from "three";
+import { Box3, Mesh, Raycaster, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
+import { createReactions } from "../scene/reactions";
 import { distanceToLeg } from "./director";
 import { createNavGrid } from "./nav-grid";
 import { createRoomProps } from "./props";
 
 const apartment = createApartment(VISUALS);
+// Everything that comes and goes starts off: his blanket shows only while he sleeps under it.
+createReactions(apartment, VISUALS);
 apartment.group.updateMatrixWorld(true);
 const grid = createNavGrid(apartment, VISUALS);
 const { spots } = VISUALS.characters;
 const floor = VISUALS.apartment.floorThickness;
 const furniture = Object.values(apartment.furniture);
 
+/** Whether something shows: it and all it belongs to. */
+const shown = (object: Object3D | null): boolean => object === null || (object.visible && shown(object.parent));
+
 /** Height of the top surface of the furniture at a point, above the room's floor (0 if bare floor), looking down from `above`. */
 function surfaceAt([x, z]: FloorPoint, above = 10): number {
   const ray = new Raycaster(new Vector3(x, above, z), new Vector3(0, -1, 0));
-  const hit = ray.intersectObjects(furniture, true)[0];
+  // Not what's hidden (a ray hits that too).
+  const hit = ray.intersectObjects(furniture, true).find((each) => shown(each.object));
   return hit ? hit.point.y - floor : 0;
 }
 
@@ -60,8 +67,9 @@ describe("spots on their furniture", () => {
   });
 
   it("sits him on the couch with its back behind him and the floor in front", () => {
-    expect(surfaceAt(ahead("couch", -0.35))).toBeGreaterThan(spots.couch.seat! + 0.2);
-    expect(grid.isFree(ahead("couch", 0.8))).toBe(true);
+    // At the front of the seat, so his short legs hang over its edge.
+    expect(surfaceAt(ahead("couch", -0.7))).toBeGreaterThan(spots.couch.seat! + 0.2);
+    expect(grid.isFree(ahead("couch", 0.5))).toBe(true);
   });
 
   it("keeps Mando and Kimi out of the fridge door's way as it swings", () => {

@@ -1,7 +1,7 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3, type Mesh, type MeshStandardMaterial } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
-import { EFFECT_NAMES, VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
+import { EFFECT_NAMES, MANDO_FACE_NAMES, VISUALS, degrees, faceName, type FloorPoint, type SpotName } from "../config/visuals";
 import type { LogEntry, Words, WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
@@ -251,7 +251,8 @@ describe("the director", () => {
       const [x, z] = floorPointOf(director);
       closest = Math.min(closest, Math.hypot(x - spots.couch.from![0], z - spots.couch.from![1]));
     });
-    expect(closest).toBeLessThan(0.01);
+    // Right past that point (a frame's step can fall just either side of it).
+    expect(closest).toBeLessThan(0.03);
   });
 
   it("changes course mid-walk smoothly, from where he is", () => {
@@ -537,7 +538,7 @@ describe("the director", () => {
       } as never,
     });
     const faceShown = (): string[] =>
-      ["faceBored", "faceSmug", "faceGuilty", "faceExcited"].filter((name) => director.mando.pieces[name]!.visible);
+      MANDO_FACE_NAMES.map(faceName).filter((name) => director.mando.pieces[name]!.visible);
     const smoke = (): number => director.group.getObjectByName("kimiSmoke")!.children.filter((child) => child.visible).length;
 
     director.apply(update("livingArea", "watchTv"));
@@ -663,6 +664,28 @@ describe("the director, as an action goes on", () => {
     director.tick(0);
     expect(visibleProps(director)).toEqual([]);
     expect(roomProp(director, "phoneOnNightstand")).toBe(true);
+  });
+
+  it.each([["sleep", "bedroom"], ["nap", "livingArea"]] as const)("closes his eyes once he's lying down to %s, whatever his mood, and opens them when he gets up", (action, room) => {
+    const faces = (): string[] => MANDO_FACE_NAMES.filter((face) => director.mando.pieces[faceName(face)]!.visible);
+    const smug: LogEntry = {
+      kind: "mind",
+      mind: { at: 1, who: "mando", response: { thought: "…", speech: "", action: "scrollPhone", mood: "smug" }, trigger: "heartbeat", outcome: "started", reason: null, words: null } as never,
+    };
+    director.apply({ ...update(room, null), log: [smug] });
+    director.tick(0);
+    expect(faces()).toEqual(["smug"]);
+    director.apply(timed(room, action, 8, 1));
+    run(director, 0.5);
+    expect(faces()).toEqual(["smug"]);
+    run(director, 25);
+    expect(faces()).toEqual(["asleep"]);
+    // A new mood while he sleeps doesn't open them.
+    director.apply({ ...timed(room, action, 8, 2), log: [smug] });
+    expect(faces()).toEqual(["asleep"]);
+    director.apply(update(room, null));
+    run(director, 0.5);
+    expect(faces()).toEqual(["smug"]);
   });
 
   it("has the controller in his hands while gaming, and on the table once he stops", () => {

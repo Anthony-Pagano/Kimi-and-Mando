@@ -36,6 +36,8 @@ interface Switchable {
   wanted: number;
   /** How brightly it's lit now, on its way to `wanted`. */
   lit: number;
+  /** How long it has been on, in seconds: where it is in a breath. */
+  onFor: number;
 }
 
 /** Moves `from` towards `to` by at most `most`. */
@@ -59,7 +61,7 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
       });
       const picture = screens.has(name) ? createPicture(visuals) : null;
       if (picture) for (const material of glowing) material.emissiveMap = picture.texture;
-      switchables.set(name, { spec, object, glowing, light: apartment.lights[name] ?? null, picture, showing: null, paintedAt: -Infinity, wanted: 0, lit: 0 });
+      switchables.set(name, { spec, object, glowing, light: apartment.lights[name] ?? null, picture, showing: null, paintedAt: -Infinity, wanted: 0, lit: 0, onFor: 0 });
     }
   }
 
@@ -106,7 +108,7 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
       for (const [name, piece] of switchables) set(piece, wanted.get(name) ?? 0);
     },
     update(seconds) {
-      const { fadeSeconds, swingSpeed } = visuals.reactionMotion;
+      const { fadeSeconds, swingSpeed, breath } = visuals.reactionMotion;
       elapsed += seconds;
       for (const piece of switchables.values()) {
         piece.lit = fadeSeconds > 0 ? towards(piece.lit, piece.wanted, seconds / fadeSeconds) : piece.wanted;
@@ -116,6 +118,12 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
           piece.picture.paint(piece.showing, elapsed);
           // The room is lit in the colours on the screen.
           piece.light?.color.copy(piece.picture.average);
+        }
+        piece.onFor = piece.wanted > 0 ? piece.onFor + seconds : 0;
+        if (piece.spec.breathes) {
+          // Up and back down once a breath. It comes on as he lies down, when his breathing starts too, so they go together.
+          const full = (1 - Math.cos((piece.onFor / breath.seconds) * 2 * Math.PI)) / 2;
+          piece.object.scale.y = 1 + breath.swell * full;
         }
         if (piece.spec.on === "hinge") {
           const open = degrees(piece.spec.openAngle ?? 0) * piece.wanted;

@@ -5,7 +5,7 @@
 
 import { Box3, Group, Mesh, type AnimationClip, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { CLIP_NAMES, MANDO_MOODS, faceName, type Visuals } from "../config/visuals";
+import { CLIP_NAMES, MANDO_FACE_NAMES, faceName, type Visuals } from "../config/visuals";
 import { fetchModel } from "./fetch-model";
 import { buildStandInClips } from "./mando-clips";
 import { createMando, type CharacterModel } from "./models";
@@ -61,12 +61,12 @@ export async function loadMando(glb: ArrayBuffer, visuals: Visuals): Promise<Man
     if (!found) throw new Error(`the file has no node "${node}" for his ${piece}`);
     pieces[piece] = found;
   }
-  // His mood faces, filed under the names the face switcher looks for.
+  // His faces, filed under the names the face switcher looks for.
   const noFace: string[] = [];
-  for (const mood of MANDO_MOODS) {
-    const found = model.getObjectByName(config.glb.faces[mood]);
-    if (found) pieces[faceName(mood)] = found;
-    else noFace.push(`${mood} ("${config.glb.faces[mood]}")`);
+  for (const face of MANDO_FACE_NAMES) {
+    const found = model.getObjectByName(config.glb.faces[face]);
+    if (found) pieces[faceName(face)] = found;
+    else noFace.push(`${face} ("${config.glb.faces[face]}")`);
   }
   if (noFace.length > 0) console.warn(`Mando's file has no face for ${noFace.join(", ")}: his face won't change for those moods`);
 

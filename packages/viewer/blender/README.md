@@ -7,7 +7,7 @@ It builds:
 - his rounded pieces, each pinned whole to one bone;
 - a skeleton with Mixamo's bone names, in a T-pose;
 - his clips (standing, sitting, walking, and one for each thing he does: `CLIPS` in the script), looping and in place;
-- a painted face for each mood (bored, smug, guilty, excited).
+- a painted face for each mood (bored, smug, guilty, excited), and one for when he's asleep.
 
 ## Rebuilding it
 

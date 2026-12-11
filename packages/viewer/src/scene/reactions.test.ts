@@ -129,6 +129,22 @@ describe("the furniture's reactions", () => {
     expect(shown()).toBe(0);
   });
 
+  it("swell his blanket and let it sink again with each breath, from as it lies", () => {
+    const { seconds, swell } = VISUALS.reactionMotion.breath;
+    const blanket = piece("bed.blanket");
+    reactions.show({ blanket: 1 });
+    expect(blanket.visible).toBe(true);
+    const sizes = [0.25, 0.25, 0.25, 0.25].map((share) => {
+      reactions.update(share * seconds);
+      return blanket.scale.y;
+    });
+    expect(sizes[0]).toBeCloseTo(1 + swell / 2);
+    expect(sizes[1]).toBeCloseTo(1 + swell);
+    expect(sizes[3]).toBeCloseTo(1);
+    reactions.show({});
+    expect(blanket.visible).toBe(false);
+  });
+
   it("swing the fridge door open at its own speed, towards the room, and shut it again", () => {
     const door = piece("fridge.door");
     const edge = (): number => new Box3().setFromObject(door).max.z;

@@ -56,8 +56,15 @@ describe("describeMandoView", () => {
     expect(text).toContain("The controller isn't in the living area.");
   });
 
-  it("shows choosable lengths as a range", () => {
-    expect(view(fresh())).toContain("sleep (choose 360 to 540 min)");
+  it("never says an item was hidden: he just can't find it", () => {
+    const w = fresh();
+    const text = view({ ...w, items: { controller: "hidden", phone: "hidden" } });
+    expect(text).not.toMatch(/hidden/i);
+    expect(text).toContain("can't find it");
+  });
+
+  it("shows choosable lengths as a range, in steps of a tick", () => {
+    expect(view(fresh())).toContain("sleep (choose 360 to 540 min, in steps of 5)");
     expect(view(fresh())).toContain("workShift (240 min)");
   });
 });

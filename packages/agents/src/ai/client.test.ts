@@ -10,7 +10,7 @@ function fakeFetch(status: number, body: unknown) {
   const calls: { url: string; init: RequestInit }[] = [];
   const fn = async (url: string | URL | Request, init?: RequestInit) => {
     calls.push({ url: String(url), init: init ?? {} });
-    return new Response(JSON.stringify(body), { status });
+    return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
   };
   return { fn: fn as typeof fetch, calls };
 }
@@ -32,6 +32,7 @@ describe("OpenRouter client", () => {
     expect(body.response_format).toEqual({ type: "json_object" });
     expect(body.reasoning).toEqual({ effort: MODEL_SETTINGS.reasoningEffort });
     expect(body.provider.zdr).toBe(true);
+    expect(body.provider.require_parameters).toBe(true);
     expect(new Headers(call?.init.headers).get("Authorization")).toBe(`Bearer ${KEY}`);
   });
 
@@ -51,5 +52,30 @@ describe("OpenRouter client", () => {
   it("throws when there's no reply text", async () => {
     const { fn } = fakeFetch(200, { choices: [] });
     await expect(createOpenRouterClient(KEY, fn).complete(PROMPT)).rejects.toThrow("AI request failed");
+  });
+
+  it("never leaks the key when fetch itself fails (e.g. a key pasted with a newline)", async () => {
+    const badKey = "sk-or-SEC\nRET";
+    const fn = (async () => {
+      throw new TypeError(`Headers.append: "Bearer ${badKey}" is an invalid header value.`);
+    }) as unknown as typeof fetch;
+    const error = await createOpenRouterClient(badKey, fn).complete(PROMPT).catch((e: unknown) => e);
+    expect(String(error)).toContain("AI request failed");
+    expect(String(error)).not.toContain(badKey);
+  });
+
+  it("fails clearly when the reply text isn't text", async () => {
+    const { fn } = fakeFetch(200, { choices: [{ message: { content: [{ type: "text", text: "{}" }] } }] });
+    await expect(createOpenRouterClient(KEY, fn).complete(PROMPT)).rejects.toThrow("AI request failed");
+  });
+
+  it("fails clearly when the body isn't JSON", async () => {
+    const { fn } = fakeFetch(200, "<html>Bad gateway</html>");
+    await expect(createOpenRouterClient(KEY, fn).complete(PROMPT)).rejects.toThrow("AI request failed");
+  });
+
+  it("passes on the provider's error message", async () => {
+    const { fn } = fakeFetch(200, { error: { message: "No endpoints found" } });
+    await expect(createOpenRouterClient(KEY, fn).complete(PROMPT)).rejects.toThrow("No endpoints found");
   });
 });

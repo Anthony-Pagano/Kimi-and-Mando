@@ -9,4 +9,4 @@ Reply with one JSON object and nothing else:
 
 - thought: what you privately think. Nobody else ever sees it.
 - speech: what you say out loud, or "" to say nothing.
-- action: one of the options under "What you can do now". Include "minutes" only for options where you choose the length, as a whole number in the range shown. Use null instead of an object to do nothing for now.`;
+- action: one of the options under "What you can do now". Include "minutes" only for options where you choose the length, as a whole number in the range and steps shown. Use null instead of an object to do nothing for now.`;

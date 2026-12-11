@@ -3,7 +3,8 @@
 //
 // OpenRouter passes requests on to a hosting provider. `provider` tells it
 // which ones are allowed: only hosts with zero data retention (zdr), none
-// that store or train on prompts, and not DeepSeek's own API.
+// that store or train on prompts, not DeepSeek's own API, and only hosts that
+// support every request option we send (so JSON mode is never ignored).
 
 export const MODEL_SETTINGS = {
   baseUrl: "https://openrouter.ai/api/v1",
@@ -12,5 +13,5 @@ export const MODEL_SETTINGS = {
   apiKeyEnv: "OPENROUTER_API_KEY",
   /** Start low; reasoning is billed as output (brain-loop.md). */
   reasoningEffort: "low",
-  provider: { zdr: true, data_collection: "deny", ignore: ["deepseek"] },
+  provider: { zdr: true, data_collection: "deny", ignore: ["deepseek"], require_parameters: true },
 } as const;

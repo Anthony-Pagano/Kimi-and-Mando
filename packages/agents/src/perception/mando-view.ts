@@ -46,7 +46,8 @@ function memoryLines(entries: readonly MemoryEntry[]): string[] {
 
 function optionLine(option: Option): string {
   const { min, max } = option.minutes;
-  return min === max ? `- ${option.action} (${min} min)` : `- ${option.action} (choose ${min} to ${max} min)`;
+  if (min === max) return `- ${option.action} (${min} min)`;
+  return `- ${option.action} (choose ${min} to ${max} min, in steps of ${DIALS.time.tickMinutes})`;
 }
 
 /** The prompt text describing Mando's situation right now. */

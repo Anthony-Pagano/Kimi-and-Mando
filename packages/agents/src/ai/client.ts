@@ -11,34 +11,54 @@ export interface ChatClient {
 
 /** The parts of OpenRouter's response we read. */
 interface ChatResponse {
-  readonly choices?: readonly { readonly message?: { readonly content?: string | null } }[];
+  readonly choices?: readonly { readonly message?: { readonly content?: unknown } }[];
+}
+
+/** The parts of an error reply we read. OpenRouter can send these even with status 200. */
+interface ErrorResponse {
+  readonly error?: { readonly message?: string };
 }
 
 export function createOpenRouterClient(apiKey: string, fetchFn: typeof fetch = fetch): ChatClient {
+  /** Every failure goes through here: one prefix, and the key replaced if it ever appears. */
+  const failure = (detail: string) => new Error(`AI request failed: ${detail.split(apiKey).join("[key]")}`);
+
   return {
     async complete(prompt: Prompt): Promise<string> {
-      const response = await fetchFn(`${MODEL_SETTINGS.baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: MODEL_SETTINGS.model,
-          messages: [
-            { role: "system", content: prompt.system },
-            { role: "user", content: prompt.user },
-          ],
-          response_format: { type: "json_object" },
-          reasoning: { effort: MODEL_SETTINGS.reasoningEffort },
-          provider: MODEL_SETTINGS.provider,
-        }),
-      });
+      let response: Response;
+      try {
+        response = await fetchFn(`${MODEL_SETTINGS.baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: MODEL_SETTINGS.model,
+            messages: [
+              { role: "system", content: prompt.system },
+              { role: "user", content: prompt.user },
+            ],
+            response_format: { type: "json_object" },
+            reasoning: { effort: MODEL_SETTINGS.reasoningEffort },
+            provider: MODEL_SETTINGS.provider,
+          }),
+        });
+      } catch (error) {
+        // Network errors, or a key with a stray newline (fetch's error then quotes the key).
+        throw failure(error instanceof Error ? error.message : String(error));
+      }
 
-      // The error message includes the response body (useful for debugging)
-      // but never the request, so the key can't leak into logs.
       const text = await response.text();
-      if (!response.ok) throw new Error(`AI request failed: ${response.status} ${text.slice(0, 200)}`);
+      if (!response.ok) throw failure(`${response.status} ${text.slice(0, 200)}`);
 
-      const content = (JSON.parse(text) as ChatResponse).choices?.[0]?.message?.content;
-      if (!content) throw new Error(`AI request failed: ${response.status} no reply text`);
+      let body: ChatResponse & ErrorResponse;
+      try {
+        body = JSON.parse(text) as ChatResponse & ErrorResponse;
+      } catch {
+        throw failure(`${response.status} the reply wasn't JSON: ${text.slice(0, 200)}`);
+      }
+      if (body.error?.message) throw failure(`${response.status} ${body.error.message}`);
+
+      const content = body.choices?.[0]?.message?.content;
+      if (typeof content !== "string" || content === "") throw failure(`${response.status} no reply text`);
       return content;
     },
   };

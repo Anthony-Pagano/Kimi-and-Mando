@@ -12,4 +12,17 @@ describe("runMando", () => {
     expect(client.prompts).toHaveLength(2);
     expect(result.turns).toBe(2);
   });
+
+  it("a failing AI waits for the heartbeat instead of calling every tick", async () => {
+    const client = fakeClient(new Error("AI request failed: 500"));
+    await runMando(createWorld(START), { minutes: 60, client, identity: "You are Mando." });
+    // The start, then one call per 15-minute heartbeat.
+    expect(client.prompts.length).toBeLessThanOrEqual(5);
+  });
+
+  it("garbled replies also wait for the heartbeat", async () => {
+    const client = fakeClient("not json");
+    await runMando(createWorld(START), { minutes: 60, client, identity: "You are Mando." });
+    expect(client.prompts.length).toBeLessThanOrEqual(5);
+  });
 });

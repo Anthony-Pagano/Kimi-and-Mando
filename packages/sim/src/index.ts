@@ -11,3 +11,5 @@ export { isAsleep } from "./world/status";
 export { runTicks, tick } from "./world/tick";
 export { checkKimiAction, finishKimiAction, mandoCanHear, startKimiAction, whyMandoCantHear, type KimiStartResult } from "./kimi/kimi-actions";
 export { isTalking, isWriting, kimiCost, kimiMinutes, TALKING_ACTIONS, weeklyPoints, WRITING_ACTIONS } from "./kimi/kimi-catalogue";
+export { planFor, readNote } from "./kimi/help";
+export { findItems, hiddenItems } from "./items/hidden-items";

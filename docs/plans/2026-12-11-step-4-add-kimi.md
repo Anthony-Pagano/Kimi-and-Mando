@@ -180,7 +180,7 @@ export function findItems(world: WorldState, random: () => number, searching: bo
 export function planFor(world: WorldState): string | null; // her plan if made on the current Sydney day
 export function readNote(world: WorldState): { world: WorldState; note: string | null }; // clears the note
 ```
-- [ ] Tests:
+- [x] Tests:
   - **Filming:**
     - With the camera set up, filming costs 12 energy instead of 25 and lowers boredom 15 an hour; the flag is used up.
     - With her idea, filming sets `boosts.idea`, the idea is used up, and the finished video adds `ideaVideos + 1`.
@@ -194,7 +194,7 @@ export function readNote(world: WorldState): { world: WorldState; note: string |
     - Stumbling happens only while he's awake at home, at the per-tick chance, with a 0.3 catch chance.
   - **`talkToKimi`:** 5 minutes, no effects.
   - **Help that expires:** `planFor` returns null on the next Sydney day; `readNote` clears the note.
-- [ ] Implement, check, commit "Let Mando use Kimi's help and find hidden items".
+- [x] Implement, check, commit "Let Mando use Kimi's help and find hidden items".
 
 ### Task 4: Prompt files for two agents, and Kimi's answer
 

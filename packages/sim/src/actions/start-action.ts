@@ -1,8 +1,11 @@
 // Starting one of Mando's actions: check it's possible, pay its costs, move him
 // to where it happens, and record it as his activity. Its results arrive when
 // the tick finishes it (finish-action.ts): you pay at the counter, you eat after.
+// Kimi's help that the action uses (the camera, her idea, a prepped meal) is
+// taken now and noted on the activity as boosts; laid-out work clothes are used
+// up when a shift starts.
 
-import type { ActionRequest, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { ActionRequest, Boosts, KimiHelp, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { ACTION_PLACES, effect } from "./catalogue";
 import { actionMinutes, checkAction } from "./check-action";
 
@@ -23,6 +26,20 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
   const coinsSpent = Math.min(0, effect(action, "coins"));
   const mealsUsed = Math.min(0, effect(action, "fridgeMeals"));
   const fridge = world.apartment.fridge;
+  const { help } = world;
+
+  const filming = action === "filmContent";
+  const boosts: Boosts = {
+    ...(filming && help.cameraSetUp ? { camera: true } : {}),
+    ...(filming && help.contentIdea !== null ? { idea: true } : {}),
+    ...(action === "eatFromFridge" && fridge.preppedMeals > 0 ? { preppedMeal: true } : {}),
+  };
+  const helpLeft: KimiHelp = {
+    ...help,
+    cameraSetUp: boosts.camera ? false : help.cameraSetUp,
+    contentIdea: boosts.idea ? null : help.contentIdea,
+    workStuffLaidOut: action === "workShift" || action === "lateNightGrind" ? false : help.workStuffLaidOut,
+  };
 
   const next: WorldState = {
     ...world,
@@ -30,9 +47,21 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
     mando: {
       ...world.mando,
       location: placeFor(action, world.mando.location),
-      activity: { action, startedAt: world.time, endsAt: world.time + minutes * MS_PER_MINUTE },
+      activity: {
+        action,
+        startedAt: world.time,
+        endsAt: world.time + minutes * MS_PER_MINUTE,
+        ...(Object.keys(boosts).length > 0 ? { boosts } : {}),
+      },
     },
-    apartment: { ...world.apartment, fridge: { ...fridge, meals: fridge.meals + mealsUsed } },
+    help: helpLeft,
+    apartment: {
+      ...world.apartment,
+      fridge: {
+        meals: fridge.meals + mealsUsed,
+        preppedMeals: fridge.preppedMeals - (boosts.preppedMeal ? 1 : 0),
+      },
+    },
   };
 
   return { ok: true, world: next, event: { type: "actionStarted", at: world.time, action, minutes } };

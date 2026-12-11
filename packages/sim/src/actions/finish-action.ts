@@ -6,6 +6,7 @@ import type { Needs, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
 import { rollPayout } from "../content/roll-payout";
+import { findItems } from "../items/hidden-items";
 import { effect } from "./catalogue";
 
 /** A new world, plus what happened on the way. */
@@ -23,16 +24,19 @@ export function finishAction(world: WorldState, random: () => number): StepResul
   const activity = world.mando.activity;
   if (activity === null) throw new Error("finishAction called while Mando is idle");
   const { action } = activity;
+  const boosts = activity.boosts ?? {};
+  const kimiHelp = DIALS.kimiActions;
   const { needs: needRules, apartment: apartmentRules } = DIALS;
 
   /** A need plus the action's one-off effect on it, kept within 0 to 100. */
-  const plus = (value: number, key: keyof Needs) =>
-    clamp(value + effect(action, key), needRules.min, needRules.max);
+  const plus = (value: number, key: keyof Needs, change = effect(action, key)) =>
+    clamp(value + change, needRules.min, needRules.max);
   const old = world.mando.needs;
   const needs: Needs = {
-    hunger: plus(old.hunger, "hunger"),
+    // A meal Kimi prepped fills him up more; filming with her camera set-up tires him less.
+    hunger: boosts.preppedMeal ? plus(old.hunger, "hunger", kimiHelp.prepMeal.mealHunger) : plus(old.hunger, "hunger"),
     cleanliness: action === "shower" ? needRules.cleanliness.showerResetsTo : plus(old.cleanliness, "cleanliness"),
-    energy: plus(old.energy, "energy"),
+    energy: boosts.camera ? plus(old.energy, "energy", kimiHelp.setUpCamera.filmingEnergy) : plus(old.energy, "energy"),
     boredom: action === "sleep" ? needRules.boredom.onWakingResetsTo : plus(old.boredom, "boredom"),
   };
 
@@ -60,6 +64,7 @@ export function finishAction(world: WorldState, random: () => number): StepResul
     content: {
       ...content,
       unpostedVideos: content.unpostedVideos + (action === "filmContent" ? 1 : 0),
+      ideaVideos: content.ideaVideos + (boosts.idea ? 1 : 0),
       followersAtLastCheck: action === "checkFollowerStats" ? content.followers : content.followersAtLastCheck,
     },
   };
@@ -72,6 +77,10 @@ export function finishAction(world: WorldState, random: () => number): StepResul
       events: [finished, { type: "statsChecked", at: world.time, followers: content.followers, gained }],
     };
   }
+  if (action === "searchForItem") {
+    const search = findItems(next, random, true);
+    return { world: search.world, events: [finished, ...search.events] };
+  }
   if (action !== "postContent") return { world: next, events: [finished] };
   return postContent(next, random, finished);
 }
@@ -79,10 +88,11 @@ export function finishAction(world: WorldState, random: () => number): StepResul
 /**
  * Posting: roll the payout, add coins and followers, and let the result move
  * Mando's belief that it'll all work out (economy-and-luck.md, "Belief").
- * Kimi's content idea arrives in step 4, so it's never used yet.
+ * A video filmed from Kimi's idea is posted first and rolls with her idea's odds.
  */
 function postContent(world: WorldState, random: () => number, finished: WorldEvent): StepResult {
-  const payout = rollPayout(random, false);
+  const withKimiIdea = world.content.ideaVideos > 0;
+  const payout = rollPayout(random, withKimiIdea);
   const { change, min, max } = DIALS.belief;
   const beliefChange =
     payout.outcome === "viral" ? change.viralPost : payout.outcome === "decent" ? change.decentPost : 0;
@@ -93,6 +103,7 @@ function postContent(world: WorldState, random: () => number, finished: WorldEve
     content: {
       ...world.content,
       unpostedVideos: world.content.unpostedVideos - 1,
+      ideaVideos: world.content.ideaVideos - (withKimiIdea ? 1 : 0),
       followers: world.content.followers + payout.followers,
     },
   };

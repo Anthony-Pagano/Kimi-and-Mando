@@ -2,7 +2,7 @@
 // the dials. See docs/design/needs-and-actions.md, "Mando: big actions" and
 // "Mando: small actions".
 
-import type { MandoActionName, MandoLocation } from "@kimi-mando/shared";
+import type { Activity, MandoActionName, MandoLocation } from "@kimi-mando/shared";
 import { DIALS, type Range } from "../config/dials";
 
 /**
@@ -61,6 +61,12 @@ export function effect(action: MandoActionName, key: EffectKey): number {
 /** The action's own boredom rate per hour, if it has one (it replaces the idle rate). */
 export function boredomRate(action: MandoActionName): number | undefined {
   return dial(action).boredomPerHour;
+}
+
+/** The boredom rate while doing this activity: Kimi's camera set-up makes filming more fun. */
+export function activityBoredomRate(activity: Activity): number | undefined {
+  if (activity.boosts?.camera) return DIALS.kimiActions.setUpCamera.filmingBoredomPerHour;
+  return boredomRate(activity.action);
 }
 
 /** The action's own energy rate per hour, if it has one (a nap's is 0). */

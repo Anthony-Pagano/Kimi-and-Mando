@@ -3,10 +3,11 @@
 // (DIALS.time.realTimeMsPerTick vs fastForwardMsPerTick).
 
 import type { WorldEvent, WorldState } from "@kimi-mando/shared";
-import { boredomRate, energyRate } from "../actions/catalogue";
+import { activityBoredomRate, energyRate } from "../actions/catalogue";
 import { finishAction, type StepResult } from "../actions/finish-action";
 import { nextRentDue } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
+import { findItems } from "../items/hidden-items";
 import { finishKimiAction } from "../kimi/kimi-actions";
 import { weeklyPoints } from "../kimi/kimi-catalogue";
 import { applyNeedRates } from "../needs/apply-need-rates";
@@ -23,7 +24,8 @@ const MS_PER_MINUTE = 60 * 1000;
  * - the clock moves forward by DIALS.time.tickMinutes,
  * - if his action's end time has come, it finishes and its results arrive,
  * - then the same for Kimi's action,
- * - and if the weekly rent deadline has passed, Kimi's points reset.
+ * - if the weekly rent deadline has passed, Kimi's points reset,
+ * - and while he's awake at home, he might stumble on a hidden item.
  * Returns a new state and what happened; the state passed in is left untouched.
  * `random` is only used by actions with random results (posting).
  */
@@ -34,7 +36,7 @@ export function tick(world: WorldState, random: () => number = Math.random): Ste
 
   const asleep = isAsleep(world);
   const needs = applyNeedRates(mando.needs, asleep, minutes, {
-    boredomPerHour: activity === null ? undefined : boredomRate(activity.action),
+    boredomPerHour: activity === null ? undefined : activityBoredomRate(activity),
     energyPerHour: activity === null ? undefined : energyRate(activity.action),
   });
 
@@ -56,6 +58,11 @@ export function tick(world: WorldState, random: () => number = Math.random): Ste
   const kimiActivity = step.world.kimi.activity;
   if (kimiActivity !== null && kimiActivity.endsAt <= moved.time) step = then(step, finishKimiAction(step.world));
   if (nextRentDue(world.time) <= moved.time) step = then(step, startNewWeek(step.world));
+  // While he's awake at home, he might stumble on something Kimi hid. Not while
+  // searching: the search has its own roll.
+  const home = step.world.mando.location !== "away";
+  const searching = activity?.action === "searchForItem";
+  if (home && !searching && !isAsleep(step.world)) step = then(step, findItems(step.world, random, false));
   return step;
 }
 

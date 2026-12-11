@@ -1561,9 +1561,13 @@ export interface KimiSpot {
 
 const KIMI_SPOTS = {
   camera: { room: "bedroom", at: [-1.75, -1.85] },
-  desk: { room: "bedroom", at: [-1.6, -2.95] },
+  // The end of the desk nearest the audience: at the other end the ring light would hide her.
+  desk: { room: "bedroom", at: [-1.62, -2.12], up: 0.89, facing: 36 },
+  // Beside the ring light, at its top right as the audience sees it.
+  ringSide: { room: "bedroom", at: [-0.95, -2.78], up: 1, towards: [-1.3, -2.56] },
   fridge: { room: "kitchen", at: [4.85, -2.2] },
-  kitchenTable: { room: "kitchen", at: [3.5, -3.32] },
+  // Over the paper, not on it: it lies in front of her (see `KIMI_THINGS`), her feet just above the table.
+  kitchenTable: { room: "kitchen", at: [3.44, -3.46], up: 0.9, facing: 25 },
   // In front of the open door, not behind it.
   byFrontDoor: { room: "livingArea", at: [4.5, 3.35] },
   couchCushions: { room: "livingArea", at: [-0.3, 2.3] },
@@ -1577,7 +1581,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -1672,7 +1676,102 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
     wingSwing: 8 / 35,
     moves: [{ part: "up", by: -0.04, shape: "loop", lasts: 2, every: 2 }],
   },
+  // Bent right down over her paper, small quick strokes from side to side, then a lift to look at it.
+  scribble: {
+    pose: { pitch: 36, nod: 8, wingLift: 17 },
+    bob: 0.3,
+    moves: [
+      { part: "side", by: 0.05, shape: "swing", lasts: 1, every: 1.4, times: 3 },
+      { part: "up", by: 0.06, shape: "hold", lasts: 0.4, every: 1.4, after: 1 },
+      { part: "pitch", by: -12, shape: "hold", lasts: 0.4, every: 1.4, after: 1 },
+    ],
+  },
+  // Leaning back from the weight under her, head down at it, wings up and working hard.
+  carry: { pose: { pitch: -8, nod: 15, wingLift: 30 }, wingSpeed: 1.5, bob: 2 },
+  // Letting go of it, then two little pats.
+  putDown: {
+    pose: { nod: 15, pitch: 8 },
+    moves: [
+      { part: "up", by: -0.1, shape: "loop", lasts: 0.8 },
+      { part: "up", by: -0.07, shape: "loop", lasts: 0.7, after: 1, times: 2 },
+      { part: "pitch", by: 14, shape: "loop", lasts: 0.7, after: 1, times: 2 },
+    ],
+  },
 };
+
+/** Paper, the blue of what Kimi writes on it, and a faint glow that keeps it bright in the shade (it's small, and has to be found at a glance). */
+const PAPER = { white: "#FFFFFF", whiteGlow: "#57534E", yellow: "#FFD84A", yellowGlow: "#6B5410", blue: KIMI_COLORS.body };
+
+/**
+ * What Kimi holds or carries. Each is measured from between her feet as she
+ * hovers level (x to her left, y up, z forward), and hangs there however
+ * she tips.
+ */
+const KIMI_HOLDS = {
+  pencil: {
+    name: "pencil",
+    pivot: [0, -0.12, 0.15],
+    turn: [-35, 0, 0],
+    parts: [
+      { shape: "capsule", radius: 0.016, length: 0.1, at: [0, 0.095, 0], color: "#F2A93A" },
+      { shape: "sphere", radius: 0.013, stretch: [1, 1.8, 1], at: [0, 0.022, 0], color: GADGET },
+    ],
+  },
+  ideaSquare: {
+    name: "ideaSquare",
+    pivot: [0, -0.16, 0.02],
+    parts: [{ shape: "box", size: [0.18, 0.18, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }],
+  },
+} as const satisfies Record<string, PartGroup>;
+export type KimiHoldName = keyof typeof KIMI_HOLDS;
+
+/**
+ * What Kimi's work leaves lying about: what she's working on, and the
+ * results that stay while the world's state says they're there. `at` is [x, y, z],
+ * y above the floor; `turn` in degrees. Results stand up and face the
+ * audience: lying flat, a sheet is seen at a slant and shrinks to a sliver.
+ */
+export interface KimiThing {
+  readonly at: Vec3;
+  readonly turn: Vec3;
+  readonly parts: readonly Part[];
+}
+const KIMI_THINGS = {
+  // While she writes.
+  notePaper: { at: [3.5, 0.785, -3.32], turn: [0, 25, 0], parts: [{ shape: "box", size: [0.22, 0.01, 0.16], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
+  planPaper: { at: [-1.53, 0.775, -1.99], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.24, 0.01, 0.19], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
+  ideaPaper: { at: [-1.53, 0.775, -1.99], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.18, 0.012, 0.18], round: 0.005, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
+  // A folded card standing on the kitchen table, with a blue bottom edge.
+  noteCard: {
+    at: [3.5, 0.78, -3.3],
+    turn: [0, 35, 0],
+    parts: [
+      { shape: "box", size: [0.24, 0.17, 0.012], round: 0.005, at: [0, 0.085, 0.035], turn: [-20, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+      { shape: "box", size: [0.24, 0.17, 0.012], round: 0.005, at: [0, 0.085, -0.035], turn: [20, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+      { shape: "box", size: [0.242, 0.045, 0.014], round: 0.005, at: [0, 0.026, 0.058], turn: [-20, 0, 0], color: PAPER.blue },
+    ],
+  },
+  // Her plan for the day: a sheet on a little clip on the desk, with three blue lines.
+  planSheet: {
+    at: [-1.4, 0.77, -1.95],
+    turn: [0, 36, 0],
+    parts: [
+      { shape: "box", size: [0.12, 0.03, 0.06], round: 0.012, at: [0, 0.015, 0], color: GADGET },
+      { shape: "box", size: [0.28, 0.22, 0.014], round: 0.006, at: [0, 0.135, 0], turn: [-8, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+      ...[0.19, 0.14, 0.09].map((height, row): Part => ({
+        shape: "box",
+        size: [row === 2 ? 0.13 : 0.2, 0.022, 0.01],
+        round: 0.004,
+        at: [row === 2 ? -0.035 : 0, height, 0.008 - (height - 0.135) * 0.14],
+        turn: [-8, 0, 0],
+        color: PAPER.blue,
+      })),
+    ],
+  },
+  // Her content idea, stuck to the ring light's top right.
+  ideaSquare: { at: [-1.25, 1.17, -2.55], turn: [0, 60, 0], parts: [{ shape: "box", size: [0.18, 0.18, 0.016], round: 0.007, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
+} as const satisfies Record<string, KimiThing>;
+export type KimiThingName = keyof typeof KIMI_THINGS;
 
 /** The things Mando can hold while he does something (their shapes are in `PROPS`). */
 export const PROP_NAMES = [
@@ -1776,6 +1875,9 @@ export interface MandoLook extends LookChange {
  * - `gesture`: what she does once there; `flying`: on her way there
  *   (default: none).
  * - `effects`: the particles she lets out, once there.
+ * - `holds`: what she has with her; with `letsGoAfter`, until that many
+ *   seconds after she gets there, and then `leaves` is there instead.
+ * - `shows`: what she's working on, lying there throughout.
  */
 export interface KimiStage {
   readonly from: number;
@@ -1784,6 +1886,10 @@ export interface KimiStage {
   readonly gesture: KimiGestureName;
   readonly flying?: KimiGestureName;
   readonly effects?: readonly EffectName[];
+  readonly holds?: KimiHoldName;
+  readonly letsGoAfter?: number;
+  readonly leaves?: KimiThingName;
+  readonly shows?: readonly KimiThingName[];
 }
 
 /** How one of Kimi's actions looks: its parts, and whether the fridge opens for her. */
@@ -2048,9 +2154,16 @@ const KIMI_LOOKS = {
   guiltTrip: all({ at: "mando", turned: 180, gesture: "guilt" }),
   bringUpPastFailures: all({ at: "mando", turned: 45, gesture: "failures", effects: ["gloomCloud"] }),
   hidePhone: all({ at: "mando", gesture: "none" }),
-  leaveNote: all({ at: "kitchenTable", gesture: "none" }),
-  makePlan: all({ at: "desk", gesture: "none" }),
-  prepareContentIdea: all({ at: "desk", gesture: "none" }),
+  // Writing: bent over her paper. What it leaves (the card, the sheet, the square) shows once the state has it.
+  leaveNote: all({ at: "kitchenTable", gesture: "scribble", holds: "pencil", shows: ["notePaper"] }),
+  makePlan: all({ at: "desk", gesture: "scribble", holds: "pencil", shows: ["planPaper"] }),
+  prepareContentIdea: {
+    stages: [
+      { from: 0, at: "desk", gesture: "scribble", holds: "pencil", shows: ["ideaPaper"] },
+      // Then she takes it to the ring light and sticks it on.
+      { from: 0.6, at: "ringSide", flying: "carry", gesture: "putDown", holds: "ideaSquare", letsGoAfter: 0.4, leaves: "ideaSquare" },
+    ],
+  },
   setUpCamera: all({ at: "camera", gesture: "none" }),
   layOutWorkStuff: all({ at: "byFrontDoor", gesture: "none" }),
   prepMeal: { ...all({ at: "fridge", gesture: "none" }), usesFridge: true },
@@ -2247,6 +2360,9 @@ const CHARACTERS = {
      * out from time and her speed each frame (art-style.md).
      */
     gestures: KIMI_GESTURES,
+    /** What she holds, and what her work leaves lying about. */
+    holds: KIMI_HOLDS as Readonly<Record<KimiHoldName, PartGroup>>,
+    things: KIMI_THINGS as Readonly<Record<KimiThingName, KimiThing>>,
     motion: {
       /** Hovering up and down: how far above and below her point (metres), and full bobs per second. */
       bob: { height: 0.035, perSecond: 0.6 },

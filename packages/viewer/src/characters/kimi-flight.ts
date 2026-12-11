@@ -6,7 +6,7 @@
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3 } from "three";
-import { degrees, type EffectName, type KimiStage, type Pose, type Visuals } from "../config/visuals";
+import { degrees, type EffectName, type KimiHoldName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
 import { createKimiAnimator } from "./kimi-motion";
 import { kimiLook, stageFor } from "./kimi-now";
@@ -34,6 +34,9 @@ export interface KimiView {
 export interface KimiFlight {
   /** The particles what she's doing lets out right now. */
   readonly effects: readonly EffectName[];
+  /** What she's holding, and what of her work lies about, right now. */
+  readonly holds: KimiHoldName | null;
+  readonly things: readonly KimiThingName[];
   /** Moves her on by `seconds` (call every frame, once the world is known). */
   update(seconds: number, view: KimiView): void;
 }
@@ -143,10 +146,18 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   }
 
   let effects: readonly EffectName[] = [];
+  let holds: KimiHoldName | null = null;
+  let things: readonly KimiThingName[] = [];
 
   return {
     get effects() {
       return effects;
+    },
+    get holds() {
+      return holds;
+    },
+    get things() {
+      return things;
     },
     update(frame, view) {
       const { activity } = view.world.kimi;
@@ -188,6 +199,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const acting = there && at === stage.at;
       const gesture = at !== stage.at ? "none" : acting ? stage.gesture : (stage.flying ?? "none");
       effects = acting ? (stage.effects ?? []) : [];
+      const letGo = there && stage.letsGoAfter !== undefined && seconds >= stage.letsGoAfter;
+      holds = at !== stage.at || letGo ? null : (stage.holds ?? null);
+      things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];
       const attending = view.speaker !== null && view.mando.home;
       animator.update(frame, {
         speed,

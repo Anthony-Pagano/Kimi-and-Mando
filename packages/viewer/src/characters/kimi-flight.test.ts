@@ -116,3 +116,55 @@ describe("Kimi with nothing to do", () => {
     }
   });
 });
+
+/** What she holds, and what of her work shows in the room. */
+const held = (director: Director): string[] =>
+  director.kimi.root.getObjectByName("kimiHolds")!.children.filter((each) => each.visible).map((each) => each.name);
+const lying = (director: Director): string[] =>
+  director.group.getObjectByName("kimiThings")!.children.filter((each) => each.visible).map((each) => each.name);
+
+describe("Kimi writing", () => {
+  const { holds, things } = VISUALS.characters.kimi;
+
+  it("has her pencil on the paper, for a note, a plan and an idea", () => {
+    for (const [kimi, paper] of [["leaveNote", "notePaper"], ["makePlan", "planPaper"], ["prepareContentIdea", "ideaPaper"]] as const) {
+      const director = opened({ mando: ["away", "workShift"], kimi, done: 0.4 });
+      expect(held(director), kimi).toEqual(["pencil"]);
+      expect(lying(director), kimi).toEqual([paper]);
+      let lowest = Infinity;
+      const sheet = director.group.getObjectByName(paper)!.getWorldPosition(new Vector3());
+      run(director, 3, () => {
+        director.kimi.root.updateMatrixWorld(true);
+        // The pencil's own point is where it's held.
+        const tip = director.kimi.root.getObjectByName("pencil")!.getWorldPosition(new Vector3());
+        lowest = Math.min(lowest, tip.y - sheet.y);
+        expect(Math.hypot(tip.x - sheet.x, tip.z - sheet.z), kimi).toBeLessThan(0.12);
+      });
+      expect(Math.abs(lowest), `${kimi}: from the paper`).toBeLessThan(0.03);
+    }
+    expect(holds.pencil.parts.length + things.notePaper.parts.length).toBeGreaterThan(0);
+  });
+
+  it("carries her idea to the ring light, and leaves it there", () => {
+    const director = opened({ kimi: "prepareContentIdea", done: 0.5 });
+    show(director, { kimi: "prepareContentIdea", done: 0.65 });
+    director.tick(1 / 30);
+    director.tick(1 / 30);
+    expect(held(director)).toEqual(["ideaSquare"]);
+    expect(lying(director)).toEqual([]);
+    // Never in two places, or none, on the way.
+    run(director, 8, () => expect([...held(director), ...lying(director)]).toEqual(["ideaSquare"]));
+    expect(lying(director)).toEqual(["ideaSquare"]);
+    // Once her action's over, only the state says whether it's there.
+    show(director, { change: { help: { ...start.help, contentIdea: "…" } } });
+    expect(lying(director)).toEqual(["ideaSquare"]);
+    show(director, {});
+    expect([...held(director), ...lying(director)]).toEqual([]);
+  });
+
+  it("starts a page opened near the end at the last part", () => {
+    const director = opened({ kimi: "prepareContentIdea", done: 0.9 });
+    expect(held(director)).toEqual([]);
+    expect(lying(director)).toEqual(["ideaSquare"]);
+  });
+});

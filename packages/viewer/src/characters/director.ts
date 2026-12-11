@@ -5,13 +5,15 @@
 
 import type { WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type FloorPoint, type Pose, type SpotName, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type FloorPoint, type KimiThingName, type Pose, type SpotName, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import { createParticles } from "../scene/particles";
 import { createReactions } from "../scene/reactions";
 import { createKimiFlight } from "./kimi-flight";
+import { thingsLeft } from "./kimi-now";
+import { createKimiProps } from "./kimi-props";
 import { placeholderMando, type MandoModel } from "./load-mando";
 import { createMandoAnimator } from "./mando-animator";
 import { createMandoFace } from "./mando-face";
@@ -288,6 +290,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   // --- Kimi ----------------------------------------------------------------
   // Where she flies and what she does there: kimi-flight.ts.
   const flight = createKimiFlight(kimi, apartment, visuals, random);
+  const kimiProps = createKimiProps(kimi, visuals);
+  group.add(kimiProps.group);
+  /** What her help has left in the room, from the latest state. */
+  let left: readonly KimiThingName[] = [];
   /** Seconds since the director started, for timing how long she pays attention. */
   let elapsed = 0;
   /** Who said the last line aloud, and until when she pays attention to it. */
@@ -305,6 +311,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       mando: { home: world.mando.location !== "away", head: mandoHead, pose: mandoPose, facing: walker.facing },
       speaker: elapsed < attentionUntil && mando.root.visible ? speaker : null,
     });
+    kimiProps.show({ holds: flight.holds, things: new Set([...left, ...flight.things]) });
+    kimiProps.update();
   }
 
   return {
@@ -337,6 +345,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       refresh();
       moveMando(0);
       showFace();
+      left = thingsLeft(state, visuals);
       moveKimi(0);
     },
     tick(seconds) {

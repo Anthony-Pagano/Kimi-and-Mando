@@ -85,9 +85,11 @@ async function main() {
   console.log(`Viewers: ws://localhost:${viewers.port}/  (Ctrl+C saves and stops.)`);
 
   let stopping = false;
+  let wake = () => {};
   const stop = () => {
     if (stopping) process.exit(1); // a second Ctrl+C doesn't wait
     stopping = true;
+    wake(); // a long wait (a back-off after AI failures) ends at once
     console.log("Stopping after this step...");
   };
   process.on("SIGINT", stop);
@@ -95,8 +97,18 @@ async function main() {
 
   await runGame(game, {
     now: () => Date.now(),
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    sleep: (ms) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, ms);
+        wake = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      }),
     stopped: () => stopping,
+    onAiFailure: (reason, waitMs, streak) => {
+      if (streak === 1) console.log(`AI request failed (${reason}). Waiting ${waitMs / 1000} s, then longer each time it fails, up to ${SERVER_SETTINGS.aiFailureBackoffMs.max / 60_000} min.`);
+    },
     stepMs: args.stepMs,
     save: (s) => store.save(s),
     onUpdate: (update) => {

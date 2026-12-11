@@ -115,3 +115,56 @@ describe("runGame: a slower fast-forward for watching", () => {
     expect(waits).toEqual([250, 250, 250]);
   });
 });
+
+describe("runGame: when the AI keeps failing", () => {
+  const ok = JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 });
+  const kimiOk = JSON.stringify({ thought: "Hm.", speech: "", action: "wait" });
+
+  it("waits longer after each failed step (5 s, doubling, at most 5 min), saying so once per streak", async () => {
+    const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
+      ...loadPromptSet(),
+      mandoClient: fakeClient(new Error("429 rate limited")),
+      kimiClient: fakeClient(new Error("429 rate limited")),
+    });
+    const waits: number[] = [];
+    const told: { reason: string; waitMs: number }[] = [];
+    let updates = 0;
+    await runGame(game, {
+      now: () => T,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+      stopped: () => waits.length >= 8 || updates >= 500,
+      onUpdate: () => updates++,
+      save: () => {},
+      onAiFailure: (reason, waitMs, streak) => {
+        if (streak === 1) told.push({ reason, waitMs });
+      },
+    });
+    expect(waits).toEqual([5_000, 10_000, 20_000, 40_000, 80_000, 160_000, 300_000, 300_000]);
+    expect(told).toHaveLength(1);
+    expect(told[0]?.reason).toContain("429");
+  });
+
+  it("starts again from 5 s once a turn succeeds, and never waits less than stepMs", async () => {
+    const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
+      ...loadPromptSet(),
+      mandoClient: fakeClient(new Error("down"), new Error("down"), ok, new Error("down"), ok),
+      kimiClient: fakeClient(kimiOk),
+    });
+    const waits: number[] = [];
+    let updates = 0;
+    await runGame(game, {
+      now: () => T,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+      stopped: () => updates >= 300,
+      onUpdate: () => updates++,
+      save: () => {},
+      stepMs: 1,
+    });
+    expect(waits.filter((ms) => ms > 1)).toEqual([5_000, 10_000, 5_000]);
+    expect(waits.every((ms) => ms >= 1)).toBe(true);
+  });
+});

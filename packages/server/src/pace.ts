@@ -28,10 +28,25 @@ export interface LoopDeps {
   save(game: SavedGame): void;
   /** At least this long (real milliseconds) between steps, so a fast-forward can be watched. 0 or missing: no wait. */
   stepMs?: number;
+  /** After a step where an AI turn failed: why, how long the loop now waits, and how many failed steps in a row. */
+  onAiFailure?(reason: string, waitMs: number, streak: number): void;
+}
+
+/** Why the step's first failed AI turn failed, or null if none failed; undefined if the step had no turns. */
+function failureIn(update: Update): string | null | undefined {
+  let sawTurn = false;
+  for (const entry of update.log) {
+    if (entry.kind !== "mind") continue;
+    sawTurn = true;
+    if (entry.mind.outcome === "failed") return entry.mind.reason ?? "no reason given";
+  }
+  return sawTurn ? null : undefined;
 }
 
 /** Steps the game at its speed until stopped, saving after every step. */
 export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
+  const { first, max } = SERVER_SETTINGS.aiFailureBackoffMs;
+  let streak = 0; // steps in a row with a failed AI turn
   while (!deps.stopped()) {
     const saved = game.saved();
     const delay = nextStepDelay({ worldTime: saved.run.world.time, begun: saved.run.begun }, game.speed(), deps.now());
@@ -42,6 +57,18 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
     const update = await game.step();
     deps.save(game.saved());
     deps.onUpdate(update);
+    // A failing AI (rate limit, provider down) would otherwise be retried every
+    // tick, as fast as fast-forward goes: back off, and start again from the
+    // shortest wait once a turn succeeds.
+    const failure = failureIn(update);
+    if (failure === null) streak = 0;
+    if (typeof failure === "string") {
+      streak++;
+      const backoff = Math.min(first * 2 ** (streak - 1), max);
+      deps.onAiFailure?.(failure, backoff, streak);
+      await deps.sleep(Math.max(deps.stepMs ?? 0, backoff));
+      continue;
+    }
     // Let everything else run before the next step: with agents that answer
     // instantly (scripted), the loop would otherwise never give Ctrl+C, viewer
     // messages or socket sends a turn.

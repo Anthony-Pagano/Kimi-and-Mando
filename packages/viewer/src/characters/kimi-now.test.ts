@@ -2,10 +2,11 @@
 // decided from the world and the time, with nothing drawn.
 
 import type { KimiHelp, WorldState } from "@kimi-mando/shared";
+import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
-import { stageFor, thingsLeft } from "./kimi-now";
+import { flickerAt, hopAt, stageFor, thingsLeft } from "./kimi-now";
 
 const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
 const NONE: KimiHelp = { note: null, plan: null, contentIdea: null, cameraSetUp: false, workStuffLaidOut: false };
@@ -49,5 +50,27 @@ describe("the part of her action the time falls in", () => {
       expect([...starts].sort((a, b) => a - b), action).toEqual(starts);
       expect(starts.at(-1), action).toBeLessThan(1);
     }
+  });
+});
+
+describe("her little movements about a place", () => {
+  const { hop, flicker } = VISUALS.characters.kimi;
+
+  it("hop from point to point, stopping at each, and round again", () => {
+    const hops = [[0, 0, 0], [1, 0, 0], [0, 1, 0]] as const;
+    const each = hop.stays + hop.moves;
+    const at = (seconds: number): number[] => hopAt(hops, seconds, VISUALS, new Vector3()).toArray();
+    for (let index = 0; index < 6; index++) {
+      for (const into of [0, hop.stays]) expect(new Vector3(...at(index * each + into)).distanceTo(new Vector3(...hops[index % 3]!)), `${index}`).toBeLessThan(1e-9);
+    }
+    expect(at(hop.stays + hop.moves / 2)[0]).toBeCloseTo(0.5);
+  });
+
+  it("flicker the ring light on, off and on, and then for good", () => {
+    expect(flickerAt(0, VISUALS)).toBe(false);
+    expect(flickerAt((flicker[0]! + flicker[1]!) / 2, VISUALS)).toBe(true);
+    expect(flickerAt((flicker[1]! + flicker[2]!) / 2, VISUALS)).toBe(false);
+    expect(flickerAt(flicker.at(-1)! + 0.1, VISUALS)).toBe(true);
+    expect(flickerAt(1000, VISUALS)).toBe(true);
   });
 });

@@ -264,3 +264,36 @@ describe("Kimi carrying things", () => {
     expect(controllers(director)).toEqual([]);
   });
 });
+
+describe("Kimi fussing over things", () => {
+  const { kimiSpots } = VISUALS.characters;
+
+  it("hops between points round the ring light, facing it at each, and gets it lit halfway", () => {
+    const director = opened({ kimi: "setUpCamera", done: 0.3 });
+    const ring = kimiSpots.camera.at;
+    const places: Vector3[] = [];
+    for (let picture = 0; picture < 4; picture++) {
+      const { x, z } = director.kimi.root.position;
+      // A new place is well apart from the others: 20 cm is a few pixels.
+      const here = director.kimi.root.position.clone();
+      if (places.every((place) => place.distanceTo(here) > 0.2)) places.push(here);
+      const toRing = new Vector3(ring[0] - x, 0, ring[1] - z).normalize();
+      expect(new Vector3(0, 0, 1).applyQuaternion(director.kimi.root.quaternion).angleTo(toRing)).toBeLessThan(degrees(40));
+      run(director, 0.5);
+    }
+    expect(places.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("preps a meal from the fridge to the island and back, its lid on before she carries it off", () => {
+    const mando = ["livingArea", "watchTv"] as const;
+    const director = opened({ mando, kimi: "prepMeal", done: 0 });
+    const order: string[] = [];
+    for (let done = 0; done < 1; done += 1 / 900) {
+      show(director, { mando, kimi: "prepMeal", done });
+      director.tick(1 / 30);
+      const where = [...held(director).map((name) => `carrying ${name}`), ...lying(director)].join(" and ") || "nothing";
+      if (order.at(-1) !== where) order.push(where);
+    }
+    expect(order).toEqual(["nothing", "carrying mealOpen", "mealOpen", "mealShut", "carrying mealShut", "nothing"]);
+  });
+});

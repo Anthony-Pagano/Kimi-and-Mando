@@ -9,7 +9,7 @@ import { Box3, Vector3 } from "three";
 import { degrees, type EffectName, type KimiHoldName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
 import { createKimiAnimator } from "./kimi-motion";
-import { kimiLook, stageFor } from "./kimi-now";
+import { flickerAt, hopAt, kimiLook, stageFor } from "./kimi-now";
 import type { CharacterModel } from "./models";
 import { facingAlong, turnTowards } from "./walker";
 
@@ -41,6 +41,8 @@ export interface KimiFlight {
   /** What she's holding, and what of her work lies about, right now. */
   readonly holds: KimiHoldName | null;
   readonly things: readonly KimiThingName[];
+  /** She has the ring light on. */
+  readonly ringLight: boolean;
   /** What of his she has taken from its place: it's with her, or hidden already, so it lies nowhere else. */
   readonly taken: "phone" | "controller" | null;
   /** Moves her on by `seconds` (call every frame, once the world is known). */
@@ -61,10 +63,12 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   // --- Her action ------------------------------------------------------------
   /** The action she was last seen at, and since when, to notice a new one. */
   let action = "";
-  /** Which part of it she's at, whether she's got to its place, and how many seconds she's been at it there. */
+  /** Which part of it she's at, and whether she's got to its place. */
   let part = 0;
   let there = false;
+  /** Seconds at that place, and seconds at this part of it: two parts can share a place. */
   let seconds = 0;
+  let partSeconds = 0;
 
   // --- Wandering -------------------------------------------------------------
   let wanderPoint: Vector3 | null = null;
@@ -102,7 +106,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   const placeOf = (stage: KimiStage, view: KimiView): KimiStage["at"] => (stage.at === "mando" && !view.mando.home ? "wander" : stage.at);
 
   /** Where she wants to be this frame (written into the scratch vector `goal`). */
-  function findGoal(at: KimiStage["at"], view: KimiView): void {
+  function findGoal(stage: KimiStage, view: KimiView): void {
+    const at = placeOf(stage, view);
     if (at === "mando") {
       const { distance, direction, up } = config.beside;
       goal.copy(view.mando.head).addScaledVector(offset.set(...direction).normalize(), distance);
@@ -113,11 +118,12 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     } else {
       const spot = visuals.characters.kimiSpots[at];
       goal.set(spot.at[0], floor + (spot.up ?? config.flyHeight), spot.at[1]);
+      if (stage.hops) goal.add(hopAt(stage.hops, there ? seconds : 0, visuals, offset));
     }
   }
 
   /** Flies her towards `goal`: fast when far, easing in as she arrives, and over the walls on a long way. Returns her speed. */
-  function fly(frame: number, pace: number): number {
+  function fly(frame: number, pace: number, catchUp: number): number {
     gap.subVectors(goal, position);
     const distance = gap.length();
     const { crossing } = config;
@@ -129,7 +135,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       }
     }
     const length = gap.length();
-    const step = Math.min(length, Math.min(config.speed * pace, distance * config.catchUp) * frame);
+    const step = Math.min(length, Math.min(config.speed * pace, distance * catchUp) * frame);
     if (length > 0) position.addScaledVector(gap, step / length);
     return frame > 0 ? step / frame : 0;
   }
@@ -140,7 +146,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     const toHim = facingAlong(mando.head.x - position.x, mando.head.z - position.z);
     if (there && at === "mando" && stage.turned !== undefined) return toHim + stage.turned;
     const [dx, dz] = [goal.x - position.x, goal.z - position.z];
-    if (Math.hypot(dx, dz) > config.arriveDistance) return facingAlong(dx, dz);
+    // Working at a spot she keeps facing her work, even as she hops about it.
+    const working = there && stage.hops !== undefined;
+    if (!working && Math.hypot(dx, dz) > config.arriveDistance) return facingAlong(dx, dz);
     if (there && at !== "mando" && at !== "wander") {
       const spot = visuals.characters.kimiSpots[at];
       if (spot.towards) return facingAlong(spot.towards[0] - position.x, spot.towards[1] - position.z);
@@ -155,6 +163,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   let holds: KimiHoldName | null = null;
   let things: readonly KimiThingName[] = [];
   let taken: KimiFlight["taken"] = null;
+  let ringLight = false;
 
   return {
     get effects() {
@@ -165,6 +174,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     },
     get things() {
       return things;
+    },
+    get ringLight() {
+      return ringLight;
     },
     get taken() {
       return taken;
@@ -185,37 +197,42 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         // The page has just been opened: she's at the part the time says, and has been for a while.
         part = wanted;
         there = true;
-        seconds = LONG_AGO;
-        findGoal(placeOf(stages[part]!, view), view);
+        seconds = partSeconds = LONG_AGO;
+        findGoal(stages[part]!, view);
         position.copy(goal);
         placed = true;
       } else if (there && wanted > part && (!next?.takes || view.lying[next.takes])) {
+        there = next!.at === stages[part]!.at;
         part += 1;
-        there = false;
+        partSeconds = 0;
       }
 
       const stage = stages[part]!;
       const at = placeOf(stage, view);
       // Back from wandering: no leftover point or pause for next time.
       if (at !== "wander") [wanderPoint, wanderWait] = [null, 0];
-      findGoal(at, view);
+      findGoal(stage, view);
       const away = goal.distanceTo(position);
-      if (!there && away < config.gestureWithin) [there, seconds] = [true, 0];
+      if (!there && away < config.gestureWithin) [there, seconds, partSeconds] = [true, 0, 0];
       else if (there && away > config.gestureLostAt) there = false;
-      if (there) seconds += frame;
+      if (there) {
+        seconds += frame;
+        partSeconds += frame;
+      }
 
-      const speed = fly(frame, stage.pace ?? 1);
+      const speed = fly(frame, stage.pace ?? 1, there && stage.hops ? config.hop.catchUp : config.catchUp);
       facing = turnTowards(facing, wantedFacing(stage, at, view), config.turnSpeed * frame);
       kimi.root.rotation.y = degrees(facing);
       // With him away, there's nobody to do it to.
       const acting = there && at === stage.at;
       const gesture = at !== stage.at ? "none" : acting ? stage.gesture : (stage.flying ?? "none");
       effects = acting ? (stage.effects ?? []) : [];
-      const letGo = there && stage.letsGoAfter !== undefined && seconds >= stage.letsGoAfter;
+      const letGo = there && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
       taken = stage.takes ?? null;
       // What she took is back with him if he has started using it.
       const gone = letGo || (taken !== null && !view.lying[taken]);
       holds = at !== stage.at || gone ? null : (stage.holds ?? null);
+      ringLight = stage.ringLight === "on" || (stage.ringLight === "flickers" && there && flickerAt(partSeconds, visuals));
       things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];
       const attending = view.speaker !== null && view.mando.home;
       animator.update(frame, {

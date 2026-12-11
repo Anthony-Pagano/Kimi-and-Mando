@@ -5,8 +5,12 @@
 // the job of kimi-flight.ts.
 
 import type { EpochMs, KimiActionName, WorldState } from "@kimi-mando/shared";
-import type { KimiLook, KimiStage, KimiThingName, Visuals } from "../config/visuals";
+import type { KimiLook, KimiStage, KimiThingName, Vec3, Visuals } from "../config/visuals";
+import { Vector3 } from "three";
 import { fractionDone } from "./look-now";
+
+// A scratch vector reused every frame, so hopping creates no garbage.
+const next = new Vector3();
 
 /** The look of an action of hers; with none, or one the table doesn't know, what she does with nothing to do. */
 export function kimiLook(action: KimiActionName | undefined, visuals: Visuals): KimiLook {
@@ -38,4 +42,23 @@ export function thingsLeft({ help, time }: WorldState, visuals: Visuals): KimiTh
   if (help.contentIdea !== null) left.push("ideaSquare");
   if (help.workStuffLaidOut) left.push("workClothes");
   return left;
+}
+
+/**
+ * Where she is among the points she hops between, `seconds` into it:
+ * standing at each for a while, then smoothly on to the next. Written into `out`.
+ */
+export function hopAt(hops: readonly Vec3[], seconds: number, visuals: Visuals, out: Vector3): Vector3 {
+  const { stays, moves } = visuals.characters.kimi.hop;
+  const each = stays + moves;
+  const index = Math.floor(seconds / each);
+  const along = Math.max(0, (seconds - index * each - stays) / moves);
+  const [from, to] = [hops[index % hops.length]!, hops[(index + 1) % hops.length]!];
+  return out.set(...from).lerp(next.set(...to), along * along * (3 - 2 * along));
+}
+
+/** Whether the ring light is on, `seconds` after she gets it going: off and on a few times, then on for good. */
+export function flickerAt(seconds: number, visuals: Visuals): boolean {
+  // On after an odd number of switches.
+  return visuals.characters.kimi.flicker.filter((moment) => moment <= seconds).length % 2 === 1;
 }

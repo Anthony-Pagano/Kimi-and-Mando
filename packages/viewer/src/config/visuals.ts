@@ -1560,12 +1560,16 @@ export interface KimiSpot {
 }
 
 const KIMI_SPOTS = {
-  camera: { room: "bedroom", at: [-1.75, -1.85] },
+  // Round the ring light (her `hops` are measured from here), and backed off from it to the right to see how it looks.
+  camera: { room: "bedroom", at: [-1.3, -2.4], up: 0.9, towards: [-1.3, -2.4] },
+  cameraBack: { room: "bedroom", at: [-0.72, -2.72], up: 1, towards: [-1.3, -2.4] },
   // The end of the desk nearest the audience: at the other end the ring light would hide her.
   desk: { room: "bedroom", at: [-1.62, -2.12], up: 0.89, facing: 36 },
   // Beside the ring light, at its top right as the audience sees it.
   ringSide: { room: "bedroom", at: [-0.95, -2.78], up: 1, towards: [-1.3, -2.56] },
-  fridge: { room: "kitchen", at: [4.85, -2.2] },
+  // Before the fridge, out of its door's way, and the clear bit of the island between the stove and the sink.
+  fridge: { room: "kitchen", at: [4.85, -2.2], up: 1.05, towards: [4.7, -3.5] },
+  island: { room: "kitchen", at: [0.86, -1.95], up: 0.8, towards: [0.86, -1.95] },
   // Over the paper, not on it: it lies in front of her (see `KIMI_THINGS`), her feet just above the table.
   kitchenTable: { room: "kitchen", at: [3.44, -3.46], up: 0.9, facing: 25 },
   // Where she gets his work clothes: the corner of the bed, clear of him asleep in it.
@@ -1590,7 +1594,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -1697,6 +1701,18 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   },
   // Leaning back from the weight under her, head down at it, wings up and working hard.
   carry: { pose: { pitch: -8, nod: 15, wingLift: 30 }, wingSpeed: 1.5, bob: 2 },
+  // Busy at something: a small poke at it each time she stops (it repeats in step with `hop`, below).
+  poke: {
+    pose: { pitch: 12, nod: 6, wingLift: 12 },
+    moves: [
+      { part: "forward", by: 0.07, shape: "loop", lasts: 0.35, every: 0.65 },
+      { part: "nod", by: 14, shape: "loop", lasts: 0.35, every: 0.65 },
+    ],
+  },
+  // Leaning back, head on one side, pleased with it.
+  admire: { pose: { pitch: -10, headTilt: 24, wingLift: 28 }, moves: [{ part: "headTilt", by: -44, shape: "hold", lasts: 1.6, every: 3.4, after: 1.6 }] },
+  // Reaching in for something, or putting it in.
+  reach: { pose: { pitch: 10 }, moves: [{ part: "forward", by: 0.22, shape: "loop", lasts: 1, every: 2.2 }, { part: "pitch", by: 22, shape: "loop", lasts: 1, every: 2.2 }] },
   // Over what she's about to hide: a look left, a look right.
   sneak: {
     pose: { pitch: 8, wingLift: -10 },
@@ -1836,6 +1852,10 @@ export interface MandoLook extends LookChange {
  * - `takes`: the thing of his she has lifted by then. The part waits until
  *   it's lying there to be lifted, and from then on it's only with her.
  * - `pace`: how fast she flies there, as a share of her top speed.
+ * - `hops`: points round her place, measured from it in the room's own
+ *   directions ([x, y, z]), that she hops between as she works, stopping at each.
+ * - `ringLight`: she has it on from here: "flickers" on as she gets it going,
+ *   or plainly "on".
  */
 export interface KimiStage {
   readonly from: number;
@@ -1850,6 +1870,8 @@ export interface KimiStage {
   readonly shows?: readonly KimiThingName[];
   readonly takes?: "controller" | "phone";
   readonly pace?: number;
+  readonly hops?: readonly Vec3[];
+  readonly ringLight?: "flickers" | "on";
 }
 
 /** How one of Kimi's actions looks: its parts (`onCouch`: other ones, for while he lies on the couch), and whether the fridge opens for her. */
@@ -2005,6 +2027,16 @@ const WORK_PILE: readonly Part[] = [
   { shape: "sphere", radius: 0.045, stretch: [1, 1, 0.4], at: [0, 0.215, 0.085], color: "#F2C14E" },
 ];
 
+/** The meal she preps: a box of food with her blue lid, on or still beside it. */
+const MEAL_BOX: readonly Part[] = [{ shape: "box", size: [0.3, 0.1, 0.2], round: 0.03, at: [0, 0.05, 0], color: "#FFF6E8" }];
+const MEAL_OPEN: readonly Part[] = [
+  ...MEAL_BOX,
+  { shape: "sphere", radius: 0.07, stretch: [1, 0.6, 1], at: [-0.07, 0.1, 0], color: "#E9A93A" },
+  { shape: "sphere", radius: 0.06, stretch: [1, 0.7, 1], at: [0.05, 0.1, 0.03], color: "#4FA37A" },
+  { shape: "sphere", radius: 0.045, at: [0.08, 0.1, -0.04], color: "#E0603A" },
+];
+const MEAL_SHUT: readonly Part[] = [...MEAL_BOX, { shape: "box", size: [0.32, 0.045, 0.22], round: 0.018, at: [0, 0.115, 0], color: KIMI_COLORS.body }];
+
 /** Paper, the blue of what Kimi writes on it, and a faint glow that keeps it bright in the shade (it's small, and has to be found at a glance). */
 const PAPER = { white: "#FFFFFF", whiteGlow: "#57534E", yellow: "#FFD84A", yellowGlow: "#6B5410", blue: KIMI_COLORS.body };
 
@@ -2028,6 +2060,8 @@ const KIMI_HOLDS = {
     pivot: [0, -0.16, 0.02],
     parts: [{ shape: "box", size: [0.18, 0.18, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }],
   },
+  mealOpen: { name: "mealOpen", pivot: [0, -0.2, 0.02], parts: MEAL_OPEN },
+  mealShut: { name: "mealShut", pivot: [0, -0.22, 0.02], parts: MEAL_SHUT },
   workPile: { name: "workPile", pivot: [0, -0.33, 0.02], parts: WORK_PILE },
   // Hanging by one edge, so its face shows: flat, it would be a thin dark line.
   controller: { name: "carriedController", pivot: [0, -0.1, 0.03], turn: [55, 0, 0], parts: PROPS.controller.parts },
@@ -2058,6 +2092,13 @@ const KIMI_THINGS = {
   notePaper: { at: [3.5, 0.785, -3.32], turn: [0, 25, 0], parts: [{ shape: "box", size: [0.22, 0.01, 0.16], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
   planPaper: { at: [-1.53, 0.775, -1.99], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.24, 0.01, 0.19], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
   ideaPaper: { at: [-1.53, 0.775, -1.99], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.18, 0.012, 0.18], round: 0.005, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
+  // The meal on the island while she works on it: its lid lying beside it, then on.
+  mealOpen: {
+    at: [0.86, 0.7, -1.95],
+    turn: [0, 15, 0],
+    parts: [...MEAL_OPEN, { shape: "box", size: [0.32, 0.035, 0.22], round: 0.015, at: [0.34, 0.018, 0.02], color: KIMI_COLORS.body }],
+  },
+  mealShut: { at: [0.86, 0.7, -1.95], turn: [0, 15, 0], parts: MEAL_SHUT },
   // His work clothes: where she finds them, on the corner of the bed, and laid out by the front door.
   clothesOnBed: { at: [-3.66, 0.585, -1.98], turn: [0, 60, 0], parts: WORK_PILE },
   workClothes: { at: [4.5, 0, 3.35], turn: [0, 30, 0], parts: WORK_PILE },
@@ -2212,6 +2253,20 @@ function hiding(what: "controller" | "phone", from: KimiSpotName, to: KimiSpotNa
   ];
 }
 
+/** Round the ring light: its left as the audience sees it, above it, its right, and in front. */
+const ROUND_THE_RING: readonly Vec3[] = [
+  [-0.34, 0, 0.26],
+  [-0.06, 0.36, -0.12],
+  [0.36, 0.05, -0.26],
+  [0.22, 0.02, 0.3],
+];
+/** Round the meal on the island: to each side and behind it, so it's always in view. */
+const ROUND_THE_MEAL: readonly Vec3[] = [
+  [-0.32, 0, 0.02],
+  [0, 0.2, -0.24],
+  [0.34, 0, 0.02],
+];
+
 /** How each of Kimi's actions looks (packages/viewer/plans/2026-12-12-viewer-looks-kimi.md). */
 const KIMI_LOOKS = {
   wait: all({ at: "mando", gesture: "awake" }),
@@ -2235,14 +2290,30 @@ const KIMI_LOOKS = {
       { from: 0.6, at: "ringSide", flying: "carry", gesture: "putDown", holds: "ideaSquare", letsGoAfter: 0.4, leaves: "ideaSquare" },
     ],
   },
-  setUpCamera: all({ at: "camera", gesture: "none" }),
+  // Fussing round the ring light until it flickers on, then backing off to admire it.
+  setUpCamera: {
+    stages: [
+      { from: 0, at: "camera", gesture: "poke", hops: ROUND_THE_RING },
+      { from: 0.5, at: "camera", gesture: "poke", hops: ROUND_THE_RING, ringLight: "flickers" },
+      { from: 0.75, at: "cameraBack", gesture: "admire", ringLight: "on" },
+    ],
+  },
   layOutWorkStuff: {
     stages: [
       { from: 0, at: "clothes", gesture: "none", shows: ["clothesOnBed"] },
       { from: 0.15, at: "byFrontDoor", flying: "carry", pace: 0.7, gesture: "putDown", holds: "workPile", letsGoAfter: 0.4, leaves: "workClothes" },
     ],
   },
-  prepMeal: { ...all({ at: "fridge", gesture: "none" }), usesFridge: true },
+  // Something out of the fridge, worked on at the island, its lid on, and back it goes.
+  prepMeal: {
+    stages: [
+      { from: 0, at: "fridge", gesture: "reach" },
+      { from: 0.15, at: "island", flying: "carry", pace: 0.7, gesture: "poke", hops: ROUND_THE_MEAL, holds: "mealOpen", letsGoAfter: 0.2, leaves: "mealOpen" },
+      { from: 0.65, at: "island", gesture: "poke", hops: ROUND_THE_MEAL, shows: ["mealShut"] },
+      { from: 0.75, at: "fridge", flying: "carry", pace: 0.7, gesture: "reach", holds: "mealShut", letsGoAfter: 0.6 },
+    ],
+    usesFridge: true,
+  },
   tidyApartment: all({ at: "wander", gesture: "none" }),
   hideController: {
     stages: hiding("controller", "coffeeTable", "couchCushions", "carry", 0.7),
@@ -2424,6 +2495,10 @@ const CHARACTERS = {
      * `climbing` of her speed, so she's up before she reaches a wall.
      */
     crossing: { distance: 0.7, slack: 0.2, climbing: 0.3 },
+    /** Hopping round something as she works: seconds at each point and to the next, and how quickly she keeps up (as `catchUp`). */
+    hop: { stays: 0.35, moves: 0.3, catchUp: 16 },
+    /** The ring light flickering on as she gets it going: the moments it goes on, off, on and so on, in seconds. After the last it stays on. */
+    flicker: [0.2, 0.4, 0.8, 1, 1.5] as readonly number[],
     /** Top flying speed, metres per second. She slows as she arrives. */
     speed: 1.6,
     /** How quickly she closes the gap: the share of the remaining distance per second, before the top speed caps it. */
@@ -2492,6 +2567,9 @@ const CHARACTERS = {
   fridge: {
     /** How near to where Mando stands at it (the `fridge` spot), in metres. */
     openDistance: 0.7,
+    /** How far its open door reaches from its hinge, and where that is: it stays shut for Kimi while Mando is in its way, in metres. */
+    doorReach: 1.1,
+    doorHinge: [4.28, -3.2] as FloorPoint,
     /** How long Mando stands at it on his way to eat or cook, in seconds. */
     lingerSeconds: 1.2,
   },

@@ -80,3 +80,13 @@ describe("Kimi's gestures", () => {
     }
   });
 });
+
+describe("the poke", () => {
+  it("comes round in step with the hops, so she pokes while she's stopped", () => {
+    const { hop } = VISUALS.characters.kimi;
+    for (const move of gestures.poke.moves!) {
+      expect(move.every).toBeCloseTo(hop.stays + hop.moves);
+      expect(move.lasts).toBeLessThanOrEqual(hop.stays);
+    }
+  });
+});

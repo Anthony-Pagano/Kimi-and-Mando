@@ -233,7 +233,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const room = roomNow(
       world,
       now,
-      { settled, mando: mando.root.visible ? walker.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects },
+      { settled, mando: mando.root.visible ? walker.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight },
       moods.kimi,
       visuals,
     );

@@ -108,9 +108,13 @@ describe("the fridge", () => {
     }
   });
 
-  it("opens for Kimi when she preps a meal, only while she's near", () => {
-    expect(open(ask("away", "workShift", { mandoAt: null, kimi: "prepMeal", kimiAt: near }))).toBe(true);
-    expect(open(ask("away", "workShift", { mandoAt: null, kimi: "prepMeal", kimiAt: far }))).toBe(false);
+  it("opens for Kimi when she preps a meal, all the while she's in the kitchen, but never into Mando", () => {
+    const prepping = (kimiAt: FloorPoint, mandoAt: FloorPoint | null = null): boolean => open(ask("kitchen", null, { mandoAt, kimi: "prepMeal", kimiAt }));
+    expect(prepping(near)).toBe(true);
+    expect(prepping(VISUALS.characters.kimiSpots.island.at)).toBe(true);
+    expect(prepping([0, 1])).toBe(false);
+    expect(prepping(near, VISUALS.characters.spots.stove.at)).toBe(true);
+    expect(prepping(near, VISUALS.characters.spots.searchKitchen.at)).toBe(false);
   });
 
   it("has food in it only while there's some left", () => {

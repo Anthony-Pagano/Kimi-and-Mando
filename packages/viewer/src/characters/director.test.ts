@@ -204,7 +204,8 @@ describe("the director", () => {
     director.tick(0);
     director.apply(withKimi(update("livingArea", "watchTv"), "setUpCamera"));
     run(director, 15);
-    const at = VISUALS.characters.kimiSpots.camera!.at;
+    // The action here is nearly over: she has backed off to see how it looks.
+    const at = VISUALS.characters.kimiSpots.cameraBack!.at;
     expect(kimiPosition(director).x).toBeCloseTo(at[0], 1);
     expect(kimiPosition(director).z).toBeCloseTo(at[1], 1);
   });

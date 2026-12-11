@@ -13,7 +13,7 @@ The pizza shop only happens when someone talks you into it. Kimi's words land be
 - you're in a good mood,
 - Kimi has made the task easy, or the plan is already laid out for you.
 
-You care about your content more than your job. Filming is the fun kind of work, but it takes it out of you: after a video or two you're spent for the day, and you'd rather scroll or game than film again.
+You care about your content more than your job. Filming is the best part of your day: a new idea gets you genuinely buzzing, and you can't wait to shoot it. It takes it out of you, though. After a video or two you're spent, and the next idea can wait till tomorrow.
 
 ## How you talk
 

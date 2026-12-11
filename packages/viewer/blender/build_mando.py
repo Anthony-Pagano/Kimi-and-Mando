@@ -58,7 +58,6 @@ COLORS = {
     "tongue": "#E58C8C",
     "blush": "#EDB1A8",
     "sweat": "#9BD3F0",
-    "gadget": "#4A4A5A",
 }
 
 MOODS = ["bored", "smug", "guilty", "excited"]
@@ -177,21 +176,17 @@ def build_body(arm):
         ]
         pieces[f"{side}Leg"] = [capsule("shin", 0.082, (s * 0.11, 0.26, 0), (s * 0.11, 0.09, 0), "fur")]
         pieces[f"{side}Foot"] = [rounded_box("slide", (0.15, 0.05, 0.26), (s * 0.11, 0.025, 0.03), "slides", 0.02)]
-    # His phone, in his right claws: bigger than life, so it can be seen from
-    # across the room (the same size as in visuals.ts).
-    phone = rounded_box("Phone", (0.21, 0.022, 0.11), (-0.76, SHOULDER_Y - 0.07, 0.0), "gadget", 0.006)
-    pieces["RightHand"].append(phone)
-
     for bone, objs in pieces.items():
         for obj in objs:
-            obj.name = f"{bone}_{obj.name}" if obj.name != "Phone" else "Phone"
+            obj.name = f"{bone}_{obj.name}"
             pin(obj, arm, bone)
     add_grips(arm)
     return pieces
 
 
 # Where the viewer hangs what he holds: in each hand's claws, and in front of
-# his belly at hand height (a box, the controller). Each is an empty lined up
+# his belly at hand height (a box, the controller). His phone is one of those
+# things, so it isn't part of this model. Each is an empty lined up
 # with his body at rest (x to his left, y up, z forward), so a prop made
 # upright and facing forward is held that way. The placeholder has the same
 # three, by the same names. Only where they are matters: the viewer keeps what
@@ -372,14 +367,16 @@ CLIPS = {
         "Head": [(0, 0, 0, 0), (2, 3, -4, 0), (4, 0, 0, 0)],
     }),
     "sitPhone": (2, {
+        # Slumped, his phone low in his right claws, scrolling with two flicks
+        # of it; the other arm flopped, one shin swinging now and then.
         **sitting(2),
-        "LeftArm": hold(2, -30, 0, -HANG + 5),
-        "LeftForeArm": hold(2, 0, -20, 0),
-        # Phone up in his right claws, elbow bent, thumb-scrolling.
-        "RightArm": [(0, -40, 0, HANG - 15), (1, -44, 0, HANG - 15), (2, -40, 0, HANG - 15)],
-        "RightForeArm": hold(2, 0, 95, 0),
-        "RightHand": [(0, 0, 0, 0), (1, 0, 0, 8), (2, 0, 0, 0)],
-        "Head": hold(2, 18, 0, 0),
+        "Spine": hold(2, 7, -14, 0),
+        "Head": [(0, 8, -12, 0), (0.3, 11, -12, 0), (1, 8, -12, 4), (1.3, 11, -12, 4), (2, 8, -12, 0)],
+        "RightArm": [(0, -34, 38, 63), (0.3, -40, 36, 66), (0.6, -35, 37, 64), (1, -34, 38, 63), (1.3, -40, 36, 66), (1.6, -35, 37, 64), (2, -34, 38, 63)],
+        "RightForeArm": [(0, 0, 92, 0), (0.3, 0, 94, -1), (0.6, 0, 92, 1), (1, 0, 92, 0), (1.3, 0, 94, -1), (1.6, 0, 92, 1), (2, 0, 92, 0)],
+        "LeftArm": hold(2, 48, 7, -59),
+        "LeftForeArm": hold(2, 0, -85, 0),
+        "LeftLeg": [(0, 85, 0, 0), (1, 55, 0, 0), (2, 85, 0, 0)],
     }),
     "sitGaming": (1.6, {
         # Both claws on the controller, pushed up and down in turn, his body
@@ -492,6 +489,76 @@ CLIPS = {
         "LeftLeg": [(0, 5, 0, 0), (0.35, 35, 0, 0), (0.7, 5, 0, 0), (1.05, 8, 0, 0), (1.4, 5, 0, 0)],
         "RightLeg": [(0, 5, 0, 0), (0.35, 8, 0, 0), (0.7, 5, 0, 0), (1.05, 35, 0, 0), (1.4, 5, 0, 0)],
     }),
+    "sitTalk": (3.6, {
+        # Telling a story from his seat: a sweep of one arm, both up for the big
+        # idea, a point at who he's talking to, then rest. Each is held a moment,
+        # or it's a blur from across the room.
+        **sitting(3.6),
+        "Spine2": [(0, 0, 0, 0), (0.4, 0, -8, 0), (0.8, 0, -8, 0), (1.3, -5, 0, 0), (1.9, -5, 0, 0), (2.3, 8, 5, 0), (2.9, 8, 5, 0), (3.6, 0, 0, 0)],
+        "Head": [(0, 0, 0, 0), (0.4, -3, -10, 6), (0.8, -3, -10, 6), (1.3, -9, 4, -6), (1.9, -9, 4, -6), (2.3, 5, 0, 0), (2.6, 0, 0, 0), (2.9, 5, 0, 0), (3.6, 0, 0, 0)],
+        "RightArm": [(0, -6, 7, 59), (0.4, -57, -15, 38), (0.8, -62, -19, 37), (1.3, -63, 5, 34), (1.9, -62, 6, 34), (2.3, -81, 33, 82), (2.9, -81, 35, 82), (3.6, -6, 7, 59)],
+        "RightForeArm": [(0, 0, 98, 0), (0.4, 0, 90, -8), (0.8, 0, 90, -2), (1.3, 0, 83, 2), (1.9, 0, 83, 0), (2.3, 0, 50, 3), (2.9, 0, 51, 1), (3.6, 0, 98, 0)],
+        "LeftArm": [(0, -6, -7, -59), (0.8, 3, 6, -58), (1.3, -57, -9, -33), (1.9, -60, -7, -33), (2.3, -18, -11, -60), (3.6, -6, -7, -59)],
+        "LeftForeArm": [(0, 0, -98, 0), (0.8, 0, -108, 1), (1.3, 0, -84, 6), (1.9, 0, -83, 1), (2.3, 0, -94, -3), (3.6, 0, -98, 0)],
+    }),
+    "vlog": (3.2, {
+        # Filming himself: his phone held out still in his right claws, face and
+        # chest turned to it; his left waves, then talks.
+        "Hips": [(0, 0, 0, 0), (0.8, 0, 5, 0), (1.7, 0, -4, 0), (3.2, 0, 0, 0)],
+        "Spine2": hold(3.2, -4, -8, 0),
+        "Head": [(0, -4, -12, 5), (0.5, -6, -12, 10), (0.8, -6, -12, 2), (1.1, -6, -12, 10), (1.7, -2, -10, -5), (2.4, -6, -12, 0), (3.2, -4, -12, 5)],
+        "RightArm": [(0, -94, 45, 57), (0.8, -83, 41, 41), (1.7, -90, 74, 56), (3.2, -94, 45, 57)],
+        "RightForeArm": [(0, 0, 18, 0), (0.8, 0, 31, 5), (1.7, 0, 1, -9), (3.2, 0, 18, 0)],
+        "LeftArm": [(0, 22, 4, -24), (0.5, -45, 30, -23), (0.8, -41, -5, -29), (1.1, -54, 34, -18), (1.4, -42, 6, -19), (1.8, 4, 16, -24), (2.3, -29, -30, -35), (2.7, -30, -32, -37), (3.2, 22, 4, -24)],
+        "LeftForeArm": [(0, 0, -112, 0), (0.5, 0, -99, 12), (0.8, 0, -97, -1), (1.1, 0, -99, 5), (1.4, 0, -105, -2), (1.8, 0, -111, -6), (2.3, 0, -94, 0), (2.7, 0, -92, 0), (3.2, 0, -112, 0)],
+    }),
+    "type": (1.2, {
+        # One claw down on the keys as the other is up, his head going with them.
+        **sitting(1.2),
+        "Spine": hold(1.2, 7, 0, 0),
+        "Spine2": [(0, 5, 0, 2), (0.3, 5, 0, -2), (0.6, 5, 0, 2), (0.9, 5, 0, -2), (1.2, 5, 0, 2)],
+        "Head": [(0, 2, 7, 0), (0.6, 5, -7, 0), (1.2, 2, 7, 0)],
+        "RightArm": [(0, -40, 63, 70), (0.3, -46, 51, 71), (0.6, -67, 59, 97), (0.9, -48, 47, 73), (1.2, -40, 63, 70)],
+        "RightForeArm": [(0, 0, 49, 0), (0.3, 0, 72, -2), (0.6, 0, 36, 3), (0.9, 0, 72, 1), (1.2, 0, 49, 0)],
+        "LeftArm": [(0, -47, -48, -72), (0.3, -67, -58, -97), (0.6, -48, -47, -73), (0.9, -43, -59, -72), (1.2, -47, -48, -72)],
+        "LeftForeArm": [(0, 0, -72, 0), (0.3, 0, -36, -3), (0.6, 0, -72, -1), (0.9, 0, -49, -3), (1.2, 0, -72, 0)],
+    }),
+    "search": (4.8, {
+        # Bent over, rummaging with each claw in turn, his face kept up so it
+        # shows; then upright, a claw shading his eyes, for a look round.
+        "Hips": [(0, 18, 0, 0), (1.8, 18, 0, 0), (2.3, 0, 0, 0), (4.3, 0, 0, 0), (4.8, 18, 0, 0)],
+        "Spine": [(0, 14, 0, 0), (1.8, 14, 0, 0), (2.3, -3, 0, 0), (4.3, -3, 0, 0), (4.8, 14, 0, 0)],
+        "Spine2": [(0, 10, 0, 0), (1.8, 10, 0, 0), (2.3, 0, 0, 0), (4.3, 0, 0, 0), (4.8, 10, 0, 0)],
+        "Head": [(0, -18, 14, 0), (0.9, -18, -14, 0), (1.8, -18, 14, 0), (2.4, 0, -35, 0), (3.2, 0, -35, 0), (3.6, 0, 35, 0), (4.2, 0, 35, 0), (4.8, -18, 14, 0)],
+        "RightArm": [(0, -100, 44, 101), (0.45, -67, 20, 55), (0.9, -97, 31, 99), (1.35, -67, 19, 55), (1.8, -97, 31, 99), (2.4, -12, -13, 17), (4.2, -12, -14, 17), (4.8, -100, 44, 101)],
+        "RightForeArm": [(0, 0, 0, -5), (0.45, 0, 69, 1), (0.9, 0, 0, -4), (1.35, 0, 69, 2), (1.8, 0, 0, -4), (2.4, 0, 14, 110), (4.2, 0, 13, 110), (4.8, 0, 0, -5)],
+        "LeftArm": [(0, -65, -21, -54), (0.45, -98, -34, -99), (0.9, -67, -19, -55), (1.35, -98, -33, -99), (1.8, -67, -19, -55), (2.4, -96, -86, -42), (4.2, -97, -87, -44), (4.8, -65, -21, -54)],
+        "LeftForeArm": [(0, 0, -69, 0), (0.45, 0, 0, 4), (0.9, 0, -69, -2), (1.35, 0, 0, 4), (1.8, 0, -69, -2), (2.4, 0, -22, 10), (4.2, 0, -22, 10), (4.8, 0, -69, 0)],
+        "LeftUpLeg": [(0, -30, 0, 0), (1.8, -30, 0, 0), (2.3, 0, 0, 0), (4.3, 0, 0, 0), (4.8, -30, 0, 0)],
+        "RightUpLeg": [(0, -30, 0, 0), (1.8, -30, 0, 0), (2.3, 0, 0, 0), (4.3, 0, 0, 0), (4.8, -30, 0, 0)],
+        "LeftLeg": [(0, 14, 0, 0), (1.8, 14, 0, 0), (2.3, 0, 0, 0), (4.3, 0, 0, 0), (4.8, 14, 0, 0)],
+        "RightLeg": [(0, 14, 0, 0), (1.8, 14, 0, 0), (2.3, 0, 0, 0), (4.3, 0, 0, 0), (4.8, 14, 0, 0)],
+    }),
+    "phoneUp": (2, {
+        # His phone held up; he taps it, then throws his left claws up: sent!
+        **sitting(2),
+        "Spine": [(0, 0, 0, 0), (0.6, 2, 0, 0), (0.9, -5, 0, 0), (1.5, -5, 0, 0), (2, 0, 0, 0)],
+        "Head": [(0, -2, -8, 0), (0.6, 2, -8, 0), (0.9, -12, -8, 0), (1.5, -12, -8, 0), (2, -2, -8, 0)],
+        "RightArm": [(0, -70, 50, 45), (0.6, -69, 49, 41), (0.9, -91, 61, 61), (1.5, -98, 53, 68), (2, -70, 50, 45)],
+        "RightForeArm": [(0, 0, 50, 0), (0.6, 0, 54, 1), (0.9, 0, 18, -9), (1.5, 0, 18, -6), (2, 0, 50, 0)],
+        "LeftArm": [(0, -53, -47, -61), (0.35, -85, -49, -80), (0.6, -141, -30, -136), (0.95, -96, -20, -22), (1.5, -82, -26, -13), (2, -53, -47, -61)],
+        "LeftForeArm": [(0, 0, -75, 0), (0.35, 0, -62, 2), (0.6, 0, 0, 7), (0.95, 0, -54, -14), (1.5, 0, -55, -5), (2, 0, -75, 0)],
+    }),
+    "phoneClose": (2, {
+        # Both claws on his phone, peering closer at the numbers.
+        **sitting(2),
+        "Spine": [(0, 6, -26, 0), (0.8, 14, -26, 0), (1.4, 14, -26, 0), (2, 6, -26, 0)],
+        "Head": [(0, 2, -16, 0), (0.5, 7, -2, 0), (1, 9, -16, 0), (1.5, 7, -2, 0), (2, 2, -16, 0)],
+        "RightArm": [(0, -44, 43, 68), (0.8, -40, 37, 65), (1.4, -40, 37, 65), (2, -44, 43, 68)],
+        "RightForeArm": [(0, 0, 84, 0), (0.8, 0, 98, 0), (1.4, 0, 98, 0), (2, 0, 84, 0)],
+        "LeftArm": [(0, -51, -50, -71), (0.8, -59, -54, -72), (1.4, -59, -54, -72), (2, -51, -50, -71)],
+        "LeftForeArm": [(0, 0, -79, 0), (0.8, 0, -85, 0), (1.4, 0, -85, 0), (2, 0, -79, 0)],
+    }),
 }
 
 # Heights the viewer lifts him by (visuals.ts: characters.mando).
@@ -511,6 +578,10 @@ HIPS_MOVES = {
     "sitPhone": (0, SIT_RAISE, 0),
     "sitGaming": (0, SIT_RAISE, 0),
     "eat": (0, SIT_RAISE, 0),
+    "sitTalk": (0, SIT_RAISE, 0),
+    "type": (0, SIT_RAISE, 0),
+    "phoneUp": (0, SIT_RAISE, 0),
+    "phoneClose": (0, SIT_RAISE, 0),
     # Down as his knees bend, so his feet stay on the floor.
     "carry": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 0, -0.04, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
 }

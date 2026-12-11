@@ -40,6 +40,22 @@ describe("props", () => {
     expect(showing(mando.root)).toEqual([]);
   });
 
+  it("shines his phone's screen in the colour its hold says, and leaves it dark when it says none", () => {
+    const mando = placeholderMando(VISUALS);
+    const held = createHeldProps(mando, VISUALS);
+    const shine = (): string[] => {
+      const colours: string[] = [];
+      mando.pieces.gripRight!.getObjectByName("prop:phone")!.traverse((each) => {
+        if (each instanceof Mesh && each.material.emissive.getHex() !== 0) colours.push(`#${each.material.emissive.getHexString()}`);
+      });
+      return colours;
+    };
+    held.show([{ prop: "phone", hand: "right", glow: "#4fc47a" }]);
+    expect(shine()).toEqual(["#4fc47a"]);
+    held.show([{ prop: "phone", hand: "right" }]);
+    expect(shine()).toEqual([]);
+  });
+
   it("builds props from rounded parts", () => {
     const mando = placeholderMando(VISUALS);
     createHeldProps(mando, VISUALS).show([{ prop: "controller", hand: "front" }]);

@@ -3,7 +3,7 @@
 // them. All are rounded parts from the config, built once and shown or
 // hidden: what shows is decided elsewhere (look-now.ts), from the world.
 
-import { Euler, Group, Quaternion, type Object3D } from "three";
+import { Euler, Group, Mesh, Quaternion, type MeshStandardMaterial, type Object3D } from "three";
 import { degrees, PROP_NAMES, type PhoneRest, type PropHold, type Vec3, type Visuals } from "../config/visuals";
 import { buildGroup } from "../scene/shapes";
 import type { CharacterModel } from "./models";
@@ -39,6 +39,8 @@ export interface HeldProps {
  */
 export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldProps {
   const built = new Map<string, Object3D>();
+  /** The materials of each thing's glowing parts. */
+  const glowing = new Map<Object3D, MeshStandardMaterial[]>();
   /** How each thing showing is held, with its turn worked out once. */
   const showing = new Map<Object3D, { readonly hold: PropHold; readonly turn: Quaternion }>();
   for (const grip of GRIPS) {
@@ -48,6 +50,11 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
       const prop = new Group();
       prop.name = `prop:${name}`;
       prop.add(buildGroup(visuals.props[name], {}, visuals));
+      const glows: MeshStandardMaterial[] = [];
+      prop.traverse((part) => {
+        if (part instanceof Mesh && part.material.emissive.getHex() !== 0) glows.push(part.material);
+      });
+      glowing.set(prop, glows);
       prop.visible = false;
       anchor.add(prop);
       built.set(`${name}@${grip}`, prop);
@@ -73,13 +80,14 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
     },
     show(holds) {
       // Asked every frame, mostly for the same things.
-      if (holds === shown) return;
+      if (shown?.length === holds.length && holds.every((hold, index) => hold === shown![index])) return;
       shown = holds;
       for (const prop of built.values()) prop.visible = false;
       showing.clear();
       for (const hold of holds) {
         const prop = built.get(`${hold.prop}@${GRIP_FOR[hold.hand]}`)!;
         prop.visible = true;
+        for (const material of glowing.get(prop)!) material.emissive.set(hold.glow ?? "#000000");
         const [x, y, z] = hold.turn ?? AT_GRIP;
         showing.set(prop, { hold, turn: new Quaternion().setFromEuler(new Euler(degrees(x), degrees(y), degrees(z))) });
       }

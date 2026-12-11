@@ -42,8 +42,8 @@ describe("placeholder Mando", () => {
     }
   });
 
-  it("has the pieces the clips move: legs (both and each), arms, head and phone", () => {
-    for (const name of ["body", "legs", "legLeft", "legRight", "head", "armLeft", "armRight", "phone"]) {
+  it("has the pieces the clips move: legs (both and each), arms and head", () => {
+    for (const name of ["body", "legs", "legLeft", "legRight", "head", "armLeft", "armRight"]) {
       expect(mando.pieces[name], name).toBeDefined();
     }
   });

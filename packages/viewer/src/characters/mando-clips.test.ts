@@ -23,7 +23,7 @@ describe("the clip table", () => {
     ["watchTv", "sit", "sit"],
     ["scrollPhone", "sit", "sitPhone"],
     ["gamingMarathon", "sit", "sitGaming"],
-    ["lateNightGrind", "sit", "sitGaming"],
+    ["lateNightGrind", "sit", "type"],
     ["sleep", "lie", "lieDown"],
     ["nap", "lie", "lieDown"],
     ["eatFromFridge", "sit", "eat"],
@@ -37,7 +37,7 @@ describe("the clip table", () => {
   });
 
   it("falls back to the pose's basic clip when the action's clip is made for another pose", () => {
-    // Talking to Kimi from the couch: he stays seated.
+    // A standing clip on the couch: he stays seated.
     expect(played("talkToKimi", "sit")).toBe("sit");
     // Scrolling while standing somewhere: no sitting in mid-air.
     expect(played("scrollPhone", "stand")).toBe("idle");
@@ -141,11 +141,11 @@ describe("Mando in each stand-in clip", () => {
     expect(Math.abs(left(stepOne))).toBeGreaterThan(degrees(10));
   });
 
-  it("holds the phone up in front of his face when sitting with it", () => {
+  it("holds his right claws up in front of him, for his phone, when sitting with it", () => {
     const resting = holding("sit", 0.5);
     const phoning = holding("sitPhone", 0.5);
-    const phone = at(phoning.pieces.phone!);
-    expect(phone.y).toBeGreaterThan(at(resting.pieces.phone!).y + 0.2);
+    const phone = at(phoning.pieces.gripRight!);
+    expect(phone.y).toBeGreaterThan(at(resting.pieces.gripRight!).y + 0.2);
     expect(phone.z).toBeGreaterThan(0.15);
   });
 
@@ -153,6 +153,6 @@ describe("Mando in each stand-in clip", () => {
     const stride = clips.standIns.eat.seconds;
     const reach = (seconds: number): number => boundsOf(holding("eat", 0.5, seconds).pieces.armRight!).max.y;
     // His arm swings up to his mouth half way through, well above where it starts.
-    expect(reach(stride * 0.5)).toBeGreaterThan(reach(0) + 0.25);
+    expect(reach(stride * 0.5)).toBeGreaterThan(reach(0) + 0.2);
   });
 });

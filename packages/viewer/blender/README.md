@@ -32,7 +32,7 @@ still fits the viewer (pieces, clips, faces, sitting and lying heights).
 Edit the script, not the file: sizes and colours are at the top and match
 the placeholder in `src/config/visuals.ts`. If you change his size, sitting or
 lying shape, keep `SIT_BOTTOM` here equal to `sitBottom` there, or the test
-will say so. The node names the viewer looks for (bones, `Phone`,
+will say so. The node names the viewer looks for (bones,
 `faceBored`…) are listed in the config under `characters.mando.glb`.
 
 ## Kimi

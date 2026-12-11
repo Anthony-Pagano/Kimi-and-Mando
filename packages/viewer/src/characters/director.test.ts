@@ -47,6 +47,15 @@ const headOf = (director: Director): Vector3 => {
   return director.mando.pieces.head!.localToWorld(new Vector3(0, VISUALS.characters.mando.headMiddle, 0));
 };
 
+/** What he holds that shows, each as "prop@grip". */
+const visibleProps = (director: Director): string[] => {
+  const seen: string[] = [];
+  director.mando.root.traverse((each) => {
+    if (each.name.startsWith("prop:") && each.visible) seen.push(`${each.name.slice(5)}@${each.parent!.name}`);
+  });
+  return seen;
+};
+
 let director: Director;
 let apartment: Apartment;
 beforeEach(() => {
@@ -202,9 +211,9 @@ describe("the director", () => {
 
   it("shows his phone only while he has it", () => {
     director.apply(update("livingArea", null));
-    expect(director.mando.pieces.phone!.visible).toBe(true);
+    expect(visibleProps(director)).toEqual(["phone@gripRight"]);
     director.apply(update("livingArea", null, { items: { controller: "livingArea", phone: "hidden" } }));
-    expect(director.mando.pieces.phone!.visible).toBe(false);
+    expect(visibleProps(director)).toEqual([]);
   });
 
   it("has already turned to face the right way on the frame he sits or lies down", () => {
@@ -491,7 +500,7 @@ describe("the director", () => {
     // Talking to Kimi from the couch: he stays seated.
     director.apply(update("livingArea", "talkToKimi"));
     run(director, 2);
-    expect(director.mandoClip).toBe("sit");
+    expect(director.mandoClip).toBe("sitTalk");
     expect(director.mando.pieces.legs!.rotation.x).toBeCloseTo(degrees(-90));
   });
 
@@ -615,13 +624,6 @@ describe("the director, as an action goes on", () => {
     const [x, z] = floorPointOf(director);
     return Math.hypot(x - spots[spot].at[0], z - spots[spot].at[1]) < 0.05;
   };
-  const visibleProps = (director: Director): string[] => {
-    const seen: string[] = [];
-    director.mando.root.traverse((each) => {
-      if (each.name.startsWith("prop:") && each.visible) seen.push(`${each.name.slice(5)}@${each.parent!.name}`);
-    });
-    return seen;
-  };
   const roomProp = (director: Director, name: string): boolean => director.group.getObjectByName(name)!.visible;
 
   it("walks from stop to stop as the shown time moves", () => {
@@ -653,13 +655,13 @@ describe("the director, as an action goes on", () => {
     director.apply(timed("livingArea", "orderTakeout", 0.5, 0.4));
     director.tick(0);
     expect(visibleProps(director)).toEqual(expect.arrayContaining(["takeoutBox@gripLeft", "fork@gripRight"]));
-    expect(director.mando.pieces.phone!.visible).toBe(false);
+    expect(visibleProps(director)).not.toContain("phone@gripRight");
   });
 
   it("rests his phone on the nightstand while he sleeps", () => {
     director.apply(timed("bedroom", "sleep", 8, 1));
     director.tick(0);
-    expect(director.mando.pieces.phone!.visible).toBe(false);
+    expect(visibleProps(director)).toEqual([]);
     expect(roomProp(director, "phoneOnNightstand")).toBe(true);
   });
 
@@ -670,7 +672,7 @@ describe("the director, as an action goes on", () => {
     expect(roomProp(director, "controllerOnTable")).toBe(false);
     director.apply(update("livingArea", null));
     director.tick(0);
-    expect(visibleProps(director)).toEqual([]);
+    expect(visibleProps(director)).toEqual(["phone@gripRight"]);
     expect(roomProp(director, "controllerOnTable")).toBe(true);
   });
 
@@ -706,10 +708,10 @@ describe("the director, as an action goes on", () => {
     director.tick(0);
     director.apply(timed("bedroom", "sleep", 8, 1));
     run(director, 1);
-    expect(director.mando.pieces.phone!.visible).toBe(true);
+    expect(visibleProps(director)).toEqual(["phone@gripRight"]);
     expect(roomProp(director, "phoneOnNightstand")).toBe(false);
     run(director, 25);
-    expect(director.mando.pieces.phone!.visible).toBe(false);
+    expect(visibleProps(director)).toEqual([]);
     expect(roomProp(director, "phoneOnNightstand")).toBe(true);
   });
 

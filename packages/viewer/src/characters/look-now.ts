@@ -15,10 +15,10 @@ export interface MandoNow {
   readonly target: Target;
   /** What he plays once settled there; null for his pose's basic clip. */
   readonly clip: ClipName | null;
-  /** What he plays walking, and holds on the way. */
+  /** What he plays walking, and holds on the way (his phone too, if he'll have it there). */
   readonly walkClip: ClipName;
   readonly walkHolds: readonly PropHold[];
-  /** What he holds once he's there. */
+  /** What he holds once he's there (his phone too, if it's in his hand). */
   readonly holds: readonly PropHold[];
   /** His phone: in his hand, lying by him (at `phoneRest`), or not shown (in his pocket, or hidden by Kimi). */
   readonly phone: "hand" | "rest" | "none";
@@ -76,7 +76,7 @@ export function mandoNow(
   ];
   let clip: ClipName | null = null;
   let holds: readonly PropHold[] = [];
-  let holdsPhone = look === null;
+  let phoneHold: PropHold | null = look === null ? config.mando.phoneInHand : null;
   let reactions: readonly ReactionName[] = [];
   let effects: readonly EffectName[] = [];
   for (const change of changes) {
@@ -84,7 +84,7 @@ export function mandoNow(
     if (change.clip !== undefined) clip = change.clip;
     // A phase that names its own clip is a new part of the action: it says what's held afresh.
     if (change.holds !== undefined || change === phase) holds = change.holds ?? [];
-    if (change.holdsPhone !== undefined || change === phase) holdsPhone = change.holdsPhone ?? false;
+    if (change.phone !== undefined || change === phase) phoneHold = change.phone ?? null;
     if (change.room !== undefined || change === phase) reactions = change.room ?? [];
     if (change.effects !== undefined || change === phase) effects = change.effects ?? [];
   }
@@ -92,18 +92,20 @@ export function mandoNow(
   if (stop?.clip !== undefined) clip = stop.clip;
 
   const spot = target === "away" ? null : config.spots[target];
+  if (look?.seatedClip !== undefined && spot?.pose === "sit") clip = look.seatedClip;
   const lying = spot?.pose === "lie";
   let phone: MandoNow["phone"] = "none";
   if (items.phone === "withMando" && target !== "away") {
     if (lying) phone = "rest";
-    else if (holdsPhone) phone = "hand";
+    else if (phoneHold) phone = "hand";
   }
   return {
     target,
     clip,
     walkClip: stop?.walkClip ?? "walk",
-    walkHolds: stop?.walkHolds ?? [],
-    holds: target === "away" ? [] : holds,
+    // He keeps his phone in his hand till he's there, even if he's about to put it down by him.
+    walkHolds: [...(stop?.walkHolds ?? []), ...(phone === "none" ? [] : [config.mando.phoneInHand])],
+    holds: target === "away" ? [] : [...holds, ...(phone === "hand" && phoneHold ? [phoneHold] : [])],
     phone,
     phoneRest: phone === "rest" ? (spot?.phoneRest ?? null) : null,
     controller: items.controller === "hidden" ? "none" : holds.some((hold) => hold.prop === "controller") ? "hands" : "table",

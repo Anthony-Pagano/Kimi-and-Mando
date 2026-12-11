@@ -215,10 +215,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.
-    const carried = now.phone === "hand" || (!settled && now.phone === "rest");
-    mando.pieces.phone!.visible = carried;
     roomProps.show({
-      phoneRest: carried ? null : now.phoneRest,
+      phoneRest: settled ? now.phoneRest : null,
       controllerOnTable: now.controller === "table" || (!settled && now.controller === "hands"),
     });
   }

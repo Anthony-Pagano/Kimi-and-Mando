@@ -64,7 +64,7 @@ beforeAll(async () => {
 
 describe("the Blender Mando file", () => {
   it("loads with every piece, clip and mood face the viewer uses", () => {
-    for (const piece of ["head", "phone"]) expect(model.pieces[piece], piece).toBeDefined();
+    for (const piece of ["head"]) expect(model.pieces[piece], piece).toBeDefined();
     expect(model.clips.map((clip) => clip.name).sort()).toEqual([...CLIP_NAMES].sort());
     for (const mood of MANDO_MOODS) expect(model.pieces[faceName(mood)], mood).toBeDefined();
   });
@@ -179,7 +179,7 @@ describe("the Blender Mando file", () => {
 
   it("sits with the underside of his shorts at sitBottom, so he rests on the seat", () => {
     // What rests on the seat: his hips and thighs (shins and feet hang over the edge).
-    for (const clip of ["sit", "sitPhone", "sitGaming", "eat"] as const) {
+    for (const clip of CLIP_NAMES.filter((name) => mando.clips.poses[name] === "sit")) {
       pose(model, clip, 0.3);
       const seated = boxOf(model, (bone) => bone === "Hips" || bone.endsWith("UpLeg"));
       expect(seated.min.y, clip).toBeCloseTo(mando.sitBottom, 2);
@@ -214,15 +214,20 @@ describe("what his clips do", () => {
   }
   const bone = (name: string): Vector3 => model.root.getObjectByName(`mixamorig${name}`)!.getWorldPosition(new Vector3());
   const grip = (side: "Right" | "Left"): Vector3 => model.pieces[`grip${side}`]!.getWorldPosition(new Vector3());
-  /** The tip of his middle claw (13 cm from the wrist, as the script builds it). */
-  const claw = (side: "Right" | "Left"): Vector3 => {
-    const points: Vector3[] = [];
-    model.root.traverse((part) => {
-      if (part instanceof Mesh && part.name.startsWith(`${side}Hand_claw`)) points.push(...cornersOf(part));
-    });
+  /** The tips of a hand's three claws: each one's furthest point from the wrist. */
+  const clawTips = (side: "Right" | "Left"): Vector3[] => {
     const wrist = bone(`${side}Hand`);
-    const far = points.reduce((best, point) => (point.distanceTo(wrist) > best.distanceTo(wrist) ? point : best));
-    return far;
+    const tips: Vector3[] = [];
+    model.root.traverse((part) => {
+      if (!(part instanceof Mesh) || !part.name.startsWith(`${side}Hand_claw`)) return;
+      tips.push(cornersOf(part).reduce((best, point) => (point.distanceTo(wrist) > best.distanceTo(wrist) ? point : best)));
+    });
+    return tips;
+  };
+  /** The middle of those tips. */
+  const claw = (side: "Right" | "Left"): Vector3 => {
+    const tips = clawTips(side);
+    return tips.reduce((sum, tip) => sum.add(tip), new Vector3()).divideScalar(tips.length);
   };
   /** Every point of a shape, in the room. */
   function cornersOf(part: Mesh): Vector3[] {
@@ -349,5 +354,90 @@ describe("what his clips do", () => {
       middles.push(controller[0]!.getWorldPosition(new Vector3()));
     }
     expect(spanOf(middles)).toBeGreaterThan(0.08);
+  });
+
+  it("talks from his seat in clearly different poses, each held a moment", () => {
+    const poses = [0.6, 1.6, 2.6, 0].map((seconds) => {
+      act("sitTalk", seconds);
+      return [grip("Right"), grip("Left")] as const;
+    });
+    // Every two of them differ by 20 cm in at least one hand.
+    poses.forEach((one, index) => {
+      for (const other of poses.slice(index + 1)) expect(Math.max(one[0].distanceTo(other[0]), one[1].distanceTo(other[1]))).toBeGreaterThan(0.2);
+    });
+    // Held: nothing moves for the 0.3 s round each of the first three.
+    for (const [from, to] of [[0.45, 0.75], [1.4, 1.8], [2.4, 2.8]] as const) {
+      act("sitTalk", from);
+      const before = grip("Right");
+      act("sitTalk", to);
+      expect(grip("Right").distanceTo(before), `from ${from}`).toBeLessThan(0.04);
+    }
+  });
+
+  it("films himself: the phone still, clear of his face, its screen turned to it, the other hand talking", () => {
+    const [phones, hands]: [Vector3[], Vector3[]] = [[], []];
+    for (const seconds of through("vlog")) {
+      act("vlog", seconds, [looks.filmContent.inRoom!.livingArea!.phone!]);
+      const [, screen] = partsOf("phone");
+      phones.push(grip("Right"));
+      hands.push(grip("Left"));
+      expect(phones.at(-1)!.x, `at ${seconds}`).toBeLessThan(-0.35);
+      // The screen faces backwards out of the phone; the way to his face from there is within 40 degrees of it.
+      const out = new Vector3(0, 0, -1).transformDirection(screen!.matrixWorld);
+      const toFace = mouth().sub(screen!.getWorldPosition(new Vector3()));
+      expect(out.angleTo(toFace), `at ${seconds}`).toBeLessThan(degrees(40));
+      expect(hands.at(-1)!.y, `at ${seconds}`).toBeLessThan(1.1);
+    }
+    expect(spanOf(phones)).toBeLessThan(0.05);
+    expect(spanOf(hands)).toBeGreaterThan(0.3);
+  });
+
+  it("types: each claw down on the keys in turn, never through them", () => {
+    // In his frame the laptop's keys are 0.66 up.
+    const keys = 0.66;
+    const down = { Right: [] as number[], Left: [] as number[] };
+    for (const seconds of through("type", 16)) {
+      act("type", seconds);
+      for (const side of ["Right", "Left"] as const) {
+        const lowest = Math.min(...clawTips(side).map((tip) => tip.y));
+        expect(lowest, `${side} at ${seconds}`).toBeGreaterThan(keys - 0.01);
+        if (lowest < keys + 0.02) down[side].push(seconds);
+      }
+    }
+    expect(down.Right.length).toBeGreaterThan(0);
+    expect(down.Left.length).toBeGreaterThan(0);
+    // Never both at once.
+    expect(down.Right.filter((seconds) => down.Left.includes(seconds))).toEqual([]);
+  });
+
+  it("searches: bent over rummaging, then upright for a look round both ways, a claw shading his eyes", () => {
+    const lean = (): number => bone("Neck").z - bone("Hips").z;
+    const looking = (): number => new Vector3(0, 0, 1).transformDirection(model.pieces.head!.matrixWorld).x;
+    act("search", 0.5);
+    expect(lean()).toBeGreaterThan(0.2);
+    expect(grip("Right").distanceTo(grip("Left"))).toBeGreaterThan(0.4);
+    act("search", 2.8);
+    expect(lean()).toBeLessThan(0.05);
+    expect(looking()).toBeLessThan(-0.4);
+    expect(grip("Left").y).toBeGreaterThan(1.25);
+    act("search", 3.9);
+    expect(looking()).toBeGreaterThan(0.4);
+  });
+
+  it("uses his phone three ways that can't be mixed up: low and slumped, held up, or close in both claws", () => {
+    const phone = (): Vector3 => partsOf("phone")[0]!.getWorldPosition(new Vector3());
+    act("sitPhone", 0.3, [looks.scrollPhone.phone!]);
+    const [scroll, scrollLeft] = [phone(), grip("Left")];
+    act("phoneUp", 1.2, [looks.postContent.phone!]);
+    const [post, postLeft] = [phone(), grip("Left")];
+    act("phoneClose", 1.1, [looks.checkFollowerStats.phone!]);
+    const [stats, statsLeft] = [phone(), grip("Left")];
+    expect(post.y).toBeGreaterThan(scroll.y + 0.25);
+    expect(postLeft.y).toBeGreaterThan(1.2);
+    expect(scrollLeft.y).toBeLessThan(0.65);
+    expect(statsLeft.distanceTo(stats)).toBeLessThan(0.15);
+    // Between both claws.
+    expect(grip("Right").distanceTo(stats)).toBeLessThan(0.15);
+    expect(stats.distanceTo(mouth())).toBeLessThan(post.distanceTo(mouth()));
   });
 });

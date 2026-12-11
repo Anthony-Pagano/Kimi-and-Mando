@@ -1054,7 +1054,7 @@ function hibiscus(at: Vec3, leafSide: number): Part[] {
 const ARM_SPLAY = 15;
 
 /** One of Mando's arms, hanging from the shoulder: short coral sleeve, long furry arm, three cream claws. */
-function mandoArm(name: string, side: number, held: readonly PartGroup[] = []): PartGroup {
+function mandoArm(name: string, side: number): PartGroup {
   return {
     name,
     pivot: [side * 0.27, 0.92, 0],
@@ -1067,7 +1067,7 @@ function mandoArm(name: string, side: number, held: readonly PartGroup[] = []): 
       ),
     ],
     // A marker at his claws, turned back so it lines up with his body at rest: what he holds hangs here.
-    children: [{ name: side > 0 ? "gripLeft" : "gripRight", pivot: [0, -0.5, 0.03], turn: [0, 0, -side * ARM_SPLAY], parts: [] }, ...held],
+    children: [{ name: side > 0 ? "gripLeft" : "gripRight", pivot: [0, -0.5, 0.03], turn: [0, 0, -side * ARM_SPLAY], parts: [] }],
   };
 }
 
@@ -1090,8 +1090,7 @@ function mandoLeg(name: string, side: number): PartGroup {
 /**
  * Placeholder Mando: a sloth of about 1.55 m with a big head (a third of his
  * height, art-style.md's head to body of about 1:2), in his coral Hawaiian
- * shirt, khaki shorts and teal slides, phone in his claws. Feet at the
- * origin, facing +z. Step 9 replaces this with the Blender model.
+ * shirt, khaki shorts and teal slides. Feet at the origin, facing +z. Step 9 replaces this with the Blender model.
  */
 const MANDO_MODEL: PartGroup = {
   name: "body",
@@ -1132,14 +1131,7 @@ const MANDO_MODEL: PartGroup = {
     },
     // Arms are named for his own left and right (he faces +z, so his left is +x), like a rig's bones.
     mandoArm("armLeft", 1),
-    mandoArm("armRight", -1, [
-      {
-        // His phone, in his right claws, so it moves with his arm. Bigger than life, like all he holds (see `PROPS`). Shown only while he has it (the state's `items.phone`).
-        name: "phone",
-        pivot: [0, -0.5, 0.06],
-        parts: [{ shape: "box", size: [0.11, 0.21, 0.022], round: 0.01, at: [0, 0, 0], color: GADGET }],
-      },
-    ]),
+    mandoArm("armRight", -1),
     // A marker in front of his belly at hand height: what he carries in both arms (a box, the controller).
     { name: "gripFront", pivot: [0, 0.78, 0.32], parts: [] },
   ],
@@ -1235,6 +1227,12 @@ export const CLIP_NAMES = [
   "mop",
   "carry",
   "walkCarry",
+  "sitTalk",
+  "vlog",
+  "type",
+  "search",
+  "phoneUp",
+  "phoneClose",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -1350,6 +1348,12 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   mop: DRAWN_STAND_INS.talk,
   carry: DRAWN_STAND_INS.idle,
   walkCarry: DRAWN_STAND_INS.walk,
+  sitTalk: DRAWN_STAND_INS.sit,
+  vlog: DRAWN_STAND_INS.talk,
+  type: DRAWN_STAND_INS.sitGaming,
+  search: DRAWN_STAND_INS.idle,
+  phoneUp: DRAWN_STAND_INS.sitPhone,
+  phoneClose: DRAWN_STAND_INS.sitPhone,
 };
 
 /**
@@ -1388,7 +1392,8 @@ const SPOTS = {
   shower: { room: "bathroom", at: [-4.85, 1.65], facing: 60, pose: "stand", seat: 0.1, from: [-3.85, 2.6] },
   toilet: { room: "bathroom", at: [-5, 3.3], facing: 90, pose: "sit", seat: 0.44, from: [-4.3, 3.3] },
   // Kitchen
-  kitchenIdle: { room: "kitchen", at: [2.95, -2.1], facing: 20, pose: "stand" },
+  // To the side of the TV, which would hide his legs from further left.
+  kitchenIdle: { room: "kitchen", at: [4.95, -2], facing: 20, pose: "stand" },
   // Behind the island.
   stove: { room: "kitchen", at: [0.2, -2.5], facing: 0, pose: "stand", from: [0.2, -2.65] },
   sink: { room: "kitchen", at: [1.75, -2.5], facing: 0, pose: "stand", from: [1.75, -2.65] },
@@ -1448,6 +1453,7 @@ export const PROP_NAMES = [
   "takeoutBox",
   "fork",
   "mop",
+  "phone",
 ] as const;
 export type PropName = (typeof PROP_NAMES)[number];
 
@@ -1461,14 +1467,16 @@ export interface PropHold {
   readonly turn?: Vec3;
   /** It leans and turns with his body (a box against his chest) instead of staying upright. */
   readonly leans?: boolean;
+  /** The colour its glowing part (his phone's screen) shines; left out: it's dark. */
+  readonly glow?: string;
 }
 
-/** What can change within a look: the clip, what he holds, whether he's using his phone, and what the room does. */
+/** What can change within a look: the clip, what he holds, how he holds his phone, and what the room does. */
 export interface LookChange {
   readonly clip?: ClipName;
   readonly holds?: readonly PropHold[];
-  /** He's using his phone, so it's in his hand (if he has it). */
-  readonly holdsPhone?: boolean;
+  /** How he holds his phone, if he has it; left out: it's put away. */
+  readonly phone?: PropHold;
   /** What the furniture does while he's at it. */
   readonly room?: readonly ReactionName[];
   /** The particles it lets out. */
@@ -1499,6 +1507,8 @@ export interface RouteStop {
  *   plays walk, unless the stop he's going to says otherwise.
  * - `inRoom`: changes in one room (filming at the desk or with his phone).
  * - `preppedMeal`: changes when he's eating a meal Kimi prepped.
+ * - `seatedClip`: what he plays instead if he's seated (talking to Kimi from
+ *   the couch).
  * - `phases`: changes for later parts of the action.
  * - `via`: a spot he stops at for a moment on his way there, when he starts
  *   the action (the fridge, to get the food).
@@ -1512,6 +1522,7 @@ export interface MandoLook extends LookChange {
     | { readonly route: readonly RouteStop[] };
   readonly inRoom?: Readonly<Partial<Record<Room, LookChange>>>;
   readonly preppedMeal?: LookChange;
+  readonly seatedClip?: ClipName;
   readonly phases?: readonly LookPhase[];
   readonly via?: SpotName;
   readonly usesFridge?: boolean;
@@ -1638,6 +1649,16 @@ const PROPS = {
       { shape: "box", size: [0.16, 0.05, 0.09], round: 0.02, at: [0.155, -0.64, 0.295], color: "#FFF6E8" },
     ],
   },
+  phone: {
+    // Upright, its screen towards his face. The screen is a little bigger than
+    // the rest, so its glow shows round the edge to us, who see its back.
+    name: "phone",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [0.11, 0.21, 0.02], round: 0.01, at: [0, 0, 0.004], color: GADGET },
+      { shape: "box", size: [0.126, 0.226, 0.012], round: 0.006, at: [0, 0, -0.01], color: "#2E3A55", glow: "#FFFFFF" },
+    ],
+  },
   takeoutBox: {
     name: "takeoutBox",
     pivot: [0, 0, 0],
@@ -1669,6 +1690,12 @@ const front = (prop: PropName, way: HoldWay = {}): PropHold => ({ prop, hand: "f
 const TO_MOUTH: HoldWay = { turn: [0, 34, -66] };
 /** The box he carries: against his chest, leaning as he leans. */
 const BOX_IN_ARMS: PropHold = front("box", { leans: true });
+/** His phone when he's only carrying it: flat along his claws, going with his hand. */
+const PHONE_IN_HAND: PropHold = right("phone", { at: [0.02, -0.03, -0.03], turn: [90, 0, 90], leans: true });
+/** His phone when he's using it, its lower part in his claws and its top tipped back, so the screen faces him. */
+const TO_HIS_FACE: HoldWay = { at: [0.02, 0.06, 0.02], turn: [25, -20, 0] };
+/** The colour his phone's screen shines for what he's doing on it, so each is told apart from afar. */
+const PHONE_GLOW = { scroll: "#6FC3F2", post: "#FF7F66", stats: "#4FC47A", order: "#F7A63C" };
 
 /**
  * How each of Mando's actions looks (packages/viewer/plans/2026-12-12-viewer-actions-design.md,
@@ -1677,12 +1704,14 @@ const BOX_IN_ARMS: PropHold = front("box", { leans: true });
 const MANDO_LOOKS = {
   workShift: { where: { spots: {} } },
   groceryRun: { where: { spots: {} } },
-  lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "sitGaming", room: ["laptop"] },
+  lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"] },
   filmContent: {
     where: { spots: { bedroom: "deskStool", livingArea: "livingFilm" } },
-    clip: "talk",
-    // At the desk the ring light and the camera are on; in the living area he films himself, phone held up.
-    inRoom: { bedroom: { room: ["ringLight", "cameraLight"] }, livingArea: { holdsPhone: true } },
+    // At the desk the ring light and the camera are on; in the living area he films himself, his phone held out and turned to his face.
+    inRoom: {
+      bedroom: { clip: "sitTalk", room: ["ringLight", "cameraLight"] },
+      livingArea: { clip: "vlog", phone: right("phone", { at: [0, 0.06, 0], turn: [8, -45, 0] }) },
+    },
   },
   gamingMarathon: { where: { spots: { livingArea: "couch" } }, clip: "sitGaming", holds: [front("controller", { at: [0, 0.07, 0.065], turn: [-20, 0, 0], leans: true })], room: ["tvGame"] },
   sleep: { where: { spots: { bedroom: "bed" } }, clip: "lieDown", effects: ["sleepZs"] },
@@ -1698,7 +1727,7 @@ const MANDO_LOOKS = {
   },
   searchForItem: {
     where: { route: [{ spot: "searchBedroom" }, { spot: "searchKitchen" }, { spot: "searchLiving" }] },
-    clip: "idle",
+    clip: "search",
   },
   movingOut: {
     where: {
@@ -1736,15 +1765,16 @@ const MANDO_LOOKS = {
     where: "phoneSpot",
     // Ordering on his phone, then eating it when it comes.
     phases: [
-      { from: 0, clip: "sitPhone", holdsPhone: true },
+      { from: 0, clip: "sitPhone", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.order }) },
       { from: 2 / 3, clip: "eat", holds: [left("takeoutBox"), right("fork", TO_MOUTH)] },
     ],
   },
-  scrollPhone: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
-  postContent: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
-  checkFollowerStats: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
+  scrollPhone: { where: "phoneSpot", clip: "sitPhone", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.scroll }) },
+  postContent: { where: "phoneSpot", clip: "phoneUp", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.post }) },
+  // Between both claws.
+  checkFollowerStats: { where: "phoneSpot", clip: "phoneClose", phone: right("phone", { at: [0.07, 0.06, 0.05], turn: [25, -26, 0], glow: PHONE_GLOW.stats }) },
   watchTv: { where: { spots: { livingArea: "couch" } }, clip: "sit", room: ["tvSoft"] },
-  talkToKimi: { where: "stay", clip: "talk", holdsPhone: true },
+  talkToKimi: { where: "stay", clip: "talk", seatedClip: "sitTalk", phone: PHONE_IN_HAND },
 } as const satisfies Record<MandoActionName, MandoLook>;
 
 /** Where Kimi goes for each of her actions. With no action she's beside Mando, or wandering while he's away. */
@@ -1780,6 +1810,8 @@ const CHARACTERS = {
     model: MANDO_MODEL,
     /** How each of his actions looks: where, what he plays, what he holds. */
     looks: MANDO_LOOKS as Readonly<Record<MandoActionName, MandoLook>>,
+    /** How he holds his phone when he isn't using it: with nothing to do, and on his way somewhere. */
+    phoneInHand: PHONE_IN_HAND,
     /** His phone lying flat, for when it rests by him while he lies down. */
     phoneLying: {
       name: "phoneLying",
@@ -1814,6 +1846,12 @@ const CHARACTERS = {
         mop: "stand",
         carry: "stand",
         walkCarry: "stand",
+        sitTalk: "sit",
+        vlog: "stand",
+        type: "sit",
+        search: "stand",
+        phoneUp: "sit",
+        phoneClose: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -1824,7 +1862,7 @@ const CHARACTERS = {
      * The real model (step 9), if the file exists: it replaces the placeholder.
      * three.js drops ":", ".", "/" and brackets from node names when it loads
      * a file, and turns spaces into "_": "mixamorig:Head" is found as
-     * "mixamorigHead", "Phone Mesh" as "Phone_Mesh".
+     * "mixamorigHead", "Left Claw" as "Left_Claw".
      */
     glb: {
       /** Where the file is served from (packages/viewer/public/...). */
@@ -1847,16 +1885,21 @@ const CHARACTERS = {
         mop: "mop",
         carry: "carry",
         walkCarry: "walkCarry",
+        sitTalk: "sitTalk",
+        vlog: "vlog",
+        type: "type",
+        search: "search",
+        phoneUp: "phoneUp",
+        phoneClose: "phoneClose",
       } as Readonly<Record<ClipName, string>>,
-      /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it; the phone shows or hides. */
+      /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {
         head: "mixamorigHead",
-        phone: "Phone",
         // Where what he holds hangs: in each hand's claws, and in front of him.
         gripRight: "gripRight",
         gripLeft: "gripLeft",
         gripFront: "gripFront",
-      } as Readonly<Record<"head" | "phone" | "gripRight" | "gripLeft" | "gripFront", string>>,
+      } as Readonly<Record<"head" | "gripRight" | "gripLeft" | "gripFront", string>>,
       /**
        * The file's node for each mood's face: a thin shell over the front of
        * his head wearing that mood's painted picture. Only the current one

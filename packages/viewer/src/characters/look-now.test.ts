@@ -159,7 +159,8 @@ describe("what he does as the action goes on", () => {
 
   it("changes clip and what he holds with the action's phases", () => {
     const ordering = at("orderTakeout", "livingArea", 0.5);
-    expect(ordering).toMatchObject({ target: "couch", clip: "sitPhone", holds: [], phone: "hand" });
+    expect(ordering).toMatchObject({ target: "couch", clip: "sitPhone", phone: "hand" });
+    expect(ordering.holds.map((hold) => hold.prop)).toEqual(["phone"]);
     const eating = at("orderTakeout", "livingArea", 0.8);
     expect(eating).toMatchObject({ target: "couch", clip: "eat", phone: "none" });
     expect(eating.holds.map((hold) => hold.prop)).toEqual(["takeoutBox", "fork"]);
@@ -186,6 +187,30 @@ describe("where his phone and the controller are", () => {
     expect(now(null, "kitchen").phone).toBe("hand");
     expect(now("scrollPhone", "kitchen").phone).toBe("hand");
     expect(now("talkToKimi", "kitchen").phone).toBe("hand");
+  });
+
+  it("lights the phone in its own colour for each thing he does on it, and leaves it dark otherwise", () => {
+    const glowOf = (action: MandoActionName | null): string | undefined =>
+      now(action, "livingArea").holds.find((hold) => hold.prop === "phone")!.glow;
+    const colours = (["scrollPhone", "postContent", "checkFollowerStats", "orderTakeout"] as const).map(glowOf);
+    expect(new Set(colours).size).toBe(4);
+    expect(colours).not.toContain(undefined);
+    for (const action of [null, "talkToKimi"] as const) expect(glowOf(action), `${action}`).toBeUndefined();
+  });
+
+  it("carries the phone in his hand on the way, dark, unless it's put away or hidden", () => {
+    const carried = (action: MandoActionName, room: MandoState["location"], items = ITEMS) => now(action, room, items).walkHolds;
+    for (const [action, room] of [["postContent", "livingArea"], ["sleep", "bedroom"]] as const) {
+      expect(carried(action, room), action).toEqual([VISUALS.characters.mando.phoneInHand]);
+      expect(carried(action, room, { ...ITEMS, phone: "hidden" }), action).toEqual([]);
+    }
+    expect(carried("cookMeal", "kitchen")).toEqual([]);
+  });
+
+  it("talks to Kimi sitting where he sits, and standing where he stands", () => {
+    const talking = (current: SpotName) => mandoNow(mando("livingArea", "talkToKimi"), ITEMS, 0, current, VISUALS).clip;
+    expect(talking("couch")).toBe("sitTalk");
+    expect(talking("livingIdle")).toBe("talk");
   });
 
   it("puts the phone away for an action that doesn't use it", () => {

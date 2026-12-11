@@ -9,6 +9,7 @@ describe("createWorld", () => {
     const w = createWorld(START);
     expect(w.time).toBe(START);
     expect(w.coins).toBe(DIALS.start.coins);
+    expect(w.fortune).toBe(DIALS.fortune.starting);
     expect(w.mando).toEqual({
       location: "bedroom",
       activity: null,

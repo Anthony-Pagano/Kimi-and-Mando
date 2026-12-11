@@ -9,6 +9,7 @@ export function createWorld(startTime: EpochMs): WorldState {
   return {
     time: startTime,
     coins: start.coins,
+    fortune: DIALS.fortune.starting,
     mando: {
       // He usually starts the day in bed with his phone.
       location: "bedroom",

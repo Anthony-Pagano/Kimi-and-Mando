@@ -114,3 +114,12 @@ describe("posting content", () => {
     expect(events).toContainEqual({ type: "contentPosted", at: START + 5 * 60_000, outcome: "viral", coins: 50, followers: 350 });
   });
 });
+
+describe("checking follower stats", () => {
+  it("reports how many followers he gained since the last check", () => {
+    const w = createWorld(START);
+    const grown = { ...w, content: { ...w.content, followers: 150, followersAtLastCheck: 100 } };
+    const { events } = doAction(grown, { action: "checkFollowerStats" });
+    expect(events).toContainEqual({ type: "statsChecked", at: START + 5 * 60_000, followers: 150, gained: 50 });
+  });
+});

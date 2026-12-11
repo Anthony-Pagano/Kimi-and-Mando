@@ -65,6 +65,13 @@ export function finishAction(world: WorldState, random: () => number): StepResul
   };
 
   const finished: WorldEvent = { type: "actionFinished", at: world.time, action };
+  if (action === "checkFollowerStats") {
+    const gained = content.followers - content.followersAtLastCheck;
+    return {
+      world: next,
+      events: [finished, { type: "statsChecked", at: world.time, followers: content.followers, gained }],
+    };
+  }
   if (action !== "postContent") return { world: next, events: [finished] };
   return postContent(next, random, finished);
 }

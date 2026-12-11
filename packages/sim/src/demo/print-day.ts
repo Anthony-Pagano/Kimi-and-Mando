@@ -49,6 +49,8 @@ function describe(event: WorldEvent): string {
       return `starts ${event.action} (${event.minutes} min)`;
     case "actionFinished":
       return `finishes ${event.action}`;
+    case "statsChecked":
+      return `checks stats: ${event.followers} followers (+${event.gained} since last check)`;
     case "contentPosted":
       return `post was a ${event.outcome}: +${event.coins} coins, +${event.followers} followers`;
   }

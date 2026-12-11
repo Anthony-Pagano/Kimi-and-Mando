@@ -108,6 +108,13 @@ export type WorldEvent =
     }
   | { readonly type: "actionFinished"; readonly at: EpochMs; readonly action: MandoActionName }
   | {
+      readonly type: "statsChecked";
+      readonly at: EpochMs;
+      readonly followers: number;
+      /** Followers gained since the previous check. */
+      readonly gained: number;
+    }
+  | {
       readonly type: "contentPosted";
       readonly at: EpochMs;
       readonly outcome: ContentOutcome;
@@ -133,6 +140,11 @@ export interface WorldState {
   readonly time: EpochMs;
   /** Mando's money. Only he can earn it. */
   readonly coins: number;
+  /**
+   * 0 to 1: their overall track record (economy-and-luck.md, "Baseline").
+   * Drives luck, Kimi's points and Mando's persuadability. Mando never sees it.
+   */
+  readonly fortune: number;
   readonly mando: MandoState;
   readonly apartment: Apartment;
   readonly items: Readonly<Record<ItemName, ItemLocation>>;

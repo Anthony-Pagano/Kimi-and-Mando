@@ -65,11 +65,11 @@
 - [x] Commit "Take the rent at midnight Monday, or evict".
 
 ### Task 2: Instant noodles
-- [ ] Tests:
+- [x] Tests:
   - offered only when the fridge is empty and he has fewer coins than a grocery run costs;
   - free, 10 minutes, +20 hunger, in the kitchen;
   - not offered when there's a meal, or when he can afford groceries.
-- [ ] Commit "Add instant noodles for when he's broke".
+- [x] Commit "Add instant noodles for when he's broke".
 
 ### Task 3: Weekly luck
 - [ ] Tests:

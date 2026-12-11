@@ -22,6 +22,7 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   groceryRun: ["away"],
   eatFromFridge: ["kitchen"],
   cookMeal: ["kitchen"],
+  eatInstantNoodles: ["kitchen"],
   orderTakeout: "anywhere",
   shower: ["bathroom"],
   scrollPhone: "anywhere",

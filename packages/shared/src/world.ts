@@ -52,6 +52,8 @@ export const MANDO_ACTIONS = [
   "doDishes",
   "talkToKimi",
   "searchForItem",
+  /** The food floor: free, only when the fridge is empty and he can't afford groceries. */
+  "eatInstantNoodles",
   /** Forced after an eviction; never his choice. */
   "movingOut",
 ] as const;

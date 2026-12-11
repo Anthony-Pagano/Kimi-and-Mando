@@ -217,6 +217,12 @@ export const DIALS = {
       fridgeMeals: -1,
       mess: 3,
     },
+    /** The food floor (economy-and-luck.md): free, whenever the fridge is empty and he can't afford groceries. */
+    eatInstantNoodles: {
+      big: false,
+      minutes: 10,
+      hunger: 20,
+    },
     cookMeal: {
       big: false,
       minutes: 30,
@@ -356,10 +362,8 @@ export const DIALS = {
     followersLost: 0.2,
     // The forced "moving out" big action is mandoActions.movingOut.
   },
-  foodFloor: {
-    /** Instant noodles: offered when the fridge is empty and he can't afford a grocery run. Free. */
-    instantNoodles: { minutes: 10, hunger: 20 },
-  },
+  // The food floor, instant noodles, is mandoActions.eatInstantNoodles: offered
+  // when the fridge is empty and he has fewer coins than a grocery run costs.
 
   // ---------------------------------------------------------------------------
   // Content payouts: one roll per posted video

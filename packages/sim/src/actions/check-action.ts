@@ -52,6 +52,11 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   if (action === "workShift" && noShiftsLeftToday(world)) {
     return `The pizza shop has no more shifts today: he's already worked ${shiftsToday(world)}.`;
   }
+  if (action === "eatInstantNoodles") {
+    if (world.apartment.fridge.meals > 0) return "There's food in the fridge: noodles are for when there's nothing else.";
+    const groceries = -effect("groceryRun", "coins");
+    if (world.coins >= groceries) return `He can afford a grocery run (${groceries} coins): noodles are for when he's broke.`;
+  }
   if (action === "postContent" && world.content.unpostedVideos < 1) return "There's no filmed video to post.";
   if (action === "searchForItem" && hiddenItems(world).length === 0) return "Nothing's missing.";
 

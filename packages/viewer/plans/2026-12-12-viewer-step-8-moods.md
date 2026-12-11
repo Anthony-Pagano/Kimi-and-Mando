@@ -11,7 +11,7 @@
 - **Where a mood comes from:** the optional `mood` on each character's latest turn.
   - The values are the world's lists: Mando bored | smug | guilty | excited; Kimi calm | frustrated | "fed up".
   - A turn without a mood keeps the last mood shown. Before any mood arrives, each has their default.
-  - Until the shared types with `mood` reach main (the backend's step 6), the viewer reads it carefully and accepts only the listed values. The prompts don't ask for a mood yet, so the mock script supplies them.
+  - The lists come from the shared types (the backend's step 6, now on main); the viewer still accepts only listed values. The prompts don't ask for a mood yet, so the mock script supplies them.
 - **Mando's faces:**
   - The design asks for "swappable face textures". On the placeholder each face is a group of rounded parts (eyes, lids, brows, mouth, sweat drop, sparkles) in the config, and only the current mood's group is shown.
   - The real model (step 9) swaps the face material's picture instead, one image per mood. Both sit behind one `showMood(mood)`, so the rest of the viewer doesn't care which.
@@ -32,7 +32,7 @@
 - `src/characters/mando-face.ts`: `createMandoFace(model, visuals)` with `show(mood)`.
 - `src/characters/kimi-particles.ts`: `createKimiParticles(kimi, visuals)` with `group`, `setMood(mood)` and `update(seconds)`.
 - `src/characters/director.ts`: tracks moods from new turns and passes them on.
-- `src/data/mock-script.ts` and `mock-source.ts`: moods on some turns (the viewer's mood types until the shared ones land).
+- `src/data/mock-script.ts` and `mock-source.ts`: moods on some turns.
 
 ## Tasks
 

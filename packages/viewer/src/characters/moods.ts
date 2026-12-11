@@ -14,11 +14,11 @@ export const DEFAULT_MOODS: Moods = { mando: MANDO_MOODS[0], kimi: KIMI_MOODS[0]
 
 /**
  * The mood on a turn, if it's one that character can have; otherwise null.
- * Read carefully: the shared types only gain `mood` with the world's
- * step 6, and anything not in the lists is ignored.
+ * The world already drops unknown moods; checking again here costs nothing
+ * and keeps a stray value (from any source) off the screen.
  */
 export function moodOf(mind: Mind): MandoMoodName | KimiMoodName | null {
-  const mood: unknown = (mind.response as { mood?: unknown }).mood;
+  const mood: unknown = mind.response.mood;
   const allowed: readonly string[] = mind.who === "mando" ? MANDO_MOODS : KIMI_MOODS;
   return typeof mood === "string" && allowed.includes(mood) ? (mood as MandoMoodName | KimiMoodName) : null;
 }

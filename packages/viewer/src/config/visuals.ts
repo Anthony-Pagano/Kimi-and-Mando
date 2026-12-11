@@ -6,7 +6,7 @@
 // are in degrees where written as `turn` or `fov`, and in radians elsewhere
 // (converted with `degrees(…)`). Positions are [x, y, z] with y pointing up.
 
-import type { KimiActionName, MandoActionName, Room } from "@kimi-mando/shared";
+import { KIMI_MOODS, MANDO_MOODS, type KimiActionName, type KimiMood, type MandoActionName, type MandoMood, type Room } from "@kimi-mando/shared";
 
 /** A position or direction: [x, y, z], with y pointing up. */
 export type Vec3 = readonly [x: number, y: number, z: number];
@@ -448,13 +448,13 @@ const MANDO_COLORS = {
 };
 
 /**
- * The moods each of them can show (the world's lists: Mando's and Kimi's
- * `mood`). The first is the default, shown until another arrives.
+ * The moods each of them can show: the world's own lists (the optional
+ * `mood` on their replies). The first is the default, shown until another
+ * arrives.
  */
-export const MANDO_MOODS = ["bored", "smug", "guilty", "excited"] as const;
-export const KIMI_MOODS = ["calm", "frustrated", "fed up"] as const;
-export type MandoMoodName = (typeof MANDO_MOODS)[number];
-export type KimiMoodName = (typeof KIMI_MOODS)[number];
+export { KIMI_MOODS, MANDO_MOODS };
+export type MandoMoodName = MandoMood;
+export type KimiMoodName = KimiMood;
 
 /** The name of the piece holding one of Mando's faces: "bored" → "faceBored". */
 export function faceName(mood: MandoMoodName): string {

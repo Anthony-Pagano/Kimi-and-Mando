@@ -32,6 +32,37 @@ describe("runBoth: privacy", () => {
   });
 });
 
+describe("runBoth: privacy through rent day", () => {
+  it("across an eviction, a hidden item and luck every day, thoughts stay private and Mando never sees luck, points or hiding", async () => {
+    const sundayEvening = Date.parse("2026-12-20T09:00:00Z"); // Sun 20:00 Sydney, 30 coins: evicted at midnight
+    const start = createWorld(sundayEvening);
+    const world = { ...start, items: { ...start.items, controller: "hidden" as const } };
+    const mandoActions = [reply("talkToKimi", undefined, "", "Where's the controller?"), reply("scrollPhone", 30), reply("searchForItem"), reply("watchTv", 60)];
+    const kimiActions = [kimiReply("talkToMando", "Rent's at midnight."), kimiReply("guiltTrip", "You promised."), kimiReply("hidePhone"), kimiReply("wait")];
+    const withThought = (json: string, thought: string) => JSON.stringify({ ...JSON.parse(json), thought, mood: "smug" });
+    const mandoClient = scriptedClient((n) => withThought(mandoActions[n % mandoActions.length] ?? "", `MANDO-THOUGHT-${n}`));
+    const kimiClient = scriptedClient((n) => withThought(kimiActions[n % kimiActions.length] ?? "", `KIMI-THOUGHT-${n}`));
+    const seen: string[] = [];
+
+    await runBoth(world, {
+      ...prompts,
+      minutes: 40 * 60,
+      mandoClient,
+      kimiClient,
+      luckRandom: () => 0.1, // a spike week, and something happens every day
+      onEvent: (event) => seen.push(event.type),
+    });
+
+    expect(seen).toContain("evicted");
+    expect(seen).toContain("luckEvent");
+    for (const p of kimiClient.prompts) expect(p.system + p.user).not.toContain("MANDO-THOUGHT");
+    for (const p of mandoClient.prompts) {
+      expect(p.system + p.user).not.toContain("KIMI-THOUGHT");
+      expect(p.user).not.toMatch(/points?\b|fortune|luck|hidden|hid\b|spike|drought/i);
+    }
+  });
+});
+
 describe("runBoth: dice", () => {
   it("Kimi's check-in times use her own dice, so her turns can't shift the world's luck", async () => {
     const worldDice = () => {

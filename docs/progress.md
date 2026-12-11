@@ -4,13 +4,13 @@
 
 In progress: this section is rewritten when the run ends.
 
-- **Done and merged into `main`:** step 5 (fast-forward), step 6 (weekly cycle) and step 7 (memory and relationships). Step 8 (the world server) is reviewed and fixed.
+- **Done and merged into `main`:** step 5 (fast-forward), step 6 (weekly cycle) and step 7 (memory and relationships). Step 8 (the world server) is reviewed, fixed and merged; its last check, a live fast-forward shown end to end in the viewer, is in progress with the viewer session.
 - **Prompt suggestions waiting:** 4, in `prompt-suggestions.md`.
 - **Stuck on:** nothing.
 
 ## Current step
 
-**Step 8: The world server.** Branch `step-8-world-server`, plan `plans/2026-12-12-step-8-world-server.md`.
+**Step 8: The world server.** Merged into `main` (plan `plans/2026-12-12-step-8-world-server.md`). Left: the end-to-end check with the viewer, once it connects to the server.
 
 ## Done
 
@@ -80,6 +80,16 @@ In progress: this section is rewritten when the run ends.
   - The viewer gets saved reflections as a third log entry kind.
   - **A live two-week run** (`logs/2026-12-12-003648-317h-seed808.log`, 971 AI calls, no failed calls, no rules broken, 4 reflections saved): rent paid in week 1, eviction in week 2. Week 1 shaped week 2. Kimi's reflection said "I spent Sunday repeating myself into the void… I was noise, not support… turn that nervous energy into an actual plan"; on Monday she wrote one plan, then held back for days, thinking "exactly the noise I promised to cut this week". After the eviction Mando wrote: "I'm filthy at her for going quiet when I actually needed a shove, but honestly she was right all along."
 
+- Step 8, the world server (2026-12-12), in `packages/server`:
+  - **`npm run server`** carries on the saved game or starts one at the current time. Options: `--new`, `--speed paused|realTime|fastForward`, `--seed`, `--port`, `--scripted` (free scripted agents, for testing the viewer) and `--step-ms` (slow a fast-forward down to watch it). See `design/server-protocol.md`, "Running the server".
+  - **Real time:** a tick happens when the real clock reaches it, so one game week is one real week. After downtime it catches up tick by tick, with the AI, so nothing (a rent day, say) is skipped. Fast-forward doesn't wait; paused does nothing.
+  - **Saving:** after every step, to `data/game.json` (git-ignored), written to a temporary file then renamed, so a crash leaves the last good save. A save holds the whole run, the four dice streams, the speed and the viewers' last game day, so a restart carries on exactly: a test runs a day straight through and the same day saved and reopened halfway, and they match. Ctrl+C finishes the step, saves and stops. `--new` keeps the old save as `game.json.bak`.
+  - **Viewers:** a WebSocket on `ws://127.0.0.1:8787/` (this machine only). Each gets a `hello` (the world, the clock, the last game day), then every update; a speed change reaches all of them at once. A viewer can only send `setSpeed`; anything else is ignored. A test checks that nothing sent to a viewer can reach an agent and that an agent's prompt never holds the other's thoughts.
+  - **When the AI fails** it waits 5 s, doubling up to 5 min, and says why once.
+  - The stepper (`stepRun`) replaces the run loop, so the server and `npm run live` run the same code.
+  - Checked by hand: a scripted server stopped with Ctrl+C and started again carried on from the saved time and speed.
+  - **Left for later, from the review:** startup errors other than a busy port (a failed save, a bug in a step) still end in a stack trace; nothing stops two servers on different ports writing the same save; a stalled viewer's queued messages aren't limited; `--step-ms` also slows real-time catch-up; saves aren't flushed to disk (a power cut, unlike a crash, could lose the last one); the restart tests don't cover the lie watch; the 60 000 cap on `--step-ms` belongs in `SERVER_SETTINGS`.
+
 ## Next
 
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
@@ -89,7 +99,7 @@ In progress: this section is rewritten when the run ends.
 5. ~~**Fast-forward:** run a whole simulated day in a few minutes and read the log.~~ Done.
 6. ~~**Weekly cycle:** rent, eviction, weekly luck, fortune and belief.~~ Done.
 7. ~~**Memory and relationships:** long-term memory, weekly reflections, lies uncovered.~~ Done.
-8. **The world server** (now).
+8. ~~**The world server:** real time, saving, live updates.~~ Done, apart from the end-to-end check with the viewer.
 
 ## Setup questions: answered (2026-12-11)
 

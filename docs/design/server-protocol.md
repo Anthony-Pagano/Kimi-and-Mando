@@ -2,7 +2,7 @@
 
 How the world server and the 3D viewer talk. The types are in `packages/shared/src/protocol.ts`; this file explains them. The agents' side of the server (how prompts are built) is in `brain-loop.md`, not here.
 
-Status: agreed with the viewer session on 2026-12-12, before the server exists (it comes in roadmap step 8). The samples below were recorded from a scripted run, so the viewer can build against them now.
+Status: agreed with the viewer session on 2026-12-12. The server (`packages/server`) speaks it from step 8; the samples below were recorded from a scripted run.
 
 ## The connection
 
@@ -91,3 +91,24 @@ In `docs/design/protocol-samples/`, recorded from a scripted Sunday night with n
 - `updates.jsonl`: every update of the night, one per line.
 
 Regenerate the last two with `npm run protocol-samples`. Tests fail if any sample falls behind the code, so they are always the real shapes.
+
+## Running the server
+
+```
+npm run server                       # carry on the saved game (or start one in real time)
+npm run server -- --new --speed fastForward --seed 7
+npm run server -- --new --scripted --speed fastForward --step-ms 500   # no AI, free: for testing the viewer
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--new` | Start a new game at the current time, replacing the save |
+| `--speed paused\|realTime\|fastForward` | The speed to run at (a saved game keeps its own otherwise; a new one runs in real time) |
+| `--seed N` | Seed for a new game's dice |
+| `--port N` | The viewers' port (default 8787) |
+| `--scripted` | Scripted agents instead of the AI: they go round a fixed list of replies |
+| `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched |
+
+- **Saving:** after every step, to `data/game.json` (git-ignored), written whole or not at all. Ctrl+C finishes the step, saves and stops; starting again carries on exactly where it stopped, dice included.
+- **Real time:** a tick happens when the real clock reaches the world's next tick. If the server was off, it catches up tick by tick, AI included, so nothing in the gap (a rent day, say) is skipped.
+- **A damaged or old save** stops the server with a message; `--new` starts over.

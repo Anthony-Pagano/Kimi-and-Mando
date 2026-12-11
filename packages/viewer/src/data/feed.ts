@@ -8,7 +8,7 @@
 // (CLAUDE.md). When this moves into packages/shared for the world server,
 // keep it in a viewer-only module.
 
-import type { Clock, LogEntry, MindEntry, ReflectionEntry, WorldState } from "@kimi-mando/shared";
+import type { Clock, EpochMs, LogEntry, MindEntry, ReflectionEntry, WorldState } from "@kimi-mando/shared";
 
 // The world server's own types for a turn, a reflection and a history line
 // (packages/shared/src/protocol.ts), under the names the viewer uses.
@@ -39,6 +39,15 @@ export interface WorldUpdate {
    * the action starting), so the history can be shown exactly in this order.
    */
   readonly log: readonly LogEntry[];
+  /**
+   * How fast game time runs until the next update, in game milliseconds per
+   * real millisecond (0: it stands still). The viewer's own field, set by
+   * each source, so things within an action can move on between updates
+   * (src/data/display-clock.ts). Left out: it stands still.
+   */
+  readonly pace?: number;
+  /** The game time not to run past before the next update. Left out: no limit. */
+  readonly until?: EpochMs;
 }
 
 /** Called with every update a source sends. */

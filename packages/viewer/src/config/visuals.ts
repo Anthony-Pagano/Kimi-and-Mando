@@ -1443,6 +1443,17 @@ export const VISUALS = {
     /** Seconds between tries when the connection drops. */
     retrySeconds: 3,
   },
+  /**
+   * The game time shown between updates (src/data/display-clock.ts), so
+   * things within an action can move on while the next update is on its way.
+   */
+  displayClock: {
+    /** Watching live: how far past the last update the shown time may run, in game minutes (about two of the world's 5-minute ticks). */
+    maxAheadMinutes: 10,
+    /** Watching live in fast-forward: how many recent updates its pace is measured over. */
+    paceSamples: 4,
+  },
+
   /** Playback of the mock day (src/data/mock-script.ts), shown when the page isn't watching the world server. */
   mock: {
     /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */

@@ -28,15 +28,28 @@ const SVG = "http://www.w3.org/2000/svg";
 
 /** The Sydney date of a moment, "2026-12-09", the way the world writes it. */
 function dateIn(at: number, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(at);
+  // Built from its parts, so it doesn't depend on how a country writes dates.
+  const parts = new Intl.DateTimeFormat("en-AU", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
+  const part = (type: string): string => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
-/** The other numbers, in the order shown: a key for the page, a label, and how to read it from the state. */
-const VALUES: readonly { readonly key: string; readonly label: string; read(state: WorldState, visuals: Visuals): string }[] = [
+/**
+ * The other numbers, in the order shown: a key for the page, a label, and how
+ * to read it from the state. They sit two to a line; a `wide` one has a line
+ * to itself.
+ */
+const VALUES: readonly {
+  readonly key: string;
+  readonly label: string;
+  readonly wide?: boolean;
+  read(state: WorldState, visuals: Visuals): string;
+}[] = [
   { key: "belief", label: "Belief", read: (state) => String(Math.round(state.mando.belief)) },
   { key: "coins", label: "Coins", read: (state) => String(state.coins) },
   { key: "followers", label: "Followers", read: (state) => String(state.content.followers) },
   { key: "unpostedVideos", label: "Unposted", read: (state) => String(state.content.unpostedVideos) },
+  { key: "mess", label: "Mess", read: (state) => String(Math.round(state.apartment.mess)) },
   {
     key: "shiftsToday",
     label: "Shifts today",
@@ -51,6 +64,17 @@ const VALUES: readonly { readonly key: string; readonly label: string; read(stat
   { key: "fortune", label: "Fortune", read: (state, visuals) => state.fortune.toFixed(visuals.stats.fortuneDecimals) },
   { key: "weeksSurvived", label: "Weeks survived", read: (state) => String(state.record.weeksSurvived) },
   { key: "evictions", label: "Evictions", read: (state) => String(state.record.evictions) },
+  {
+    key: "fridgeMeals",
+    label: "Fridge meals",
+    // Its value can be long, so it comes last and gets a whole line.
+    wide: true,
+    // Prepped meals are some of the meals (Kimi got them ready), so they're said in brackets.
+    read: (state) => {
+      const { meals, preppedMeals } = state.apartment.fridge;
+      return preppedMeals > 0 ? `${meals} (${preppedMeals} prepped)` : String(meals);
+    },
+  },
 ];
 
 /** Which band a need's value is in, by the design's thresholds (in VISUALS.stats.needs). */
@@ -61,6 +85,15 @@ export function needBand(need: keyof Needs, value: number, visuals: Visuals): Ba
   if (spec.bad !== null && past(spec.bad)) return "bad";
   if (past(spec.warning)) return "warning";
   return "good";
+}
+
+/** The word beside a need: none when it's good, else the design's word for its band. */
+export function needFeeling(need: keyof Needs, value: number, visuals: Visuals): string {
+  const spec = visuals.stats.needs[need];
+  const band = needBand(need, value, visuals);
+  if (band === "good") return "";
+  if (spec.worst && value > spec.worst.above) return spec.worst.word;
+  return spec.words[band];
 }
 
 /** Game time left, rounded up to the minute: "1 h 20 min", "2 h", "45 min". */
@@ -144,7 +177,7 @@ function needRow(need: keyof Needs, visuals: Visuals) {
       row.classList.remove("good", "warning", "bad");
       row.classList.add(band);
       value.textContent = String(Math.round(current));
-      feeling.textContent = band === "good" ? "" : visuals.stats.needs[need].words[band];
+      feeling.textContent = needFeeling(need, current, visuals);
       fill.style.width = `${clampPercent(current)}%`;
       const points = trendPoints(samples, need, now, visuals);
       line.setAttribute("points", points);
@@ -175,8 +208,8 @@ export function createStatsPanel(visuals: Visuals): StatsPanel {
   needs.append(...rows.map(({ row }) => row));
   const values = el("dl", "values");
   const shown = new Map<string, HTMLElement>();
-  for (const { key, label } of VALUES) {
-    const value = el("dd", "");
+  for (const { key, label, wide } of VALUES) {
+    const value = el("dd", wide ? "wide" : "");
     value.dataset.value = key;
     shown.set(key, value);
     values.append(el("dt", "", label), value);

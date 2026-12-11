@@ -1,9 +1,10 @@
 /*
- * Bubbles, the history panel, the live status and the stats panel. Every colour and size comes from the
- * config (visuals.ts) through CSS variables set by theme.ts; this file only
- * says which goes where. Smaller details are proportions of those sizes
- * (in em, or multiples of the bubble padding), so they scale together. Soft and rounded, like the rest of the toy world:
- * no sharp corners anywhere.
+ * Bubbles, the history panel, the live status and the stats panel. Every
+ * colour and size comes from the config (visuals.ts) through CSS variables
+ * set by theme.ts; this file only says which goes where. Smaller details are
+ * proportions of those sizes (in em, or multiples of the bubble padding), so
+ * they scale together. Soft and rounded, like the rest of the toy world: no
+ * sharp corners anywhere.
  */
 
 /* The layer of bubbles over the 3D scene lets clicks and drags through to the camera… */
@@ -421,6 +422,10 @@
 }
 .stats dd {
   margin: 0;
+}
+/* A long value takes the rest of its line. */
+.stats dd.wide {
+  grid-column: span 3;
 }
 /* On a narrow screen the open history panel would land on top of the stats:
    they step aside. 44em is about the history panel's and the stats panel's

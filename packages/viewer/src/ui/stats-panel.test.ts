@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import type { UpdateListener, WorldSource } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
-import { addStatsPanel, needBand, timeLeft } from "./stats-panel";
+import { clockTime } from "./describe";
+import { addStatsPanel, needBand, needFeeling, timeLeft } from "./stats-panel";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -80,6 +81,7 @@ describe("Mando's stats panel", () => {
       kimi: { ...start.kimi, points: 37 },
       mando: { ...start.mando, belief: 71.6, shiftsToday: { date: "2026-12-09", count: 1 } },
       record: { weeksSurvived: 7, evictions: 3 },
+      apartment: { mess: 63.7, fridge: { meals: 8, preppedMeals: 2 } },
     });
     expect(value("coins")).toBe("91");
     expect(value("followers")).toBe("12");
@@ -90,10 +92,34 @@ describe("Mando's stats panel", () => {
     expect(value("fortune")).toBe("0.42");
     expect(value("weeksSurvived")).toBe("7");
     expect(value("evictions")).toBe("3");
+    expect(value("mess")).toBe("64");
+    expect(value("fridgeMeals")).toBe("8 (2 prepped)");
     // Each value has its label.
     const labels = [...panel.querySelectorAll("dt")].map((label) => label.textContent);
     expect(labels).toContain("Coins");
     expect(labels).toContain("Kimi's points");
+    expect(labels).toContain("Mess");
+    expect(labels).toContain("Fridge meals");
+  });
+
+  it("leaves out prepped meals when there are none", () => {
+    const { send, value } = panelWithStats();
+    send({ ...start, apartment: { ...start.apartment, fridge: { meals: 3, preppedMeals: 0 } } });
+    expect(value("fridgeMeals")).toBe("3");
+  });
+
+  it("titles itself with the apartment's clock", () => {
+    const { send, panel } = panelWithStats();
+    send(stateWith({ time: Date.parse("2026-12-09T03:05:00Z") }));
+    expect(panel.querySelector("h2")!.textContent).toBe("Mando · Wed 14:05");
+    expect(clockTime(Date.parse("2026-12-09T03:05:00Z"), VISUALS.history.timeZone)).toBe("Wed 14:05");
+  });
+
+  it("keeps a bar inside its track if a need is ever outside 0 to 100", () => {
+    const { send, need } = panelWithStats();
+    send(stateWith({ needs: { hunger: 130, energy: -20 } }));
+    expect(need("hunger").querySelector<HTMLElement>(".fill")!.style.width).toBe("100%");
+    expect(need("energy").querySelector<HTMLElement>(".fill")!.style.width).toBe("0%");
   });
 
   it("counts shifts from an earlier day as none today", () => {
@@ -123,6 +149,13 @@ describe("Mando's stats panel", () => {
     expect(need("energy").querySelector(".feeling")!.textContent).toBe("exhausted");
     expect(need("boredom").querySelector(".feeling")!.textContent).toBe("restless");
     expect(need("cleanliness").querySelector(".feeling")!.textContent).toBe("");
+  });
+
+  it("calls boredom unbearable above 90, still coloured as bad", () => {
+    const { send, need } = panelWithStats();
+    send(stateWith({ needs: { boredom: 90.1 } }));
+    expect(need("boredom").querySelector(".feeling")!.textContent).toBe("unbearable");
+    expect(need("boredom").classList.contains("bad")).toBe(true);
   });
 
   it("follows every new state", () => {
@@ -171,6 +204,15 @@ describe("a need's band", () => {
     expect(needBand("boredom", 50, VISUALS)).toBe("good");
     expect(needBand("boredom", 50.1, VISUALS)).toBe("warning");
     expect(needBand("boredom", 75.1, VISUALS)).toBe("bad");
+    expect(needBand("boredom", 90.1, VISUALS)).toBe("bad");
+  });
+
+  it("has a word for each band past good, and boredom a third above 90", () => {
+    expect(needFeeling("hunger", 60, VISUALS)).toBe("");
+    expect(needFeeling("hunger", 30, VISUALS)).toBe("hungry");
+    expect(needFeeling("hunger", 10, VISUALS)).toBe("starving");
+    expect(needFeeling("boredom", 90, VISUALS)).toBe("resists work");
+    expect(needFeeling("boredom", 90.1, VISUALS)).toBe("unbearable");
   });
 });
 

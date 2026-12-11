@@ -138,6 +138,11 @@ export interface NeedBandSpec {
   readonly bad: number | null;
   /** The design's word for each, shown beside the number so colour is never the only sign. */
   readonly words: { readonly warning: string; readonly bad: string };
+  /**
+   * Only boredom has a third line ("unbearable above 90"): past it the word
+   * changes, but the colour stays bad.
+   */
+  readonly worst?: { readonly above: number; readonly word: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -1410,7 +1415,14 @@ export const VISUALS = {
       hunger: { label: "Hunger", highIsBad: false, warning: 40, bad: 15, words: { warning: "hungry", bad: "starving" } },
       cleanliness: { label: "Cleanliness", highIsBad: false, warning: 40, bad: null, words: { warning: "wants a shower", bad: "" } },
       energy: { label: "Energy", highIsBad: false, warning: 30, bad: 15, words: { warning: "tired", bad: "exhausted" } },
-      boredom: { label: "Boredom (high = bad)", highIsBad: true, warning: 50, bad: 75, words: { warning: "restless", bad: "resists work" } },
+      boredom: {
+        label: "Boredom (high = bad)",
+        highIsBad: true,
+        warning: 50,
+        bad: 75,
+        words: { warning: "restless", bad: "resists work" },
+        worst: { above: 90, word: "unbearable" },
+      },
     } as Readonly<Record<keyof Needs, NeedBandSpec>>,
     /** Fortune runs 0 to 1; shown with this many decimals. */
     fortuneDecimals: 2,

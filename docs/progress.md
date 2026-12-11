@@ -83,7 +83,12 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - `src/data/mock-source.ts`: plays the day one beat every 4 seconds and loops. It never simulates; it only ends actions when their time is up.
   - The viewer logs each update to the browser console for now.
 
-**Next:** step 3, the apartment: four rooms and rounded toy furniture.
+- Step 3, apartment (2026-12-11):
+  - A dollhouse seen from the front right: bedroom and bathroom on the left, open-plan kitchen and living area on the right; full back and left walls, 1 m inside walls, a low rim at the front and right with the front door.
+  - Rounded toy furniture: couch, TV, coffee table, rug, front door; counter with stove and sink, fridge, table and stool; bed, nightstand with a glowing lamp, desk with camera and ring light facing into the room, stool; shower, basin, toilet.
+  - Everything is config data (`VISUALS.apartment`): rooms, walls with doorways, furniture as lists of rounded parts. Tests check each piece sits in its room and on what holds it up, each wall runs along its line, and each doorway is open edge to edge.
+
+**Next:** step 4, placeholder characters moving to the right spot for each action.
 
 **Open (viewer):**
 
@@ -91,6 +96,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - The scoreboard in `design/viewer.md` (weeks survived, evictions) isn't in the viewer brief's steps, and the shared types don't track weeks or evictions yet.
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
 - **Before step 7 (history):** a visitor who arrives late gets only the latest update. A live server will need to send recent history too (a backlog message or a `history()` on the source).
+- `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger); the author's later overnight instruction to rig Mando in Blender is recorded in `decisions.md` (Viewer). Update the art style's animation plan if the author agrees.
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.
 
 ## Still open, for later steps

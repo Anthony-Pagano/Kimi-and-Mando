@@ -149,7 +149,7 @@ export type KimiStartResult = { ok: true; world: WorldState; event: WorldEvent |
 export function startKimiAction(world: WorldState, request: KimiRequest): KimiStartResult; // pays points now
 export function finishKimiAction(world: WorldState): StepResult; // applies help, clears activity
 ```
-- [ ] Tests (`kimi-actions.test.ts`):
+- [x] Tests (`kimi-actions.test.ts`):
   - Costs from dials; points are paid at the start.
   - "Not enough points" is rejected, and her points don't change.
   - Busy is rejected.
@@ -164,10 +164,10 @@ export function finishKimiAction(world: WorldState): StepResult; // applies help
   - `hideController` is rejected while he's gaming.
   - `hidePhone` is rejected while the phone is on him and he's awake, and allowed while he's asleep.
   - Hiding sets the item to `"hidden"`.
-- [ ] Tests (tick):
+- [x] Tests (tick):
   - Her activity finishes on time with a `kimiActionFinished` event.
   - Crossing the rent deadline resets her points to `weeklyPoints(fortune)` and emits `newWeek`.
-- [ ] Implement, check, commit "Add Kimi's actions and weekly points".
+- [x] Implement, check, commit "Add Kimi's actions and weekly points".
 
 ### Task 3: Mando uses her help, talks, and finds hidden items
 

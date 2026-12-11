@@ -68,6 +68,11 @@ export function energyRate(action: MandoActionName): number | undefined {
   return dial(action).energyPerHour;
 }
 
+/** Big actions can't be interrupted and Kimi can't talk him out of them (brain-loop.md). */
+export function isBig(action: MandoActionName): boolean {
+  return dial(action).big;
+}
+
 /** Whether Mando is asleep while doing it (sleep, nap). */
 export function sleepsDuring(action: MandoActionName): boolean {
   return dial(action).asleep === true;

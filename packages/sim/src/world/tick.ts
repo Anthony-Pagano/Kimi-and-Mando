@@ -5,7 +5,10 @@
 import type { WorldEvent, WorldState } from "@kimi-mando/shared";
 import { boredomRate, energyRate } from "../actions/catalogue";
 import { finishAction, type StepResult } from "../actions/finish-action";
+import { nextRentDue } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
+import { finishKimiAction } from "../kimi/kimi-actions";
+import { weeklyPoints } from "../kimi/kimi-catalogue";
 import { applyNeedRates } from "../needs/apply-need-rates";
 import { clamp } from "../util/clamp";
 import { isAsleep } from "./status";
@@ -18,7 +21,9 @@ const MS_PER_MINUTE = 60 * 1000;
  *   normal awake or asleep ones),
  * - mess builds slowly while he's awake at home,
  * - the clock moves forward by DIALS.time.tickMinutes,
- * - if his action's end time has come, it finishes and its results arrive.
+ * - if his action's end time has come, it finishes and its results arrive,
+ * - then the same for Kimi's action,
+ * - and if the weekly rent deadline has passed, Kimi's points reset.
  * Returns a new state and what happened; the state passed in is left untouched.
  * `random` is only used by actions with random results (posting).
  */
@@ -46,8 +51,29 @@ export function tick(world: WorldState, random: () => number = Math.random): Ste
     apartment: { ...apartment, mess },
   };
 
-  if (activity !== null && activity.endsAt <= moved.time) return finishAction(moved, random);
-  return { world: moved, events: [] };
+  let step: StepResult = { world: moved, events: [] };
+  if (activity !== null && activity.endsAt <= moved.time) step = finishAction(moved, random);
+  const kimiActivity = step.world.kimi.activity;
+  if (kimiActivity !== null && kimiActivity.endsAt <= moved.time) step = then(step, finishKimiAction(step.world));
+  if (nextRentDue(world.time) <= moved.time) step = then(step, startNewWeek(step.world));
+  return step;
+}
+
+/** Runs `next` after `first`, keeping both steps' events in order. */
+function then(first: StepResult, next: StepResult): StepResult {
+  return { world: next.world, events: [...first.events, ...next.events] };
+}
+
+/**
+ * The weekly rent deadline has passed: Kimi's points reset (no carry-over).
+ * Taking the rent itself comes in a later step.
+ */
+function startNewWeek(world: WorldState): StepResult {
+  const points = weeklyPoints(world.fortune);
+  return {
+    world: { ...world, kimi: { ...world.kimi, points } },
+    events: [{ type: "newWeek", at: world.time, points }],
+  };
 }
 
 /** The world after `count` ticks, with every tick's events in order. */

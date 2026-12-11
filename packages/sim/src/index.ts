@@ -1,6 +1,6 @@
 // @kimi-mando/sim: the simulation. Pure functions on the world state, no AI.
 export { checkAction, actionMinutes } from "./actions/check-action";
-export { ACTION_PLACES, lengthRange } from "./actions/catalogue";
+export { ACTION_PLACES, isBig, lengthRange } from "./actions/catalogue";
 export { finishAction, type StepResult } from "./actions/finish-action";
 export { startAction, type StartResult } from "./actions/start-action";
 export { nextRentDue, toSydneyTime, type SydneyTime } from "./clock/sydney-time";
@@ -9,3 +9,5 @@ export { applyNeedRates } from "./needs/apply-need-rates";
 export { createWorld } from "./world/create-world";
 export { isAsleep } from "./world/status";
 export { runTicks, tick } from "./world/tick";
+export { checkKimiAction, finishKimiAction, mandoCanHear, startKimiAction, whyMandoCantHear, type KimiStartResult } from "./kimi/kimi-actions";
+export { isTalking, isWriting, kimiCost, kimiMinutes, TALKING_ACTIONS, weeklyPoints, WRITING_ACTIONS } from "./kimi/kimi-catalogue";

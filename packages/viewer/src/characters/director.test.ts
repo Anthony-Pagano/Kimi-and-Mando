@@ -10,7 +10,9 @@ import { createDirector, distanceToLeg, type Director } from "./director";
 
 const { spots, walking, kimi: kimiConfig } = VISUALS.characters;
 const floor = VISUALS.apartment.floorThickness;
-const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+// The mock's morning, but with his phone on him (the mock day starts with it hidden by Kimi overnight).
+const mockMorning = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+const start: WorldState = { ...mockMorning, items: { ...mockMorning.items, phone: "withMando" } };
 
 function update(location: MandoLocation, action: MandoActionName | null, change: Partial<WorldState> = {}): WorldUpdate {
   return {

@@ -28,6 +28,7 @@ const SCRIPT: readonly Beat[] = [
     endRoom: "livingArea",
     thought: "Rent's rent.",
     speech: "Fine, one shift.",
+    set: { atFinish: { coins: 60 } },
   },
   {
     at: "09:00",
@@ -37,6 +38,7 @@ const SCRIPT: readonly Beat[] = [
     thought: "He'll see it when he's back.",
     speech: "Proud of you.",
     words: "written",
+    set: { atStart: { apartment: { mess: 21 } }, atFinish: { help: { note: "Proud of you." } } },
   },
   {
     at: "11:00",
@@ -64,6 +66,7 @@ const SCRIPT: readonly Beat[] = [
     room: "bedroom",
     thought: "Night.",
     speech: "",
+    set: { atStart: { coins: 30, apartment: { mess: 20 }, help: { note: null } } },
   },
 ];
 
@@ -363,6 +366,20 @@ describe("createMockSource", () => {
       vi.advanceTimersByTime(1);
       expect(seen.at(-1)!.state.time).toBe(at(9));
       timed.stop();
+    });
+  });
+
+  describe("changes to the world", () => {
+    it("apply a beat's changes when its action starts and when it finishes", () => {
+      expect(play(3).state.coins).toBe(30); // the shift starts: no pay yet
+      const note = play(1).state; // Kimi's note starts
+      expect(note.apartment.mess).toBe(21);
+      expect(note.help.note).toBeNull();
+      const back = play(2).state; // past noon: the shift and the note have both finished
+      expect(back.coins).toBe(60);
+      expect(back.help.note).toBe("Proud of you.");
+      // Changing one part leaves the rest as it was.
+      expect(back.apartment.fridge).toEqual(updates[0]!.state.apartment.fridge);
     });
   });
 });

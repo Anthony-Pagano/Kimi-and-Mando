@@ -6,6 +6,11 @@
 // shifts away, and so on). Like the simulation, he stays where he is for an
 // action he can do there (scrolling anywhere, filming in the living area).
 // The words are invented for testing.
+//
+// A beat can also change the world, as the simulation would: coins, the
+// apartment, Kimi's help and where the phone and controller are. These are
+// written out by hand (the mock never works them out), and the day must end
+// the world as it found it, so it can loop for ever without drifting.
 
 import type { KimiMoodName, MandoMoodName } from "../config/visuals";
 import type {
@@ -26,6 +31,38 @@ type WithoutTime<E> = E extends unknown ? Omit<E, "at"> : never;
 
 /** A world event without its time: the player stamps the time when it plays. */
 export type TimelessEvent = WithoutTime<WorldEvent>;
+
+/**
+ * Parts of the world a beat sets, as plain values (not "add 5"). Each part
+ * named replaces just that part: `items: { controller: "hidden" }` leaves the phone where it was.
+ */
+export interface StatePatch {
+  readonly coins?: number;
+  readonly apartment?: { readonly mess?: number; readonly fridge?: Partial<WorldState["apartment"]["fridge"]> };
+  readonly help?: Partial<WorldState["help"]>;
+  readonly items?: Partial<WorldState["items"]>;
+}
+
+/** What a beat changes: when its action starts, and when it finishes. */
+export interface BeatChanges {
+  readonly atStart?: StatePatch;
+  readonly atFinish?: StatePatch;
+}
+
+/** The world with a patch's parts set. */
+export function applyPatch(state: WorldState, patch: StatePatch): WorldState {
+  return {
+    ...state,
+    ...(patch.coins === undefined ? {} : { coins: patch.coins }),
+    apartment: {
+      ...state.apartment,
+      ...(patch.apartment?.mess === undefined ? {} : { mess: patch.apartment.mess }),
+      fridge: { ...state.apartment.fridge, ...patch.apartment?.fridge },
+    },
+    help: { ...state.help, ...patch.help },
+    items: { ...state.items, ...patch.items },
+  };
+}
 
 /** Mando starts an action, or tries to and is refused. */
 export interface MandoBeat {
@@ -51,6 +88,8 @@ export interface MandoBeat {
   readonly rejected?: string;
   /** Real seconds this beat plays before the next, if not the usual (long actions that move about need longer). */
   readonly realSeconds?: number;
+  /** Changes to the world this beat makes (the mock's stand-in for the rules): see `StatePatch`. */
+  readonly set?: BeatChanges;
 }
 
 /** Kimi does something. `wait` is silent: only her thought. */
@@ -75,6 +114,8 @@ export interface KimiBeat {
   readonly rejected?: string;
   /** Real seconds this beat plays before the next, if not the usual. */
   readonly realSeconds?: number;
+  /** Changes to the world this beat makes (the mock's stand-in for the rules): see `StatePatch`. */
+  readonly set?: BeatChanges;
 }
 
 export type Beat = MandoBeat | KimiBeat;
@@ -131,8 +172,10 @@ export function checkScript(script: readonly Beat[]): string[] {
   }
 
   for (const beat of script) {
-    if (beat.who === "kimi" && beat.action === "wait" && (beat.minutes !== 0 || beat.speech !== "")) {
-      problems.push(`${beat.at}: waiting takes no time and is silent`);
+    if (beat.who === "kimi" && beat.action === "wait" && (beat.minutes !== 0 || beat.speech !== "" || beat.set)) {
+      problems.push(`${beat.at}: waiting takes no time, is silent and changes nothing`);
+    } else if (beat.rejected !== undefined && beat.set) {
+      problems.push(`${beat.at}: a refused action changes nothing`);
     } else if (!(beat.who === "kimi" && beat.action === "wait") && beat.minutes <= 0) {
       problems.push(`${beat.at}: ${beat.action} needs a length`);
     }
@@ -149,16 +192,52 @@ export function checkScript(script: readonly Beat[]): string[] {
       problems.push("his last sleep must last past the day's start and end before his first action");
     }
   }
+  if (problems.length === 0) problems.push(...loopDrift(script, mockStartState(0, script)));
   return problems;
 }
 
+/** Each change in the day, at the minute after midnight it happens (past 1440 for ones after midnight). */
+function dayChanges(script: readonly Beat[]): { minute: number; patch: StatePatch }[] {
+  const changes: { minute: number; patch: StatePatch }[] = [];
+  for (const beat of script) {
+    if (beat.rejected !== undefined || !beat.set) continue;
+    const start = clockMinutes(beat.at);
+    if (beat.set.atStart) changes.push({ minute: start, patch: beat.set.atStart });
+    if (beat.set.atFinish) changes.push({ minute: start + beat.minutes, patch: beat.set.atFinish });
+  }
+  // Sorting keeps beats that change things at the same minute in script order.
+  return changes.sort((a, b) => a.minute - b.minute);
+}
+
+/** The parts of the world a patch can set, flattened to "items.phone" and so on, for comparing. */
+function patchedParts(state: WorldState): Map<string, unknown> {
+  const parts = new Map<string, unknown>([
+    ["coins", state.coins],
+    ["apartment.mess", state.apartment.mess],
+  ]);
+  for (const [name, value] of Object.entries(state.apartment.fridge)) parts.set(`apartment.fridge.${name}`, value);
+  for (const [name, value] of Object.entries(state.help)) parts.set(`help.${name}`, value);
+  for (const [name, value] of Object.entries(state.items)) parts.set(`items.${name}`, value);
+  return parts;
+}
+
 /**
- * The world when the script's day starts, at `MOCK_DAY_STARTS_AT` on the day
- * beginning at `midnight`. Mando is asleep in the bedroom from the night
- * before: the same sleep the script's last beat puts him into. The numbers
- * are the design's starting values (premise-and-world.md); the mock never
- * changes them. Expects a script that passes `checkScript`.
+ * What the day's changes leave different from how the day started, one line
+ * each (none for a day that can loop). A controller hidden and never found
+ * would be hidden the next morning too, but shown in his hands.
  */
+export function loopDrift(script: readonly Beat[], start: WorldState): string[] {
+  const end = dayChanges(script).reduce((state, change) => applyPatch(state, change.patch), start);
+  const before = patchedParts(start);
+  const problems: string[] = [];
+  for (const [part, value] of patchedParts(end)) {
+    if (JSON.stringify(value) !== JSON.stringify(before.get(part))) {
+      problems.push(`${part} starts the day as ${JSON.stringify(before.get(part))} but ends it as ${JSON.stringify(value)}`);
+    }
+  }
+  return problems;
+}
+
 /**
  * The backend's sample of a freshly made world
  * (docs/design/protocol-samples/world.json; a backend test keeps it
@@ -174,16 +253,28 @@ function sydneyDate(at: EpochMs): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(at);
 }
 
+/**
+ * The world when the script's day starts, at `MOCK_DAY_STARTS_AT` on the day
+ * beginning at `midnight`. Mando is asleep in the bedroom from the night
+ * before: the same sleep the script's last beat puts him into. The numbers
+ * are the backend's starting world, as last night left them: the changes of
+ * the beats from his last sleep on are already made (Kimi hid his phone
+ * while he slept). Expects a script that passes `checkScript`.
+ */
 export function mockStartState(midnight: EpochMs, script: readonly Beat[] = MOCK_DAY): WorldState {
   const lastNight = startedMandoBeats(script).at(-1);
   if (lastNight?.action !== "sleep") throw new Error("The mock day must end with Mando asleep");
   const sleepStart = midnight + (clockMinutes(lastNight.at) - DAY_MINUTES) * MINUTE_MS;
-  // Everything else (coins, needs, items, record…) comes from the backend's sample world.
+  // Last night's changes, made on the backend's sample world.
+  const lastNightStarts = clockMinutes(lastNight.at);
+  const sinceBed = dayChanges(script).filter((change) => change.minute >= lastNightStarts);
+  const asLeft = sinceBed.reduce((state, change) => applyPatch(state, change.patch), SAMPLE_WORLD);
+  // Everything else (needs, record…) comes from the sample world as it is.
   return {
-    ...SAMPLE_WORLD,
+    ...asLeft,
     time: midnight + clockMinutes(MOCK_DAY_STARTS_AT) * MINUTE_MS,
     mando: {
-      ...SAMPLE_WORLD.mando,
+      ...asLeft.mando,
       location: "bedroom",
       activity: {
         action: "sleep",
@@ -222,37 +313,43 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "postContent",
     minutes: 5,
     room: "bedroom",
-    thought: "Did I post last night's video? Let's just post it now.",
+    thought: "Where's my phone? Did I post last night's video? Let's just post it now.",
     mood: "excited",
     speech: "",
     rejected: "He has no filmed video to post.",
   },
   {
-    at: "07:35",
-    who: "mando",
-    action: "scrollPhone",
-    minutes: 30,
-    room: "bedroom",
-    thought: "Just checking what happened overnight. Five minutes. Maybe twenty.",
-    mood: "guilty",
-    speech: "",
-  },
-  {
-    at: "07:45",
+    at: "07:33",
     who: "kimi",
     action: "talkToMando",
     minutes: 5,
-    thought: "He's been scrolling for ten minutes. Gently.",
-    mood: "frustrated",
+    thought: "No phone, so no scrolling in bed. He'll find it. Point him at the day.",
+    mood: "calm",
     speech: "Morning! Your work things are by the door. The shift starts at nine.",
+  },
+  {
+    // A round of the flat: bedroom, kitchen, living area, where it turns up.
+    at: "07:35",
+    who: "mando",
+    action: "searchForItem",
+    minutes: 30,
+    room: "bedroom",
+    endRoom: "livingArea",
+    thought: "It was right here. Phones don't just walk off.",
+    mood: "guilty",
+    speech: "Has anyone seen my phone? Anyone?",
+    onFinish: [{ type: "itemFound", item: "phone", searching: true, caughtKimi: false }],
+    realSeconds: 40,
+    // Back in his hand, and he's turned the place over looking.
+    set: { atFinish: { items: { phone: "withMando" }, apartment: { mess: 24 } } },
   },
   {
     at: "08:05",
     who: "mando",
     action: "talkToKimi",
     minutes: 5,
-    room: "bedroom",
-    thought: "She laid out my clothes again. That's either sweet or a trap.",
+    room: "livingArea",
+    thought: "Under the couch cushion. And she laid out my clothes again. That's either sweet or a trap.",
     mood: "smug",
     speech: "Yeah, yeah. I saw. I'm getting up. Spiritually.",
   },
@@ -293,6 +390,8 @@ export const MOCK_DAY: readonly Beat[] = [
     endRoom: "livingArea",
     thought: "Four hours of smiling at customers. Rent's rent, I guess.",
     speech: "Fine. One shift. But I'm filming something when I get back.",
+    // Four hours' pay (made up, like all the mock's numbers).
+    set: { atFinish: { coins: 45 } },
   },
   {
     at: "10:00",
@@ -310,16 +409,27 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 60,
     thought: "Dishes again. He'll never notice, which is sort of the point.",
     speech: "",
+    set: { atFinish: { apartment: { mess: 16 } } },
   },
   {
-    at: "12:55",
+    at: "12:52",
+    who: "mando",
+    action: "eatInstantNoodles",
+    minutes: 10,
+    room: "kitchen",
+    thought: "Three minutes to cook, two to eat. Efficiency.",
+    speech: "I'm home! Lunch, then I'm not here.",
+    set: { atFinish: { apartment: { mess: 18 } } },
+  },
+  {
+    at: "13:05",
     who: "mando",
     action: "gamingMarathon",
-    minutes: 180,
+    minutes: 110,
     room: "livingArea",
-    thought: "Earned it. Nobody talk to me for three hours.",
+    thought: "Earned it. Nobody talk to me for two hours.",
     mood: "smug",
-    speech: "I'm home! And I'm not here. Gaming.",
+    speech: "Gaming. Do not disturb.",
   },
   {
     at: "13:30",
@@ -340,6 +450,19 @@ export const MOCK_DAY: readonly Beat[] = [
     speech: "",
   },
   {
+    // A round of every room, ending where it started.
+    at: "15:00",
+    who: "mando",
+    action: "deepClean",
+    minutes: 60,
+    room: "livingArea",
+    thought: "Camera's ready and the place looks like a crime scene. Can't film in this.",
+    mood: "bored",
+    speech: "Fine. FINE. Cleaning montage.",
+    realSeconds: 40,
+    set: { atFinish: { apartment: { mess: 6 } } },
+  },
+  {
     at: "16:00",
     who: "mando",
     action: "filmContent",
@@ -347,6 +470,15 @@ export const MOCK_DAY: readonly Beat[] = [
     room: "livingArea",
     thought: "The camera's already set up. The universe wants this video.",
     speech: "Okay Kimi, your idea. If it flops, it's your fault.",
+  },
+  {
+    at: "16:30",
+    who: "kimi",
+    action: "hideController",
+    minutes: 5,
+    thought: "While he's busy. No controller, no gaming till two in the morning.",
+    speech: "",
+    set: { atFinish: { items: { controller: "hidden" } } },
   },
   {
     at: "18:00",
@@ -416,13 +548,38 @@ export const MOCK_DAY: readonly Beat[] = [
     speech: "Yeah, okay. After this. I mean it this time.",
   },
   {
-    at: "21:00",
+    // On the phone till it comes, then eating it on the couch.
+    at: "20:50",
+    who: "mando",
+    action: "orderTakeout",
+    minutes: 30,
+    room: "livingArea",
+    thought: "Dinner was hours ago. Dumplings are a love language.",
+    mood: "guilty",
+    speech: "",
+    set: { atStart: { coins: 30 }, atFinish: { apartment: { mess: 12 } } },
+  },
+  {
+    at: "21:25",
     who: "mando",
     action: "scrollPhone",
     minutes: 30,
     room: "livingArea",
     thought: "Bedtime scroll. Checking if the video blew up. It did not.",
     speech: "",
+  },
+  {
+    at: "21:58",
+    who: "mando",
+    action: "searchForItem",
+    minutes: 30,
+    room: "livingArea",
+    thought: "One quick game before bed. Where is the controller? It was RIGHT THERE.",
+    mood: "smug",
+    speech: "Kimi. Where's the controller.",
+    onFinish: [{ type: "itemFound", item: "controller", searching: true, caughtKimi: true }],
+    realSeconds: 40,
+    set: { atFinish: { items: { controller: "livingArea" }, apartment: { mess: 20 } } },
   },
   {
     at: "22:30",
@@ -433,5 +590,15 @@ export const MOCK_DAY: readonly Beat[] = [
     thought: "Tomorrow-me can deal with tomorrow.",
     mood: "bored",
     speech: "Night, Kimi.",
+  },
+  {
+    // He can't hear her asleep, and she says nothing: the phone just isn't there in the morning.
+    at: "23:30",
+    who: "kimi",
+    action: "hidePhone",
+    minutes: 5,
+    thought: "No phone in bed tomorrow. He'll find it, and he'll be up by then.",
+    speech: "",
+    set: { atFinish: { items: { phone: "hidden" } } },
   },
 ];

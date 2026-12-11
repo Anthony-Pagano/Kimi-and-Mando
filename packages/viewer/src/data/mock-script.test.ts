@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkScript,
   clockMinutes,
+  loopDrift,
   DAY_MINUTES,
   MOCK_DAY,
   MOCK_DAY_STARTS_AT,
@@ -167,3 +168,21 @@ describe("mockStartState and the backend's sample world", () => {
     }
   });
 });
+
+describe("the day's changes to the world", () => {
+  const start = mockStartState(0);
+
+  it("end the day where they started it, so the loop never drifts", () => {
+    expect(loopDrift(MOCK_DAY, start)).toEqual([]);
+  });
+
+  it("catch a day that leaves the world changed", () => {
+    const drifting = MOCK_DAY.map((beat) =>
+      beat.who === "kimi" && beat.action === "hideController" ? { ...beat, set: { atFinish: { items: { controller: "hidden" as const } } } } : beat,
+    ).filter((beat) => !(beat.who === "mando" && beat.action === "searchForItem" && beat.at === "21:58"));
+    // Never found again: it would be hidden the next morning, when he games with it.
+    expect(loopDrift(drifting, start)).toContainEqual(expect.stringContaining("items.controller"));
+    expect(checkScript(drifting)).toContainEqual(expect.stringContaining("items.controller"));
+  });
+});
+

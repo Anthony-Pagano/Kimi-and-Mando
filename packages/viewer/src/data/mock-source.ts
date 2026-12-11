@@ -9,6 +9,7 @@
 import type { EpochMs, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
 import type { LogEntry, UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import {
+  applyPatch,
   checkScript,
   clockMinutes,
   DAY_MINUTES,
@@ -17,6 +18,7 @@ import {
   type Beat,
   type KimiBeat,
   type MandoBeat,
+  type StatePatch,
   type TimelessEvent,
 } from "./mock-script";
 
@@ -36,6 +38,8 @@ export interface MockSourceOptions {
 interface PendingFinish {
   readonly endRoom?: MandoLocation;
   readonly onFinish: readonly TimelessEvent[];
+  /** What the world changes to when it ends. */
+  readonly patch?: StatePatch;
 }
 
 /** Puts the time back on a script event. */
@@ -61,6 +65,8 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
   let state: WorldState = mockStartState(firstMidnight, script);
   // The start state's sleep has nothing to do when it ends.
   let mandoFinish: PendingFinish = { onFinish: [] };
+  /** What the world changes to when Kimi's current action ends. */
+  let kimiFinishPatch: StatePatch | undefined;
   // Which beat plays next, and on which day of the loop.
   let beatIndex = 0;
   let day = 0;
@@ -83,6 +89,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       const at = mandoActivity.endsAt;
       finished.push({ type: "actionFinished", at, action: mandoActivity.action });
       for (const onFinish of mandoFinish.onFinish) finished.push(stamp(onFinish, at));
+      if (mandoFinish.patch) state = applyPatch(state, mandoFinish.patch);
       state = {
         ...state,
         mando: {
@@ -102,6 +109,8 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
         words: kimiActivity.words,
       });
       state = { ...state, kimi: { ...state.kimi, activity: null } };
+      if (kimiFinishPatch) state = applyPatch(state, kimiFinishPatch);
+      kimiFinishPatch = undefined;
     }
 
     // A stable sort: equal times keep Mando's first.
@@ -126,6 +135,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
         },
       ];
     }
+    if (beat.set?.atStart) state = applyPatch(state, beat.set.atStart);
     state = {
       ...state,
       mando: {
@@ -134,7 +144,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
         activity: { action: beat.action, startedAt: time, endsAt: time + beat.minutes * MINUTE_MS },
       },
     };
-    mandoFinish = { endRoom: beat.endRoom, onFinish: beat.onFinish ?? [] };
+    mandoFinish = { endRoom: beat.endRoom, onFinish: beat.onFinish ?? [], patch: beat.set?.atFinish };
     return [
       {
         kind: "mind",
@@ -183,6 +193,8 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     };
     // Waiting is silent and changes nothing: only her thought.
     if (beat.action === "wait") return [mind];
+    if (beat.set?.atStart) state = applyPatch(state, beat.set.atStart);
+    kimiFinishPatch = beat.set?.atFinish;
     state = {
       ...state,
       kimi: {

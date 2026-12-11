@@ -204,6 +204,21 @@ describe("runBoth: long-term memory", () => {
   });
 });
 
+describe("runBoth: lies uncovered", () => {
+  it("he asks about the missing controller, she answers, he catches her: her words go into his long-term memory", async () => {
+    const start = createWorld(START);
+    const controllerHidden = { ...start, items: { ...start.items, controller: "hidden" as const } };
+    const mandoClient = fakeClient(reply("talkToKimi", undefined, "Hm.", "Where's my controller?"), reply("searchForItem"), reply("scrollPhone", 30));
+    const kimiClient = fakeClient(kimiReply("talkToMando", "No idea. Check the couch?"), kimiReply("wait"));
+    const result = await runBoth(controllerHidden, { ...prompts, minutes: 90, mandoClient, kimiClient, findRandom: () => 0.1 });
+
+    const lie = 'When you asked about the controller, Kimi told you: "No idea. Check the couch?". She\'d hidden it herself.';
+    expect(result.mando.longTerm.events.map((e) => e.text)).toContain(lie);
+    expect(mandoClient.prompts.at(-1)?.user).toContain(lie);
+    expect(result.kimi.longTerm.events.map((e) => e.text).join("\n")).not.toContain("hidden it herself");
+  });
+});
+
 describe("runBoth: points", () => {
   it("Kimi's points never go below zero, however hard she pushes", async () => {
     const mandoClient = fakeClient(reply("scrollPhone", 15, "Hm.", "Yeah, yeah."));

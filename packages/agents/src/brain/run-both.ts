@@ -16,6 +16,7 @@ import { DIALS, isForced, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { bigMomentForKimi, bigMomentForMando, fightMomentForKimi, fightMomentForMando, rememberBig, type LongTermMemory } from "../memory/long-term";
+import { heardKimi, heardMando, NO_WATCH, syncWatch, uncovered } from "../memory/lie-watch";
 import { rememberAction, type ShortTermMemory } from "../memory/short-term";
 import type { PromptFile } from "../prompt/prompt-file";
 import { eventForKimi, eventForMando } from "./describe-event";
@@ -71,6 +72,8 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
   let world = start;
   let mando = NEW_MIND;
   let kimi = NEW_KIMI_MIND;
+  /** What he asked about things she hid, and what she told him. */
+  let lies = syncWatch(NO_WATCH, start);
   let turns = 0;
   /** Lines of speech in a row; any action that isn't talking resets it. */
   let linesInARow = 0;
@@ -109,6 +112,7 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
     }
     if (result.spoken !== null) {
       kimiHeard = result.spoken;
+      lies = heardMando(lies, result.spoken);
       kimi = { ...kimi, memory: remember(kimi.memory, world.time, `Mando said "${result.spoken}"`) };
     }
     onTurn?.("mando", result.record, world, result.spoken);
@@ -118,12 +122,14 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
     const result = await kimiTurn(world, kimi, kimiClient, kimiPrompt, trigger, { heard: kimiHeard, talkAllowed: linesInARow < cap }, kimiRandom);
     world = result.world;
     kimi = result.mind;
+    lies = syncWatch(lies, world);
     turns++;
     kimiFailed = result.record.outcome === "failed";
     if (!kimiFailed) kimiHeard = null;
     if (result.record.outcome === "started") updateConversation(result.talking, result.spoken);
     if (result.spoken !== null) {
       mandoHeard = result.spoken;
+      lies = heardKimi(lies, result.spoken);
       mando = { ...mando, memory: remember(mando.memory, world.time, `Kimi said "${result.spoken}"`) };
       const action = result.record.action?.action ?? "";
       mando = { ...mando, longTerm: keepBig(mando.longTerm, world.time, fightMomentForMando(action, result.spoken)) };
@@ -150,7 +156,9 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
       if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
       mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, bigMomentForMando(event, world)) };
       kimi = { ...kimi, longTerm: keepBig(kimi.longTerm, event.at, bigMomentForKimi(event)) };
+      if (event.type === "itemFound" && event.caughtKimi) mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, uncovered(lies, event.item)) };
     }
+    lies = syncWatch(lies, world);
 
     const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
     if (mandoReason !== null) await mandoTakesTurn(mandoReason);

@@ -41,7 +41,7 @@ export interface RunOptions {
   readonly kimiRandom?: () => number;
   /** Dice for the week's luck; `random` if not given. */
   readonly luckRandom?: () => number;
-  readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState) => void;
+  readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => void;
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
   /** After each tick, before anyone's turn. */
   readonly onTick?: (world: WorldState, events: readonly WorldEvent[]) => void;
@@ -109,7 +109,7 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
       kimiHeard = result.spoken;
       kimi = { ...kimi, memory: remember(kimi.memory, world.time, `Mando said "${result.spoken}"`) };
     }
-    onTurn?.("mando", result.record, world);
+    onTurn?.("mando", result.record, world, result.spoken);
   };
 
   const kimiTakesTurn = async (trigger: string) => {
@@ -124,7 +124,7 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
       mandoHeard = result.spoken;
       mando = { ...mando, memory: remember(mando.memory, world.time, `Kimi said "${result.spoken}"`) };
     }
-    onTurn?.("kimi", result.record, world);
+    onTurn?.("kimi", result.record, world, result.spoken);
   };
 
   await mandoTakesTurn("the day begins");

@@ -136,6 +136,23 @@ describe("runBoth: conversation cap", () => {
   });
 });
 
+describe("runBoth: what each turn said", () => {
+  it("tells the listener what was actually spoken, or null when nothing was", async () => {
+    const mandoClient = fakeClient(reply("talkToKimi", undefined, "Hm.", "Morning."), reply("scrollPhone", 30));
+    const kimiClient = fakeClient(kimiReply("wait"));
+    const said: Array<[string, string | null]> = [];
+    await runBoth(createWorld(START), {
+      ...prompts,
+      minutes: 30,
+      mandoClient,
+      kimiClient,
+      onTurn: (who, _record, _world, spoken) => said.push([who, spoken]),
+    });
+    expect(said).toContainEqual(["mando", "Morning."]);
+    expect(said).toContainEqual(["kimi", null]);
+  });
+});
+
 describe("runBoth: points", () => {
   it("Kimi's points never go below zero, however hard she pushes", async () => {
     const mandoClient = fakeClient(reply("scrollPhone", 15, "Hm.", "Yeah, yeah."));

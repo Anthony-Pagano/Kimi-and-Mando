@@ -12,7 +12,7 @@ import { createKimiAnimator } from "./kimi-motion";
 import { createKimi, createMando, poseMando, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
 import { spotFor, type Target } from "./spots";
-import { facingOf, turnTowards, Walker } from "./walker";
+import { facingAlong, facingOf, turnTowards, Walker } from "./walker";
 
 export interface Director {
   /** Both characters: add this to the scene. */
@@ -212,15 +212,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
       mando.pieces.head!.getWorldPosition(mandoHead);
     }
 
-    const flatGap = Math.hypot(gap.x, gap.z);
-    const wanted =
-      flatGap > arriveDistance
-        ? facingOf([0, 0], [gap.x, gap.z])
-        : attending
-          ? facingOf([position.x, position.z], [mandoHead.x, mandoHead.z])
-          : aim.kind === "mando"
-            ? walker.facing
-            : kimiFacing;
+    // Which way she wants to face: where she's flying; else towards Mando
+    // while she's paying attention; else the way he faces beside him; else as she is.
+    let wanted = kimiFacing;
+    if (Math.hypot(gap.x, gap.z) > arriveDistance) wanted = facingAlong(gap.x, gap.z);
+    else if (attending) wanted = facingAlong(mandoHead.x - position.x, mandoHead.z - position.z);
+    else if (aim.kind === "mando") wanted = walker.facing;
     kimiFacing = turnTowards(kimiFacing, wanted, turnSpeed * seconds);
     kimi.root.rotation.y = degrees(kimiFacing);
     animator.update(seconds, {

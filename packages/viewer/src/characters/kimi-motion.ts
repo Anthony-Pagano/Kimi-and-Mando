@@ -23,7 +23,6 @@ export interface KimiMotionInput {
 
 /** One full turn, in radians: a sine wave repeats every TURN. */
 const TURN = 2 * Math.PI;
-const UP = new Vector3(0, 1, 0);
 
 /** How far above (+) or below (−) her point she is at a moment: a slow sine wave. */
 export function bobAt(seconds: number, motion: Motion): number {
@@ -31,16 +30,17 @@ export function bobAt(seconds: number, motion: Motion): number {
 }
 
 /**
- * Her stretch [width, height, length] at a moment. She's tallest while rising
+ * Her stretch at a moment, written into `out` as (width, height, length) so
+ * no new object is made each frame. She's tallest while rising
  * fastest and shortest while sinking fastest (the bob's speed is a cosine
  * wave), and longer along her flight as she speeds up (`flying`, 0 to 1).
  * Width makes up the difference, so her volume never changes: a toy squeezed,
  * not inflated.
  */
-export function stretchAt(seconds: number, flying: number, motion: Motion): [number, number, number] {
+export function stretchAt(seconds: number, flying: number, motion: Motion, out: Vector3): Vector3 {
   const height = 1 + motion.squash * Math.cos(TURN * motion.bob.perSecond * seconds);
   const length = 1 + motion.flightStretch * flying;
-  return [1 / (height * length), height, length];
+  return out.set(1 / (height * length), height, length);
 }
 
 /**
@@ -62,6 +62,9 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
   const topSpeed = visuals.characters.kimi.speed;
   const body = kimi.pieces.body!;
   const head = kimi.pieces.head!;
+  // Turn first, then nod, then tilt: so the nod stays a nod however far she
+  // has turned (three.js's default order would make it a roll).
+  head.rotation.order = "YXZ";
   // Each wing with the way it lifts: her left wing (+x) lifts with a +z turn, her right with −z.
   const wings: [Object3D, number][] = [
     [kimi.pieces.wingLeft!, 1],
@@ -84,19 +87,19 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
   let headTurn = 0;
   let headNod = 0;
   const toTarget = new Vector3();
+  const { blendRate } = motion;
 
   return {
     update(seconds, { speed, lookAt, speaker }) {
       time += seconds;
-      const blend = (current: number, target: number): number => ease(current, target, motion.blendRate, seconds);
-      flying = blend(flying, Math.min(1, speed / topSpeed));
-      listening = blend(listening, lookAt ? 1 : 0);
-      curious = blend(curious, lookAt && speaker === "mando" ? 1 : 0);
-      leaningIn = blend(leaningIn, lookAt && speaker === "kimi" ? 1 : 0);
+      flying = ease(flying, Math.min(1, speed / topSpeed), blendRate, seconds);
+      listening = ease(listening, lookAt ? 1 : 0, blendRate, seconds);
+      curious = ease(curious, lookAt && speaker === "mando" ? 1 : 0, blendRate, seconds);
+      leaningIn = ease(leaningIn, lookAt && speaker === "kimi" ? 1 : 0, blendRate, seconds);
 
       // Bob, squash and stretch, and lean (into her flight, or in towards him when she talks).
       body.position.y = rest.bodyY + bobAt(time, motion);
-      body.scale.set(...stretchAt(time, flying, motion));
+      stretchAt(time, flying, motion, body.scale);
       body.rotation.x = degrees(motion.lean) * flying + degrees(motion.listen.leanIn) * leaningIn;
 
       // Wings: a running phase, so changing beat speed never makes them jump.
@@ -104,20 +107,24 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
         motion.wings.hoverBeatsPerSecond + (motion.wings.flyingBeatsPerSecond - motion.wings.hoverBeatsPerSecond) * flying;
       wingPhase = (wingPhase + beatsPerSecond * seconds) % 1;
       const flap = degrees(motion.wings.angle) * Math.sin(TURN * wingPhase);
-      wings.forEach(([wing, lift], index) => {
+      for (let index = 0; index < wings.length; index++) {
+        const [wing, lift] = wings[index]!;
         wing.rotation.z = rest.wings[index]! + lift * flap;
-      });
+      }
 
       tail.rotation.y = rest.tail + degrees(motion.tail.angle) * Math.sin(TURN * motion.tail.perSecond * time);
 
-      // Head: towards the point, measured in her own frame, within what a neck allows.
+      // Head: towards the point, measured from where her neck is, in the frame
+      // her head hangs in (so her facing, lean, bob and stretch are all
+      // counted), within what a neck allows. Eased, so a new line never
+      // makes it snap.
       if (lookAt) {
         kimi.root.updateMatrixWorld(true);
-        head.getWorldPosition(toTarget);
-        toTarget.subVectors(lookAt, toTarget);
-        toTarget.applyAxisAngle(UP, -kimi.root.rotation.y);
-        headTurn = clamp(Math.atan2(toTarget.x, toTarget.z), degrees(motion.listen.headTurnMax));
-        headNod = clamp(-Math.atan2(toTarget.y, Math.hypot(toTarget.x, toTarget.z)), degrees(motion.listen.headNodMax));
+        head.parent!.worldToLocal(toTarget.copy(lookAt)).sub(head.position);
+        const turn = clamp(Math.atan2(toTarget.x, toTarget.z), degrees(motion.listen.headTurnMax));
+        const nod = clamp(-Math.atan2(toTarget.y, Math.hypot(toTarget.x, toTarget.z)), degrees(motion.listen.headNodMax));
+        headTurn = ease(headTurn, turn, blendRate, seconds);
+        headNod = ease(headNod, nod, blendRate, seconds);
       }
       head.rotation.set(headNod * listening, headTurn * listening, degrees(motion.listen.curiousTilt) * curious);
     },

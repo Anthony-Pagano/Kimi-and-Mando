@@ -22,7 +22,7 @@ describe("Kimi's motion maths", () => {
   it("squashes and stretches without changing her volume", () => {
     for (let t = 0; t < 3; t += 0.1) {
       for (const flying of [0, 0.5, 1]) {
-        const [x, y, z] = stretchAt(t, flying, motion);
+        const { x, y, z } = stretchAt(t, flying, motion, new Vector3());
         expect(x * y * z).toBeCloseTo(1, 10);
         expect(y).toBeGreaterThanOrEqual(1 - motion.squash - 1e-12);
         expect(y).toBeLessThanOrEqual(1 + motion.squash + 1e-12);
@@ -32,8 +32,8 @@ describe("Kimi's motion maths", () => {
   });
 
   it("is tallest while rising fastest (the middle of the bob's upswing)", () => {
-    expect(stretchAt(0, 0, motion)[1]).toBeCloseTo(1 + motion.squash);
-    expect(stretchAt(0.5 / motion.bob.perSecond, 0, motion)[1]).toBeCloseTo(1 - motion.squash);
+    expect(stretchAt(0, 0, motion, new Vector3()).y).toBeCloseTo(1 + motion.squash);
+    expect(stretchAt(0.5 / motion.bob.perSecond, 0, motion, new Vector3()).y).toBeCloseTo(1 - motion.squash);
   });
 
   it("eases towards a target without overshooting, faster with more time", () => {
@@ -140,5 +140,39 @@ describe("Kimi's animator", () => {
     collect(3, () => animator.update(FRAME, { speed: 0, lookAt: new Vector3(0, 0.3, 2), speaker: "kimi" }));
     expect(kimi.pieces.body!.rotation.x).toBeCloseTo(degrees(motion.listen.leanIn), 2);
     expect(Math.abs(kimi.pieces.head!.rotation.z)).toBeLessThan(degrees(1));
+  });
+
+  /** The angle between where her head faces and a point. */
+  function headAngleTo(kimi: ReturnType<typeof createKimi>, point: Vector3): number {
+    kimi.root.updateMatrixWorld(true);
+    const head = kimi.pieces.head!;
+    const from = head.getWorldPosition(new Vector3());
+    const forward = new Vector3(0, 0, 1).transformDirection(head.matrixWorld);
+    return forward.angleTo(point.clone().sub(from));
+  }
+
+  it("aims her head right at a point both to the side and below, even while leaning into flight", () => {
+    for (const speed of [0, topSpeed]) {
+      const kimi = createKimi(VISUALS);
+      kimi.root.rotation.y = 0.3;
+      const animator = createKimiAnimator(kimi, VISUALS);
+      // To her side and a little down: within her neck's reach.
+      const point = new Vector3(1.2, -0.3, 1);
+      collect(4, () => animator.update(FRAME, { speed, lookAt: point, speaker: null }));
+      expect(headAngleTo(kimi, point), `at speed ${speed}`).toBeLessThan(degrees(3));
+    }
+  });
+
+  it("keeps the nod a nod at a big turn: her head doesn't roll sideways", () => {
+    const kimi = createKimi(VISUALS);
+    const animator = createKimiAnimator(kimi, VISUALS);
+    collect(4, () => animator.update(FRAME, { speed: 0, lookAt: new Vector3(2, -1, 0.8), speaker: null }));
+    kimi.root.updateMatrixWorld(true);
+    // Her head's "up" stays in the upright plane through where she looks: no sideways roll.
+    const head = kimi.pieces.head!;
+    const up = new Vector3(0, 1, 0).transformDirection(head.matrixWorld);
+    const forward = new Vector3(0, 0, 1).transformDirection(head.matrixWorld);
+    const side = new Vector3().crossVectors(forward, new Vector3(0, 1, 0)).normalize();
+    expect(Math.abs(up.dot(side))).toBeLessThan(0.05);
   });
 });

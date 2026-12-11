@@ -3,9 +3,11 @@
 
 import type { FloorPoint } from "../config/visuals";
 
+/** The facing (degrees, 0 = +z, 90 = +x) of a step `dx` along x and `dz` along z. */
+export const facingAlong = (dx: number, dz: number): number => (Math.atan2(dx, dz) * 180) / Math.PI;
+
 /** The facing (degrees, 0 = +z, 90 = +x) of a step from a to b. */
-export const facingOf = (a: FloorPoint, b: FloorPoint): number =>
-  (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
+export const facingOf = (a: FloorPoint, b: FloorPoint): number => facingAlong(b[0] - a[0], b[1] - a[1]);
 
 /** The smallest turn from one facing to another, between −180 and 180 degrees. */
 const turnBetween = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;

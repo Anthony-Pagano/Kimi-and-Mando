@@ -327,7 +327,28 @@ describe("the director", () => {
       words,
     },
   });
+  /** A turn of Kimi's saying a line, heard (or not) as `words`. */
+  const kimiSays = (words: Words): LogEntry => ({
+    kind: "mind",
+    mind: {
+      at: 0,
+      who: "kimi",
+      response: { thought: "Come on.", speech: "Rent's due Monday.", action: "talkToMando" },
+      outcome: "started",
+      reason: null,
+      words,
+    },
+  });
   const withLog = (base: WorldUpdate, log: LogEntry[]): WorldUpdate => ({ ...base, log });
+  /** The angle between where Kimi's head faces and Mando's head. */
+  const headAngleToMando = (): number => {
+    director.mando.root.updateMatrixWorld(true);
+    director.kimi.root.updateMatrixWorld(true);
+    const headAt = director.kimi.pieces.head!.getWorldPosition(new Vector3());
+    const mandoAt = director.mando.pieces.head!.getWorldPosition(new Vector3());
+    const forward = new Vector3(0, 0, 1).transformDirection(director.kimi.pieces.head!.matrixWorld);
+    return forward.angleTo(mandoAt.sub(headAt));
+  };
 
   it("turns Kimi's head to Mando when he says something aloud, and back once it's over", () => {
     director.apply(update("livingArea", "watchTv"));
@@ -346,19 +367,33 @@ describe("the director", () => {
       const forward = new Vector3(0, 0, 1).transformDirection(director.kimi.pieces.head!.matrixWorld);
       return forward.angleTo(mandoAt.sub(headAt));
     };
-    expect(toMando()).toBeLessThan(degrees(30));
+    expect(toMando()).toBeLessThan(degrees(4));
     expect(Math.abs(head.rotation.z)).toBeGreaterThan(degrees(10));
     run(director, VISUALS.characters.kimi.motion.listen.seconds + 3);
     expect(Math.abs(head.rotation.z)).toBeLessThan(degrees(1));
   });
 
-  it("doesn't react to lines that weren't said aloud", () => {
+  it("looks him in the face, leaning in, when she's the one talking", () => {
     director.apply(update("livingArea", "watchTv"));
     director.tick(0);
     run(director, 5);
-    director.apply(withLog(update("livingArea", "talkToKimi"), [mandoSays("unheard")]));
+    director.apply(withLog(update("livingArea", "watchTv"), [kimiSays("aloud")]));
     run(director, 2);
-    expect(Math.abs(director.kimi.pieces.head!.rotation.z)).toBeLessThan(degrees(1));
+    expect(headAngleToMando()).toBeLessThan(degrees(4));
+    expect(director.kimi.pieces.body!.rotation.x).toBeGreaterThan(degrees(5));
+  });
+
+  it("doesn't react to lines that weren't said aloud: unheard, or written in a note", () => {
+    for (const line of [mandoSays("unheard"), kimiSays("written")]) {
+      const fresh = createDirector(createApartment(VISUALS), VISUALS);
+      fresh.apply(update("livingArea", "watchTv"));
+      fresh.tick(0);
+      run(fresh, 5);
+      fresh.apply(withLog(update("livingArea", "watchTv"), [line]));
+      run(fresh, 2);
+      const head = fresh.kimi.pieces.head!;
+      expect(Math.abs(head.rotation.y) + Math.abs(head.rotation.x) + Math.abs(head.rotation.z)).toBeLessThan(degrees(1));
+    }
   });
 
   it("beats Kimi's wings faster while she flies across the room than while she hovers", () => {

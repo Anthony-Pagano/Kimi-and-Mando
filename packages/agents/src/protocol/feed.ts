@@ -65,19 +65,23 @@ export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntr
   let done: Update[] = [];
   let history: LogEntry[] = [...initialHistory];
 
-  const close = (): Update | null => {
-    if (current === null) return null;
-    const update: Update = { type: "update", state: current.state, clock: clockFor(current.state, speed), log: current.log };
-    current = null;
-    return update;
-  };
   const keepRecent = (now: number) => {
     const from = now - DIALS.viewer.backlogHours * MS_PER_HOUR;
     history = history.filter((entry) => entryTime(entry) >= from);
   };
+  // Entries join the history only when their update closes (is sent), so a
+  // viewer connecting mid-step never gets them twice: once in its backlog and
+  // again in the update that follows.
+  const close = (): Update | null => {
+    if (current === null) return null;
+    const update: Update = { type: "update", state: current.state, clock: clockFor(current.state, speed), log: current.log };
+    history.push(...current.log);
+    keepRecent(current.state.time);
+    current = null;
+    return update;
+  };
   const add = (entry: LogEntry) => {
     current?.log.push(entry);
-    history.push(entry);
   };
 
   return {
@@ -87,7 +91,6 @@ export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntr
       if (finished !== null) done.push(finished);
       current = { state: world, log: [] };
       for (const event of events) add({ kind: "event", event });
-      keepRecent(world.time);
     },
     /** After each turn: adds it to this tick's update, with the world as it left it. */
     turn(who: Agent, record: TurnRecord, spoken: string | null, world: WorldState): void {

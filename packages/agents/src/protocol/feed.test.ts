@@ -73,6 +73,7 @@ describe("createFeed", () => {
     const recent: WorldEvent = { type: "actionFinished", at: START + 25 * 3_600_000, action: "nap" };
     feed.tick(w, [old]);
     feed.tick({ ...w, time: START + 25 * 3_600_000 }, [recent]);
+    feed.flush(); // the backlog holds only what was already sent
     const hello = feed.hello({ ...w, time: START + 25 * 3_600_000 });
     expect(hello.type).toBe("hello");
     expect(hello.backlog).toEqual([{ kind: "event", event: recent }]);
@@ -97,5 +98,19 @@ describe("createFeed: after a restart", () => {
     const world = createWorld(START);
     const history = [{ kind: "event" as const, event: { type: "newWeek" as const, at: START, points: 50 } }];
     expect(createFeed("paused", history).hello(world).backlog).toEqual(history);
+  });
+});
+
+describe("createFeed: the backlog holds only what was already sent", () => {
+  it("a viewer connecting mid-step doesn't get that step's entries in its backlog and again in the next update", () => {
+    const feed = createFeed("fastForward");
+    const world = createWorld(START);
+    const finished: WorldEvent = { type: "actionFinished", at: START, action: "scrollPhone" };
+    feed.tick(world, [finished]);
+    const midStep = feed.hello(world); // during the AI calls that follow the tick
+    const update = feed.flush();
+    expect(update?.log).toEqual([{ kind: "event", event: finished }]);
+    expect(midStep.backlog).toEqual([]);
+    expect(feed.hello(world).backlog).toEqual(update?.log);
   });
 });

@@ -534,4 +534,13 @@ export const DIALS = {
     shortTermActions: 10,
     shortTermThoughts: 50,
   },
+
+  // ---------------------------------------------------------------------------
+  // The viewer feed
+  // docs/design/server-protocol.md
+  // ---------------------------------------------------------------------------
+  viewer: {
+    /** History sent to a viewer when it connects, so a late viewer can catch up. */
+    backlogHours: 24,
+  },
 } as const;

@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 3: One agent.** Built on branch `step-3-one-agent` (plan: `plans/2026-12-11-step-3-one-agent.md`). Waiting for the author's review, the author's commit of `prompts/mando.md`, and an OpenRouter key for the first live run.
+**Step 3: One agent.** Built on branch `step-3-one-agent` (plan: `plans/2026-12-11-step-3-one-agent.md`). First live runs done. Waiting for the author's review.
 
 ## Done
 
@@ -39,7 +39,7 @@
 
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
 2. ~~**Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.~~ Done.
-3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Built; first live run waits for an OpenRouter key.
+3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Done; live runs work.
 4. **Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.
 5. **Fast-forward:** run a whole simulated day in a few minutes and read the log.
 
@@ -56,7 +56,8 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 - Step 3 was reviewed by a fresh reviewer: no critical problems. Fixed: the API key could leak into the log through a malformed-key error; an unusual reply shape could crash the run; options now say lengths go in steps of 5; OpenRouter must use hosts that honour JSON mode.
 - **Cost to watch:** about 100 AI calls a game day when Mando idles, as designed. If he chains many 5-minute actions it can reach about 290, because every finished action triggers a turn.
-- `prompts/mando.md` is in place (added at the author's request, with one approved line for `minutes`). The code was changed to fill its placeholders and accept its answer shape; it's not committed, since the author commits prompts.
+- `prompts/mando.md` is in place (added at the author's request, with two approved changes to the `minutes` line: adding it, then showing it as a number, because the first live run sent `"20"` as text). The code fills its placeholders and accepts its answer shape.
+- First live run (3 game hours, 7 calls) cost about $0.002. The key lives in the git-ignored `.env`.
 - **Before the first live run:** copy `.env.example` to `.env` and add an OpenRouter key. `npm run mando -- --show-prompt` shows exactly what he'll receive. Not verified yet: whether a zero-data-retention host serves DeepSeek V4.1 Flash. If none does, every turn logs "AI request failed".
 - Small things left for later (decide when they matter):
   - Each action uses two of the 10 memory slots (started and finished), so he remembers about 5 actions. Is "about 10 actions" meant as 10 lines or 10 actions?

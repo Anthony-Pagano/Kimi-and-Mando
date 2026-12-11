@@ -55,7 +55,7 @@ The author reviews, then merges the branch into `main` (skill for agents asked t
 - **When:** after each plan task once its tests and the typecheck pass, after writing a plan, and after updating the progress docs. Never commit failing tests or a broken typecheck.
 - **Author:** the author is the only author. Use the repo's git identity as it is. No `Co-Authored-By` lines, no "Generated with" lines, and no mention of Claude, AI or agents in commit messages or pull requests.
 - **Message:** a short summary in the imperative ("Add Sydney clock and rent deadline"), then optional bullet points saying what changed and why.
-- **Never commit:** secrets (`.env`, API keys), or any change to `prompts/` (only the author edits prompts, and the author commits them).
+- **Never commit:** secrets (`.env`, API keys). Everything else, including `prompts/`, is committed as normal work.
 
 ## Where things go
 

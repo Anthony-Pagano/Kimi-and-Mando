@@ -23,12 +23,12 @@ The project is also an experiment: does a believable relationship, including res
 - The author must understand every line of code. Explain every change in plain words, including why it's built that way.
 - Build one milestone step at a time, in the order in `docs/design/roadmap.md`, and stop for review after each step.
 - When the design docs don't cover something, ask instead of guessing. Once answered, record it in `docs/decisions.md` and the relevant design file.
-- Never write or edit files in `prompts/`. The author writes the agent prompts.
+- The author writes the agent prompts. Only change files in `prompts/` when the author asks, or after asking with reasons and getting a yes.
 - Keep every tunable number in `packages/sim/src/config/dials.ts`, matching `docs/design/dials.md` and the tables in the design files. No magic numbers elsewhere.
 - Keep the AI provider and model as a single setting.
 - Never pass one agent's thoughts into the other agent's prompt. Only speech and actions pass between them. Keep a test that checks this.
 - Don't create packages or folders before the current step needs them.
-- Commits: the author is the only author. No co-author lines and no mention of Claude or AI in commits or pull requests. Never merge or push unless the author asks.
+- Commits: the author is the only author. No co-author lines and no mention of Claude or AI in commits or pull requests. Anything may be committed except secrets (`.env`, API keys). Never merge or push unless the author asks.
 
 ## Tech stack
 

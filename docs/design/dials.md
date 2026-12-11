@@ -20,6 +20,7 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Starting fortune | 0.6 | Where points, persuadability and the luck cap begin |
 | Mando's persuadability | 1.5 − fortune (0.9× at start) | Recovery strength (must outweigh lost points) |
 | Short-term memory | About 10 actions, 50 thoughts | What they remember right now |
+| Viewer backlog | 24 game hours | How much history a viewer gets when it connects late |
 | Heartbeat | Every 15 minutes | Cost vs responsiveness |
 | Kimi's check while alone | Every 30 to 60 minutes | Cost while Mando is out or busy |
 | Kimi's check while he sleeps | Every 2 to 3 hours | Cost overnight |

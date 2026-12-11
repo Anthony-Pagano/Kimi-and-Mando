@@ -950,6 +950,17 @@ const CHARACTERS = {
         shoulder: "mixamorigLeftArm",
         phone: "Phone",
       } as Readonly<Record<"head" | "shoulder" | "phone", string>>,
+      /**
+       * The file's node for each mood's face: a thin shell over the front of
+       * his head wearing that mood's painted picture. Only the current one
+       * shows. Optional: a file without them keeps one face.
+       */
+      faces: {
+        bored: "faceBored",
+        smug: "faceSmug",
+        guilty: "faceGuilty",
+        excited: "faceExcited",
+      } as Readonly<Record<MandoMoodName, string>>,
     },
   },
   kimi: {

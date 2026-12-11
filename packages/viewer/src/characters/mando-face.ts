@@ -1,7 +1,8 @@
-// Mando's face, which changes with his mood. The placeholder has one group of
-// parts per mood on the front of his head ("faceBored", "faceSmug"…), and
-// only the current one is shown. The real model (step 9) will swap its face
-// picture instead; it uses the same `show`, so nothing else has to change.
+// Mando's face, which changes with his mood. Each mood has its own face
+// piece ("faceBored", "faceSmug"…) and only the current one is shown. On the
+// placeholder a face is a group of rounded parts; in the Blender model it's a
+// thin shell over his head wearing that mood's painted picture, so showing
+// one and hiding the rest swaps the picture.
 
 import { MANDO_MOODS, faceName, type MandoMoodName } from "../config/visuals";
 import type { CharacterModel } from "./models";

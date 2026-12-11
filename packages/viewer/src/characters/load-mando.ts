@@ -5,7 +5,7 @@
 
 import { Box3, Group, Mesh, type AnimationClip, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { CLIP_NAMES, type Visuals } from "../config/visuals";
+import { CLIP_NAMES, MANDO_MOODS, faceName, type Visuals } from "../config/visuals";
 import { buildStandInClips } from "./mando-clips";
 import { createMando, type CharacterModel } from "./models";
 
@@ -24,7 +24,8 @@ export function placeholderMando(visuals: Visuals): MandoModel {
  * height and stood on the floor, inside a "lift" group the director raises
  * onto seats; its pieces and clips are found by the names in the config and
  * renamed to the viewer's. Throws, saying what's wrong, if a piece is missing.
- * A missing clip isn't an error: idle plays instead (the console says which).
+ * A missing clip or mood face isn't an error: idle plays instead, or his face
+ * stays as it is (the console says which).
  */
 export async function loadMando(glb: ArrayBuffer, visuals: Visuals): Promise<MandoModel> {
   const config = visuals.characters.mando;
@@ -59,6 +60,14 @@ export async function loadMando(glb: ArrayBuffer, visuals: Visuals): Promise<Man
     if (!found) throw new Error(`the file has no node "${node}" for his ${piece}`);
     pieces[piece] = found;
   }
+  // His mood faces, filed under the names the face switcher looks for.
+  const noFace: string[] = [];
+  for (const mood of MANDO_MOODS) {
+    const found = model.getObjectByName(config.glb.faces[mood]);
+    if (found) pieces[faceName(mood)] = found;
+    else noFace.push(`${mood} ("${config.glb.faces[mood]}")`);
+  }
+  if (noFace.length > 0) console.warn(`Mando's file has no face for ${noFace.join(", ")}: his face won't change for those moods`);
 
   const clips: AnimationClip[] = [];
   const missing: string[] = [];

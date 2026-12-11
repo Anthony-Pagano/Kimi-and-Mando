@@ -1,0 +1,119 @@
+// Checks the real Mando file (public/models/mando.glb, made by
+// blender/build_mando.py) fits the viewer: his size, his pieces, his clips,
+// his faces, and that sitting and lying put him where the seat and bed
+// heights expect.
+
+import { AnimationMixer, Box3, Mesh, Vector3, type Object3D } from "three";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { CLIP_NAMES, faceName, MANDO_MOODS, VISUALS, type ClipName } from "../config/visuals";
+import { createMandoFace } from "./mando-face";
+import { loadMando, type MandoModel } from "./load-mando";
+
+const fs = (await import("node:fs" as string)) as { readFileSync(path: URL): Uint8Array };
+const mando = VISUALS.characters.mando;
+
+/** The file's bytes as their own ArrayBuffer. */
+function fileBytes(): ArrayBuffer {
+  const bytes = fs.readFileSync(new URL("../../public/models/mando.glb", import.meta.url));
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+/** The bone a mesh is pinned to (its nearest "mixamorig…" ancestor), without the prefix. */
+function boneOf(mesh: Object3D): string {
+  for (let at: Object3D | null = mesh.parent; at; at = at.parent) if (at.name.startsWith("mixamorig")) return at.name.slice("mixamorig".length);
+  return "";
+}
+
+/** The box around every mesh pinned to one of these bones (faces left out), in the room's frame. */
+function boxOf(model: MandoModel, bones: (bone: string) => boolean): Box3 {
+  model.root.updateMatrixWorld(true);
+  const box = new Box3();
+  model.root.traverse((part) => {
+    if (!(part instanceof Mesh) || !bones(boneOf(part))) return;
+    for (let at: Object3D | null = part; at; at = at.parent) if (at.name.startsWith("face")) return;
+    // Exactly, point by point: a turned piece's own box would stick out past it.
+    box.expandByObject(part, true);
+  });
+  return box;
+}
+
+/** Plays a clip alone, `seconds` in. */
+function pose(model: MandoModel, clip: ClipName, seconds: number): void {
+  const mixer = new AnimationMixer(model.root);
+  mixer.clipAction(model.clips.find((each) => each.name === clip)!).play();
+  mixer.update(seconds);
+}
+
+let model: MandoModel;
+beforeAll(async () => {
+  // Loading in Node: the face pictures can't be decoded here (no browser
+  // images), which three reports and carries on from. Shapes are all that's measured.
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  // three reaches for the browser's `self` before trying to decode a picture.
+  (globalThis as Record<string, unknown>).self ??= globalThis;
+  model = await loadMando(fileBytes(), VISUALS);
+  vi.restoreAllMocks();
+});
+
+describe("the Blender Mando file", () => {
+  it("loads with every piece, clip and mood face the viewer uses", () => {
+    for (const piece of ["head", "shoulder", "phone"]) expect(model.pieces[piece], piece).toBeDefined();
+    expect(model.clips.map((clip) => clip.name).sort()).toEqual([...CLIP_NAMES].sort());
+    for (const mood of MANDO_MOODS) expect(model.pieces[faceName(mood)], mood).toBeDefined();
+  });
+
+  it("was made at his height, so the loader hardly scales him", () => {
+    const fileModel = model.pieces.body!.children[0]!;
+    expect(fileModel.scale.x).toBeGreaterThan(0.97);
+    expect(fileModel.scale.x).toBeLessThan(1.03);
+  });
+
+  it("faces forward (+z): his face is in front of his head", () => {
+    pose(model, "idle", 0);
+    const head = model.pieces.head!.getWorldPosition(new Vector3());
+    const face = boxOf(model, () => true);
+    model.pieces.faceBored!.updateMatrixWorld(true);
+    const faceBox = new Box3().setFromObject(model.pieces.faceBored!);
+    expect(faceBox.max.z).toBeGreaterThan(head.z + 0.15);
+    expect(face.min.y).toBeCloseTo(0, 2);
+  });
+
+  it("shows one face at a time, starting bored", () => {
+    const face = createMandoFace(model);
+    const shown = () => MANDO_MOODS.filter((mood) => model.pieces[faceName(mood)]!.visible);
+    expect(shown()).toEqual(["bored"]);
+    face.show("guilty");
+    expect(shown()).toEqual(["guilty"]);
+    face.show("bored");
+  });
+
+  it("walks in place: the director moves him, not the clip", () => {
+    const hips = () => model.pieces.body!.getObjectByName("mixamorigHips")!.getWorldPosition(new Vector3());
+    pose(model, "walk", 0.1);
+    model.root.updateMatrixWorld(true);
+    const start = hips();
+    pose(model, "walk", 0.7);
+    model.root.updateMatrixWorld(true);
+    expect(Math.hypot(hips().x - start.x, hips().z - start.z)).toBeLessThan(0.02);
+  });
+
+  it("sits with the underside of his shorts at sitBottom, so he rests on the seat", () => {
+    // What rests on the seat: his hips and thighs (shins and feet hang over the edge).
+    for (const clip of ["sit", "sitPhone", "sitGaming", "eat"] as const) {
+      pose(model, clip, 0.3);
+      const seated = boxOf(model, (bone) => bone === "Hips" || bone.endsWith("UpLeg"));
+      expect(seated.min.y, clip).toBeCloseTo(mando.sitBottom, 2);
+    }
+  });
+
+  it("lies on his back with his back lieLift below his middle, so it rests on the bed", () => {
+    pose(model, "lieDown", 0.3);
+    const all = boxOf(model, () => true);
+    const torso = boxOf(model, (bone) => bone === "Hips" || bone.startsWith("Spine"));
+    // The placeholder's convention: tipped back about his feet, his back at −lieLift.
+    expect(torso.min.y).toBeCloseTo(-mando.lieLift, 2);
+    // Nothing hangs more than a little below his back (arms and head lie on the bed too).
+    expect(all.min.y).toBeGreaterThan(-mando.lieLift - 0.03);
+  });
+});

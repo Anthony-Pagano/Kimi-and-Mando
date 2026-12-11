@@ -100,7 +100,19 @@ Posting is separate from filming, so Mando can film something and never post it.
 - **Catching her:** random chance, higher when he searches for a missing item. She can lie when asked, and a lie he uncovers later is saved as its own big event.
 - **"Easier" means a prompt line.** Unless the table gives a number, Kimi's help works by adding a line to Mando's prompt describing what she did. The AI decides whether it sways him.
 - **Repeating a lever** gets weaker because Mando remembers it, not because of a separate dial.
+- **Speech:**
+  - **Talking actions** (talk, encourage, guilt trip, bring up past failures) need words. Mando must be able to hear: at home, awake, and not in a big action.
+  - **Note, plan and content idea:** her words are written down, not said aloud.
+  - **Any other paid action:** her words are said aloud if he can hear, and go nowhere if he can't.
+  - **Waiting** is silent and free.
+- **How long help lasts:**
+  - A note: until he gets home and reads it.
+  - A plan: the Sydney day it was made.
+  - An idea or the camera set-up: until he films.
+  - Laid-out clothes: until his next shift or late-night grind.
+  - Prepped meals are eaten first.
+- **Hiding:** the controller can't be hidden while he's gaming, and the phone only while it isn't on him or he's asleep.
 
 ### Hidden items
 
-When Kimi hides the controller or phone, Mando can search for it (15 minutes, 40% chance each try), or stumble on it by chance (3% an hour while awake at home). When he finds it, there's a chance he works out Kimi hid it: 60% if he was searching, 30% if he stumbled on it. Catching her is saved as a big event in his long-term memory; if she lied when he asked, the uncovered lie is saved too.
+When Kimi hides the controller or phone, Mando can search for it (15 minutes, 40% chance each try, rolled for each missing item), or stumble on it by chance (3% an hour while awake at home and not searching). A found controller goes back to the living area; a found phone goes back to him. When he finds it, there's a chance he works out Kimi hid it: 60% if he was searching, 30% if he stumbled on it. Catching her is saved as a big event in his long-term memory; if she lied when he asked, the uncovered lie is saved too.

@@ -41,8 +41,10 @@ Numbers such as needs, belief and fatigue become feelings in the prompt ("you're
 - **Immediately:** a big action finishes, the other one speaks to them, a need crosses a threshold, a world event happens, or Mando arrives home.
 - **Heartbeat:** every \~15 minutes while awake and idle or doing small actions.
 - **Never:** during big actions or while asleep. In practice, only while idle: any action can't be interrupted, so a thought during one couldn't lead anywhere. Any finished action (not just big ones) triggers thinking, so he decides what's next straight away.
-- **Kimi while Mando is away:** a slower check every 30 to 60 minutes.
-- **Conversation cap:** at most 6 lines of speech in a row (from either of them) before someone has to act or the conversation ends.
+- **Kimi:** she thinks right away when Mando speaks to her, when her own action finishes, when he gets home, finishes a big action or finds something, and when a new week starts. Her heartbeat is every 15 minutes while he can hear her.
+- **Kimi while Mando is away:** a slower check every 30 to 60 minutes. This also applies while he's asleep or in a big action, since she can't talk to him then.
+- **Turn order:** each tick, Mando goes first, then Kimi, so she reacts to what he just did. What she says reaches him on a later tick.
+- **Conversation cap:** at most 6 lines of speech in a row (from either of them) before someone has to act or the conversation ends. Any action that isn't talking resets the count; at the cap, talking actions are taken off both lists.
 
 This works out to roughly 100 calls a day and 8 to 9 million tokens a month, about $2 a month on the chosen model.
 
@@ -55,5 +57,5 @@ The agents run on DeepSeek V4.1 Flash, hosted by a provider outside China with z
 - **Price:** about $0.20 per million input tokens and $0.60 per million output tokens, roughly $2 a month at the estimated usage.
 - **Swappable:** the provider and model are one setting in code, so switching is a one-line change.
 - **Prompt order:** stable parts (identity, rules, answer format) first and changing parts (state, memories, the actions possible right now) last, so caching helps where the provider supports it.
-- **Prompt file:** `prompts/mando.md` holds the whole prompt. Above the `<!-- CHANGING PART -->` line is sent as written (the system message); below it is a template whose `{{placeholders}}` code fills in each turn (the user message). Placeholders: `day`, `time`, `rent`, `time_until_rent`, `money`, `needs_as_feelings`, `location`, `current_activity`, `perception`, `recent_memories`, `long_term_memories`, `available_actions`.
+- **Prompt file:** `prompts/mando.md` holds the whole prompt. Above the `<!-- CHANGING PART -->` line is sent as written (the system message); below it is a template whose `{{placeholders}}` code fills in each turn (the user message). Placeholders: `day`, `time`, `rent`, `time_until_rent`, `money`, `needs_as_feelings`, `location`, `current_activity`, `perception`, `recent_memories`, `long_term_memories`, `available_actions`. `prompts/kimi.md` works the same way, with `day`, `time`, `rent`, `time_until_rent`, `mando_money`, `follower_count`, `points_left`, `mando_location`, `mando_activity`, `perception`, `apartment_state`, `recent_memories`, `long_term_memories`, `available_actions_with_costs`.
 - **Reasoning effort:** start low and raise it only if decisions are poor, since reasoning tokens are billed as output.

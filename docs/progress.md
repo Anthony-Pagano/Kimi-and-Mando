@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 4: Add Kimi.** Branch `step-4-add-kimi`, plan `plans/2026-12-11-step-4-add-kimi.md`. Step 3 is merged into `main`.
+**Step 4: Add Kimi.** Built on branch `step-4-add-kimi` (plan: `plans/2026-12-11-step-4-add-kimi.md`). Waiting for the author's review. Step 3 is merged into `main`.
 
 ## Done
 
@@ -33,14 +33,29 @@
   - Every reply is validated with Zod; bad replies and impossible actions become a reason he sees next turn.
   - OpenRouter client for DeepSeek V4.1 Flash, zero data retention only.
   - Brain loop: thinks only when idle, after an action finishes, when a feeling changes, or every 15 minutes.
-  - `npm run mando` runs a game day with the real AI; `npm run mando -- --show-prompt` prints his prompt.
+  - A game day with the real AI ran from the command line (now `npm run live`).
+- Step 4, add Kimi (2026-12-11):
+  - **Kimi as an AI agent**, from the author's `prompts/kimi.md`:
+    - 13 paid actions plus `wait`, with a weekly points budget (50 at the start) that resets at the rent deadline;
+    - a refused action costs nothing.
+  - **Her help changes his actions:**
+    - a set-up camera makes filming cheaper and more fun;
+    - her idea raises a video's viral chance;
+    - a prepped meal gives +60 hunger.
+    - Her note, plan and laid-out clothes appear in his prompt.
+  - **Hiding:** she can hide the controller or phone. He can search (40%) or stumble on it (3% an hour), and may work out she did it.
+  - **Talking:**
+    - Mando can talk to Kimi, and speech passes between them.
+    - Each thought stays in its thinker's memory, and a 12-hour test with marked thoughts checks that.
+    - Talking stops at 6 lines in a row until someone acts.
+  - **The live run:** `npm run live` runs both; `--show-prompt mando|kimi` prints either prompt.
 
 ## Next
 
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
 2. ~~**Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.~~ Done.
 3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Done; live runs work.
-4. **Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.
+4. ~~**Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.~~ Built; waiting for review.
 5. **Fast-forward:** run a whole simulated day in a few minutes and read the log.
 
 ## Setup questions: answered (2026-12-11)
@@ -51,6 +66,8 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 - **Evictions:** what resets (coins, fridge, mess, hidden items), and whether there's a food floor (already in `open-questions.md`).
 - **Wants:** the list of things Mando can buy, their costs and effects (in `open-questions.md`).
+- **Rent isn't taken yet:** the deadline resets Kimi's points, but nothing collects the rent or evicts. Needed before a whole-week run.
+- **Lies and long-term memory:** being caught hiding something goes into Mando's short-term memory only. Uncovered lies and big events wait for the memory step.
 
 ## Notes from the last session
 
@@ -60,7 +77,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 - First live run (3 game hours, 7 calls) cost about $0.002. The key lives in the git-ignored `.env`.
 - Full-day live runs: with the first prompt he took a shift unprompted, so the author made his prompt say he never works on his own. The rerun (33 calls) had no shifts: he scrolled, filmed and posted three videos, and ended on 47 coins. Two of 33 replies were rejected (an unknown action with `minutes: 0`, and a reply missing `thought`). He corrected himself the next turn. The log doesn't keep the raw reply, so the exact text is unknown.
 - Content rebalance: posts pay about 2 coins and filming costs 25 energy. With the numbers alone he still filmed 5 videos in a day, quoting "filming doesn't feel like work" from his prompt. The author approved changing that line to "the fun kind of work, but it takes it out of you". The next run had 2 videos on Wednesday, then gaming and sleep, and 1 on Thursday morning. No shifts; he ended on 35 coins. The author then asked for him to be excited to film while still being drained by it. The line became "the best part of your day … buzzing … the next idea can wait till tomorrow". The next run had one video a day, pitched with real enthusiasm, and no shifts. One reply was rejected for `minutes: 0` on a fixed-length action; this is the second time a model has written 0 for "not applicable". With the author's OK, `minutes: 0` now counts as not given, like `null`.
-- **Before the first live run:** copy `.env.example` to `.env` and add an OpenRouter key. `npm run mando -- --show-prompt` shows exactly what he'll receive. Not verified yet: whether a zero-data-retention host serves DeepSeek V4.1 Flash. If none does, every turn logs "AI request failed".
+- **Before the first live run:** copy `.env.example` to `.env` and add an OpenRouter key. `npm run live -- --show-prompt mando` shows exactly what he'll receive. Not verified yet: whether a zero-data-retention host serves DeepSeek V4.1 Flash. If none does, every turn logs "AI request failed".
 - Small things left for later (decide when they matter):
   - Each action uses two of the 10 memory slots (started and finished), so he remembers about 5 actions. Is "about 10 actions" meant as 10 lines or 10 actions?
   - No length cap on thoughts and speech; a runaway model could make prompts very long.

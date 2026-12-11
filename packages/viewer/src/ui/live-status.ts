@@ -11,6 +11,7 @@ export const CONNECTION_NOTES: Readonly<Record<Connection, string | null>> = {
   connecting: "Connecting to the apartment…",
   live: null,
   incompatible: "This page is out of date: reload it to watch.",
+  badAddress: "The apartment's address in this page's link is wrong.",
 };
 
 const SPEED_LABELS: Readonly<Record<Speed, string>> = {
@@ -53,6 +54,12 @@ export function createLiveStatus(source: LiveSource, options: { readonly control
     }
     element.append(speeds);
     // The world's clock says which speed it's at; a click only asks, and the next update shows it.
+    // Only usable while connected: otherwise a click would go nowhere.
+    const enable = (connection: Connection): void => {
+      for (const button of buttons.values()) button.disabled = connection !== "live";
+    };
+    enable(source.connection);
+    source.watchConnection(enable);
     source.subscribe(({ clock }) => {
       if (!clock) return;
       for (const [speed, button] of buttons) button.setAttribute("aria-pressed", String(speed === clock.speed));

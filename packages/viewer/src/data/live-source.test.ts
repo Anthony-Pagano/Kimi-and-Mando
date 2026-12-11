@@ -1,0 +1,231 @@
+import { PROTOCOL_VERSION, type Clock } from "@kimi-mando/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { VISUALS } from "../config/visuals";
+import { kimiTurn, mandoTurn } from "../ui/test-entries";
+import type { WorldUpdate } from "./feed";
+import { createLiveSource, readMessage, type Connection, type SocketLike } from "./live-source";
+import { mockStartState } from "./mock-script";
+
+const state = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+const clock: Clock = { speed: "fastForward", rentDueAt: 0, week: 1 };
+const hello = (backlog: unknown[] = [], protocol = PROTOCOL_VERSION): string => JSON.stringify({ type: "hello", protocol, state, clock, backlog });
+const update = (log: unknown[], speed: Clock["speed"] = "fastForward"): string => JSON.stringify({ type: "update", state, clock: { ...clock, speed }, log });
+
+/** A stand-in socket the test drives: it opens, receives and closes when told. */
+class FakeSocket implements SocketLike {
+  onopen: (() => void) | null = null;
+  onmessage: ((message: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  readyState = 0;
+  sent: string[] = [];
+  closed = false;
+  constructor(readonly url: string) {}
+  send(data: string): void {
+    this.sent.push(data);
+  }
+  close(): void {
+    this.closed = true;
+    this.readyState = 3;
+    this.onclose?.();
+  }
+  /** The server end: open, say something, or drop. */
+  opens(): void {
+    this.readyState = 1;
+    this.onopen?.();
+  }
+  says(data: string): void {
+    this.onmessage?.({ data });
+  }
+  drops(): void {
+    this.readyState = 3;
+    this.onclose?.();
+  }
+}
+
+function setUp() {
+  const sockets: FakeSocket[] = [];
+  const source = createLiveSource({
+    url: "ws://127.0.0.1:9999/",
+    retrySeconds: 3,
+    open: (url) => {
+      const socket = new FakeSocket(url);
+      sockets.push(socket);
+      return socket;
+    },
+  });
+  const updates: WorldUpdate[] = [];
+  source.subscribe((each) => updates.push(each));
+  const connections: Connection[] = [];
+  source.watchConnection((each) => connections.push(each));
+  const last = (): FakeSocket => sockets.at(-1)!;
+  return { source, sockets, updates, connections, last };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("the live world source", () => {
+  it("connects to the address, and passes on the hello's world, clock and backlog", () => {
+    const { source, sockets, updates, last } = setUp();
+    source.start();
+    expect(sockets.map((socket) => socket.url)).toEqual(["ws://127.0.0.1:9999/"]);
+    last().opens();
+    const backlog = [mandoTurn(1, "Earlier.")];
+    last().says(hello(backlog));
+    expect(updates).toEqual([{ state, clock, log: [], backlog }]);
+    expect(source.connection).toBe("live");
+  });
+
+  it("passes on each update's world, clock and log, and nothing before the hello", () => {
+    const { source, updates, last } = setUp();
+    source.start();
+    last().opens();
+    last().says(update([mandoTurn(1, "Too early.")]));
+    expect(updates).toEqual([]);
+    last().says(hello());
+    const log = [mandoTurn(2, "Ugh."), kimiTurn(3, "Rent!", "Rent!", "aloud")];
+    last().says(update(log));
+    // An update with an empty log: only the clock changed (a speed change).
+    last().says(update([], "paused"));
+    expect(updates.slice(1)).toEqual([
+      { state, clock, log },
+      { state, clock: { ...clock, speed: "paused" }, log: [] },
+    ]);
+  });
+
+  it("skips anything it can't read, and carries on", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { source, updates, last } = setUp();
+    source.start();
+    last().opens();
+    last().says(hello());
+    for (const junk of ["not json", "{}", JSON.stringify({ type: "update", state, clock }), JSON.stringify({ type: "shout" })]) last().says(junk);
+    expect(warn).toHaveBeenCalledTimes(4);
+    last().says(update([mandoTurn(1, "Still here.")]));
+    expect(updates).toHaveLength(2);
+  });
+
+  it("reads messages by their outline", () => {
+    expect(readMessage(hello())).toMatchObject({ kind: "message", message: { type: "hello" } });
+    expect(readMessage(update([]))).toMatchObject({ kind: "message", message: { type: "update" } });
+    expect(readMessage(42)).toEqual({ kind: "unreadable" });
+    expect(readMessage(JSON.stringify({ type: "hello", protocol: PROTOCOL_VERSION, state, clock }))).toEqual({ kind: "unreadable" });
+    expect(readMessage(JSON.stringify({ type: "update", state: null, clock, log: [] }))).toEqual({ kind: "unreadable" });
+    // Another protocol's hello is recognised by its version alone, however the rest of it looks.
+    expect(readMessage(JSON.stringify({ type: "hello", protocol: PROTOCOL_VERSION + 1, world: {} }))).toEqual({
+      kind: "otherProtocol",
+      protocol: PROTOCOL_VERSION + 1,
+    });
+  });
+
+  it("tries again every few seconds when the connection drops, and catches up from the next hello", () => {
+    const { source, sockets, updates, connections, last } = setUp();
+    source.start();
+    last().opens();
+    last().says(hello());
+    last().drops();
+    expect(source.connection).toBe("connecting");
+    vi.advanceTimersByTime(2999);
+    expect(sockets).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(sockets).toHaveLength(2);
+    // The server is still down: it fails, and tries again.
+    last().drops();
+    vi.advanceTimersByTime(3000);
+    expect(sockets).toHaveLength(3);
+    last().opens();
+    // Updates on the new connection wait for its hello.
+    last().says(update([mandoTurn(5, "Missed.")]));
+    expect(updates).toHaveLength(1);
+    const backlog = [mandoTurn(5, "Missed.")];
+    last().says(hello(backlog));
+    expect(updates.at(-1)!.backlog).toEqual(backlog);
+    expect(connections).toEqual(["live", "connecting", "live"]);
+  });
+
+  it("gives up on a server speaking another protocol, and says why", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { source, sockets, updates, last } = setUp();
+    source.start();
+    last().opens();
+    last().says(hello([], PROTOCOL_VERSION + 1));
+    expect(updates).toEqual([]);
+    expect(source.connection).toBe("incompatible");
+    expect(error).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(60_000);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("gives up on an address that isn't a WebSocket address, and says so", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const source = createLiveSource({
+      url: "not an address",
+      retrySeconds: 3,
+      open: () => {
+        throw new SyntaxError("The URL 'not an address' is invalid.");
+      },
+    });
+    expect(() => source.start()).not.toThrow();
+    expect(source.connection).toBe("badAddress");
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("not an address"), expect.anything());
+  });
+
+  it("ignores an old connection that closes late, after a stop and start", () => {
+    const { source, sockets, last } = setUp();
+    source.start();
+    const old = last();
+    // Like a browser, the old socket says it has closed only later.
+    old.close = () => {
+      old.closed = true;
+    };
+    source.stop();
+    source.start();
+    last().opens();
+    last().says(hello());
+    old.drops();
+    expect(source.connection).toBe("live");
+    vi.advanceTimersByTime(60_000);
+    expect(sockets).toHaveLength(2);
+    // Nor do its late messages count.
+    old.says(update([mandoTurn(9, "From the old connection.")]));
+    source.setSpeed("paused");
+    expect(last().sent).toHaveLength(1);
+  });
+
+  it("stops: closes, and doesn't try again", () => {
+    const { source, sockets, last } = setUp();
+    source.start();
+    last().opens();
+    source.stop();
+    expect(sockets[0]!.closed).toBe(true);
+    vi.advanceTimersByTime(60_000);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("sends a speed change only while connected and greeted", () => {
+    const { source, last } = setUp();
+    source.start();
+    source.setSpeed("paused");
+    last().opens();
+    source.setSpeed("paused");
+    last().says(hello());
+    source.setSpeed("realTime");
+    expect(last().sent).toEqual([JSON.stringify({ type: "setSpeed", speed: "realTime" })]);
+    last().drops();
+    source.setSpeed("fastForward");
+    expect(last().sent).toHaveLength(1);
+  });
+
+  it("gives a late listener the world as it is now, without the history", () => {
+    const { source, last } = setUp();
+    source.start();
+    last().opens();
+    last().says(hello([mandoTurn(1, "Earlier.")]));
+    const late: WorldUpdate[] = [];
+    source.subscribe((each) => late.push(each));
+    expect(late).toEqual([{ state, clock, log: [] }]);
+  });
+});

@@ -545,6 +545,10 @@ describe("the director", () => {
     director.catchUp([said("mando", "guilty", 1), said("kimi", "fed up", 2)]);
     expect(director.moods).toEqual({ mando: "guilty", kimi: "fed up" });
     expect(director.mando.pieces.faceGuilty!.visible).toBe(true);
+    // A backlog is the whole history now: one with no moods (a new game) starts them over.
+    director.catchUp([said("kimi", "", 3)]);
+    expect(director.moods).toEqual({ mando: "bored", kimi: "calm" });
+    director.catchUp([said("mando", "guilty", 1), said("kimi", "fed up", 2)]);
     // No one said anything just now: her head keeps doing what it was.
     run(director, 1);
     expect(Math.abs(head.rotation.y - before.y)).toBeLessThan(0.05);

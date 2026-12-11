@@ -1,0 +1,3 @@
+# The repo root ignores every data/ folder (the server saves games there);
+# this one holds the viewer's source code, so keep it.
+!/src/data/

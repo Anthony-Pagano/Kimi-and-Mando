@@ -57,9 +57,13 @@ describe("the live status", () => {
   });
 
   it("gives the author speed buttons that ask the server, and shows the speed the world is at", () => {
-    const { source, asked, clockAt } = fakeLive();
+    const { source, asked, clockAt, connect } = fakeLive();
     const { element } = createLiveStatus(source, { controls: true });
     const buttons = [...element.querySelectorAll("button")];
+    // Not usable until connected.
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    connect("live");
+    expect(buttons.some((button) => button.disabled)).toBe(false);
     expect(buttons.map((button) => button.textContent)).toEqual(["Pause", "Real time", "Fast-forward"]);
     buttons[0]!.click();
     expect(asked).toEqual(["paused"]);
@@ -67,5 +71,13 @@ describe("the live status", () => {
     expect(buttons.map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "false", "false"]);
     clockAt("paused");
     expect(buttons.map((button) => button.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+  });
+
+  it("disables the speed buttons when the connection drops", () => {
+    const { source, connect } = fakeLive();
+    const { element } = createLiveStatus(source, { controls: true });
+    connect("live");
+    connect("connecting");
+    expect([...element.querySelectorAll("button")].every((button) => button.disabled)).toBe(true);
   });
 });

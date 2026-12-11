@@ -303,3 +303,9 @@
   background: rgb(0 0 0 / 8%);
   font-weight: 600;
 }
+/* On a narrow screen the open history covers the whole width: the status steps aside. */
+@media (max-width: 40em) {
+  .history:not([hidden]) ~ .live-status {
+    display: none;
+  }
+}

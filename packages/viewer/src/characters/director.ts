@@ -30,7 +30,11 @@ export interface Director {
   readonly mandoClip: ClipName | null;
   /** How each of them feels, from their latest turn with a mood. */
   readonly moods: Moods;
-  /** Catches up on past entries (the server's backlog on connecting): only their latest moods show; nothing else reacts. */
+  /**
+   * Catches up on past entries (the server's backlog on connecting): they
+   * replace the history, so the moods start again from the defaults and take
+   * their latest. Nothing else reacts.
+   */
   catchUp(entries: readonly LogEntry[]): void;
   /** Takes in a world update: sets where each of them is heading. */
   apply(update: WorldUpdate): void;
@@ -313,7 +317,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       return moods;
     },
     catchUp(entries) {
-      feel(nextMoods(moods, entries));
+      feel(nextMoods(DEFAULT_MOODS, entries));
     },
     apply({ state, log }) {
       // A line said aloud (not written or unheard) catches her attention.

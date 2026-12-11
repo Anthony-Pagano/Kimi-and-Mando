@@ -7,7 +7,7 @@ Status: agreed with the viewer session on 2026-12-12. The server (`packages/serv
 ## The connection
 
 - One WebSocket, JSON text frames, one message per frame.
-- Address: `ws://localhost:8787/` while developing (the port will be a server setting, not a game dial).
+- Address: `ws://127.0.0.1:8787/` while developing (`SERVER_SETTINGS` in `packages/server/src/settings.ts`, not a game dial). It listens on this machine only.
 - The server talks; the viewer mostly listens. The only thing a viewer can send is a speed change.
 - If the connection drops, the viewer reconnects and gets a fresh `hello`. There is no resume: the `hello` backlog covers what it missed.
 
@@ -104,13 +104,15 @@ npm run server -- --new --scripted --speed fastForward --step-ms 500   # no AI, 
 
 | Option | Meaning |
 | --- | --- |
-| `--new` | Start a new game at the current time, replacing the save |
+| `--new` | Start a new game at the current time, replacing the save (the old one is kept as `data/game.json.bak`) |
 | `--speed paused\|realTime\|fastForward` | The speed to run at (a saved game keeps its own otherwise; a new one runs in real time) |
 | `--seed N` | Seed for a new game's dice |
-| `--port N` | The viewers' port (default 8787) |
+| `--port N` | The viewers' port (default 8787). The server listens on 127.0.0.1 only: `ws://127.0.0.1:8787/` |
 | `--scripted` | Scripted agents instead of the AI: they go round a fixed list of replies |
-| `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched |
+| `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched (default `DIALS.time.fastForwardMsPerTick`, 0) |
 
 - **Saving:** after every step, to `data/game.json` (git-ignored), written whole or not at all. Ctrl+C finishes the step, saves and stops; starting again carries on exactly where it stopped, dice included.
 - **Real time:** a tick happens when the real clock reaches the world's next tick. If the server was off, it catches up tick by tick, AI included, so nothing in the gap (a rent day, say) is skipped.
 - **A damaged or old save** stops the server with a message; `--new` starts over.
+- **When the AI fails** (rate limit, provider down), the server waits 5 s before the next step, doubling up to 5 min while it keeps failing, and prints one line saying why. The first turn that succeeds resets the wait.
+- **At startup** a real-time game says how far it is behind the clock (it catches up) or ahead of it (it waits).

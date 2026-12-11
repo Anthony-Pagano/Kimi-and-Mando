@@ -8,11 +8,13 @@
 //   room=bedroom     where he is (left out: where the action happens)
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
 //   help=note,plan,contentIdea,cameraSetUp,workStuffLaidOut
+//   think=…&say=…    his bubbles, kimiThink=…&kimiSay=… hers
 //   still            time waits for `studio.advance(seconds)` (for screenshots);
 //                    otherwise the action plays from start to end, over and over
 //   cam=x,y,z&look=x,y,z   the camera and what it looks at
 
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
+import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "../characters/director";
 import { findKimi } from "../characters/load-kimi";
 import { findMando } from "../characters/load-mando";
@@ -21,7 +23,10 @@ import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
 import { createOrbit } from "../scene/orbit";
-import { studioState } from "./studio-state";
+import { createBubbles } from "../ui/bubbles";
+import { applyTheme } from "../ui/theme";
+import "../ui/ui.css";
+import { studioLog, studioState } from "./studio-state";
 
 declare global {
   interface Window {
@@ -39,7 +44,12 @@ renderer.shadowMap.type = PCFShadowMap;
 renderer.toneMapping = NeutralToneMapping;
 renderer.toneMappingExposure = VISUALS.renderer.exposure;
 renderer.outputColorSpace = SRGBColorSpace;
-document.getElementById("app")!.appendChild(renderer.domElement);
+const page = document.getElementById("app")!;
+page.appendChild(renderer.domElement);
+const bubbleLayer = new CSS2DRenderer();
+bubbleLayer.domElement.className = "bubble-layer";
+page.appendChild(bubbleLayer.domElement);
+applyTheme(document.documentElement, VISUALS);
 
 const stage = createStage(VISUALS);
 const apartment = createApartment(VISUALS);
@@ -47,12 +57,15 @@ stage.scene.add(apartment.group);
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
 const director = createDirector(apartment, VISUALS, { mando, kimi });
 stage.scene.add(director.group);
+const bubbles = createBubbles(director, VISUALS, () => {});
+stage.scene.add(bubbles.group);
 const orbit = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // Closer than the audience may go, to check hands and props.
 orbit.minDistance = VISUALS.studio.minDistance;
 
 function fit(): void {
   renderer.setSize(window.innerWidth, window.innerHeight);
+  bubbleLayer.setSize(window.innerWidth, window.innerHeight);
   stage.camera.aspect = window.innerWidth / window.innerHeight;
   stage.camera.updateProjectionMatrix();
 }
@@ -62,10 +75,20 @@ window.addEventListener("resize", fit);
 function draw(): void {
   orbit.update();
   renderer.render(stage.scene, stage.camera);
+  // Twice: bubbles have no size to fit by until they've been put on the page once.
+  for (let pass = 0; pass < 2; pass++) {
+    bubbles.fit(stage.camera, bubbleLayer.getSize());
+    bubbleLayer.render(stage.scene, stage.camera);
+  }
+}
+/** Moves everything on: the characters and the room, then the bubbles over them. */
+function tick(seconds: number): void {
+  director.tick(seconds);
+  bubbles.tick(seconds);
 }
 function advance(seconds: number): void {
   const step = VISUALS.studio.stepSeconds;
-  for (let done = 0; done < seconds; done += step) director.tick(step);
+  for (let done = 0; done < seconds; done += step) tick(step);
   draw();
 }
 function view(cam: readonly number[], look: readonly number[]): void {
@@ -78,7 +101,9 @@ const numbers = (name: string): number[] | null => address.get(name)?.split(",")
 view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? orbit.target.toArray());
 
 if (still) {
-  director.apply({ state: studioState(address), log: [], pace: 0 });
+  const log = studioLog(address);
+  director.apply({ state: studioState(address), log, pace: 0 });
+  bubbles.show(log);
   window.studio = { advance, view };
 } else {
   // From its start to its end over a few seconds, then again.
@@ -87,13 +112,17 @@ if (still) {
   const fromStart = new URLSearchParams(address);
   fromStart.set("at", "0");
   fromStart.set("kimiAt", "0");
-  const play = (): void => director.apply({ state: studioState(fromStart), log: [], pace });
+  const log = studioLog(address);
+  const play = (): void => {
+    director.apply({ state: studioState(fromStart), log, pace });
+    bubbles.show(log);
+  };
   play();
   setInterval(play, actionSeconds * 1000);
   const timer = new Timer();
   renderer.setAnimationLoop((now) => {
     timer.update(now);
-    director.tick(Math.min(timer.getDelta(), VISUALS.characters.maxFrameSeconds));
+    tick(Math.min(timer.getDelta(), VISUALS.characters.maxFrameSeconds));
     draw();
   });
 }

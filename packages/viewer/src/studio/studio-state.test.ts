@@ -1,6 +1,6 @@
 import { KIMI_ACTIONS, MANDO_ACTIONS } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
-import { studioState } from "./studio-state";
+import { studioLog, studioState } from "./studio-state";
 
 const ask = (query: string) => studioState(new URLSearchParams(query));
 
@@ -16,6 +16,15 @@ describe("the studio's world", () => {
     expect(ask("mando=cookMeal").mando.location).toBe("kitchen");
     expect(ask("mando=watchTv").mando.location).toBe("livingArea");
     expect(ask("mando=filmContent&room=livingArea").mando.location).toBe("livingArea");
+  });
+
+  it("has them think and say what's asked, aloud, and nothing otherwise", () => {
+    const words = (query: string) => studioLog(new URLSearchParams(query));
+    expect(words("mando=cookMeal")).toEqual([]);
+    const [his, hers] = words("think=Hmm&say=Dude.&kimiSay=Rent!");
+    expect(his).toMatchObject({ kind: "mind", mind: { who: "mando", words: "aloud", response: { thought: "Hmm", speech: "Dude." } } });
+    expect(hers).toMatchObject({ kind: "mind", mind: { who: "kimi", words: "aloud", response: { speech: "Rent!" } } });
+    expect(words("think=Hmm")[0]).toMatchObject({ mind: { words: null, response: { thought: "Hmm", speech: "" } } });
   });
 
   it("puts Kimi partway through hers", () => {

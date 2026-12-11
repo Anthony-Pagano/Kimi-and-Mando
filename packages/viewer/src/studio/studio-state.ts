@@ -12,6 +12,7 @@ import {
   type WorldState,
 } from "@kimi-mando/shared";
 import { VISUALS } from "../config/visuals";
+import type { LogEntry } from "../data/feed";
 import { MINUTE_MS, mockStartState } from "../data/mock-script";
 
 /** Finds the action named in the address, or stops with a message naming the bad one. */
@@ -29,6 +30,21 @@ function roomFor(action: MandoActionName | null): MandoLocation {
   const { where } = VISUALS.characters.mando.looks[action];
   if (typeof where === "object" && "spots" in where) return (Object.keys(where.spots)[0] as Room | undefined) ?? "livingArea";
   return "livingArea";
+}
+
+/** What each of them thinks and says, if the address asks for words: a turn each, said aloud. */
+export function studioLog(address: URLSearchParams): LogEntry[] {
+  const at = Date.parse(VISUALS.mock.firstMidnight);
+  const turn = (who: "mando" | "kimi", thought: string | null, speech: string | null): LogEntry[] => {
+    if (thought === null && speech === null) return [];
+    const action = who === "mando" ? "talkToKimi" : "talkToMando";
+    const response = { thought: thought ?? "…", speech: speech ?? "", action } as NonNullable<Extract<LogEntry, { kind: "mind" }>["mind"]["response"]>;
+    return [{ kind: "mind", mind: { at, who, response, trigger: "heartbeat", outcome: "started", reason: null, words: speech ? "aloud" : null } } as LogEntry];
+  };
+  return [
+    ...turn("mando", address.get("think"), address.get("say")),
+    ...turn("kimi", address.get("kimiThink"), address.get("kimiSay")),
+  ];
 }
 
 export function studioState(address: URLSearchParams): WorldState {

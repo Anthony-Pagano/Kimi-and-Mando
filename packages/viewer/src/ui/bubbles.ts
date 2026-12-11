@@ -5,11 +5,12 @@
 // The words come from the AIs, so they're only ever set as plain text
 // (textContent), never as HTML: a line with "<script>" in it shows as typed.
 
-import { Box3, Group, Vector3, type Object3D } from "three";
+import { Box3, Group, MathUtils, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import type { Visuals } from "../config/visuals";
 import type { LogEntry, Mind } from "../data/feed";
 import { turnWords, WORDS_TAG } from "./describe";
+import { keepInside } from "./keep-inside";
 
 type Who = "mando" | "kimi";
 
@@ -26,6 +27,8 @@ export interface Bubbles {
   show(entries: readonly LogEntry[]): void;
   /** Follows the heads, and shrinks bubbles that have been up long enough (call every frame). */
   tick(seconds: number): void;
+  /** Slides each character's bubbles inside the window, as `camera` sees them (call it once the camera has moved). */
+  fit(camera: PerspectiveCamera, window: { readonly width: number; readonly height: number }): void;
 }
 
 /** The HTML of one character's bubbles. */
@@ -33,6 +36,7 @@ interface CharacterBubbles {
   readonly who: Who;
   readonly target: BubbleTarget;
   readonly anchor: CSS2DObject;
+  readonly stack: HTMLElement;
   readonly thought: HTMLElement;
   readonly speech: HTMLElement;
   readonly puff: HTMLElement;
@@ -59,7 +63,9 @@ export function createBubbles(
 ): Bubbles {
   const group = new Group();
   group.name = "bubbles";
+  // Scratch points reused every frame.
   const head = new Vector3();
+  const seen = new Vector3();
   let now = 0;
 
   function build(who: Who): CharacterBubbles {
@@ -91,7 +97,7 @@ export function createBubbles(
     target.root.updateMatrixWorld(true);
     const top = new Box3().setFromObject(target.root).max.y;
     const above = top - target.pieces.head!.getWorldPosition(head).y + visuals.bubbles.headroom;
-    return { who, target, anchor, thought, speech, puff, above, closesAt: 0 };
+    return { who, target, anchor, stack, thought, speech, puff, above, closesAt: 0 };
   }
 
   const all: Record<Who, CharacterBubbles> = { mando: build("mando"), kimi: build("kimi") };
@@ -150,6 +156,29 @@ export function createBubbles(
           bubbles.speech.hidden = true;
           bubbles.puff.hidden = false;
         }
+      }
+    },
+    fit(camera, window) {
+      const { margin, headHalf } = visuals.bubbles;
+      camera.updateMatrixWorld();
+      for (const { who, anchor, stack } of Object.values(all)) {
+        if (!anchor.visible) continue;
+        // How far in front of the camera the head is, and so how many pixels a metre there takes.
+        const depth = -seen.copy(anchor.position).applyMatrix4(camera.matrixWorldInverse).z;
+        const pixelsPerMetre = window.height / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2) * depth);
+        // Where the point above the head is on screen: the camera gives −1 to 1 each way, up being positive.
+        seen.copy(anchor.position).project(camera);
+        const { x, y } = keepInside(
+          {
+            point: { x: ((seen.x + 1) / 2) * window.width, y: ((1 - seen.y) / 2) * window.height },
+            grows: who === "mando" ? "left" : "right",
+            size: { width: stack.offsetWidth, height: stack.offsetHeight },
+            headHalf: headHalf[who] * pixelsPerMetre,
+          },
+          window,
+          margin,
+        );
+        stack.style.transform = `translate(${x}px, ${y}px)`;
       }
     },
   };

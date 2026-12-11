@@ -2030,7 +2030,7 @@ export const VISUALS = {
 
   /**
    * Speech and thought bubbles over the characters' heads (step 7). Sizes in
-   * CSS pixels, except `headroom` (metres in the 3D world).
+   * CSS pixels, except `headroom` and `headHalf` (metres in the 3D world).
    */
   bubbles: {
     /** Mando's: warm coral tones (art-style.md). */
@@ -2060,6 +2060,10 @@ export const VISUALS = {
     edgeWidth: 2,
     /** Space between a character's two bubbles. */
     gap: 6,
+    /** How close to the window's edges they may come (CSS pixels); they slide inwards to stay inside. */
+    margin: 8,
+    /** How far each head reaches to each side, in metres: bubbles pushed down from the window's top go past it. */
+    headHalf: { mando: 0.32, kimi: 0.26 },
     /** Size of the little "…" puff a bubble shrinks to once read. */
     puffSize: 26,
     /** Faded speech that went unheard: how see-through (1 = solid). */

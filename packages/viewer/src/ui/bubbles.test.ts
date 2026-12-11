@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Box3, Vector3 } from "three";
+import { Box3, PerspectiveCamera, Vector3 } from "three";
 import type { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
@@ -109,5 +109,35 @@ describe("the bubbles", () => {
     bubbles.show([kimiTurn(1, "Hm.")]);
     element("kimi").querySelector<HTMLElement>(".bubble-stack")!.click();
     expect(clicks).toEqual(["kimi"]);
+  });
+
+  it("slide down from the top of the window, his to the left of his head and hers to the right", () => {
+    const { bubbles, element, anchor } = setUp();
+    bubbles.show([mandoTurn(1, "A long thought.", "And a line.", "aloud"), kimiTurn(2, "Hers.", "Rent!", "aloud")]);
+    bubbles.tick(0);
+    // Looking straight at the points above their heads, they're half way down the window.
+    const camera = new PerspectiveCamera(40, 1, 0.1, 100);
+    const { x, y } = anchor("mando").position;
+    camera.position.set(x, y, 5);
+    camera.lookAt(x, y, 0);
+    const stacks = (["mando", "kimi"] as const).map((who) => element(who).querySelector<HTMLElement>(".bubble-stack")!);
+    const size = (height: number): void => {
+      for (const stack of stacks) {
+        Object.defineProperty(stack, "offsetWidth", { value: 100, configurable: true });
+        Object.defineProperty(stack, "offsetHeight", { value: height, configurable: true });
+      }
+    };
+    const shifts = (): number[][] => stacks.map((stack) => stack.style.transform.match(/-?[\d.]+/g)!.map(Number));
+    size(100);
+    bubbles.fit(camera, { width: 600, height: 600 });
+    expect(shifts()[0]).toEqual([0, 0]);
+    // Taller than the half of the window above their heads.
+    size(380);
+    bubbles.fit(camera, { width: 600, height: 600 });
+    const [his, hers] = shifts();
+    expect(his![0]).toBeLessThan(-10);
+    expect(his![1]).toBeCloseTo(88, 0);
+    expect(hers![0]).toBeGreaterThan(10);
+    expect(hers![1]).toBeGreaterThan(50);
   });
 });

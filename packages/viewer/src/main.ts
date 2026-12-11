@@ -92,6 +92,7 @@ renderer.setAnimationLoop((now) => {
   bubbles.tick(seconds);
   // Damping only works if the controls are updated every frame.
   controls.update();
+  bubbles.fit(stage.camera, bubbleLayer.getSize());
   renderer.render(stage.scene, stage.camera);
   bubbleLayer.render(stage.scene, stage.camera);
 });

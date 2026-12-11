@@ -1,15 +1,15 @@
 import { kimiResponseSchema, mandoResponseSchema } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import {
+  checkScript,
   clockMinutes,
+  DAY_MINUTES,
   MOCK_DAY,
   MOCK_DAY_STARTS_AT,
   mockStartState,
+  type Beat,
   type MandoBeat,
 } from "./mock-script";
-
-const DAY_MINUTES = 24 * 60;
-const mandoBeats = MOCK_DAY.filter((beat): beat is MandoBeat => beat.who === "mando");
 
 describe("clockMinutes", () => {
   it("turns a clock time into minutes after midnight", () => {
@@ -19,7 +19,69 @@ describe("clockMinutes", () => {
   });
 });
 
+describe("checkScript", () => {
+  const sleep: Beat = {
+    at: "22:00",
+    who: "mando",
+    action: "sleep",
+    minutes: 540,
+    room: "bedroom",
+    thought: "Night.",
+    speech: "",
+  };
+  const shower: Beat = {
+    at: "08:00",
+    who: "mando",
+    action: "shower",
+    minutes: 15,
+    room: "bathroom",
+    thought: "Wash.",
+    speech: "",
+  };
+
+  it("passes a script that can loop", () => {
+    expect(checkScript([shower, sleep])).toEqual([]);
+  });
+
+  it("catches beats out of time order", () => {
+    expect(checkScript([sleep, shower])).not.toEqual([]);
+  });
+
+  it("catches an action starting before the last one ends, for either character", () => {
+    const overlapping: Beat = { ...shower, at: "08:10", action: "eatFromFridge", room: "kitchen" };
+    expect(checkScript([shower, overlapping, sleep])).not.toEqual([]);
+    const kimi = (at: "09:00" | "09:10"): Beat => ({
+      at,
+      who: "kimi",
+      action: "tidyApartment",
+      minutes: 60,
+      thought: "Tidy.",
+      speech: "",
+    });
+    expect(checkScript([shower, kimi("09:00"), kimi("09:10"), sleep])).not.toEqual([]);
+  });
+
+  it("lets a refused action overlap, since it never started", () => {
+    const refused: Beat = { ...shower, at: "08:05", action: "postContent", minutes: 5, rejected: "Nothing to post." };
+    expect(checkScript([shower, refused, sleep])).toEqual([]);
+  });
+
+  it("catches a wait that takes time or says something", () => {
+    const noisyWait: Beat = { at: "07:00", who: "kimi", action: "wait", minutes: 0, thought: "Hm.", speech: "Hey!" };
+    expect(checkScript([noisyWait, shower, sleep])).not.toEqual([]);
+  });
+
+  it("catches a day that doesn't end asleep into the next morning", () => {
+    expect(checkScript([shower])).not.toEqual([]);
+    expect(checkScript([shower, { ...sleep, minutes: 60 }])).not.toEqual([]);
+  });
+});
+
 describe("MOCK_DAY", () => {
+  it("can be played and looped", () => {
+    expect(checkScript(MOCK_DAY)).toEqual([]);
+  });
+
   it("only has thoughts and speech the real agents could send", () => {
     // The shared Zod schemas are what every real AI reply must pass, so the
     // mock can't drift into a shape the real feed would never have.
@@ -41,51 +103,29 @@ describe("MOCK_DAY", () => {
     }
   });
 
-  it("lists its beats in time order, after the day starts", () => {
-    let previous = clockMinutes(MOCK_DAY_STARTS_AT);
+  it("marks Kimi's note, plan and content idea as written, as the design says", () => {
+    const writing = ["leaveNote", "makePlan", "prepareContentIdea"];
     for (const beat of MOCK_DAY) {
-      expect(clockMinutes(beat.at), beat.at).toBeGreaterThan(previous);
-      previous = clockMinutes(beat.at);
-    }
-    expect(previous).toBeLessThan(DAY_MINUTES);
-  });
-
-  it("never starts one of Mando's actions before the last one ends", () => {
-    for (let i = 1; i < mandoBeats.length; i++) {
-      const before = mandoBeats[i - 1]!;
-      const beat = mandoBeats[i]!;
-      expect(clockMinutes(beat.at), `${beat.at} ${beat.action}`).toBeGreaterThanOrEqual(
-        clockMinutes(before.at) + before.minutes,
-      );
-    }
-  });
-
-  it("puts him to bed at the end, waking before his first action of the next day", () => {
-    const last = mandoBeats.at(-1)!;
-    const first = mandoBeats[0]!;
-    expect(last.action).toBe("sleep");
-    const wakes = clockMinutes(last.at) + last.minutes - DAY_MINUTES;
-    expect(wakes).toBeGreaterThan(clockMinutes(MOCK_DAY_STARTS_AT));
-    expect(wakes).toBeLessThanOrEqual(clockMinutes(first.at));
-  });
-
-  it("gives Kimi a length for every action except the silent wait", () => {
-    for (const beat of MOCK_DAY) {
-      if (beat.who !== "kimi") continue;
-      if (beat.action === "wait") {
-        expect(beat.minutes).toBe(0);
-        expect(beat.speech).toBe("");
-      } else {
-        expect(beat.minutes, `${beat.at} ${beat.action}`).toBeGreaterThan(0);
+      if (beat.who === "kimi" && writing.includes(beat.action)) {
+        expect(beat.words, `${beat.at} ${beat.action}`).toBe("written");
       }
     }
+  });
+
+  it("shows every way words can go, and a refused action", () => {
+    // So later steps (bubbles, history) have each case to draw.
+    const kimiWords = MOCK_DAY.flatMap((beat) => (beat.who === "kimi" ? [beat.words] : []));
+    expect(kimiWords).toContain("written");
+    expect(kimiWords).toContain("unheard");
+    expect(MOCK_DAY.some((beat) => beat.who === "kimi" && beat.speech !== "" && beat.words === undefined)).toBe(true);
+    expect(MOCK_DAY.some((beat) => beat.who === "mando" && beat.rejected !== undefined)).toBe(true);
   });
 });
 
 describe("mockStartState", () => {
   const midnight = Date.parse("2026-12-09T00:00:00+11:00");
   const state = mockStartState(midnight);
-  const last = mandoBeats.at(-1)!;
+  const last = MOCK_DAY.filter((beat): beat is MandoBeat => beat.who === "mando").at(-1)!;
 
   it("starts at the script's start time", () => {
     expect(state.time).toBe(midnight + clockMinutes(MOCK_DAY_STARTS_AT) * 60_000);

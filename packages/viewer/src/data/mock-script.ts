@@ -3,7 +3,9 @@
 // happens and when, and the player (mock-source.ts) just plays it.
 //
 // Rooms follow docs/design/needs-and-actions.md (showers in the bathroom,
-// shifts away, and so on); the words are invented for testing.
+// shifts away, and so on). Like the simulation, he stays where he is for an
+// action he can do there (scrolling anywhere, filming in the living area).
+// The words are invented for testing.
 
 import type {
   EpochMs,
@@ -23,13 +25,13 @@ type WithoutTime<E> = E extends unknown ? Omit<E, "at"> : never;
 /** A world event without its time: the player stamps the time when it plays. */
 export type TimelessEvent = WithoutTime<WorldEvent>;
 
-/** Mando starts an action. */
+/** Mando starts an action, or tries to and is refused. */
 export interface MandoBeat {
   readonly at: ClockTime;
   readonly who: "mando";
   readonly action: MandoActionName;
   readonly minutes: number;
-  /** Where he does it ("away" for a shift or grocery run). */
+  /** Where he does it ("away" for a shift or grocery run). For "anywhere" actions, where he already is. */
   readonly room: MandoLocation;
   /** Where he is when it ends, if somewhere else (home from a shift: the living area). */
   readonly endRoom?: MandoLocation;
@@ -38,6 +40,11 @@ export interface MandoBeat {
   readonly speech: string;
   /** Events that happen when the action ends, like a post's payout. */
   readonly onFinish?: readonly TimelessEvent[];
+  /**
+   * Set when the world refuses the action: the reason. Then nothing happens
+   * and nothing is said; only his thought is shown.
+   */
+  readonly rejected?: string;
 }
 
 /** Kimi does something. `wait` is silent: only her thought. */
@@ -48,8 +55,14 @@ export interface KimiBeat {
   /** How long it takes; 0 for `wait`. */
   readonly minutes: number;
   readonly thought: string;
-  /** Her words: said aloud, or written for a note, plan or idea; "" for nothing. */
+  /** Her words; "" for nothing. */
   readonly speech: string;
+  /**
+   * What became of her words, when they weren't simply said aloud: "written"
+   * for a note, plan or content idea; "unheard" when Mando can't hear
+   * (away or asleep). Left out means said aloud and heard.
+   */
+  readonly words?: "written" | "unheard";
 }
 
 export type Beat = MandoBeat | KimiBeat;
@@ -63,19 +76,79 @@ export function clockMinutes(time: ClockTime): number {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
-const MINUTE_MS = 60_000;
+export const MINUTE_MS = 60_000;
+export const DAY_MINUTES = 24 * 60;
+
+/** Mando's beats where he actually does something (not the refused ones). */
+function startedMandoBeats(script: readonly Beat[]): MandoBeat[] {
+  return script.filter(
+    (beat): beat is MandoBeat => beat.who === "mando" && beat.rejected === undefined,
+  );
+}
+
+/**
+ * Checks a script can be played: beats in time order within the day, no
+ * character starting an action before their last one ends, and the day
+ * ending with Mando asleep into the next morning, so it can loop. Returns the
+ * problems found, or an empty list. These are checks on the script's data,
+ * not on the world's rules.
+ */
+export function checkScript(script: readonly Beat[]): string[] {
+  const problems: string[] = [];
+  let previous = clockMinutes(MOCK_DAY_STARTS_AT);
+  for (const beat of script) {
+    const time = clockMinutes(beat.at);
+    if (time <= previous || time >= DAY_MINUTES) {
+      problems.push(`${beat.at}: beats must be in time order, after ${MOCK_DAY_STARTS_AT}, before midnight`);
+    }
+    previous = time;
+  }
+
+  // Each character's actions, end to end: none may start before the last ends.
+  const kimiActions = script.filter((beat) => beat.who === "kimi" && beat.action !== "wait");
+  for (const actions of [startedMandoBeats(script), kimiActions]) {
+    for (let i = 1; i < actions.length; i++) {
+      const before = actions[i - 1]!;
+      const beat = actions[i]!;
+      if (clockMinutes(beat.at) < clockMinutes(before.at) + before.minutes) {
+        problems.push(`${beat.at}: ${beat.who}'s ${beat.action} starts before ${before.action} ends`);
+      }
+    }
+  }
+
+  for (const beat of script) {
+    if (beat.who === "kimi" && beat.action === "wait" && (beat.minutes !== 0 || beat.speech !== "")) {
+      problems.push(`${beat.at}: waiting takes no time and is silent`);
+    } else if (!(beat.who === "kimi" && beat.action === "wait") && beat.minutes <= 0) {
+      problems.push(`${beat.at}: ${beat.action} needs a length`);
+    }
+  }
+
+  const mando = startedMandoBeats(script);
+  const first = mando[0];
+  const last = mando.at(-1);
+  if (!first || last?.action !== "sleep") {
+    problems.push("the day must end with Mando going to sleep");
+  } else {
+    const wakes = clockMinutes(last.at) + last.minutes - DAY_MINUTES;
+    if (wakes <= clockMinutes(MOCK_DAY_STARTS_AT) || wakes > clockMinutes(first.at)) {
+      problems.push("his last sleep must last past the day's start and end before his first action");
+    }
+  }
+  return problems;
+}
 
 /**
  * The world when the script's day starts, at `MOCK_DAY_STARTS_AT` on the day
  * beginning at `midnight`. Mando is asleep in the bedroom from the night
  * before: the same sleep the script's last beat puts him into. The numbers
  * are the design's starting values (premise-and-world.md); the mock never
- * changes them.
+ * changes them. Expects a script that passes `checkScript`.
  */
 export function mockStartState(midnight: EpochMs, script: readonly Beat[] = MOCK_DAY): WorldState {
-  const lastNight = script.findLast((beat) => beat.who === "mando");
+  const lastNight = startedMandoBeats(script).at(-1);
   if (lastNight?.action !== "sleep") throw new Error("The mock day must end with Mando asleep");
-  const sleepStart = midnight + (clockMinutes(lastNight.at) - 24 * 60) * MINUTE_MS;
+  const sleepStart = midnight + (clockMinutes(lastNight.at) - DAY_MINUTES) * MINUTE_MS;
   return {
     time: midnight + clockMinutes(MOCK_DAY_STARTS_AT) * MINUTE_MS,
     coins: 30,
@@ -121,7 +194,18 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "layOutWorkStuff",
     minutes: 15,
     thought: "Shirt, apron, name tag. If it's by the door he can't pretend he forgot.",
+    speech: "Rise and shine in an hour, sleepyhead.",
+    words: "unheard",
+  },
+  {
+    at: "07:32",
+    who: "mando",
+    action: "postContent",
+    minutes: 5,
+    room: "bedroom",
+    thought: "Did I post last night's video? Let's just post it now.",
     speech: "",
+    rejected: "He has no filmed video to post.",
   },
   {
     at: "07:35",
@@ -192,6 +276,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 30,
     thought: "If he's going to film anyway, let's make it a good one.",
     speech: "Idea: 'a sloth reviews fast food at normal speed'. Film it in one take.",
+    words: "written",
   },
   {
     at: "11:30",
@@ -223,7 +308,7 @@ export const MOCK_DAY: readonly Beat[] = [
     who: "mando",
     action: "filmContent",
     minutes: 120,
-    room: "bedroom",
+    room: "livingArea",
     thought: "The camera's already set up. The universe wants this video.",
     speech: "Okay Kimi, your idea. If it flops, it's your fault.",
   },
@@ -232,7 +317,7 @@ export const MOCK_DAY: readonly Beat[] = [
     who: "mando",
     action: "postContent",
     minutes: 5,
-    room: "bedroom",
+    room: "livingArea",
     thought: "This is the one. I can feel it.",
     speech: "Posted! Go, little video, go.",
     onFinish: [{ type: "contentPosted", outcome: "flop", coins: 1, followers: 2 }],
@@ -294,7 +379,7 @@ export const MOCK_DAY: readonly Beat[] = [
     who: "mando",
     action: "scrollPhone",
     minutes: 30,
-    room: "bedroom",
+    room: "livingArea",
     thought: "Bedtime scroll. Checking if the video blew up. It did not.",
     speech: "",
   },

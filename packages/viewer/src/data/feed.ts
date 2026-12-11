@@ -1,7 +1,12 @@
 // What the viewer receives, from any source: the mock now, the world server
 // later. Built only from the shared types, which stay unchanged
 // (docs/decisions.md, Viewer). The viewer displays these; it never decides
-// anything itself.
+// anything itself, so everything it needs to show is spelled out here.
+//
+// FOR VIEWERS ONLY. An update holds both characters' thoughts. The agents
+// must never be given this feed: one agent's thoughts never reach the other
+// (CLAUDE.md). When this moves into packages/shared for the world server,
+// keep it in a viewer-only module.
 
 import type {
   EpochMs,
@@ -12,22 +17,50 @@ import type {
 } from "@kimi-mando/shared";
 
 /**
- * What one character thought and said on a turn, exactly as their AI
- * answered. Viewers see both characters' thoughts; the characters never see
- * each other's.
+ * What became of a character's words on a turn:
+ * - "aloud": said, and heard by the other character;
+ * - "written": Kimi's note, plan or content idea, written down, not said;
+ * - "unheard": said while Mando couldn't hear (away or asleep), so it went nowhere.
+ */
+export type Words = "aloud" | "written" | "unheard";
+
+/** The part of a turn every character shares. */
+interface TurnBase {
+  readonly at: EpochMs;
+  /**
+   * "started": the action went ahead. "rejected": the world refused it (the
+   * reason says why), so nothing happened and nothing was said.
+   */
+  readonly outcome: "started" | "rejected";
+  /** Why the world refused the action; null when it went ahead. */
+  readonly reason: string | null;
+  /** What became of the speech; null when there was no speech or the turn was rejected. */
+  readonly words: Words | null;
+}
+
+/**
+ * One character's turn: what they thought, said and asked to do, exactly as
+ * their AI answered, plus what the world did with it.
  */
 export type Mind =
-  | { readonly who: "mando"; readonly at: EpochMs; readonly response: MandoResponse }
-  | { readonly who: "kimi"; readonly at: EpochMs; readonly response: KimiResponse };
+  | (TurnBase & { readonly who: "mando"; readonly response: MandoResponse })
+  | (TurnBase & { readonly who: "kimi"; readonly response: KimiResponse });
 
-/** One step of the world: the new state, what happened, and what they thought and said. */
+/** One thing that happened: a world event, or a character's turn. */
+export type LogEntry =
+  | { readonly kind: "event"; readonly event: WorldEvent }
+  | { readonly kind: "mind"; readonly mind: Mind };
+
+/** One step of the world: the new state and what happened to get there. */
 export interface WorldUpdate {
   /** The whole world as it is now. The latest update is always the truth. */
   readonly state: WorldState;
-  /** What happened since the previous update, oldest first. */
-  readonly events: readonly WorldEvent[];
-  /** Thoughts and speech since the previous update, oldest first. */
-  readonly minds: readonly Mind[];
+  /**
+   * What happened since the previous update, in the order it happened. A
+   * turn comes just before the event its action caused (the thought, then
+   * the action starting), so the history can be shown exactly in this order.
+   */
+  readonly log: readonly LogEntry[];
 }
 
 /** Called with every update a source sends. */
@@ -35,7 +68,8 @@ export type UpdateListener = (update: WorldUpdate) => void;
 
 /**
  * Where updates come from. The rest of the viewer only talks to this, so
- * swapping the mock for a live connection changes one line in main.ts.
+ * swapping the mock for a live connection only changes which source main.ts
+ * creates.
  */
 export interface WorldSource {
   /**

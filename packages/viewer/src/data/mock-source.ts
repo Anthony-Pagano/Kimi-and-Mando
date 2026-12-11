@@ -1,26 +1,22 @@
 // Plays a mock script as a WorldSource, one beat every few real seconds. It
-// doesn't simulate: needs, coins and points never change. Its only
+// doesn't simulate: needs, coins and points never change, and whether an
+// action is refused or words are heard is written in the script. Its only
 // bookkeeping is ending an action when its time is up, and moving Mando to
 // the room the script says he ends up in.
 
-import type {
-  EpochMs,
-  MandoLocation,
-  WorldEvent,
-  WorldState,
-} from "@kimi-mando/shared";
-import type { Mind, UpdateListener, WorldSource, WorldUpdate } from "./feed";
+import type { EpochMs, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { LogEntry, UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import {
+  checkScript,
   clockMinutes,
+  DAY_MINUTES,
+  MINUTE_MS,
   mockStartState,
   type Beat,
   type KimiBeat,
   type MandoBeat,
   type TimelessEvent,
 } from "./mock-script";
-
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export interface MockSourceOptions {
   /** The day to play, in time order. It repeats every 24 game hours. */
@@ -37,9 +33,19 @@ interface PendingFinish {
   readonly onFinish: readonly TimelessEvent[];
 }
 
+/** Puts the time back on a script event. */
+function stamp(event: TimelessEvent, at: EpochMs): WorldEvent {
+  // TypeScript can't follow that adding `at` back to each kind of event gives
+  // that same kind of event again, so it's told here.
+  return { ...event, at } as WorldEvent;
+}
+
+const event = (worldEvent: WorldEvent): LogEntry => ({ kind: "event", event: worldEvent });
+
 export function createMockSource(options: MockSourceOptions): WorldSource {
   const { script, firstMidnight, beatIntervalMs } = options;
-  if (script.length === 0) throw new Error("The mock script needs at least one beat");
+  const problems = checkScript(script);
+  if (problems.length > 0) throw new Error(`The mock script can't be played: ${problems.join("; ")}`);
 
   const listeners = new Set<UpdateListener>();
   let latest: WorldUpdate | null = null;
@@ -57,27 +63,19 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     for (const listener of listeners) listener(update);
   }
 
-  /** Ends whichever actions are over by `time`, oldest first. */
-  function finishActionsDueBy(time: EpochMs): WorldEvent[] {
-    const events: WorldEvent[] = [];
-    const kimiActivity = state.kimi.activity;
+  /**
+   * Ends whichever actions are over by `time`, oldest first. When both end
+   * at the same moment, Mando's comes first, as in the simulation's tick.
+   */
+  function finishActionsDueBy(time: EpochMs): LogEntry[] {
+    const finished: WorldEvent[] = [];
     const mandoActivity = state.mando.activity;
-
-    if (kimiActivity && kimiActivity.endsAt <= time) {
-      events.push({
-        type: "kimiActionFinished",
-        at: kimiActivity.endsAt,
-        action: kimiActivity.action,
-        words: kimiActivity.words,
-      });
-      state = { ...state, kimi: { ...state.kimi, activity: null } };
-    }
+    const kimiActivity = state.kimi.activity;
 
     if (mandoActivity && mandoActivity.endsAt <= time) {
       const at = mandoActivity.endsAt;
-      events.push({ type: "actionFinished", at, action: mandoActivity.action });
-      // Each kind of event keeps its own fields; adding the time back is safe.
-      for (const event of mandoFinish.onFinish) events.push({ ...event, at } as WorldEvent);
+      finished.push({ type: "actionFinished", at, action: mandoActivity.action });
+      for (const onFinish of mandoFinish.onFinish) finished.push(stamp(onFinish, at));
       state = {
         ...state,
         mando: {
@@ -89,11 +87,36 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       mandoFinish = { onFinish: [] };
     }
 
-    // Both can end between two beats; keep the log in time order.
-    return events.sort((a, b) => a.at - b.at);
+    if (kimiActivity && kimiActivity.endsAt <= time) {
+      finished.push({
+        type: "kimiActionFinished",
+        at: kimiActivity.endsAt,
+        action: kimiActivity.action,
+        words: kimiActivity.words,
+      });
+      state = { ...state, kimi: { ...state.kimi, activity: null } };
+    }
+
+    // A stable sort: equal times keep Mando's first.
+    return finished.sort((a, b) => a.at - b.at).map(event);
   }
 
-  function startMandoAction(beat: MandoBeat, time: EpochMs): { event: WorldEvent; mind: Mind } {
+  function playMando(beat: MandoBeat, time: EpochMs): LogEntry[] {
+    const response = {
+      thought: beat.thought,
+      speech: beat.speech,
+      action: beat.action,
+      minutes: beat.minutes,
+    };
+    if (beat.rejected !== undefined) {
+      // Refused: only his thought, with the reason. Nothing is said or done.
+      return [
+        {
+          kind: "mind",
+          mind: { who: "mando", at: time, outcome: "rejected", reason: beat.rejected, words: null, response },
+        },
+      ];
+    }
     state = {
       ...state,
       mando: {
@@ -103,29 +126,37 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       },
     };
     mandoFinish = { endRoom: beat.endRoom, onFinish: beat.onFinish ?? [] };
-    return {
-      event: { type: "actionStarted", at: time, action: beat.action, minutes: beat.minutes },
-      mind: {
-        who: "mando",
-        at: time,
-        response: {
-          thought: beat.thought,
-          speech: beat.speech,
-          action: beat.action,
-          minutes: beat.minutes,
+    return [
+      {
+        kind: "mind",
+        mind: {
+          who: "mando",
+          at: time,
+          outcome: "started",
+          reason: null,
+          // Kimi is always home and awake, so whatever he says, she hears.
+          words: beat.speech === "" ? null : "aloud",
+          response,
         },
       },
-    };
+      event({ type: "actionStarted", at: time, action: beat.action, minutes: beat.minutes }),
+    ];
   }
 
-  function startKimiAction(beat: KimiBeat, time: EpochMs): { event?: WorldEvent; mind: Mind } {
-    const mind: Mind = {
-      who: "kimi",
-      at: time,
-      response: { thought: beat.thought, speech: beat.speech, action: beat.action },
+  function playKimi(beat: KimiBeat, time: EpochMs): LogEntry[] {
+    const mind: LogEntry = {
+      kind: "mind",
+      mind: {
+        who: "kimi",
+        at: time,
+        outcome: "started",
+        reason: null,
+        words: beat.speech === "" ? null : (beat.words ?? "aloud"),
+        response: { thought: beat.thought, speech: beat.speech, action: beat.action },
+      },
     };
     // Waiting is silent and changes nothing: only her thought.
-    if (beat.action === "wait") return { mind };
+    if (beat.action === "wait") return [mind];
     state = {
       ...state,
       kimi: {
@@ -138,20 +169,15 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
         },
       },
     };
-    return {
-      event: { type: "kimiActionStarted", at: time, action: beat.action, words: beat.speech },
-      mind,
-    };
+    return [mind, event({ type: "kimiActionStarted", at: time, action: beat.action, words: beat.speech })];
   }
 
   function playNextBeat(): void {
     const beat = script[beatIndex]!;
-    const time = firstMidnight + day * DAY_MS + clockMinutes(beat.at) * MINUTE_MS;
+    const time = firstMidnight + (day * DAY_MINUTES + clockMinutes(beat.at)) * MINUTE_MS;
 
-    const events = finishActionsDueBy(time);
-    const { event, mind } =
-      beat.who === "mando" ? startMandoAction(beat, time) : startKimiAction(beat, time);
-    if (event) events.push(event);
+    const log = finishActionsDueBy(time);
+    log.push(...(beat.who === "mando" ? playMando(beat, time) : playKimi(beat, time)));
     state = { ...state, time };
 
     beatIndex += 1;
@@ -159,7 +185,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       beatIndex = 0;
       day += 1;
     }
-    send({ state, events, minds: [mind] });
+    send({ state, log });
   }
 
   return {
@@ -172,7 +198,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     },
     start() {
       if (timer !== null) return;
-      if (latest === null) send({ state, events: [], minds: [] });
+      if (latest === null) send({ state, log: [] });
       timer = setInterval(playNextBeat, beatIntervalMs);
     },
     stop() {

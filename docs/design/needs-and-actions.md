@@ -76,9 +76,7 @@ Posting is separate from filming, so Mando can film something and never post it.
 
 | Action | Cost (points) | Time | Effect |
 | --- | --- | --- | --- |
-| Observe Mando | 0 | Instant | Updates what she knows about him |
-| Think or reflect | 0 | Instant | Thoughts only |
-| Wait | 0 | Any | Saves points for later in the week |
+| Wait | 0 | Any | Says and does nothing; saves points for later in the week. Every turn already shows her his situation and asks for a thought, so there's no separate "observe" or "think" action |
 | Talk to Mando | 1 | 5m | Speech he hears |
 | Encourage or praise | 1 | 5m | Speech he hears; a good memory that can soften past grudges |
 | Leave a note | 1 | 5m | Only when he's away; appears in his prompt when he gets back |

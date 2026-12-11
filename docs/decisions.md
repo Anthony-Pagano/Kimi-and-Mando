@@ -4,6 +4,13 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-11 | Every live run is saved to `logs/` (committed), named by real start time, hours and seed; the header names the model, seed and a fingerprint of each prompt file | Logs are the experiment's record and are compared across prompt versions, so each must say which prompt made it |
+| 2026-12-11 | `--seed` fixes the world's dice, not the AI's replies. Posting, finding hidden things and Kimi's check-in times each get their own stream from the seed | Same seed means the same luck, not the same story. With one shared stream, one extra Kimi turn shifted every later payout roll; now the k-th post always gets the k-th payout roll |
+| 2026-12-11 | World rules are checked after every tick and turn of a live run; a break is printed where it happens, once while it lasts, and counted in the summary | A break is found where it started, and a lasting one doesn't flood the log |
+| 2026-12-11 | While Mando sleeps, Kimi checks in every 2 to 3 hours | Overnight she checked in about every 40 minutes to think the same thought and wait |
+| 2026-12-11 | Kimi's own finished talking action doesn't trigger her again while he's busy and can't reply; her heartbeat still runs | Stops a 6-line monologue he can't answer (found in the step 4 review) |
+| 2026-12-11 | Kimi's `wait` option says it's silent: "say nothing and do nothing for now" | She once tried to speak with `wait`, which was refused |
+| 2026-12-11 | Unused dials removed: `observeMando`, `thinkOrReflect`, `prepMeal.fridgeMeals` | `dials.ts` should only hold numbers the code uses |
 | 2026-12-11 | Harsh evictions: coins all taken, wants left behind, fridge emptied, 20% of followers lost, and a forced 4-hour moving-out action on Monday. Mess resets, hidden items turn up, unposted videos are kept | The author chose the harsher option so an eviction shapes the whole next week |
 | 2026-12-11 | Food floor: instant noodles (free, 10 minutes, +20 hunger) whenever the fridge is empty and he can't afford a grocery run | A poverty spiral can never trap them with no money and no food |
 | 2026-12-11 | Kimi keeps the enabling actions (prep a meal, tidy) | The author chose to keep them; whether doing his chores helps or backfires is something to watch in the logs |

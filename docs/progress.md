@@ -2,7 +2,9 @@
 
 ## Current step
 
-**Step 5: Fast-forward.** Branch `step-5-fast-forward`, plan `plans/2026-12-11-step-5-fast-forward.md`. Step 4 is merged into `main`.
+**Step 5: Fast-forward**, built and waiting for the author's review. Branch `step-5-fast-forward`, plan `plans/2026-12-11-step-5-fast-forward.md`. This finishes the first prototype milestone (roadmap steps 1 to 5).
+
+**Agreed next (backend first, then the frontend):** the weekly cycle (rent collection, the harsh eviction, the food floor, weekly luck, fortune and belief), then memory and relationships (long-term memory, weekly reflections, lies), then the world server (`packages/server`: real time, saving, live updates). After that, the 3D viewer.
 
 ## Done
 
@@ -49,6 +51,12 @@
     - Each thought stays in its thinker's memory, and a 12-hour test with marked thoughts checks that.
     - Talking stops at 6 lines in a row until someone acts.
   - **The live run:** `npm run live` runs both; `--show-prompt mando|kimi` prints either prompt.
+- Step 5, fast-forward (2026-12-11):
+  - **Saved logs:** every `npm run live` also writes to `logs/`, with a header (model, seed, prompt fingerprints, the command to repeat it) and a summary at the end (money, followers, Kimi's points, shifts and videos, AI calls, rules broken, real time).
+  - **Seeds:** `--seed N` fixes the world's dice. Posting, finding hidden things and Kimi's check-in times each get their own stream, so the k-th post always gets the same roll. The AI's replies still vary.
+  - **Rule checks:** `ruleBreaks(world)` checks every world rule after each tick and turn. A break is printed where it starts, once while it lasts, and listed in the summary. It also catches numbers that aren't numbers (NaN).
+  - **Fewer wasted calls:** while Mando sleeps, Kimi checks in every 2 to 3 hours instead of every 30 to 60 minutes. Her own finished talking action no longer calls her again while he's busy. Her `wait` option says it's silent.
+  - Unused dials removed (`observeMando`, `thinkOrReflect`, `prepMeal.fridgeMeals`).
 
 ## Next
 
@@ -56,7 +64,7 @@
 2. ~~**Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.~~ Done.
 3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Done; live runs work.
 4. ~~**Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.~~ Done.
-5. **Fast-forward:** run a whole simulated day in a few minutes and read the log.
+5. ~~**Fast-forward:** run a whole simulated day in a few minutes and read the log.~~ Done, waiting for review.
 
 ## Setup questions: answered (2026-12-11)
 
@@ -69,6 +77,26 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 - **Lies and long-term memory:** being caught hiding something goes into Mando's short-term memory only. Uncovered lies and big events wait for the memory step.
 
 ## Notes from the last session
+
+- **Step 5 live day** (`logs/2026-12-11-224118-24h-seed276955605.log`): 58 AI calls (before: 74 to 96), no rejected or invalid replies, no failed calls, no rules broken, the key not in the log, 3 minutes 53 seconds of real time.
+  - Kimi laid out his work clothes at 7am and made a plan. **He took a shift on the first nudge** ("Yeah alright, one shift. But only because you made it a whole thing.") and a second one after lunch. He filmed one video with her camera set-up (a flop, +1 coin), and was in bed by 8pm. He ended on 91 coins.
+  - She spent 14 points and waited 32 times. Overnight she checked in 3 times instead of about 12.
+  - Worth watching: he gave in easily twice in one day. Whether that's luck or the prompt needs a few more runs.
+  - This run used the old shared dice, so repeating its seed now gives different luck.
+- Step 5 was reviewed by a fresh reviewer: no critical problems. Fixed:
+  - The world's dice and Kimi's check-in dice were one stream, so the same seed didn't give the same luck once the AI did anything differently.
+  - A lasting rule break with changing numbers (a need drifting past 100) would have printed every tick and counted hundreds of times.
+  - The rule checks missed NaN.
+  - The saved log showed the full path to the home folder; it now shows `logs/…`.
+  - Also: real time could read "5m 60s"; seeds above 4294967295 gave the same dice as smaller ones.
+- From the step 5 review, left for later:
+  - Rule-break lines print just before that tick's events, rather than after them.
+  - The away and phone action lists in `rules.ts` are copied from the catalogue; a new away action would need adding there too.
+  - The summary counts shifts and videos started, so one still running at the end counts as done.
+  - If a run crashes, the saved log stops with no summary or reason.
+  - One error path in the AI client (reading the reply body) isn't passed through the key redaction. Low risk: that error doesn't include the key today.
+  - The `onTick` test checks the time but not the events it receives.
+  - Kimi can still talk once every 15 minutes during his TV time, up to the cap: slower than before, but still a monologue.
 
 - Step 3 was reviewed by a fresh reviewer: no critical problems. Fixed: the API key could leak into the log through a malformed-key error; an unusual reply shape could crash the run; options now say lengths go in steps of 5; OpenRouter must use hosts that honour JSON mode.
 - **Cost to watch:** about 100 AI calls a game day when Mando idles, as designed. If he chains many 5-minute actions it can reach about 290, because every finished action triggers a turn.
@@ -87,9 +115,9 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
   - She spent nothing on content (before: 5 points on ideas and the camera). She backed his filming in words while steering him to a shift, and he worked one. He ended on 61 coins and she on 39 points.
   - Once she tried to say "Deal…" with `wait`, which was refused because waiting is silent, so he never heard it.
 - From the step 4 review, left for later:
-  - **Kimi's monologues:** while he's in a long small action (TV), her finished talking actions re-trigger her, so she can say 6 lines he can't answer for 30 minutes. That burns points and calls.
+  - ~~**Kimi's monologues**~~ fixed in step 5.
   - **Kimi's memory fills up:** her 10 action slots fill with his routine ("started", "finished", what he said), so she forgets her own earlier attempts.
-  - **Dials out of step with the code:** `observeMando`, `thinkOrReflect` and `prepMeal.fridgeMeals` are no longer used.
+  - ~~**Dials out of step with the code**~~ fixed in step 5.
   - **At 0 points, Kimi can't answer him:** talking costs a point and waiting must be silent.
 - Small things left for later (decide when they matter):
   - Each action uses two of the 10 memory slots (started and finished), so he remembers about 5 actions. Is "about 10 actions" meant as 10 lines or 10 actions?

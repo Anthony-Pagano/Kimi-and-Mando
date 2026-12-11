@@ -125,10 +125,10 @@ export function summaryLines(stats: RunStats, start: WorldState, end: WorldState
 
 ### Task 4: A day in fast-forward, docs, review
 
-- [ ] Run `npm run live -- --hours 24`: read the log, report highlights, rule breaks (expect none) and real time taken. Commit the log.
-- [ ] Update:
+- [x] Run `npm run live -- --hours 24`: read the log, report highlights, rule breaks (expect none) and real time taken. Commit the log.
+- [x] Update:
   - `docs/progress.md`;
   - `docs/decisions.md` (the rulings);
   - `prompts/README.md` if the log advice changes;
   - `docs/design/brain-loop.md` (Kimi's sleep check).
-- [ ] Get a fresh review of the branch, fix real problems, hand over and stop.
+- [x] Get a fresh review of the branch, fix real problems, hand over and stop.

@@ -71,6 +71,3 @@ export function memoryText(memory: ShortTermMemory): string {
   if (entries.length === 0) return "- nothing yet";
   return entries.map((e) => `- ${toSydneyTime(e.at).label}: ${e.text}`).join("\n");
 }
-
-/** Long-term memory arrives in a later step. */
-export const NO_LONG_TERM_MEMORY = "- nothing yet";

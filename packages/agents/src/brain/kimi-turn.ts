@@ -9,6 +9,7 @@
 import type { EpochMs, KimiActionName, WorldState } from "@kimi-mando/shared";
 import { DIALS, isTalking, isWriting, startKimiAction, whyMandoCantHear } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
+import { EMPTY_LONG_TERM, type LongTermMemory } from "../memory/long-term";
 import { EMPTY_MEMORY, rememberAction, rememberThought, type ShortTermMemory } from "../memory/short-term";
 import { kimiPromptValues } from "../perception/kimi-view";
 import { buildPrompt } from "../prompt/build-prompt";
@@ -19,6 +20,8 @@ import { QUIET, type Hearing, type TurnResult } from "./mando-turn";
 /** What Kimi carries between turns. */
 export interface KimiMind {
   readonly memory: ShortTermMemory;
+  /** Big moments and weekly reflections, kept for good. */
+  readonly longTerm: LongTermMemory;
   readonly lastThoughtAt: EpochMs | null;
   /** Minutes until her next check while Mando is out or busy, drawn after each turn (30 to 60). */
   readonly nextAloneCheckMinutes: number;
@@ -30,6 +33,7 @@ export interface KimiMind {
 
 export const NEW_KIMI_MIND: KimiMind = {
   memory: EMPTY_MEMORY,
+  longTerm: EMPTY_LONG_TERM,
   lastThoughtAt: null,
   nextAloneCheckMinutes: DIALS.thinking.kimiAloneCheckMinutes.min,
   nextAsleepCheckMinutes: DIALS.thinking.kimiAsleepCheckMinutes.min,
@@ -54,7 +58,7 @@ export async function kimiTurn(
 ): Promise<TurnResult<KimiMind>> {
   const at = world.time;
   const empty = { at, trigger, thought: null, speech: null, action: null };
-  const prompt = buildPrompt(promptFile, kimiPromptValues(world, mind.memory, { ...hearing, lastRejection: mind.lastRejection }));
+  const prompt = buildPrompt(promptFile, kimiPromptValues(world, mind.memory, mind.longTerm, { ...hearing, lastRejection: mind.lastRejection }));
   const base = {
     lastThoughtAt: at,
     nextAloneCheckMinutes: drawCheck(DIALS.thinking.kimiAloneCheckMinutes, random),
@@ -91,7 +95,7 @@ export async function kimiTurn(
     const reason = `You tried ${action}: ${started.reason}`;
     return {
       world,
-      mind: { ...base, memory, lastRejection: reason },
+      mind: { ...mind, ...base, memory, lastRejection: reason },
       record: { ...said, outcome: "rejected", reason: started.reason },
       spoken: null,
       talking: false,
@@ -103,7 +107,7 @@ export async function kimiTurn(
   if (remembered !== null) memory = rememberAction(memory, { at, text: remembered });
   return {
     world: started.world,
-    mind: { ...base, memory, lastRejection: null },
+    mind: { ...mind, ...base, memory, lastRejection: null },
     record: { ...said, outcome: "started", reason: null },
     spoken,
     talking: action === "wait" || isTalking(action),

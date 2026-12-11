@@ -6,9 +6,10 @@
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
 import { checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
+import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { MandoPlaceholder } from "../prompt/prompt-file";
-import { memoryText, mandoActivityText, NO_LONG_TERM_MEMORY, ROOM_NAMES, whenValues } from "./common";
+import { memoryText, mandoActivityText, ROOM_NAMES, whenValues } from "./common";
 import { describeConfidence, describeMess, describeNeeds, isGroggy } from "./feelings";
 import type { Situation } from "./situation";
 
@@ -97,6 +98,7 @@ function optionLine({ action, minutes: { min, max } }: Option): string {
 export function mandoPromptValues(
   world: WorldState,
   memory: ShortTermMemory,
+  longTerm: LongTermMemory,
   situation: Situation,
   display: NeedsDisplay,
 ): Readonly<Record<MandoPlaceholder, string>> {
@@ -108,7 +110,7 @@ export function mandoPromptValues(
     current_activity: mandoActivityText(world),
     perception: perceptionText(world, situation),
     recent_memories: memoryText(memory),
-    long_term_memories: NO_LONG_TERM_MEMORY,
+    long_term_memories: longTermText(longTerm),
     available_actions: availableOptions(world, situation.talkAllowed).map(optionLine).join("\n"),
   };
 }

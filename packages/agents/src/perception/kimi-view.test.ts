@@ -1,6 +1,7 @@
 import type { WorldState } from "@kimi-mando/shared";
 import { createWorld, DIALS, startAction, sydneyDate } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
+import { EMPTY_LONG_TERM, rememberReflection } from "../memory/long-term";
 import { EMPTY_MEMORY } from "../memory/short-term";
 import { KIMI_PLACEHOLDERS } from "../prompt/prompt-file";
 import { kimiOptions, kimiPromptValues } from "./kimi-view";
@@ -9,7 +10,7 @@ import type { Situation } from "./situation";
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const fresh = () => createWorld(START);
 const quiet: Situation = { heard: null, talkAllowed: true, lastRejection: null };
-const values = (w: WorldState, situation: Partial<Situation> = {}) => kimiPromptValues(w, EMPTY_MEMORY, { ...quiet, ...situation });
+const values = (w: WorldState, situation: Partial<Situation> = {}) => kimiPromptValues(w, EMPTY_MEMORY, EMPTY_LONG_TERM, { ...quiet, ...situation });
 
 describe("kimiPromptValues", () => {
   it("fills every placeholder in her prompt", () => {
@@ -98,5 +99,12 @@ describe("kimiOptions", () => {
     const out = startAction(fresh(), { action: "workShift" });
     if (!out.ok) throw new Error(out.reason);
     expect(kimiOptions(out.world, true)).toContain("leaveNote");
+  });
+});
+
+describe("long-term memory in Kimi's prompt", () => {
+  it("fills {{long_term_memories}} from her own long-term memory", () => {
+    const longTerm = rememberReflection(EMPTY_LONG_TERM, { week: 1, at: 0, text: "He made rent. I pushed hard." });
+    expect(kimiPromptValues(fresh(), EMPTY_MEMORY, longTerm, quiet).long_term_memories).toContain('Week 1: "He made rent. I pushed hard."');
   });
 });

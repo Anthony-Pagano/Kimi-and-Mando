@@ -184,6 +184,26 @@ describe("runBoth: what each turn said", () => {
   });
 });
 
+describe("runBoth: long-term memory", () => {
+  it("big moments go into each one's long-term memory, in their own words, and survive an eviction", async () => {
+    const sundayMorning = Date.parse("2026-12-19T21:00:00Z"); // Sun 20 Dec 08:00 Sydney; 30 coins, so he'll be evicted
+    const mandoClient = fakeClient(reply("scrollPhone", 15), reply("workShift"), reply("scrollPhone", 30));
+    const kimiClient = fakeClient(kimiReply("guiltTrip", "Rent's tonight."), kimiReply("wait"));
+    const result = await runBoth(createWorld(sundayMorning), { ...prompts, minutes: 22 * 60, mandoClient, kimiClient });
+
+    const his = result.mando.longTerm.events.map((e) => e.text);
+    expect(his).toContain('Kimi guilt-tripped you: "Rent\'s tonight."');
+    expect(his).toContain("finished workShift");
+    expect(his.some((t) => t.includes("evicted"))).toBe(true);
+    const hers = result.kimi.longTerm.events.map((e) => e.text);
+    expect(hers).toContain('you guilt-tripped Mando: "Rent\'s tonight."');
+    expect(hers).toContain("Mando finished workShift");
+    expect(hers.some((t) => t.includes("evicted"))).toBe(true);
+    // After the eviction, his prompt still shows the shift from before it.
+    expect(mandoClient.prompts.at(-1)?.user).toMatch(/Big moments:[\s\S]*finished workShift[\s\S]*evicted/);
+  });
+});
+
 describe("runBoth: points", () => {
   it("Kimi's points never go below zero, however hard she pushes", async () => {
     const mandoClient = fakeClient(reply("scrollPhone", 15, "Hm.", "Yeah, yeah."));

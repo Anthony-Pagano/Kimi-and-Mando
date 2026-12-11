@@ -15,6 +15,7 @@ import type { WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS, isForced, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
+import { bigMomentForKimi, bigMomentForMando, fightMomentForKimi, fightMomentForMando, rememberBig, type LongTermMemory } from "../memory/long-term";
 import { rememberAction, type ShortTermMemory } from "../memory/short-term";
 import type { PromptFile } from "../prompt/prompt-file";
 import { eventForKimi, eventForMando } from "./describe-event";
@@ -56,6 +57,7 @@ export interface RunResult {
 
 const remember = (memory: ShortTermMemory, at: number, text: string | null) =>
   text === null ? memory : rememberAction(memory, { at, text });
+const keepBig = (memory: LongTermMemory, at: number, text: string | null) => (text === null ? memory : rememberBig(memory, { at, text }));
 
 export async function runBoth(start: WorldState, options: RunOptions): Promise<RunResult> {
   const { mandoClient, kimiClient, mandoPrompt, kimiPrompt, onTurn, onEvent, onTick } = options;
@@ -123,6 +125,9 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
     if (result.spoken !== null) {
       mandoHeard = result.spoken;
       mando = { ...mando, memory: remember(mando.memory, world.time, `Kimi said "${result.spoken}"`) };
+      const action = result.record.action?.action ?? "";
+      mando = { ...mando, longTerm: keepBig(mando.longTerm, world.time, fightMomentForMando(action, result.spoken)) };
+      kimi = { ...kimi, longTerm: keepBig(kimi.longTerm, world.time, fightMomentForKimi(action, result.spoken)) };
     }
     onTurn?.("kimi", result.record, world, result.spoken);
   };
@@ -143,6 +148,8 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
       const ownStart = event.type === "actionStarted" && !isForced(event.action);
       if (!ownStart) mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
       if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
+      mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, bigMomentForMando(event, world)) };
+      kimi = { ...kimi, longTerm: keepBig(kimi.longTerm, event.at, bigMomentForKimi(event)) };
     }
 
     const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);

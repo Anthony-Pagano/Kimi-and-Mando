@@ -11,6 +11,7 @@ import type { ActionRequest, EpochMs, WorldState } from "@kimi-mando/shared";
 import { readNote, startAction } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
+import { EMPTY_LONG_TERM, type LongTermMemory } from "../memory/long-term";
 import { EMPTY_MEMORY, rememberAction, rememberThought, type ShortTermMemory } from "../memory/short-term";
 import { mandoPromptValues } from "../perception/mando-view";
 import type { Situation } from "../perception/situation";
@@ -22,12 +23,14 @@ import { eventForMando } from "./describe-event";
 /** What Mando carries between turns. */
 export interface MandoMind {
   readonly memory: ShortTermMemory;
+  /** Big moments and weekly reflections, kept for good. */
+  readonly longTerm: LongTermMemory;
   readonly lastThoughtAt: EpochMs | null;
   /** Why his last choice didn't work, shown in his next prompt. */
   readonly lastRejection: string | null;
 }
 
-export const NEW_MIND: MandoMind = { memory: EMPTY_MEMORY, lastThoughtAt: null, lastRejection: null };
+export const NEW_MIND: MandoMind = { memory: EMPTY_MEMORY, longTerm: EMPTY_LONG_TERM, lastThoughtAt: null, lastRejection: null };
 
 /** The conversation as one agent's turn sees it: what was just said to them, and whether talking is still allowed. */
 export type Hearing = Pick<Situation, "heard" | "talkAllowed">;
@@ -68,7 +71,7 @@ export async function mandoTurn(
   const at = world.time;
   const empty = { at, trigger, thought: null, speech: null, action: null };
   const situation: Situation = { ...hearing, lastRejection: mind.lastRejection };
-  const prompt = buildMandoPrompt(promptFile, mandoPromptValues(world, mind.memory, situation, display));
+  const prompt = buildMandoPrompt(promptFile, mandoPromptValues(world, mind.memory, mind.longTerm, situation, display));
 
   let text: string;
   try {
@@ -88,7 +91,7 @@ export async function mandoTurn(
   if (!parsed.ok) {
     return {
       world: seen,
-      mind: { memory, lastThoughtAt: at, lastRejection: parsed.reason },
+      mind: { ...mind, memory, lastThoughtAt: at, lastRejection: parsed.reason },
       record: { ...empty, outcome: "invalid", reason: parsed.reason },
       spoken: null,
       talking: false,
@@ -110,7 +113,7 @@ export async function mandoTurn(
     const reason = `You tried ${action.action}: ${started.reason}`;
     return {
       world: seen,
-      mind: { memory, lastThoughtAt: at, lastRejection: reason },
+      mind: { ...mind, memory, lastThoughtAt: at, lastRejection: reason },
       record: { ...said, outcome: "rejected", reason: started.reason },
       spoken: null,
       talking: false,
@@ -121,7 +124,7 @@ export async function mandoTurn(
   memory = rememberAction(memory, { at, text: eventForMando(started.event, started.world) ?? action.action });
   return {
     world: started.world,
-    mind: { memory, lastThoughtAt: at, lastRejection: null },
+    mind: { ...mind, memory, lastThoughtAt: at, lastRejection: null },
     record: { ...said, outcome: "started", reason: null },
     spoken: speech === "" ? null : speech,
     talking: action.action === "talkToKimi",

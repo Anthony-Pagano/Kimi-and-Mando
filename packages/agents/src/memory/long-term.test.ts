@@ -1,0 +1,78 @@
+import type { WorldEvent } from "@kimi-mando/shared";
+import { createWorld, DIALS } from "@kimi-mando/sim";
+import { describe, expect, it } from "vitest";
+import {
+  bigMomentForKimi,
+  bigMomentForMando,
+  EMPTY_LONG_TERM,
+  fightMomentForKimi,
+  fightMomentForMando,
+  longTermText,
+  rememberBig,
+  rememberReflection,
+} from "./long-term";
+
+const AT = Date.parse("2026-12-15T21:00:00Z"); // Wed 16 Dec 08:00 Sydney
+const world = createWorld(AT);
+const finished = (action: string): WorldEvent => ({ type: "actionFinished", at: AT, action } as WorldEvent);
+
+describe("big moments", () => {
+  it("Mando keeps his big actions, a viral post, rent day and catching Kimi; not sleep or small things", () => {
+    expect(bigMomentForMando(finished("workShift"), world)).toBe("finished workShift");
+    expect(bigMomentForMando(finished("sleep"), world)).toBeNull();
+    expect(bigMomentForMando(finished("scrollPhone"), world)).toBeNull();
+    expect(bigMomentForMando({ type: "contentPosted", at: AT, outcome: "viral", coins: 40, followers: 300 } as WorldEvent, world)).toContain("viral");
+    expect(bigMomentForMando({ type: "contentPosted", at: AT, outcome: "flop", coins: 0, followers: 2 } as WorldEvent, world)).toBeNull();
+    expect(bigMomentForMando({ type: "rentPaid", at: AT, rent: 100, coinsLeft: 5 }, world)).toContain("rent came out");
+    expect(bigMomentForMando({ type: "evicted", at: AT, coinsTaken: 40, followersLost: 10 }, world)).toContain("evicted");
+    expect(bigMomentForMando({ type: "itemFound", at: AT, item: "controller", searching: true, caughtKimi: true }, world)).toContain("Kimi hid it");
+    expect(bigMomentForMando({ type: "itemFound", at: AT, item: "controller", searching: true, caughtKimi: false }, world)).toBeNull();
+  });
+
+  it("Kimi keeps his big actions, viral posts and rent day, but is never told he caught her", () => {
+    expect(bigMomentForKimi(finished("filmContent"))).toBe("Mando finished filmContent");
+    expect(bigMomentForKimi(finished("sleep"))).toBeNull();
+    expect(bigMomentForKimi({ type: "rentPaid", at: AT, rent: 100, coinsLeft: 5 })).toContain("rent came out");
+    expect(bigMomentForKimi({ type: "evicted", at: AT, coinsTaken: 40, followersLost: 10 })).toContain("evicted");
+    expect(bigMomentForKimi({ type: "itemFound", at: AT, item: "phone", searching: false, caughtKimi: true })).toBeNull();
+  });
+
+  it("a guilt trip or past failures he heard are kept, quoted, by both; other talk isn't", () => {
+    expect(fightMomentForMando("guiltTrip", "Rent, Mando.")).toBe('Kimi guilt-tripped you: "Rent, Mando."');
+    expect(fightMomentForMando("bringUpPastFailures", "Like last week.")).toBe('Kimi brought up your past failures: "Like last week."');
+    expect(fightMomentForMando("talkToMando", "Hi.")).toBeNull();
+    expect(fightMomentForKimi("guiltTrip", "Rent, Mando.")).toBe('you guilt-tripped Mando: "Rent, Mando."');
+    expect(fightMomentForKimi("bringUpPastFailures", "Like last week.")).toBe('you brought up Mando\'s past failures: "Like last week."');
+    expect(fightMomentForKimi("encourageOrPraise", "Nice.")).toBeNull();
+  });
+});
+
+describe("longTermText", () => {
+  it("says nothing yet when empty", () => {
+    expect(longTermText(EMPTY_LONG_TERM)).toBe("- nothing yet");
+  });
+
+  it("shows reflections, then dated big moments, oldest first", () => {
+    let memory = rememberBig(EMPTY_LONG_TERM, { at: AT, text: "finished workShift" });
+    memory = rememberReflection(memory, { week: 1, at: AT + 1, text: "A rough week." });
+    expect(longTermText(memory)).toBe('Looking back on each week:\n- Week 1: "A rough week."\nBig moments:\n- Wed 16 Dec 08:00: finished workShift');
+  });
+
+  it("shows only the latest few, but keeps everything", () => {
+    let memory = EMPTY_LONG_TERM;
+    const events = DIALS.memory.longTermShown + 5;
+    const weeks = DIALS.memory.reflectionsShown + 3;
+    for (let i = 0; i < events; i++) memory = rememberBig(memory, { at: AT + i * 60_000, text: `moment ${i}` });
+    for (let w = 1; w <= weeks; w++) memory = rememberReflection(memory, { week: w, at: AT, text: `week ${w}` });
+    expect(memory.events).toHaveLength(events);
+    expect(memory.reflections).toHaveLength(weeks);
+    const text = longTermText(memory);
+    expect(text).not.toContain("moment 4:");
+    expect(text).not.toMatch(/moment 4$/m);
+    expect(text).toMatch(/moment 5$/m);
+    expect(text).toMatch(new RegExp(`moment ${events - 1}$`, "m"));
+    expect(text).not.toContain(`Week 3:`);
+    expect(text).toContain(`Week 4:`);
+    expect(text).toContain(`Week ${weeks}:`);
+  });
+});

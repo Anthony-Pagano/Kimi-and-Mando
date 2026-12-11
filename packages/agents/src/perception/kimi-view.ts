@@ -5,9 +5,10 @@
 
 import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
 import { checkKimiAction, DIALS, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday } from "@kimi-mando/sim";
+import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
-import { memoryText, mandoActivityText, NO_LONG_TERM_MEMORY, plural, ROOM_NAMES, whenValues } from "./common";
+import { memoryText, mandoActivityText, plural, ROOM_NAMES, whenValues } from "./common";
 import { describeMess } from "./feelings";
 import type { Situation } from "./situation";
 
@@ -75,6 +76,7 @@ function apartmentText(world: WorldState): string {
 export function kimiPromptValues(
   world: WorldState,
   memory: ShortTermMemory,
+  longTerm: LongTermMemory,
   situation: Situation,
 ): Readonly<Record<KimiPlaceholder, string>> {
   return {
@@ -87,7 +89,7 @@ export function kimiPromptValues(
     perception: perceptionText(world, situation),
     apartment_state: apartmentText(world),
     recent_memories: memoryText(memory),
-    long_term_memories: NO_LONG_TERM_MEMORY,
+    long_term_memories: longTermText(longTerm),
     available_actions_with_costs: kimiOptions(world, situation.talkAllowed)
       .map((action) => optionLine(action, world.kimi.points))
       .join("\n"),

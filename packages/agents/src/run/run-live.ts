@@ -21,6 +21,7 @@ import type { TurnRecord } from "../brain/mando-turn";
 import { runBoth, type Agent } from "../brain/run-both";
 import { MODEL_SETTINGS } from "../config/model";
 import { AGENT_SETTINGS } from "../config/settings";
+import { EMPTY_LONG_TERM } from "../memory/long-term";
 import { EMPTY_MEMORY } from "../memory/short-term";
 import { kimiPromptValues } from "../perception/kimi-view";
 import { mandoPromptValues } from "../perception/mando-view";
@@ -117,8 +118,8 @@ async function main(): Promise<void> {
     const who: Agent = args[showIndex + 1] === "kimi" ? "kimi" : "mando";
     const prompt =
       who === "mando"
-        ? buildPrompt(promptFile("mando"), mandoPromptValues(world, EMPTY_MEMORY, NOTHING_HAPPENED, AGENT_SETTINGS.needsDisplay))
-        : buildPrompt(promptFile("kimi"), kimiPromptValues(world, EMPTY_MEMORY, NOTHING_HAPPENED));
+        ? buildPrompt(promptFile("mando"), mandoPromptValues(world, EMPTY_MEMORY, EMPTY_LONG_TERM, NOTHING_HAPPENED, AGENT_SETTINGS.needsDisplay))
+        : buildPrompt(promptFile("kimi"), kimiPromptValues(world, EMPTY_MEMORY, EMPTY_LONG_TERM, NOTHING_HAPPENED));
     console.log("===== SYSTEM MESSAGE (stable: cached) =====\n");
     console.log(prompt.system);
     console.log("\n===== USER MESSAGE (changes every turn) =====\n");

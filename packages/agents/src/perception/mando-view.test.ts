@@ -1,6 +1,7 @@
 import type { WorldState } from "@kimi-mando/shared";
 import { createWorld, DIALS, sydneyDate } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
+import { EMPTY_LONG_TERM, rememberReflection } from "../memory/long-term";
 import { EMPTY_MEMORY } from "../memory/short-term";
 import { availableOptions, mandoPromptValues } from "./mando-view";
 import type { Situation } from "./situation";
@@ -38,7 +39,7 @@ describe("availableOptions", () => {
 describe("mandoPromptValues", () => {
   const quiet: Situation = { heard: null, talkAllowed: true, lastRejection: null };
   const values = (w: WorldState, rejection: string | null = null) =>
-    mandoPromptValues(w, EMPTY_MEMORY, { ...quiet, lastRejection: rejection }, "words");
+    mandoPromptValues(w, EMPTY_MEMORY, EMPTY_LONG_TERM, { ...quiet, lastRejection: rejection }, "words");
   const allText = (w: WorldState, rejection: string | null = null) => Object.values(values(w, rejection)).join("\n");
 
   it("fills the basics from the world", () => {
@@ -110,7 +111,7 @@ describe("Mando's view of Kimi", () => {
   });
 
   it("shows what she just said, and her help", () => {
-    const perception = mandoPromptValues(fullHelp(), EMPTY_MEMORY, { ...quiet, heard: "One shift. That's all." }, "words").perception;
+    const perception = mandoPromptValues(fullHelp(), EMPTY_MEMORY, EMPTY_LONG_TERM, { ...quiet, heard: "One shift. That's all." }, "words").perception;
     expect(perception).toContain('Kimi just said to you: "One shift. That\'s all."');
     expect(perception).toContain('Kimi left you a note: "Proud of you."');
     expect(perception).toContain('Kimi\'s plan for today: "Shift at 2, film at 7."');
@@ -122,7 +123,7 @@ describe("Mando's view of Kimi", () => {
   });
 
   it("never shows points, costs, fortune, luck or that she hid something", () => {
-    const text = Object.values(mandoPromptValues(fullHelp(), EMPTY_MEMORY, quiet, "words")).join("\n");
+    const text = Object.values(mandoPromptValues(fullHelp(), EMPTY_MEMORY, EMPTY_LONG_TERM, quiet, "words")).join("\n");
     expect(text).not.toMatch(/points?\b|cost|fortune|luck|hidden|hid\b/i);
   });
 
@@ -131,7 +132,7 @@ describe("Mando's view of Kimi", () => {
       ...fresh(),
       kimi: { points: 46, activity: { action: "hideController", startedAt: START, endsAt: START + 300_000, words: "" } },
     };
-    expect(mandoPromptValues(hiding, EMPTY_MEMORY, quiet, "words").perception).not.toMatch(/controller.*kimi|kimi.*controller/i);
+    expect(mandoPromptValues(hiding, EMPTY_MEMORY, EMPTY_LONG_TERM, quiet, "words").perception).not.toMatch(/controller.*kimi|kimi.*controller/i);
   });
 
   it("offers talking to Kimi unless the conversation has gone on too long, and searching when something's missing", () => {
@@ -139,5 +140,13 @@ describe("Mando's view of Kimi", () => {
     expect(availableOptions(fresh(), false).map((o) => o.action)).not.toContain("talkToKimi");
     expect(actions(fresh())).not.toContain("searchForItem");
     expect(actions({ ...fresh(), items: { controller: "hidden", phone: "withMando" } })).toContain("searchForItem");
+  });
+});
+
+describe("long-term memory in Mando's prompt", () => {
+  it("fills {{long_term_memories}} from his own long-term memory", () => {
+    const longTerm = rememberReflection(EMPTY_LONG_TERM, { week: 1, at: 0, text: "Made rent, barely." });
+    const values = mandoPromptValues(createWorld(Date.parse("2026-12-15T21:00:00Z")), EMPTY_MEMORY, longTerm, { heard: null, talkAllowed: true, lastRejection: null }, "words");
+    expect(values.long_term_memories).toContain('Week 1: "Made rent, barely."');
   });
 });

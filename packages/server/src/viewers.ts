@@ -1,0 +1,68 @@
+// The viewers' WebSocket (docs/design/server-protocol.md). Each viewer gets a
+// `hello` on connecting and every update after that. The only thing a viewer
+// can do is change the speed: every message is checked against
+// `viewerMessageSchema`, and anything else is ignored. Nothing a viewer sends
+// ever reaches an agent.
+
+import { viewerMessageSchema, type ServerMessage, type Speed } from "@kimi-mando/shared";
+import { WebSocket, WebSocketServer } from "ws";
+import { SERVER_SETTINGS } from "./settings";
+
+export interface ViewerServer {
+  /** The port it listens on (useful when started on port 0, which picks a free one). */
+  readonly port: number;
+  broadcast(message: ServerMessage): void;
+  close(): Promise<void>;
+}
+
+export interface ViewerServerOptions {
+  readonly port: number;
+  readonly hello: () => ServerMessage;
+  readonly onSetSpeed: (speed: Speed) => void;
+}
+
+/** The speed asked for, or null if the message isn't a valid setSpeed. */
+function speedAskedFor(data: unknown): Speed | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(String(data));
+  } catch {
+    return null;
+  }
+  const message = viewerMessageSchema.safeParse(parsed);
+  return message.success ? message.data.speed : null;
+}
+
+export async function startViewerServer(options: ViewerServerOptions): Promise<ViewerServer> {
+  // Messages over maxPayload close that one connection; the rest carry on.
+  const server = new WebSocketServer({ port: options.port, maxPayload: SERVER_SETTINGS.maxViewerMessageBytes });
+  await new Promise<void>((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+
+  server.on("connection", (socket) => {
+    socket.on("error", () => socket.terminate());
+    socket.on("message", (data) => {
+      const speed = speedAskedFor(data);
+      if (speed !== null) options.onSetSpeed(speed);
+    });
+    socket.send(JSON.stringify(options.hello()));
+  });
+
+  const address = server.address();
+  const port = typeof address === "object" && address !== null ? address.port : options.port;
+
+  return {
+    port,
+    broadcast(message) {
+      const text = JSON.stringify(message);
+      for (const socket of server.clients) if (socket.readyState === WebSocket.OPEN) socket.send(text);
+    },
+    close: () =>
+      new Promise<void>((resolve) => {
+        for (const socket of server.clients) socket.terminate();
+        server.close(() => resolve());
+      }),
+  };
+}

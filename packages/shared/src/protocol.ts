@@ -5,6 +5,7 @@
 // included. Nothing the viewer sends ever reaches an agent: an agent's prompt is
 // built inside the server from that agent's own memory.
 
+import { z } from "zod";
 import type { KimiResponse, MandoResponse } from "./agent-response";
 import type { EpochMs, WorldEvent, WorldState } from "./world";
 
@@ -12,7 +13,8 @@ import type { EpochMs, WorldEvent, WorldState } from "./world";
 export const PROTOCOL_VERSION = 1;
 
 /** How fast the world runs: stopped, one game week per real week, or as fast as the AI allows. */
-export type Speed = "paused" | "realTime" | "fastForward";
+export const SPEEDS = ["paused", "realTime", "fastForward"] as const;
+export type Speed = (typeof SPEEDS)[number];
 
 /** Whether a turn's speech was heard: said aloud, written down (note, plan, idea), unheard, or no speech. */
 export type Words = "aloud" | "written" | "unheard";
@@ -63,5 +65,6 @@ export type ServerMessage =
   /** Sent after every tick: the world after it, and that tick's events followed by the turns they led to. */
   | { readonly type: "update"; readonly state: WorldState; readonly clock: Clock; readonly log: readonly LogEntry[] };
 
-/** The only thing the viewer can send: a speed change. */
-export type ViewerMessage = { readonly type: "setSpeed"; readonly speed: Speed };
+/** The only thing the viewer can send: a speed change. The server checks every message against this and ignores anything else. */
+export const viewerMessageSchema = z.object({ type: z.literal("setSpeed"), speed: z.enum(SPEEDS) });
+export type ViewerMessage = z.infer<typeof viewerMessageSchema>;

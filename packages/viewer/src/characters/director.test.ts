@@ -765,6 +765,17 @@ describe("the director, as an action goes on", () => {
     expect(at(director, "couch")).toBe(true);
   });
 
+  it("drops the trip when he starts something else at the same spot", () => {
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    director.apply(timed("kitchen", "eatFromFridge", 1, 0.1));
+    run(director, 1);
+    // Noodles are eaten on the same stool, and don't come from the fridge.
+    director.apply(update("kitchen", "eatInstantNoodles"));
+    run(director, 20, () => expect(at(director, "fridge")).toBe(false));
+    expect(at(director, "kitchenStool")).toBe(true);
+  });
+
   // --- The room answering him ---
   /** How brightly the TV's screen glows. */
   const tvGlow = (): number => {

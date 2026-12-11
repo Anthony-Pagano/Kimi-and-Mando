@@ -204,10 +204,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const { activity } = world.mando;
     const action = activity ? `${activity.action} ${activity.startedAt}` : "none";
     // Only an action he starts in front of us takes him by its stop on the way: a page opened in the middle finds him there.
-    const via = action !== lastAction ? now.via : null;
+    const started = action !== lastAction;
+    const via = started ? now.via : null;
     lastAction = action;
     if (target === null) placeAt(now.target);
-    else if (now.target !== target || via) walkTo(now.target, via);
+    // A new action also drops a stop still ahead for the one before it, even if it ends at the same spot.
+    else if (now.target !== target || via || (started && errand)) walkTo(now.target, via);
     else playClip();
     held.show(settled ? now.holds : []);
     // Things change place once he's there: on his way to lie down the phone

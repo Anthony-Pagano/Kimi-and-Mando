@@ -12,7 +12,7 @@ import { mandoPromptValues } from "../perception/mando-view";
 import { buildMandoPrompt } from "../prompt/build-prompt";
 import type { PromptFile } from "../prompt/prompt-file";
 import { parseMandoResponse } from "../response/parse-response";
-import { describeEvent } from "./describe-event";
+import { eventForMando } from "./describe-event";
 
 /** What Mando carries between turns. */
 export interface MandoMind {
@@ -51,7 +51,7 @@ export async function mandoTurn(
 ): Promise<TurnResult> {
   const at = world.time;
   const empty = { at, trigger, thought: null, speech: null, action: null };
-  const prompt = buildMandoPrompt(promptFile, mandoPromptValues(world, mind.memory, mind.lastRejection, display));
+  const prompt = buildMandoPrompt(promptFile, mandoPromptValues(world, mind.memory, { heard: null, talkAllowed: true, lastRejection: mind.lastRejection }, display));
 
   let text: string;
   try {
@@ -89,7 +89,7 @@ export async function mandoTurn(
     };
   }
 
-  memory = rememberAction(memory, { at, text: describeEvent(started.event) });
+  memory = rememberAction(memory, { at, text: eventForMando(started.event, started.world) ?? "" });
   return {
     world: started.world,
     mind: { memory, lastThoughtAt: at, lastRejection: null },

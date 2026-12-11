@@ -3,6 +3,7 @@ import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { EMPTY_MEMORY } from "../memory/short-term";
 import { availableOptions, mandoPromptValues } from "./mando-view";
+import type { Situation } from "./situation";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const fresh = () => createWorld(START);
@@ -25,7 +26,9 @@ describe("availableOptions", () => {
 });
 
 describe("mandoPromptValues", () => {
-  const values = (w: WorldState, rejection: string | null = null) => mandoPromptValues(w, EMPTY_MEMORY, rejection, "words");
+  const quiet: Situation = { heard: null, talkAllowed: true, lastRejection: null };
+  const values = (w: WorldState, rejection: string | null = null) =>
+    mandoPromptValues(w, EMPTY_MEMORY, { ...quiet, lastRejection: rejection }, "words");
   const allText = (w: WorldState, rejection: string | null = null) => Object.values(values(w, rejection)).join("\n");
 
   it("fills the basics from the world", () => {
@@ -68,5 +71,54 @@ describe("mandoPromptValues", () => {
 
   it("has nothing in long-term memory yet", () => {
     expect(values(fresh()).long_term_memories).toBe("- nothing yet");
+  });
+});
+
+describe("Mando's view of Kimi", () => {
+  const quiet: Situation = { heard: null, talkAllowed: true, lastRejection: null };
+  const fullHelp = (): WorldState => ({
+    ...fresh(),
+    kimi: { points: 50, activity: { action: "tidyApartment", startedAt: START, endsAt: START + 3_600_000, words: "" } },
+    help: {
+      note: "Proud of you.",
+      plan: { text: "Shift at 2, film at 7.", madeAt: START },
+      contentIdea: "Rate your fridge like a restaurant.",
+      cameraSetUp: true,
+      workStuffLaidOut: true,
+    },
+    apartment: { ...fresh().apartment, fridge: { meals: 6, preppedMeals: 2 } },
+    items: { controller: "hidden", phone: "hidden" },
+  });
+
+  it("shows what she just said, and her help", () => {
+    const perception = mandoPromptValues(fullHelp(), EMPTY_MEMORY, { ...quiet, heard: "One shift. That's all." }, "words").perception;
+    expect(perception).toContain('Kimi just said to you: "One shift. That\'s all."');
+    expect(perception).toContain('Kimi left you a note: "Proud of you."');
+    expect(perception).toContain('Kimi\'s plan for today: "Shift at 2, film at 7."');
+    expect(perception).toContain('Kimi has a content idea for you: "Rate your fridge like a restaurant."');
+    expect(perception).toContain("Kimi has set up the camera");
+    expect(perception).toContain("work clothes are laid out");
+    expect(perception).toContain("2 of them prepped by Kimi");
+    expect(perception).toContain("Kimi is tidying the apartment");
+  });
+
+  it("never shows points, costs, fortune, luck or that she hid something", () => {
+    const text = Object.values(mandoPromptValues(fullHelp(), EMPTY_MEMORY, quiet, "words")).join("\n");
+    expect(text).not.toMatch(/points?\b|cost|fortune|luck|hidden|hid\b/i);
+  });
+
+  it("doesn't see her hiding things", () => {
+    const hiding: WorldState = {
+      ...fresh(),
+      kimi: { points: 46, activity: { action: "hideController", startedAt: START, endsAt: START + 300_000, words: "" } },
+    };
+    expect(mandoPromptValues(hiding, EMPTY_MEMORY, quiet, "words").perception).not.toMatch(/controller.*kimi|kimi.*controller/i);
+  });
+
+  it("offers talking to Kimi unless the conversation has gone on too long, and searching when something's missing", () => {
+    expect(actions(fresh())).toContain("talkToKimi");
+    expect(availableOptions(fresh(), false).map((o) => o.action)).not.toContain("talkToKimi");
+    expect(actions(fresh())).not.toContain("searchForItem");
+    expect(actions({ ...fresh(), items: { controller: "hidden", phone: "withMando" } })).toContain("searchForItem");
   });
 });

@@ -229,7 +229,7 @@ export function eventForMando(event: WorldEvent, world: WorldState): string | nu
 export function eventForKimi(event: WorldEvent): string | null;
 export function eventForLog(event: WorldEvent): string;
 ```
-- [ ] Tests:
+- [x] Tests:
   - **Kimi's view:**
     - Her values fill every Kimi placeholder.
     - `points_left` is "50".
@@ -246,7 +246,7 @@ export function eventForLog(event: WorldEvent): string;
     - `eventForMando` returns null for `hideController` and `hidePhone`, and for any of her actions while he's away or asleep.
     - It describes a tidy he can see ("Kimi tidied the apartment").
     - `eventForKimi` describes his actions and finds ("Mando found the controller"), without the catch result.
-- [ ] Implement, check, commit "Show each agent their own view of the world".
+- [x] Implement, check, commit "Show each agent their own view of the world".
 
 ### Task 6: Turns and triggers
 

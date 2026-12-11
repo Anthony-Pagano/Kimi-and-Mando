@@ -1,0 +1,86 @@
+// Kimi's view of the world: the values that fill the {{placeholders}} in
+// prompts/kimi.md. See docs/design/brain-loop.md, "What goes into each prompt".
+// She sees her points, Mando's money, followers and what he's doing, and the
+// apartment. She never sees his thoughts or feelings: only what he says and does.
+
+import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
+import { checkKimiAction, isTalking, isWriting, kimiCost, kimiMinutes, planFor } from "@kimi-mando/sim";
+import type { ShortTermMemory } from "../memory/short-term";
+import type { KimiPlaceholder } from "../prompt/prompt-file";
+import { memoryText, mandoActivityText, NO_LONG_TERM_MEMORY, plural, ROOM_NAMES, whenValues } from "./common";
+import { describeMess } from "./feelings";
+import type { Situation } from "./situation";
+
+/** What each writing action's words become. */
+const WRITTEN_AS: Partial<Record<KimiActionName, string>> = { leaveNote: "note", makePlan: "plan", prepareContentIdea: "idea" };
+
+/**
+ * The actions the simulation would allow her right now. Actions that need
+ * words are checked with stand-in words. Talking is left out once the
+ * conversation has hit its cap.
+ */
+export function kimiOptions(world: WorldState, talkAllowed: boolean): readonly KimiActionName[] {
+  return KIMI_ACTIONS.filter((action) => {
+    if (isTalking(action) && !talkAllowed) return false;
+    const words = isTalking(action) || isWriting(action) ? "…" : "";
+    return checkKimiAction(world, { action, words }) === null;
+  });
+}
+
+function optionLine(action: KimiActionName): string {
+  const cost = kimiCost(action);
+  if (cost === 0) return `- ${action} (free)`;
+  const writtenAs = WRITTEN_AS[action];
+  const hint = writtenAs === undefined ? "" : `: your speech is written down as the ${writtenAs}, not said aloud`;
+  return `- ${action} (${plural(cost, "point")}, ${kimiMinutes(action)} minutes)${hint}`;
+}
+
+/** Where an item is, as Kimi knows it: she knows what she hid. */
+function itemPlace(location: ItemLocation): string {
+  if (location === "hidden") return "you hid it";
+  if (location === "withMando") return "with him";
+  return `in the ${ROOM_NAMES[location]}`;
+}
+
+function perceptionText(world: WorldState, situation: Situation): string {
+  const { help, items, content } = world;
+  const plan = planFor(world);
+  return [
+    ...(situation.heard === null ? [] : [`Mando just said to you: "${situation.heard}"`]),
+    `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
+    `He has ${content.unpostedVideos} filmed videos not posted yet.`,
+    ...(help.note === null ? [] : [`Your note is waiting for him: "${help.note}"`]),
+    ...(plan === null ? [] : [`Your plan for him today: "${plan}"`]),
+    ...(help.contentIdea === null ? [] : [`Your content idea is waiting for him to film: "${help.contentIdea}"`]),
+    ...(help.cameraSetUp ? ["The camera is set up for his next video."] : []),
+    ...(help.workStuffLaidOut ? ["His work clothes are laid out by the door."] : []),
+    ...(situation.lastRejection === null ? [] : [`Your last choice didn't work: ${situation.lastRejection}`]),
+  ].join("\n");
+}
+
+function apartmentText(world: WorldState): string {
+  const { mess, fridge } = world.apartment;
+  const prepped = fridge.preppedMeals > 0 ? ` (${fridge.preppedMeals} prepped by you)` : "";
+  return `${describeMess(mess)}, and the fridge has ${fridge.meals} meals${prepped}.`;
+}
+
+/** What goes into each {{placeholder}} of Kimi's prompt right now. */
+export function kimiPromptValues(
+  world: WorldState,
+  memory: ShortTermMemory,
+  situation: Situation,
+): Readonly<Record<KimiPlaceholder, string>> {
+  return {
+    ...whenValues(world),
+    mando_money: String(world.coins),
+    follower_count: String(world.content.followers),
+    points_left: String(world.kimi.points),
+    mando_location: ROOM_NAMES[world.mando.location],
+    mando_activity: mandoActivityText(world),
+    perception: perceptionText(world, situation),
+    apartment_state: apartmentText(world),
+    recent_memories: memoryText(memory),
+    long_term_memories: NO_LONG_TERM_MEMORY,
+    available_actions_with_costs: kimiOptions(world, situation.talkAllowed).map(optionLine).join("\n"),
+  };
+}

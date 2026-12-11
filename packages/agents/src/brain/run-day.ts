@@ -7,7 +7,7 @@ import { DIALS, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { rememberAction } from "../memory/short-term";
-import { describeEvent } from "./describe-event";
+import { eventForMando } from "./describe-event";
 import type { PromptFile } from "../prompt/prompt-file";
 import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
 import { thinkingTrigger } from "./triggers";
@@ -54,7 +54,8 @@ export async function runMando(
       onEvent?.(event, world);
       // Starts are remembered by the turn itself; results are remembered here.
       if (event.type !== "actionStarted") {
-        mind = { ...mind, memory: rememberAction(mind.memory, { at: event.at, text: describeEvent(event) }) };
+        const text = eventForMando(event, world);
+        if (text !== null) mind = { ...mind, memory: rememberAction(mind.memory, { at: event.at, text }) };
       }
     }
     const trigger = thinkingTrigger(before, world, step.events, mind.lastThoughtAt);

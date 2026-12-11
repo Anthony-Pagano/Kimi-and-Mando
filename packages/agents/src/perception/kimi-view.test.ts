@@ -1,0 +1,77 @@
+import type { WorldState } from "@kimi-mando/shared";
+import { createWorld, startAction } from "@kimi-mando/sim";
+import { describe, expect, it } from "vitest";
+import { EMPTY_MEMORY } from "../memory/short-term";
+import { KIMI_PLACEHOLDERS } from "../prompt/prompt-file";
+import { kimiOptions, kimiPromptValues } from "./kimi-view";
+import type { Situation } from "./situation";
+
+const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
+const fresh = () => createWorld(START);
+const quiet: Situation = { heard: null, talkAllowed: true, lastRejection: null };
+const values = (w: WorldState, situation: Partial<Situation> = {}) => kimiPromptValues(w, EMPTY_MEMORY, { ...quiet, ...situation });
+
+describe("kimiPromptValues", () => {
+  it("fills every placeholder in her prompt", () => {
+    expect(Object.keys(values(fresh())).sort()).toEqual([...KIMI_PLACEHOLDERS].sort());
+  });
+
+  it("shows her points, his money and followers, and where he is", () => {
+    const v = values(fresh());
+    expect(v.points_left).toBe("50");
+    expect(v.mando_money).toBe("30");
+    expect(v.follower_count).toBe("100");
+    expect(v.mando_location).toBe("bedroom");
+    expect(v.mando_activity).toBe("not doing anything right now");
+    expect(v.apartment_state).toContain("6 meals");
+  });
+
+  it("knows where hidden things are, because she hid them", () => {
+    expect(values({ ...fresh(), items: { controller: "hidden", phone: "withMando" } }).perception).toContain("you hid it");
+  });
+
+  it("shows what Mando just said to her, and why her last choice didn't work", () => {
+    const v = values(fresh(), { heard: "Yeah nah.", lastRejection: "Mando is asleep." });
+    expect(v.perception).toContain('Mando just said to you: "Yeah nah."');
+    expect(v.perception).toContain("Your last choice didn't work: Mando is asleep.");
+  });
+
+  it("lists actions with their costs, and explains the writing ones", () => {
+    const list = values(fresh()).available_actions_with_costs;
+    expect(list).toContain("- talkToMando (1 point, 5 minutes)");
+    expect(list).toContain("- hideController (4 points, 5 minutes)");
+    expect(list).toContain("- wait (free)");
+    expect(list).toContain("- makePlan (2 points, 30 minutes): your speech is written down as the plan");
+  });
+});
+
+describe("kimiOptions", () => {
+  it("only offers what she can do now", () => {
+    const options = kimiOptions(fresh(), true);
+    expect(options).toContain("talkToMando");
+    expect(options).not.toContain("leaveNote"); // he's home
+    expect(options).not.toContain("hidePhone"); // it's on him
+    expect(options).toContain("wait");
+  });
+
+  it("drops talking once the conversation has gone on too long", () => {
+    const options = kimiOptions(fresh(), false);
+    for (const talking of ["talkToMando", "encourageOrPraise", "guiltTrip", "bringUpPastFailures"]) {
+      expect(options).not.toContain(talking);
+    }
+    expect(options).toContain("wait");
+  });
+
+  it("drops what she can't afford", () => {
+    expect(kimiOptions({ ...fresh(), kimi: { points: 1, activity: null } }, true)).not.toContain("makePlan");
+  });
+
+  it("shows him asleep, and offers a note only while he's out", () => {
+    const asleep = startAction(fresh(), { action: "sleep", minutes: 480 });
+    if (!asleep.ok) throw new Error(asleep.reason);
+    expect(values(asleep.world).mando_activity).toMatch(/^asleep until \d\d:\d\d$/);
+    const out = startAction(fresh(), { action: "workShift" });
+    if (!out.ok) throw new Error(out.reason);
+    expect(kimiOptions(out.world, true)).toContain("leaveNote");
+  });
+});

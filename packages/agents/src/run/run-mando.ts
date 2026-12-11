@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import type { WorldState } from "@kimi-mando/shared";
 import { createWorld, toSydneyTime } from "@kimi-mando/sim";
 import { createOpenRouterClient } from "../ai/client";
-import { describeEvent } from "../brain/describe-event";
+import { eventForLog } from "../brain/describe-event";
 import type { TurnRecord } from "../brain/mando-turn";
 import { runMando } from "../brain/run-day";
 import { MODEL_SETTINGS } from "../config/model";
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
   const world = createWorld(START);
 
   if (args.includes("--show-prompt")) {
-    const values = mandoPromptValues(world, EMPTY_MEMORY, null, AGENT_SETTINGS.needsDisplay);
+    const values = mandoPromptValues(world, EMPTY_MEMORY, { heard: null, talkAllowed: true, lastRejection: null }, AGENT_SETTINGS.needsDisplay);
     const prompt = buildMandoPrompt(mandoPromptFile(), values);
     console.log("===== SYSTEM MESSAGE (stable: cached) =====\n");
     console.log(prompt.system);
@@ -101,7 +101,7 @@ async function main(): Promise<void> {
     client: createOpenRouterClient(apiKey),
     prompt,
     onTurn: (record) => printTurn(record),
-    onEvent: (event, w) => console.log(`${time(w)}  · ${describeEvent(event)}`),
+    onEvent: (event, w) => console.log(`${time(w)}  · ${eventForLog(event)}`),
   });
 
   const end = result.world;

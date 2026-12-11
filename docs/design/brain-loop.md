@@ -40,7 +40,7 @@ Numbers such as needs, belief and fatigue become feelings in the prompt ("you're
 
 - **Immediately:** a big action finishes, the other one speaks to them, a need crosses a threshold, a world event happens, or Mando arrives home.
 - **Heartbeat:** every \~15 minutes while awake and idle or doing small actions.
-- **Never:** during big actions or while asleep.
+- **Never:** during big actions or while asleep. In practice, only while idle: any action can't be interrupted, so a thought during one couldn't lead anywhere. Any finished action (not just big ones) triggers thinking, so he decides what's next straight away.
 - **Kimi while Mando is away:** a slower check every 30 to 60 minutes.
 - **Conversation cap:** at most 6 lines of speech in a row (from either of them) before someone has to act or the conversation ends.
 

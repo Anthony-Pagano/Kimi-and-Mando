@@ -15,7 +15,7 @@ afterEach(async () => {
 
 /** A viewer that collects every message it gets. */
 async function viewer(port: number) {
-  const socket = new WebSocket(`ws://localhost:${port}/`);
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/`);
   const got: ServerMessage[] = [];
   const waiters: (() => void)[] = [];
   socket.on("message", (data) => {
@@ -32,6 +32,11 @@ async function viewer(port: number) {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 describe("the viewer server", () => {
+  it("listens only on this machine (127.0.0.1), not on the network", async () => {
+    server = await startViewerServer({ port: 0, hello: () => ({ type: "update" }) as unknown as ServerMessage, onSetSpeed: () => {} });
+    expect(server.host).toBe("127.0.0.1");
+  });
+
   it("greets each viewer with a hello, then sends every update to all of them", async () => {
     const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
       ...loadPromptSet(),

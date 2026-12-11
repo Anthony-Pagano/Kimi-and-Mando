@@ -11,6 +11,8 @@ import { SERVER_SETTINGS } from "./settings";
 export interface ViewerServer {
   /** The port it listens on (useful when started on port 0, which picks a free one). */
   readonly port: number;
+  /** The address it listens on: only this machine (SERVER_SETTINGS.host). */
+  readonly host: string;
   broadcast(message: ServerMessage): void;
   close(): Promise<void>;
 }
@@ -35,7 +37,7 @@ function speedAskedFor(data: unknown): Speed | null {
 
 export async function startViewerServer(options: ViewerServerOptions): Promise<ViewerServer> {
   // Messages over maxPayload close that one connection; the rest carry on.
-  const server = new WebSocketServer({ port: options.port, maxPayload: SERVER_SETTINGS.maxViewerMessageBytes });
+  const server = new WebSocketServer({ host: SERVER_SETTINGS.host, port: options.port, maxPayload: SERVER_SETTINGS.maxViewerMessageBytes });
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);
@@ -52,9 +54,11 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
 
   const address = server.address();
   const port = typeof address === "object" && address !== null ? address.port : options.port;
+  const host = typeof address === "object" && address !== null ? address.address : SERVER_SETTINGS.host;
 
   return {
     port,
+    host,
     broadcast(message) {
       const text = JSON.stringify(message);
       for (const socket of server.clients) if (socket.readyState === WebSocket.OPEN) socket.send(text);

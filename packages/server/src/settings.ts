@@ -4,6 +4,8 @@
 export const SERVER_SETTINGS = {
   /** The WebSocket port while developing (docs/design/server-protocol.md). */
   port: 8787,
+  /** Listen only on this machine, so nobody else on the network can change the speed. */
+  host: "127.0.0.1",
   /** Where the game is saved, from the repo root. Git-ignored. */
   savePath: "data/game.json",
   /** The longest the loop sleeps at once, so a speed change or a stop is noticed quickly. */

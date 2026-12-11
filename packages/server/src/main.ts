@@ -82,7 +82,7 @@ async function main() {
   if (args.speed !== null) game.setSpeed(args.speed);
   const viewers = await startViewerServer({ port: args.port, hello: game.hello, onSetSpeed: game.setSpeed });
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
-  console.log(`Viewers: ws://localhost:${viewers.port}/  (Ctrl+C saves and stops.)`);
+  console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 
   let stopping = false;
   let wake = () => {};

@@ -10,7 +10,12 @@ import { roomNow, type RoomNow } from "./room-now";
 
 const HOUR = 3_600_000;
 const MORNING = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
-const START: WorldState = { ...MORNING, items: { phone: "withMando", controller: "livingArea" } };
+// An empty fridge, so what's in it doesn't count as something on.
+const START: WorldState = {
+  ...MORNING,
+  items: { phone: "withMando", controller: "livingArea" },
+  apartment: { ...MORNING.apartment, fridge: { meals: 0, preppedMeals: 0 } },
+};
 
 interface Ask {
   readonly kimi?: KimiActionName;
@@ -106,6 +111,13 @@ describe("the fridge", () => {
   it("opens for Kimi when she preps a meal, only while she's near", () => {
     expect(open(ask("away", "workShift", { mandoAt: null, kimi: "prepMeal", kimiAt: near }))).toBe(true);
     expect(open(ask("away", "workShift", { mandoAt: null, kimi: "prepMeal", kimiAt: far }))).toBe(false);
+  });
+
+  it("has food in it only while there's some left", () => {
+    const stocked = (meals: number): boolean =>
+      (ask("livingArea", null, { change: { apartment: { ...START.apartment, fridge: { meals, preppedMeals: 0 } } } }).reactions.fridgeFood ?? 0) > 0;
+    expect(stocked(0)).toBe(false);
+    expect(stocked(3)).toBe(true);
   });
 
   it("stays shut for anyone near it who doesn't need it", () => {

@@ -411,15 +411,22 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "box", size: [0.1, 1.9, 0.7], round: 0.05, at: [0.375, 0.95, -0.05], color: FRIDGE.shell },
       { shape: "box", size: [0.85, 0.14, 0.7], round: 0.05, at: [0, 1.83, -0.05], color: FRIDGE.shell },
       { shape: "box", size: [0.85, 0.14, 0.7], round: 0.05, at: [0, 0.07, -0.05], color: FRIDGE.shell },
-      // What's inside: food on the shelves (only seen with the door open).
-      { shape: "box", size: [0.14, 0.26, 0.12], round: 0.03, at: [-0.16, 1.5, 0.05], color: PORCELAIN },
-      { shape: "box", size: [0.145, 0.07, 0.125], round: 0.03, at: [-0.16, 1.52, 0.05], color: "#7FB3AE" },
-      { shape: "sphere", radius: 0.08, at: [0.12, 1.45, 0.08], color: "#F28C5B" },
-      { shape: "sphere", radius: 0.1, stretch: [1.2, 0.9, 1], at: [-0.1, 1.04, 0.08], color: "#4FA37A" },
-      { shape: "cylinder", radius: 0.06, height: 0.18, at: [0.15, 1.04, 0.08], color: "#E0603A" },
-      { shape: "box", size: [0.3, 0.12, 0.25], round: 0.04, at: [0.05, 0.58, 0.05], color: "#F2C14E" },
     ],
     pieces: [
+      {
+        // Food on the shelves, while there's any left (only seen with the door open).
+        name: "food",
+        pivot: [0, 0, 0],
+        parts: [
+          { shape: "box", size: [0.14, 0.26, 0.12], round: 0.03, at: [-0.16, 1.5, 0.05], color: PORCELAIN },
+          { shape: "box", size: [0.145, 0.07, 0.125], round: 0.03, at: [-0.16, 1.52, 0.05], color: "#7FB3AE" },
+          { shape: "sphere", radius: 0.08, at: [0.12, 1.45, 0.08], color: "#F28C5B" },
+          { shape: "sphere", radius: 0.1, stretch: [1.2, 0.9, 1], at: [-0.1, 1.04, 0.08], color: "#4FA37A" },
+          { shape: "cylinder", radius: 0.06, height: 0.18, at: [0.15, 1.04, 0.08], color: "#E0603A" },
+          { shape: "box", size: [0.3, 0.12, 0.25], round: 0.04, at: [0.05, 0.58, 0.05], color: "#F2C14E" },
+        ],
+        on: "show",
+      },
       {
         // The lit lining and shelves.
         name: "inside",
@@ -893,6 +900,7 @@ export const REACTION_NAMES = [
   "cameraLight",
   "laptop",
   "fridgeOpen",
+  "fridgeFood",
 ] as const;
 export type ReactionName = (typeof REACTION_NAMES)[number];
 
@@ -915,6 +923,7 @@ const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
   cameraLight: { pieces: ["camera.recordLight"] },
   laptop: { pieces: ["desk.laptop"] },
   fridgeOpen: { pieces: ["fridge.door", "fridge.inside"] },
+  fridgeFood: { pieces: ["fridge.food"] },
 };
 
 // --- Characters -------------------------------------------------------------

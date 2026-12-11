@@ -32,6 +32,8 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
     for (const name of mando.room) reactions[name] = visuals.reactions[name].growing ? mando.done : 1;
     effects.push(...mando.effects);
   }
+  // What's left to eat (prepped meals are counted in it) is seen whenever the door is open.
+  if (world.apartment.fridge.meals > 0) reactions.fridgeFood = 1;
   if (fridgeWanted(world, mando, where, visuals)) reactions.fridgeOpen = 1;
   const mood = visuals.characters.kimi.moodEffects[kimiMood];
   if (mood) effects.push(mood);

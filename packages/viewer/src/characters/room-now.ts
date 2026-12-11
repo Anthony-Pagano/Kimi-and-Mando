@@ -20,6 +20,8 @@ export interface Whereabouts {
   readonly settled: boolean;
   readonly mando: FloorPoint | null;
   readonly kimi: FloorPoint;
+  /** The particles what Kimi's doing lets out, once she's there doing it (kimi-flight.ts). */
+  readonly kimiEffects?: readonly EffectName[];
 }
 
 export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, kimiMood: KimiMoodName, visuals: Visuals): RoomNow {
@@ -35,6 +37,7 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
   // What's left to eat (prepped meals are counted in it) is seen whenever the door is open.
   if (world.apartment.fridge.meals > 0) reactions.fridgeFood = 1;
   if (fridgeWanted(world, mando, where, visuals)) reactions.fridgeOpen = 1;
+  effects.push(...(where.kimiEffects ?? []));
   const mood = visuals.characters.kimi.moodEffects[kimiMood];
   if (mood) effects.push(mood);
   return { reactions, effects };

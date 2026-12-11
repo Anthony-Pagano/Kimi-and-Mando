@@ -1,0 +1,41 @@
+// Kimi's gestures: what each action adds to her hovering (leaning in to
+// talk, drooping wings, scribbling). Each is worked out from the config and
+// the seconds since it began, so the same moment always looks the same.
+// The animator (kimi-motion.ts) adds the result to her usual motion.
+
+import { KIMI_GESTURE_PARTS, type KimiGesture, type KimiGesturePart, type KimiMove } from "../config/visuals";
+
+/** How far a gesture moves each part of her, and the share it leaves of her usual motion. */
+export type GestureOffsets = Record<KimiGesturePart, number> & Record<"wingSpeed" | "wingSwing" | "bob" | "sway", number>;
+
+/** No gesture: nothing moved, and all of her usual motion. */
+export function restingOffsets(): GestureOffsets {
+  const parts = Object.fromEntries(KIMI_GESTURE_PARTS.map((part) => [part, 0])) as Record<KimiGesturePart, number>;
+  return { ...parts, wingSpeed: 1, wingSwing: 1, bob: 1, sway: 1 };
+}
+
+/** Rises smoothly from 0 to 1 and back over `share` 0 to 1, staying up for the middle half. */
+function riseAndFall(share: number): number {
+  const up = Math.min(1, share * 4, (1 - share) * 4);
+  return up * up * (3 - 2 * up);
+}
+
+/** How far a movement has moved its part, `seconds` into the gesture: nothing at its start, its end, and between repeats. */
+export function moveAt(move: KimiMove, seconds: number): number {
+  let into = seconds - (move.after ?? 0);
+  if (into < 0) return 0;
+  if (move.every !== undefined) into %= move.every;
+  if (into >= move.lasts) return 0;
+  const share = into / move.lasts;
+  const turns = 2 * Math.PI * (move.times ?? 1) * share;
+  if (move.shape === "swing") return move.by * Math.sin(turns);
+  if (move.shape === "loop") return (move.by * (1 - Math.cos(turns))) / 2;
+  return move.by * riseAndFall(share);
+}
+
+/** Adds a gesture to `offsets`, `seconds` into it, at `weight` (0 = not at all, 1 = fully), so gestures can blend. */
+export function addGesture(offsets: GestureOffsets, gesture: KimiGesture, seconds: number, weight: number): void {
+  for (const part of KIMI_GESTURE_PARTS) offsets[part] += weight * (gesture.pose?.[part] ?? 0);
+  for (const move of gesture.moves ?? []) offsets[move.part] += weight * moveAt(move, seconds);
+  for (const share of ["wingSpeed", "wingSwing", "bob", "sway"] as const) offsets[share] += weight * ((gesture[share] ?? 1) - 1);
+}

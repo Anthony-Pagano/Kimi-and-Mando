@@ -1,0 +1,209 @@
+// Flies Kimi to where her action is and has her do it there: beside Mando,
+// at one of her spots, or wandering the rooms while he's away. It works
+// through the parts of her action as the shown time passes (kimi-now.ts),
+// but never skips ahead: the next part waits until she's got to this one's
+// place. It decides nothing about the world.
+
+import type { EpochMs, WorldState } from "@kimi-mando/shared";
+import { Box3, Vector3 } from "three";
+import { degrees, type EffectName, type KimiStage, type Pose, type Visuals } from "../config/visuals";
+import type { Apartment } from "../scene/apartment";
+import { createKimiAnimator } from "./kimi-motion";
+import { kimiLook, stageFor } from "./kimi-now";
+import type { CharacterModel } from "./models";
+import { facingAlong, turnTowards } from "./walker";
+
+/** What she needs to know of everything else, each frame. */
+export interface KimiView {
+  readonly world: WorldState;
+  /** The shown game time. */
+  readonly time: EpochMs | null;
+  readonly mando: {
+    /** He's in the apartment, to be seen. */
+    readonly home: boolean;
+    /** The middle of his head, in the room. */
+    readonly head: Vector3;
+    readonly pose: Pose;
+    /** Which way he faces, in degrees. */
+    readonly facing: number;
+  };
+  /** Who said a line she's still paying attention to, or null. */
+  readonly speaker: "mando" | "kimi" | null;
+}
+
+export interface KimiFlight {
+  /** The particles what she's doing lets out right now. */
+  readonly effects: readonly EffectName[];
+  /** Moves her on by `seconds` (call every frame, once the world is known). */
+  update(seconds: number, view: KimiView): void;
+}
+
+/** How long ago the part she's at began, when a page is opened in the middle of it: long enough for anything she does once to be over. */
+const LONG_AGO = 60;
+
+export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, visuals: Visuals, random: () => number): KimiFlight {
+  const config = visuals.characters.kimi;
+  const floor = visuals.apartment.floorThickness;
+  const animator = createKimiAnimator(kimi, visuals);
+  const position = kimi.root.position;
+  let placed = false;
+  let facing = 0;
+
+  // --- Her action ------------------------------------------------------------
+  /** The action she was last seen at, and since when, to notice a new one. */
+  let action = "";
+  /** Which part of it she's at, whether she's got to its place, and how many seconds she's been at it there. */
+  let part = 0;
+  let there = false;
+  let seconds = 0;
+
+  // --- Wandering -------------------------------------------------------------
+  let wanderPoint: Vector3 | null = null;
+  let wanderWait = 0;
+  apartment.group.updateMatrixWorld(true);
+  /** Furniture too tall to fly over: wander points inside these are skipped (she'd be inside the fridge). */
+  const tallFurniture = Object.values(apartment.furniture)
+    .map((piece) => new Box3().setFromObject(piece))
+    .filter((box) => box.max.y > floor + config.flyHeight);
+
+  /**
+   * A random point to fly to: in a random room, away from its edges, at
+   * flying height, and not inside furniture taller than that.
+   */
+  function pickWanderPoint(): Vector3 {
+    const rooms = Object.values(visuals.apartment.rooms);
+    const margin = config.wanderMargin;
+    const between = (range: readonly [number, number]): number =>
+      range[0] + margin + random() * (range[1] - range[0] - 2 * margin);
+    let point = new Vector3();
+    for (let attempt = 0; attempt < config.wanderTries; attempt++) {
+      const room = rooms[Math.min(rooms.length - 1, Math.floor(random() * rooms.length))]!;
+      point = new Vector3(between(room.x), floor + config.flyHeight, between(room.z));
+      if (!tallFurniture.some((box) => box.containsPoint(point))) break;
+    }
+    return point;
+  }
+
+  // Scratch vectors reused every frame, so moving her creates no garbage.
+  const goal = new Vector3();
+  const gap = new Vector3();
+  const offset = new Vector3();
+
+  /** Where she is for this part of her action: with him away, what she'd do beside him turns into wandering. */
+  const placeOf = (stage: KimiStage, view: KimiView): KimiStage["at"] => (stage.at === "mando" && !view.mando.home ? "wander" : stage.at);
+
+  /** Where she wants to be this frame (written into the scratch vector `goal`). */
+  function findGoal(at: KimiStage["at"], view: KimiView): void {
+    if (at === "mando") {
+      const { distance, direction, up } = config.beside;
+      goal.copy(view.mando.head).addScaledVector(offset.set(...direction).normalize(), distance);
+      goal.y += up[view.mando.pose];
+    } else if (at === "wander") {
+      wanderPoint ??= pickWanderPoint();
+      goal.copy(wanderPoint);
+    } else {
+      const spot = visuals.characters.kimiSpots[at];
+      goal.set(spot.at[0], floor + (spot.up ?? config.flyHeight), spot.at[1]);
+    }
+  }
+
+  /** Flies her towards `goal`: fast when far, easing in as she arrives, and over the walls on a long way. Returns her speed. */
+  function fly(frame: number): number {
+    gap.subVectors(goal, position);
+    const distance = gap.length();
+    const { crossing } = config;
+    if (Math.hypot(gap.x, gap.z) > crossing.distance) {
+      gap.y = Math.max(goal.y, floor + config.flyHeight) - position.y;
+      if (gap.y > crossing.slack) {
+        gap.x *= crossing.climbing;
+        gap.z *= crossing.climbing;
+      }
+    }
+    const length = gap.length();
+    const step = Math.min(length, Math.min(config.speed, distance * config.catchUp) * frame);
+    if (length > 0) position.addScaledVector(gap, step / length);
+    return frame > 0 ? step / frame : 0;
+  }
+
+  /** Which way she wants to face, in degrees. */
+  function wantedFacing(stage: KimiStage, at: KimiStage["at"], view: KimiView): number {
+    const { mando, speaker } = view;
+    const toHim = facingAlong(mando.head.x - position.x, mando.head.z - position.z);
+    if (there && at === "mando" && stage.turned !== undefined) return toHim + stage.turned;
+    const [dx, dz] = [goal.x - position.x, goal.z - position.z];
+    if (Math.hypot(dx, dz) > config.arriveDistance) return facingAlong(dx, dz);
+    if (there && at !== "mando" && at !== "wander") {
+      const spot = visuals.characters.kimiSpots[at];
+      if (spot.towards) return facingAlong(spot.towards[0] - position.x, spot.towards[1] - position.z);
+      if (spot.facing !== undefined) return spot.facing;
+    }
+    // With nothing better to look at: him while she's paying attention, else the way he faces beside him, else as she is.
+    if (speaker !== null && mando.home) return toHim;
+    return at === "mando" ? mando.facing : facing;
+  }
+
+  let effects: readonly EffectName[] = [];
+
+  return {
+    get effects() {
+      return effects;
+    },
+    update(frame, view) {
+      const { activity } = view.world.kimi;
+      const { stages } = kimiLook(activity?.action, visuals);
+      const wanted = stageFor(stages, activity, view.time, visuals);
+      const key = activity ? `${activity.action} ${activity.startedAt}` : "none";
+      if (key !== action) {
+        action = key;
+        part = 0;
+        there = false;
+      }
+      if (!placed) {
+        // The page has just been opened: she's at the part the time says, and has been for a while.
+        part = wanted;
+        there = true;
+        seconds = LONG_AGO;
+        findGoal(placeOf(stages[part]!, view), view);
+        position.copy(goal);
+        placed = true;
+      } else if (there && wanted > part) {
+        part += 1;
+        there = false;
+      }
+
+      const stage = stages[part]!;
+      const at = placeOf(stage, view);
+      // Back from wandering: no leftover point or pause for next time.
+      if (at !== "wander") [wanderPoint, wanderWait] = [null, 0];
+      findGoal(at, view);
+      const away = goal.distanceTo(position);
+      if (!there && away < config.gestureWithin) [there, seconds] = [true, 0];
+      else if (there && away > config.gestureLostAt) there = false;
+      if (there) seconds += frame;
+
+      const speed = fly(frame);
+      facing = turnTowards(facing, wantedFacing(stage, at, view), config.turnSpeed * frame);
+      kimi.root.rotation.y = degrees(facing);
+      // With him away, there's nobody to do it to.
+      const acting = there && at === stage.at;
+      const gesture = at !== stage.at ? "none" : acting ? stage.gesture : (stage.flying ?? "none");
+      effects = acting ? (stage.effects ?? []) : [];
+      const attending = view.speaker !== null && view.mando.home;
+      animator.update(frame, {
+        speed,
+        lookAt: attending ? view.mando.head : null,
+        speaker: attending ? view.speaker : null,
+        gesture: { name: gesture, seconds },
+      });
+
+      if (at === "wander" && goal.distanceTo(position) < config.arriveDistance) {
+        wanderWait -= frame;
+        if (wanderWait <= 0) {
+          const [from, to] = config.wanderPause;
+          wanderPoint = pickWanderPoint();
+          wanderWait = from + random() * (to - from);
+        }
+      }
+    },
+  };
+}

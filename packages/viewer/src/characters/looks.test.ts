@@ -53,8 +53,9 @@ describe("the look table", () => {
 
   it("sends Kimi's actions to spots that exist", () => {
     for (const [action, look] of Object.entries(kimiLooks)) {
-      if (look.where === "mando" || look.where === "wander") continue;
-      expect(kimiSpots[look.where], action).toBeDefined();
+      for (const { at } of look.stages) {
+        if (at !== "mando" && at !== "wander") expect(kimiSpots[at], action).toBeDefined();
+      }
     }
   });
 });

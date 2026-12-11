@@ -1,0 +1,21 @@
+// What to show of Kimi right now: which part of her action she's at. Read
+// from the world, the look table in the config and the shown time, so the
+// same state and time always give the same answer. Getting her there is
+// the job of kimi-flight.ts.
+
+import type { EpochMs, KimiActionName, WorldState } from "@kimi-mando/shared";
+import type { KimiLook, KimiStage, Visuals } from "../config/visuals";
+import { fractionDone } from "./look-now";
+
+/** The look of an action of hers; with none, or one the table doesn't know, what she does with nothing to do. */
+export function kimiLook(action: KimiActionName | undefined, visuals: Visuals): KimiLook {
+  const { looks, idle } = visuals.characters.kimi;
+  return (action === undefined ? undefined : looks[action]) ?? idle;
+}
+
+/** Which part of her action the shown time falls in. */
+export function stageFor(stages: readonly KimiStage[], activity: WorldState["kimi"]["activity"], time: EpochMs | null, visuals: Visuals): number {
+  if (activity === null || time === null) return 0;
+  const done = fractionDone(activity, time, visuals.characters.actionProgressCap);
+  return Math.max(0, stages.findLastIndex((stage) => stage.from <= done));
+}

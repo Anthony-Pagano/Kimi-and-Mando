@@ -681,6 +681,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
 export const EFFECT_NAMES = [
   "kimiSmoke",
   "kimiFlame",
+  "hearts",
+  "gloomCloud",
   "cookSteam",
   "dishBubbles",
   "showerWater",
@@ -693,7 +695,7 @@ export const EFFECT_NAMES = [
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
 /** The shapes a particle can have. */
-export type ParticleShapeName = "ball" | "puff" | "drop" | "zed";
+export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "cloud";
 
 /**
  * A particle's shape, about 1 from its middle to its edge (an effect's
@@ -708,6 +710,21 @@ export type ParticleShape = { readonly parts: readonly Part[]; readonly facesCam
 const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
   ball: { parts: [{ shape: "sphere", radius: 1, at: [0, 0, 0], color: "#FFFFFF" }] },
   puff: { parts: "soft" },
+  // Two round-ended strokes meeting at the bottom.
+  heart: {
+    facesCamera: true,
+    parts: [1, -1].map((side) => ({ shape: "capsule", radius: 0.46, length: 0.72, at: [side * 0.3, 0.08, 0], turn: [0, 0, side * -42], color: "#FFFFFF" })),
+  },
+  // A round toy cloud, wider than it's tall.
+  cloud: {
+    facesCamera: true,
+    parts: [
+      { shape: "sphere", radius: 0.42, at: [-0.56, -0.06, 0], color: "#FFFFFF" },
+      { shape: "sphere", radius: 0.54, at: [-0.08, 0.14, 0], color: "#FFFFFF" },
+      { shape: "sphere", radius: 0.44, at: [0.5, 0, 0], color: "#FFFFFF" },
+      { shape: "sphere", radius: 0.36, at: [0.16, -0.16, 0.2], color: "#FFFFFF" },
+    ],
+  },
   // A falling drop, drawn long by its speed.
   drop: { parts: [{ shape: "capsule", radius: 0.2, length: 1.6, at: [0, 0, 0], color: "#FFFFFF" }] },
   zed: {
@@ -788,6 +805,34 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     size: [0.02, 0.005],
     opacity: [0.95, 0],
     glow: 1,
+  },
+  // Kimi praising him: soft pink hearts rising from her, about three at a time.
+  hearts: {
+    shape: "heart",
+    from: { of: "kimi", name: "head", at: [0, 0.12, 0], above: 0.1 },
+    spread: [0.1, 0.02, 0.1],
+    colors: ["#F2719F", "#F48FB6"],
+    every: 0.6,
+    life: 1.9,
+    velocity: [0.04, 0.26, 0],
+    drift: 0.05,
+    size: [0.05, 0.075],
+    opacity: [1, 0.5],
+    glow: 0.45,
+  },
+  // Kimi bringing up his failures: one small grey cloud above her head. Each lasts only a moment and the next takes its place, so it keeps up with her.
+  gloomCloud: {
+    shape: "cloud",
+    from: { of: "kimi", name: "head", at: [0, 0.1, 0], above: 0.24 },
+    spread: [0, 0, 0],
+    colors: ["#8B8699"],
+    every: 0.05,
+    life: 0.1,
+    velocity: [0, 0, 0],
+    drift: 0,
+    size: [0.14, 0.14],
+    opacity: [1, 1],
+    glow: 0.15,
   },
   // Grey steam off the pan's far side, blowing away from him, so his stirring hand and his face stay clear of it.
   cookSteam: {
@@ -1500,7 +1545,20 @@ const SPOTS = {
 /** The name of one of Mando's spots. */
 export type SpotName = keyof typeof SPOTS;
 
-/** Where Kimi flies for her actions: a point on the floor plan (she flies at `flyHeight`). */
+/**
+ * A place Kimi works at: where her feet are, `up` metres above the floor
+ * (left out: her flying height). `facing` is which way she turns once
+ * there, in degrees as for Mando's spots; `towards` is a point on the floor plan she
+ * keeps facing instead, however she moves about it.
+ */
+export interface KimiSpot {
+  readonly room: Room;
+  readonly at: FloorPoint;
+  readonly up?: number;
+  readonly facing?: number;
+  readonly towards?: FloorPoint;
+}
+
 const KIMI_SPOTS = {
   camera: { room: "bedroom", at: [-1.75, -1.85] },
   desk: { room: "bedroom", at: [-1.6, -2.95] },
@@ -1509,10 +1567,112 @@ const KIMI_SPOTS = {
   // In front of the open door, not behind it.
   byFrontDoor: { room: "livingArea", at: [4.5, 3.35] },
   couchCushions: { room: "livingArea", at: [-0.3, 2.3] },
-} as const satisfies Record<string, { readonly room: Room; readonly at: FloorPoint }>;
+} as const satisfies Record<string, KimiSpot>;
 
 /** The name of one of Kimi's spots. */
 export type KimiSpotName = keyof typeof KIMI_SPOTS;
+
+/**
+ * Kimi's gestures: how she holds herself and moves while she does something,
+ * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
+ * lengths in metres.
+ */
+export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures"] as const;
+export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
+
+/** What a gesture can move. */
+export const KIMI_GESTURE_PARTS = [
+  /** Her body tips forward (+) or back, and over to her right (+) or left. */
+  "pitch",
+  "roll",
+  /** Her head: down (+) or up, round to her left (+) or right, and tipped over. */
+  "nod",
+  "headTurn",
+  "headTilt",
+  /** Her wings: up (+) or drooping, and swept back against her body. */
+  "wingLift",
+  "wingFold",
+  /** Her tail, round to one side (+) or the other. */
+  "tail",
+  /** Her place: to her left (+) or right, up or down, and forward or back, in metres. */
+  "side",
+  "up",
+  "forward",
+  /** Longer along her body (0.3 = 30%), and thinner to match. */
+  "stretch",
+] as const;
+export type KimiGesturePart = (typeof KIMI_GESTURE_PARTS)[number];
+
+/**
+ * One movement within a gesture: `part` moves by up to `by`, over `lasts`
+ * seconds, again `every` so many seconds (left out: only once), starting
+ * `after` seconds. It always starts and ends at nothing, so it can repeat.
+ * - "swing": to one side and the other, `times` over;
+ * - "loop": out and back, `times` over (with a "swing" it makes a circle);
+ * - "hold": out, stays there, and back.
+ */
+export interface KimiMove {
+  readonly part: KimiGesturePart;
+  readonly by: number;
+  readonly shape: "swing" | "loop" | "hold";
+  readonly lasts: number;
+  readonly every?: number;
+  readonly after?: number;
+  readonly times?: number;
+}
+
+export interface KimiGesture {
+  /** How she's held throughout. */
+  readonly pose?: Readonly<Partial<Record<KimiGesturePart, number>>>;
+  readonly moves?: readonly KimiMove[];
+  /** Her usual motion, as a share of it (1 = as ever): how fast her wings beat and how far they swing, how deep she bobs, and how far her tail sways. */
+  readonly wingSpeed?: number;
+  readonly wingSwing?: number;
+  readonly bob?: number;
+  readonly sway?: number;
+  /** She still turns her head to whoever speaks. Otherwise the gesture says where she looks. */
+  readonly listens?: boolean;
+}
+
+const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
+  none: { listens: true },
+  // With nothing to do: a slow look round, so she's plainly awake.
+  awake: { listens: true, moves: [{ part: "headTurn", by: 20, shape: "swing", lasts: 6, every: 6 }] },
+  // Level with him, leaning in, head bobbing in bursts as she talks, and a little closer with each.
+  talk: {
+    pose: { pitch: 18, nod: -8, wingLift: 17 },
+    moves: [
+      { part: "nod", by: 8, shape: "swing", lasts: 1.2, every: 1.7, times: 2 },
+      { part: "forward", by: 0.06, shape: "hold", lasts: 1.2, every: 1.7 },
+    ],
+  },
+  // High and open: leaning back, wings wide and fast, with a little upright loop.
+  praise: {
+    pose: { up: 0.15, pitch: -12, roll: 10, wingLift: 35 },
+    wingSpeed: 2,
+    moves: [
+      { part: "side", by: 0.1, shape: "swing", lasts: 0.9, every: 2.5 },
+      { part: "up", by: 0.2, shape: "loop", lasts: 0.9, every: 2.5 },
+    ],
+  },
+  // Turned away from him, wings folded flat, looking back over her shoulder; now and then she looks away.
+  guilt: {
+    pose: { forward: 0.12, headTurn: -70, nod: -8, wingLift: -45, wingFold: 60 },
+    wingSwing: 8 / 35,
+    sway: 0,
+    moves: [
+      { part: "tail", by: 25, shape: "swing", lasts: 2, every: 2 },
+      { part: "headTurn", by: 70, shape: "hold", lasts: 0.9, every: 3, after: 2 },
+    ],
+  },
+  // Low and bowed, wings drooping, sinking a little with each sigh.
+  failures: {
+    pose: { up: -0.2, pitch: 14, nod: 26, wingLift: -35 },
+    wingSpeed: 0.5,
+    wingSwing: 8 / 35,
+    moves: [{ part: "up", by: -0.04, shape: "loop", lasts: 2, every: 2 }],
+  },
+};
 
 /** The things Mando can hold while he does something (their shapes are in `PROPS`). */
 export const PROP_NAMES = [
@@ -1607,9 +1767,28 @@ export interface MandoLook extends LookChange {
   readonly asleep?: boolean;
 }
 
-/** How one of Kimi's actions looks: where she goes (a spot, beside Mando, or wandering the rooms), and whether the fridge opens for her there. */
+/**
+ * One part of one of Kimi's actions, from `from` (0 = its start, 1 = its
+ * end) until the next. She never skips ahead: the next part waits until
+ * she has got to this one's place.
+ * - `at`: one of her spots, beside Mando, or wandering the rooms.
+ * - `turned`: beside Mando, how far she's turned from facing him, in degrees.
+ * - `gesture`: what she does once there; `flying`: on her way there
+ *   (default: none).
+ * - `effects`: the particles she lets out, once there.
+ */
+export interface KimiStage {
+  readonly from: number;
+  readonly at: KimiSpotName | "mando" | "wander";
+  readonly turned?: number;
+  readonly gesture: KimiGestureName;
+  readonly flying?: KimiGestureName;
+  readonly effects?: readonly EffectName[];
+}
+
+/** How one of Kimi's actions looks: its parts, and whether the fridge opens for her. */
 export interface KimiLook {
-  readonly where: KimiSpotName | "mando" | "wander";
+  readonly stages: readonly KimiStage[];
   readonly usesFridge?: boolean;
 }
 
@@ -1857,23 +2036,27 @@ const MANDO_LOOKS = {
   talkToKimi: { where: "stay", clip: "talk", seatedClip: "sitTalk", phone: PHONE_IN_HAND },
 } as const satisfies Record<MandoActionName, MandoLook>;
 
-/** Where Kimi goes for each of her actions. With no action she's beside Mando, or wandering while he's away. */
+/** An action that's one thing from start to end. */
+const all = (stage: Omit<KimiStage, "from">): KimiLook => ({ stages: [{ from: 0, ...stage }] });
+
+/** How each of Kimi's actions looks (packages/viewer/plans/2026-12-12-viewer-looks-kimi.md). */
 const KIMI_LOOKS = {
-  wait: { where: "mando" },
-  talkToMando: { where: "mando" },
-  encourageOrPraise: { where: "mando" },
-  guiltTrip: { where: "mando" },
-  bringUpPastFailures: { where: "mando" },
-  hidePhone: { where: "mando" },
-  leaveNote: { where: "kitchenTable" },
-  makePlan: { where: "desk" },
-  prepareContentIdea: { where: "desk" },
-  setUpCamera: { where: "camera" },
-  layOutWorkStuff: { where: "byFrontDoor" },
-  prepMeal: { where: "fridge", usesFridge: true },
-  tidyApartment: { where: "wander" },
-  hideController: { where: "couchCushions" },
-} as const satisfies Record<KimiActionName, KimiLook>;
+  wait: all({ at: "mando", gesture: "awake" }),
+  // The four ways she talks to him are told apart by height and by which way she's turned: her head is too small to see.
+  talkToMando: all({ at: "mando", turned: 0, gesture: "talk" }),
+  encourageOrPraise: all({ at: "mando", turned: 0, gesture: "praise", effects: ["hearts"] }),
+  guiltTrip: all({ at: "mando", turned: 180, gesture: "guilt" }),
+  bringUpPastFailures: all({ at: "mando", turned: 45, gesture: "failures", effects: ["gloomCloud"] }),
+  hidePhone: all({ at: "mando", gesture: "none" }),
+  leaveNote: all({ at: "kitchenTable", gesture: "none" }),
+  makePlan: all({ at: "desk", gesture: "none" }),
+  prepareContentIdea: all({ at: "desk", gesture: "none" }),
+  setUpCamera: all({ at: "camera", gesture: "none" }),
+  layOutWorkStuff: all({ at: "byFrontDoor", gesture: "none" }),
+  prepMeal: { ...all({ at: "fridge", gesture: "none" }), usesFridge: true },
+  tidyApartment: all({ at: "wander", gesture: "none" }),
+  hideController: all({ at: "couchCushions", gesture: "none" }),
+} satisfies Record<KimiActionName, KimiLook>;
 
 const CHARACTERS = {
   /** The longest step of time one frame may take, in seconds, so a paused tab doesn't make them jump. */
@@ -1996,7 +2179,8 @@ const CHARACTERS = {
   },
   kimi: {
     model: KIMI_MODEL,
-    /** Where she goes for each of her actions. */
+    /** How each of her actions looks, and what she does with none: beside Mando, or wandering while he's away. */
+    idle: all({ at: "mando", gesture: "awake" }),
     looks: KIMI_LOOKS as Readonly<Record<KimiActionName, KimiLook>>,
     /**
      * Her real model, made in Blender (packages/viewer/blender/build_kimi.py).
@@ -2038,6 +2222,16 @@ const CHARACTERS = {
     turnSpeed: 360,
     /** She counts as there when this close, in metres. */
     arriveDistance: 0.05,
+    /** Her gesture starts when she's this close to her place, and stops when she's left this far behind (he walks off), in metres. */
+    gestureWithin: 0.15,
+    gestureLostAt: 0.8,
+    /**
+     * Crossing the home: with more than `distance` metres to go she climbs to
+     * her flying height, over the walls and furniture, and comes down at
+     * the end. While she's more than `slack` below it, she moves along at only
+     * `climbing` of her speed, so she's up before she reaches a wall.
+     */
+    crossing: { distance: 0.7, slack: 0.2, climbing: 0.3 },
     /** Top flying speed, metres per second. She slows as she arrives. */
     speed: 1.6,
     /** How quickly she closes the gap: the share of the remaining distance per second, before the top speed caps it. */
@@ -2052,6 +2246,7 @@ const CHARACTERS = {
      * Her procedural animation (step 5): no rig, no clips, just motion worked
      * out from time and her speed each frame (art-style.md).
      */
+    gestures: KIMI_GESTURES,
     motion: {
       /** Hovering up and down: how far above and below her point (metres), and full bobs per second. */
       bob: { height: 0.035, perSecond: 0.6 },
@@ -2122,7 +2317,7 @@ const CHARACTERS = {
     kitchen: { idle: "kitchenIdle", phone: "kitchenStool" },
     livingArea: { idle: "livingIdle", phone: "couch" },
   } as Readonly<Record<Room, { readonly idle: SpotName; readonly phone: SpotName }>>,
-  kimiSpots: KIMI_SPOTS as Readonly<Record<KimiSpotName, { readonly room: Room; readonly at: FloorPoint }>>,
+  kimiSpots: KIMI_SPOTS as Readonly<Record<KimiSpotName, KimiSpot>>,
 };
 
 export const VISUALS = {

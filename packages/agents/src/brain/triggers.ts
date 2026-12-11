@@ -1,12 +1,21 @@
-// When Mando thinks. See docs/design/brain-loop.md, "When they think".
+// When each agent thinks. See docs/design/brain-loop.md, "When they think".
 //
-// He only thinks while idle: actions can't be interrupted, so a thought during
-// one couldn't lead to anything. When idle, he thinks right after an action
-// finishes, when a feeling changes (say he becomes hungry), or on the heartbeat.
+// Both only think while idle: actions can't be interrupted, so a thought during
+// one couldn't lead to anything.
+// - Mando thinks right after an action finishes, when Kimi speaks to him, when
+//   he finds something, when a feeling changes (say he becomes hungry), or on
+//   the 15-minute heartbeat.
+// - Kimi thinks when he speaks to her, when her action finishes, when he gets
+//   home, finishes a big action or finds something, when a new week starts, or
+//   on her heartbeat: 15 minutes while he can hear her, and a slower 30 to 60
+//   minutes while he can't (out, asleep, or in a big action).
 
 import type { EpochMs, WorldEvent, WorldState } from "@kimi-mando/shared";
-import { DIALS } from "@kimi-mando/sim";
+import { DIALS, isBig, mandoCanHear } from "@kimi-mando/sim";
 import { describeConfidence, describeMess, describeNeeds } from "../perception/feelings";
+import type { KimiMind } from "./kimi-turn";
+
+const MS_PER_MINUTE = 60 * 1000;
 
 /** Every feeling as a word, in a fixed order, so two moments can be compared. */
 function feelings(world: WorldState): readonly string[] {
@@ -20,17 +29,47 @@ export function thinkingTrigger(
   after: WorldState,
   events: readonly WorldEvent[],
   lastThoughtAt: EpochMs | null,
+  heardKimi = false,
 ): string | null {
   if (after.mando.activity !== null) return null;
 
   const finished = events.find((e) => e.type === "actionFinished");
   if (finished?.type === "actionFinished") return `finished ${finished.action}`;
+  if (heardKimi) return "Kimi spoke to you";
+  const found = events.find((e) => e.type === "itemFound");
+  if (found?.type === "itemFound") return `found the ${found.item}`;
 
   const was = feelings(before);
   const changed = feelings(after).find((word, i) => word !== was[i]);
   if (changed !== undefined) return `now feels ${changed}`;
 
-  const heartbeatMs = DIALS.thinking.heartbeatMinutes * 60 * 1000;
+  const heartbeatMs = DIALS.thinking.heartbeatMinutes * MS_PER_MINUTE;
   if (lastThoughtAt === null || after.time - lastThoughtAt >= heartbeatMs) return "heartbeat";
   return null;
+}
+
+/** Why Kimi should think now, or null if she shouldn't. */
+export function kimiTrigger(
+  before: WorldState,
+  after: WorldState,
+  events: readonly WorldEvent[],
+  mind: KimiMind,
+  mandoSpoke: boolean,
+): string | null {
+  if (after.kimi.activity !== null) return null;
+  if (mandoSpoke) return "Mando spoke to you";
+
+  for (const event of events) {
+    if (event.type === "kimiActionFinished") return `you finished ${event.action}`;
+    if (event.type === "actionFinished" && isBig(event.action)) return `Mando finished ${event.action}`;
+    if (event.type === "itemFound") return `Mando found the ${event.item}`;
+    if (event.type === "newWeek") return "a new week began";
+  }
+  if (before.mando.location === "away" && after.mando.location !== "away") return "Mando got home";
+
+  if (mind.lastThoughtAt === null) return "heartbeat";
+  const canHear = mandoCanHear(after);
+  const minutes = canHear ? DIALS.thinking.heartbeatMinutes : mind.nextAloneCheckMinutes;
+  if (after.time - mind.lastThoughtAt < minutes * MS_PER_MINUTE) return null;
+  return canHear ? "heartbeat" : "checking in while Mando can't hear you";
 }

@@ -9,7 +9,7 @@ import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { rememberAction } from "../memory/short-term";
 import { eventForMando } from "./describe-event";
 import type { PromptFile } from "../prompt/prompt-file";
-import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
+import { mandoTurn, NEW_MIND, QUIET, type MandoMind, type TurnRecord } from "./mando-turn";
 import { thinkingTrigger } from "./triggers";
 
 export interface RunOptions {
@@ -36,7 +36,7 @@ export async function runMando(
   let turns = 0;
 
   const takeTurn = async (trigger: string) => {
-    const result = await mandoTurn(world, mind, client, prompt, trigger, display);
+    const result = await mandoTurn(world, mind, client, prompt, trigger, QUIET, display);
     world = result.world;
     mind = result.mind;
     turns++;

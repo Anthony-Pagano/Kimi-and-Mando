@@ -1,0 +1,113 @@
+// One thinking turn for Kimi: fill her prompt template, get { thought, speech,
+// action }, check it, and apply the action. Points are only spent when her
+// action goes ahead. See docs/design/brain-loop.md.
+//
+// Her speech reaches Mando only when he can hear it (home, awake, not in a big
+// action) and the action goes ahead. For the writing actions (note, plan, idea)
+// her words are written down instead of said.
+
+import type { EpochMs, KimiActionName, WorldState } from "@kimi-mando/shared";
+import { DIALS, isTalking, isWriting, startKimiAction, whyMandoCantHear } from "@kimi-mando/sim";
+import type { ChatClient } from "../ai/client";
+import { EMPTY_MEMORY, rememberAction, rememberThought, type ShortTermMemory } from "../memory/short-term";
+import { kimiPromptValues } from "../perception/kimi-view";
+import { buildPrompt } from "../prompt/build-prompt";
+import type { PromptFile } from "../prompt/prompt-file";
+import { parseKimiResponse } from "../response/parse-response";
+import { QUIET, type Hearing, type TurnResult } from "./mando-turn";
+
+/** What Kimi carries between turns. */
+export interface KimiMind {
+  readonly memory: ShortTermMemory;
+  readonly lastThoughtAt: EpochMs | null;
+  /** Minutes until her next check while Mando can't hear her, drawn after each turn (30 to 60). */
+  readonly nextAloneCheckMinutes: number;
+  /** Why her last choice didn't work, shown in her next prompt. */
+  readonly lastRejection: string | null;
+}
+
+export const NEW_KIMI_MIND: KimiMind = {
+  memory: EMPTY_MEMORY,
+  lastThoughtAt: null,
+  nextAloneCheckMinutes: DIALS.thinking.kimiAloneCheckMinutes.min,
+  lastRejection: null,
+};
+
+/** 30 to 60 minutes, in whole ticks. */
+function drawAloneCheck(random: () => number): number {
+  const { min, max } = DIALS.thinking.kimiAloneCheckMinutes;
+  const tick = DIALS.time.tickMinutes;
+  const steps = Math.floor((max - min) / tick);
+  return min + Math.min(steps, Math.floor(random() * (steps + 1))) * tick;
+}
+
+export async function kimiTurn(
+  world: WorldState,
+  mind: KimiMind,
+  client: ChatClient,
+  promptFile: PromptFile,
+  trigger: string,
+  hearing: Hearing = QUIET,
+  random: () => number = Math.random,
+): Promise<TurnResult<KimiMind>> {
+  const at = world.time;
+  const empty = { at, trigger, thought: null, speech: null, action: null };
+  const prompt = buildPrompt(promptFile, kimiPromptValues(world, mind.memory, { ...hearing, lastRejection: mind.lastRejection }));
+  const nextAloneCheckMinutes = drawAloneCheck(random);
+  const base = { lastThoughtAt: at, nextAloneCheckMinutes };
+
+  let text: string;
+  try {
+    text = await client.complete(prompt);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { world, mind: { ...mind, ...base }, record: { ...empty, outcome: "failed", reason }, spoken: null };
+  }
+
+  const parsed = parseKimiResponse(text);
+  if (!parsed.ok) {
+    return {
+      world,
+      mind: { ...mind, ...base, lastRejection: parsed.reason },
+      record: { ...empty, outcome: "invalid", reason: parsed.reason },
+      spoken: null,
+    };
+  }
+
+  const { thought, speech, action } = parsed.response;
+  let memory = rememberThought(mind.memory, { at, text: thought });
+  const said = { at, trigger, thought, speech, action: { action } };
+
+  const capped = isTalking(action) && !hearing.talkAllowed ? "You've been talking a while: do something instead, or wait." : null;
+  const cantHear = whyMandoCantHear(world);
+  const started = capped === null ? startKimiAction(world, { action, words: speech }) : { ok: false as const, reason: capped };
+  if (!started.ok) {
+    const reason = `You tried ${action}: ${started.reason}`;
+    return {
+      world,
+      mind: { ...base, memory, lastRejection: reason },
+      record: { ...said, outcome: "rejected", reason: started.reason },
+      spoken: null,
+    };
+  }
+
+  const spoken = speech !== "" && !isWriting(action) && cantHear === null ? speech : null;
+  const remembered = actionMemory(action, speech, cantHear);
+  if (remembered !== null) memory = rememberAction(memory, { at, text: remembered });
+  return {
+    world: started.world,
+    mind: { ...base, memory, lastRejection: null },
+    record: { ...said, outcome: "started", reason: null },
+    spoken,
+  };
+}
+
+/** How she remembers what she just did. Waiting silently isn't worth a memory slot. */
+function actionMemory(action: KimiActionName, speech: string, cantHear: string | null): string | null {
+  if (action === "wait") return null;
+  if (isTalking(action)) return `you said "${speech}" (${action})`;
+  if (isWriting(action)) return `you started ${action}: "${speech}"`;
+  if (speech === "") return `you started ${action}`;
+  if (cantHear !== null) return `you said "${speech}" but Mando didn't hear: ${cantHear}`;
+  return `you started ${action} and said "${speech}"`;
+}

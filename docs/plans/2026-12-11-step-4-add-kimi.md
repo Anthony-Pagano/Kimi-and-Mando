@@ -261,7 +261,7 @@ export function mandoTurn(world, mind, client, prompt, trigger, situation, displ
 export function thinkingTrigger(before, after, events, lastThoughtAt, heardKimi: boolean): string | null;
 export function kimiTrigger(before, after, events, mind: KimiMind, mandoSpoke: boolean): string | null;
 ```
-- [ ] Tests:
+- [x] Tests:
   - **Kimi's turn:**
     - A valid turn pays points, remembers her thought, and returns `spoken` only when he can hear.
     - A rejected action (not enough points) leaves her points unchanged and the reason for next time.
@@ -275,7 +275,7 @@ export function kimiTrigger(before, after, events, mind: KimiMind, mandoSpoke: b
     - Her heartbeat is 15 minutes while he's home and awake, and `nextAloneCheckMinutes` while he's out or asleep.
     - Nothing fires while she's busy.
     - Mando's trigger fires when he hears her while idle.
-- [ ] Implement, check, commit "Give Kimi turns and decide when each of them thinks".
+- [x] Implement, check, commit "Give Kimi turns and decide when each of them thinks".
 
 ### Task 7: The run loop, privacy test and live command
 

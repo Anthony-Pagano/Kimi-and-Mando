@@ -44,4 +44,39 @@ describe("mandoTurn", () => {
     expect(world).toBe(w);
   });
 
+  it("says his speech out loud only when his action goes ahead", async () => {
+    const w = createWorld(START);
+    const said = await mandoTurn(w, NEW_MIND, fakeClient(reply("shower", undefined, "Ugh.", "Fine, I'm going.")), PROMPT, "heartbeat");
+    expect(said.spoken).toBe("Fine, I'm going.");
+    const hidden = { ...w, items: { ...w.items, controller: "hidden" as const } };
+    const refused = await mandoTurn(hidden, NEW_MIND, fakeClient(reply("gamingMarathon", 180, "Game.", "Gaming time!")), PROMPT, "heartbeat");
+    expect(refused.spoken).toBeNull();
+  });
+
+  it("reads Kimi's note on his turn at home: it's in his prompt, then his memory, then gone", async () => {
+    const w = { ...createWorld(START), help: { ...createWorld(START).help, note: "Proud of you." } };
+    const client = fakeClient(reply("shower"));
+    const { world, mind } = await mandoTurn(w, NEW_MIND, client, PROMPT, "heartbeat");
+    expect(client.prompts[0]?.user).toContain('Kimi left you a note: "Proud of you."');
+    expect(world.help.note).toBeNull();
+    expect(mind.memory.actions.map((m) => m.text)).toContain('read a note from Kimi: "Proud of you."');
+  });
+
+  it("shows what Kimi just said", async () => {
+    const client = fakeClient(reply("shower"));
+    await mandoTurn(createWorld(START), NEW_MIND, client, PROMPT, "Kimi spoke to you", { heard: "Shower. Now.", talkAllowed: true });
+    expect(client.prompts[0]?.user).toContain('Kimi just said to you: "Shower. Now."');
+  });
+
+  it("can't talk to Kimi without saying anything, or once the conversation has hit its cap", async () => {
+    const w = createWorld(START);
+    const silent = await mandoTurn(w, NEW_MIND, fakeClient(reply("talkToKimi")), PROMPT, "heartbeat");
+    expect(silent.record.outcome).toBe("rejected");
+    const capped = await mandoTurn(w, NEW_MIND, fakeClient(reply("talkToKimi", undefined, "Hm.", "One more thing...")), PROMPT, "heartbeat", {
+      heard: null,
+      talkAllowed: false,
+    });
+    expect(capped.record.outcome).toBe("rejected");
+    expect(capped.mind.lastRejection).toMatch(/talking a while/i);
+  });
 });

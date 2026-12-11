@@ -9,6 +9,10 @@ export interface Prompt {
   readonly user: string;
 }
 
-export function buildMandoPrompt(file: PromptFile, values: PromptValues): Prompt {
+/** Builds either agent's prompt from their template and this turn's values. */
+export function buildPrompt(file: PromptFile, values: PromptValues): Prompt {
   return { system: file.system, user: fillTemplate(file.userTemplate, values) };
 }
+
+/** The same as buildPrompt; kept for Mando's existing callers. */
+export const buildMandoPrompt = buildPrompt;

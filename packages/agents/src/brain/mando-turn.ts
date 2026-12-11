@@ -1,14 +1,19 @@
 // One thinking turn for Mando: fill his prompt template with his situation, get
-// { thought, speech, action, minutes }, check it, and apply the action. See docs/design/brain-loop.md.
-// Bad replies and impossible actions are rejected with a reason he sees next
-// time; nothing is quietly fixed. A failing AI call never crashes the run.
+// { thought, speech, action, minutes }, check it, and apply the action.
+// See docs/design/brain-loop.md. Bad replies and impossible actions are
+// rejected with a reason he sees next time; nothing is quietly fixed. A failing
+// AI call never crashes the run.
+//
+// His speech is said out loud only when his action goes ahead: a rejected turn
+// says nothing, and he tries again next time.
 
 import type { ActionRequest, EpochMs, WorldState } from "@kimi-mando/shared";
-import { startAction } from "@kimi-mando/sim";
+import { readNote, startAction } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { EMPTY_MEMORY, rememberAction, rememberThought, type ShortTermMemory } from "../memory/short-term";
 import { mandoPromptValues } from "../perception/mando-view";
+import type { Situation } from "../perception/situation";
 import { buildMandoPrompt } from "../prompt/build-prompt";
 import type { PromptFile } from "../prompt/prompt-file";
 import { parseMandoResponse } from "../response/parse-response";
@@ -24,21 +29,27 @@ export interface MandoMind {
 
 export const NEW_MIND: MandoMind = { memory: EMPTY_MEMORY, lastThoughtAt: null, lastRejection: null };
 
+/** The conversation as one agent's turn sees it: what was just said to them, and whether talking is still allowed. */
+export type Hearing = Pick<Situation, "heard" | "talkAllowed">;
+export const QUIET: Hearing = { heard: null, talkAllowed: true };
+
 /** What happened in one turn, for the log. */
 export interface TurnRecord {
   readonly at: EpochMs;
   readonly trigger: string;
   readonly thought: string | null;
   readonly speech: string | null;
-  readonly action: ActionRequest | null;
+  readonly action: { readonly action: string; readonly minutes?: number } | null;
   readonly outcome: "started" | "rejected" | "invalid" | "failed";
   readonly reason: string | null;
 }
 
-export interface TurnResult {
+export interface TurnResult<Mind> {
   readonly world: WorldState;
-  readonly mind: MandoMind;
+  readonly mind: Mind;
   readonly record: TurnRecord;
+  /** What the other agent hears from this turn, or null. */
+  readonly spoken: string | null;
 }
 
 export async function mandoTurn(
@@ -47,26 +58,35 @@ export async function mandoTurn(
   client: ChatClient,
   promptFile: PromptFile,
   trigger: string,
+  hearing: Hearing = QUIET,
   display: NeedsDisplay = AGENT_SETTINGS.needsDisplay,
-): Promise<TurnResult> {
+): Promise<TurnResult<MandoMind>> {
   const at = world.time;
   const empty = { at, trigger, thought: null, speech: null, action: null };
-  const prompt = buildMandoPrompt(promptFile, mandoPromptValues(world, mind.memory, { heard: null, talkAllowed: true, lastRejection: mind.lastRejection }, display));
+  const situation: Situation = { ...hearing, lastRejection: mind.lastRejection };
+  const prompt = buildMandoPrompt(promptFile, mandoPromptValues(world, mind.memory, situation, display));
 
   let text: string;
   try {
     text = await client.complete(prompt);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return { world, mind: { ...mind, lastThoughtAt: at }, record: { ...empty, outcome: "failed", reason } };
+    return { world, mind: { ...mind, lastThoughtAt: at }, record: { ...empty, outcome: "failed", reason }, spoken: null };
   }
+
+  // He's seen her note now (it was in his prompt), so it moves into his memory.
+  let memory = mind.memory;
+  const note = world.mando.location === "away" ? { world, note: null } : readNote(world);
+  if (note.note !== null) memory = rememberAction(memory, { at, text: `read a note from Kimi: "${note.note}"` });
+  const seen = note.world;
 
   const parsed = parseMandoResponse(text);
   if (!parsed.ok) {
     return {
-      world,
-      mind: { ...mind, lastThoughtAt: at, lastRejection: parsed.reason },
+      world: seen,
+      mind: { memory, lastThoughtAt: at, lastRejection: parsed.reason },
       record: { ...empty, outcome: "invalid", reason: parsed.reason },
+      spoken: null,
     };
   }
 
@@ -75,24 +95,35 @@ export async function mandoTurn(
     parsed.response.minutes === undefined
       ? { action: parsed.response.action }
       : { action: parsed.response.action, minutes: parsed.response.minutes };
-  let memory = rememberThought(mind.memory, { at, text: thought });
-  if (speech !== "") memory = rememberAction(memory, { at, text: `said "${speech}"` });
+  memory = rememberThought(memory, { at, text: thought });
   const said = { at, trigger, thought, speech, action };
 
-  const started = startAction(world, action);
+  const refusal = talkRefusal(action, speech, hearing);
+  const started = refusal === null ? startAction(seen, action) : { ok: false as const, reason: refusal };
   if (!started.ok) {
     const reason = `You tried ${action.action}: ${started.reason}`;
     return {
-      world,
+      world: seen,
       mind: { memory, lastThoughtAt: at, lastRejection: reason },
       record: { ...said, outcome: "rejected", reason: started.reason },
+      spoken: null,
     };
   }
 
-  memory = rememberAction(memory, { at, text: eventForMando(started.event, started.world) ?? "" });
+  if (speech !== "") memory = rememberAction(memory, { at, text: `said "${speech}"` });
+  memory = rememberAction(memory, { at, text: eventForMando(started.event, started.world) ?? action.action });
   return {
     world: started.world,
     mind: { memory, lastThoughtAt: at, lastRejection: null },
     record: { ...said, outcome: "started", reason: null },
+    spoken: speech === "" ? null : speech,
   };
+}
+
+/** Talking to Kimi needs something to say, and stops once the conversation has hit its cap. */
+function talkRefusal(action: ActionRequest, speech: string, hearing: Hearing): string | null {
+  if (action.action !== "talkToKimi") return null;
+  if (!hearing.talkAllowed) return "You've been talking a while: do something instead.";
+  if (speech.trim() === "") return "You chose to talk to Kimi but didn't say anything.";
+  return null;
 }

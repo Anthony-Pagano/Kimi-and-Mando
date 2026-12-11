@@ -27,3 +27,8 @@ export function fakeClient(...replies: (string | Error)[]): FakeClient {
 export function reply(action: string, minutes?: number, thought = "Hmm.", speech = ""): string {
   return JSON.stringify({ thought, speech, action, ...(minutes === undefined ? {} : { minutes }) });
 }
+
+/** A valid reply from Kimi as JSON text, in the shape prompts/kimi.md asks for. */
+export function kimiReply(action: string, speech = "", thought = "Hmm."): string {
+  return JSON.stringify({ thought, speech, action });
+}

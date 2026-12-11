@@ -21,14 +21,14 @@ interface Ask {
   readonly done?: number;
   readonly change?: Partial<WorldState>;
 }
-/** The world with each of them at something, at the same moment. */
+/** The world with each of them at something. What's been done of hers sets the time, so asking for more of it is the same action going on. */
 function world({ mando: [location, action] = ["livingArea", "watchTv"], kimi = null, done = 0.5, change = {} }: Ask): WorldState {
   return {
     ...start,
     ...change,
-    time,
-    mando: { ...start.mando, location, activity: action && { action, startedAt: time - HOUR, endsAt: time + HOUR } },
-    kimi: { ...start.kimi, activity: kimi && { action: kimi, startedAt: time - done * HOUR, endsAt: time + (1 - done) * HOUR, words: "…" } },
+    time: time + done * HOUR,
+    mando: { ...start.mando, location, activity: action && { action, startedAt: time - HOUR, endsAt: time + 2 * HOUR } },
+    kimi: { ...start.kimi, activity: kimi && { action: kimi, startedAt: time, endsAt: time + HOUR, words: "…" } },
   };
 }
 const show = (director: Director, ask: Ask): void => director.apply({ state: world(ask), log: [], pace: 0 });
@@ -62,9 +62,11 @@ describe("the four ways Kimi talks to him", () => {
 
   it("keep her place beside his head, wherever he is", () => {
     const places: [MandoLocation, MandoActionName | null][] = [["livingArea", "watchTv"], ["kitchen", "cookMeal"], ["bedroom", "filmContent"], ["bathroom", "shower"]];
-    for (const kimi of TALKS) {
-      for (const mando of places) {
-        const director = opened({ mando, kimi });
+    for (const mando of places) {
+      const director = opened({ mando });
+      for (const kimi of TALKS) {
+        show(director, { mando, kimi });
+        run(director, 1);
         const beside = director.kimi.root.position.clone().sub(headOf(director));
         expect(Math.abs(Math.hypot(beside.x, beside.z) - 0.6), `${kimi}, ${mando[1]}`).toBeLessThan(0.02);
       }
@@ -166,5 +168,99 @@ describe("Kimi writing", () => {
     const director = opened({ kimi: "prepareContentIdea", done: 0.9 });
     expect(held(director)).toEqual([]);
     expect(lying(director)).toEqual(["ideaSquare"]);
+  });
+});
+
+describe("Kimi carrying things", () => {
+  const { coffeeTable } = VISUALS.propSpots;
+  /** Where the controller can be seen: on the table, under her, or in his hands. */
+  const controllers = (director: Director): string[] => {
+    const seen: string[] = [];
+    director.group.traverse((each) => {
+      if (!each.visible) return;
+      if (["controllerOnTable", "carriedController", "prop:controller"].includes(each.name)) seen.push(each.name);
+    });
+    return seen;
+  };
+  const phones = (director: Director): string[] => {
+    const seen = ["phoneOnNightstand", "phoneOnCouchArm", "carriedPhone"].filter((name) => director.group.getObjectByName(name)!.visible);
+    return director.mando.pieces.phone!.visible ? [...seen, "in his hand"] : seen;
+  };
+
+  it("takes his work clothes from the bed to the front door, and they stay there", () => {
+    const director = opened({ mando: ["bedroom", "sleep"] });
+    show(director, { mando: ["bedroom", "sleep"], kimi: "layOutWorkStuff", done: 0.05 });
+    run(director, 5);
+    expect([held(director), lying(director)]).toEqual([[], ["clothesOnBed"]]);
+    show(director, { mando: ["bedroom", "sleep"], kimi: "layOutWorkStuff", done: 0.2 });
+    run(director, 1);
+    expect([held(director), lying(director)]).toEqual([["workPile"], []]);
+    run(director, 14, () => expect(held(director).length + lying(director).length).toBe(1));
+    expect([held(director), lying(director)]).toEqual([[], ["workClothes"]]);
+    show(director, { mando: ["bedroom", "sleep"], change: { help: { ...start.help, workStuffLaidOut: true } } });
+    run(director, 1);
+    expect([held(director), lying(director)]).toEqual([[], ["workClothes"]]);
+  });
+
+  it("lifts the controller once she's over it, and it's in one place until she has hidden it", () => {
+    const mando = ["kitchen", "cookMeal"] as const;
+    const director = opened({ mando });
+    // As if time ran fast: the whole action is already done, but she isn't even there.
+    show(director, { mando, kimi: "hideController", done: 0.95 });
+    let lifted: Vector3 | null = null;
+    const order: string[] = [];
+    run(director, 14, () => {
+      const where = controllers(director).join(" and ") || "hidden";
+      if (order.at(-1) !== where) order.push(where);
+      if (where === "carriedController") lifted ??= director.kimi.root.position.clone();
+    });
+    expect(order).toEqual(["controllerOnTable", "carriedController", "hidden"]);
+    expect(Math.hypot(lifted!.x - coffeeTable.at[0], lifted!.z - coffeeTable.at[2])).toBeLessThan(0.3);
+    // Over: hidden, as the state says.
+    show(director, { mando, change: { items: { ...start.items, controller: "hidden" } } });
+    run(director, 1);
+    expect(controllers(director)).toEqual([]);
+  });
+
+  it("shows the controller once when he sits down to play while she's hiding it", () => {
+    const director = opened({ mando: ["kitchen", "cookMeal"], kimi: "hideController", done: 0.1 });
+    show(director, { mando: ["kitchen", "cookMeal"], kimi: "hideController", done: 0.4 });
+    run(director, 0.5);
+    expect(controllers(director)).toEqual(["carriedController"]);
+    show(director, { mando: ["livingArea", "gamingMarathon"], kimi: "hideController", done: 0.5 });
+    run(director, 20, () => expect(controllers(director).length).toBeLessThanOrEqual(1));
+    expect(controllers(director)).toEqual(["prop:controller"]);
+  });
+
+  it("hides his phone from beside the bed or the couch, wherever he fell asleep", () => {
+    for (const [mando, rest] of [[["bedroom", "sleep"], "phoneOnNightstand"], [["livingArea", "nap"], "phoneOnCouchArm"]] as const) {
+      const director = opened({ mando });
+      expect(phones(director)).toEqual([rest]);
+      show(director, { mando, kimi: "hidePhone", done: 0.1 });
+      run(director, 6);
+      expect(phones(director), "before she lifts it").toEqual([rest]);
+      show(director, { mando, kimi: "hidePhone", done: 0.4 });
+      const order: string[] = [];
+      run(director, 12, () => {
+        const where = phones(director).join(" and ") || "hidden";
+        if (order.at(-1) !== where) order.push(where);
+      });
+      expect(order).toEqual(["carriedPhone", "hidden"]);
+    }
+  });
+
+  it("gives his phone back to him if he wakes before she's done", () => {
+    const director = opened({ mando: ["bedroom", "sleep"], kimi: "hidePhone", done: 0.1 });
+    show(director, { mando: ["bedroom", "sleep"], kimi: "hidePhone", done: 0.4 });
+    run(director, 0.5);
+    expect(phones(director)).toEqual(["carriedPhone"]);
+    show(director, { mando: ["bedroom", "scrollPhone"], kimi: "hidePhone", done: 0.5 });
+    run(director, 10, () => expect(phones(director).length).toBe(1));
+    expect(phones(director)).toEqual(["in his hand"]);
+  });
+
+  it("starts a page opened in the middle with the thing already lifted", () => {
+    const director = opened({ mando: ["kitchen", "cookMeal"], kimi: "hideController", done: 0.6 });
+    expect(controllers(director)).toEqual([]);
   });
 });

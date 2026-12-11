@@ -36,5 +36,6 @@ export function thingsLeft({ help, time }: WorldState, visuals: Visuals): KimiTh
   if (help.note !== null) left.push("noteCard");
   if (help.plan !== null && dayOf(help.plan.madeAt, visuals) === dayOf(time, visuals)) left.push("planSheet");
   if (help.contentIdea !== null) left.push("ideaSquare");
+  if (help.workStuffLaidOut) left.push("workClothes");
   return left;
 }

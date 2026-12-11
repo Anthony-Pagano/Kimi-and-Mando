@@ -5,7 +5,7 @@
 
 import type { WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type FloorPoint, type KimiThingName, type Pose, type SpotName, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type SpotName, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
@@ -96,6 +96,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const held = createHeldProps(mando, visuals);
   const roomProps = createRoomProps(visuals);
   group.add(roomProps.group);
+  /** Where his phone lies, and whether the controller is on the table, as far as he's concerned. */
+  let phoneRest: PhoneRest | null = null;
+  let controllerOnTable = false;
   // The furniture that answers what they do (the TV, the stove…): all off until something uses it.
   const reactions = createReactions(apartment, visuals);
   // How high his body is lifted (onto a seat, a bed): moving from `liftFrom`
@@ -211,9 +214,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.
+    phoneRest = settled ? now.phoneRest : null;
+    controllerOnTable = now.controller === "table" || (!settled && now.controller === "hands");
+  }
+
+  /** Shows the phone and controller lying in the room, unless Kimi has taken them. Comes after she has moved, so neither ever shows twice. */
+  function showLying(): void {
     roomProps.show({
-      phoneRest: settled ? now.phoneRest : null,
-      controllerOnTable: now.controller === "table" || (!settled && now.controller === "hands"),
+      phoneRest: flight.taken === "phone" ? null : phoneRest,
+      controllerOnTable: controllerOnTable && flight.taken !== "controller",
     });
   }
 
@@ -308,7 +317,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", head: mandoHead, pose: mandoPose, facing: walker.facing },
+      mando: { home: world.mando.location !== "away", head: mandoHead, pose: mandoPose, facing: walker.facing, onCouch: now?.target === "couchLie" },
+      lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && mando.root.visible ? speaker : null,
     });
     kimiProps.show({ holds: flight.holds, things: new Set([...left, ...flight.things]) });
@@ -347,6 +357,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       showFace();
       left = thingsLeft(state, visuals);
       moveKimi(0);
+      showLying();
     },
     tick(seconds) {
       elapsed += seconds;
@@ -355,6 +366,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       showFace();
       swingDoor(seconds);
       moveKimi(seconds);
+      showLying();
       showRoom();
       reactions.update(seconds);
       particles.update(seconds);

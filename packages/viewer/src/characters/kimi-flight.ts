@@ -26,7 +26,11 @@ export interface KimiView {
     readonly pose: Pose;
     /** Which way he faces, in degrees. */
     readonly facing: number;
+    /** He's lying on the couch, or going there to. */
+    readonly onCouch: boolean;
   };
+  /** Whether his phone and the controller are lying where she could take them: not with him, nor hidden. */
+  readonly lying: Readonly<Record<"phone" | "controller", boolean>>;
   /** Who said a line she's still paying attention to, or null. */
   readonly speaker: "mando" | "kimi" | null;
 }
@@ -37,6 +41,8 @@ export interface KimiFlight {
   /** What she's holding, and what of her work lies about, right now. */
   readonly holds: KimiHoldName | null;
   readonly things: readonly KimiThingName[];
+  /** What of his she has taken from its place: it's with her, or hidden already, so it lies nowhere else. */
+  readonly taken: "phone" | "controller" | null;
   /** Moves her on by `seconds` (call every frame, once the world is known). */
   update(seconds: number, view: KimiView): void;
 }
@@ -111,7 +117,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   }
 
   /** Flies her towards `goal`: fast when far, easing in as she arrives, and over the walls on a long way. Returns her speed. */
-  function fly(frame: number): number {
+  function fly(frame: number, pace: number): number {
     gap.subVectors(goal, position);
     const distance = gap.length();
     const { crossing } = config;
@@ -123,7 +129,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       }
     }
     const length = gap.length();
-    const step = Math.min(length, Math.min(config.speed, distance * config.catchUp) * frame);
+    const step = Math.min(length, Math.min(config.speed * pace, distance * config.catchUp) * frame);
     if (length > 0) position.addScaledVector(gap, step / length);
     return frame > 0 ? step / frame : 0;
   }
@@ -148,6 +154,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   let effects: readonly EffectName[] = [];
   let holds: KimiHoldName | null = null;
   let things: readonly KimiThingName[] = [];
+  let taken: KimiFlight["taken"] = null;
 
   return {
     get effects() {
@@ -159,9 +166,14 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     get things() {
       return things;
     },
+    get taken() {
+      return taken;
+    },
     update(frame, view) {
       const { activity } = view.world.kimi;
-      const { stages } = kimiLook(activity?.action, visuals);
+      const look = kimiLook(activity?.action, visuals);
+      const stages = (view.mando.onCouch ? look.onCouch : undefined) ?? look.stages;
+      const next = stages[part + 1];
       const wanted = stageFor(stages, activity, view.time, visuals);
       const key = activity ? `${activity.action} ${activity.startedAt}` : "none";
       if (key !== action) {
@@ -177,7 +189,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         findGoal(placeOf(stages[part]!, view), view);
         position.copy(goal);
         placed = true;
-      } else if (there && wanted > part) {
+      } else if (there && wanted > part && (!next?.takes || view.lying[next.takes])) {
         part += 1;
         there = false;
       }
@@ -192,7 +204,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       else if (there && away > config.gestureLostAt) there = false;
       if (there) seconds += frame;
 
-      const speed = fly(frame);
+      const speed = fly(frame, stage.pace ?? 1);
       facing = turnTowards(facing, wantedFacing(stage, at, view), config.turnSpeed * frame);
       kimi.root.rotation.y = degrees(facing);
       // With him away, there's nobody to do it to.
@@ -200,7 +212,10 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const gesture = at !== stage.at ? "none" : acting ? stage.gesture : (stage.flying ?? "none");
       effects = acting ? (stage.effects ?? []) : [];
       const letGo = there && stage.letsGoAfter !== undefined && seconds >= stage.letsGoAfter;
-      holds = at !== stage.at || letGo ? null : (stage.holds ?? null);
+      taken = stage.takes ?? null;
+      // What she took is back with him if he has started using it.
+      const gone = letGo || (taken !== null && !view.lying[taken]);
+      holds = at !== stage.at || gone ? null : (stage.holds ?? null);
       things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];
       const attending = view.speaker !== null && view.mando.home;
       animator.update(frame, {

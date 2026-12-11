@@ -1,0 +1,113 @@
+// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted]`.
+//
+// It carries on the saved game (data/game.json), or starts a new one at the
+// current time. It steps the world at its speed, saves after every step, and
+// streams everything to the viewers (docs/design/server-protocol.md). Ctrl+C
+// saves and stops; starting again carries on where it stopped.
+
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createOpenRouterClient, eventForLog, loadPromptSet, MODEL_SETTINGS } from "@kimi-mando/agents";
+import type { LogEntry } from "@kimi-mando/shared";
+import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
+import { parseServerArgs } from "./args";
+import { newGame, openGame, type Agents } from "./game";
+import { runGame } from "./pace";
+import { scriptedAgents } from "./scripted";
+import { SERVER_SETTINGS } from "./settings";
+import { fileStore } from "./store";
+import { startViewerServer } from "./viewers";
+
+const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const ENV_FILE = join(REPO_ROOT, ".env");
+const TICK_MS = DIALS.time.tickMinutes * 60_000;
+
+/** Stops with a message. Never includes the API key: no message here is built from it. */
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+function realAgents(): Agents {
+  if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+  const apiKey = process.env[MODEL_SETTINGS.apiKeyEnv];
+  if (!apiKey) fail(`No API key. Copy .env.example to .env and set ${MODEL_SETTINGS.apiKeyEnv}, or run with --scripted (no AI).`);
+  const client = createOpenRouterClient(apiKey);
+  return { ...loadPromptSet(), mandoClient: client, kimiClient: client };
+}
+
+/** One short line for the console. */
+function describe(entry: LogEntry): string {
+  if (entry.kind === "event") return `· ${eventForLog(entry.event)}`;
+  if (entry.kind === "reflection") return `${entry.reflection.who.toUpperCase()} looks back on week ${entry.reflection.week}: "${entry.reflection.text}"`;
+  const { who, response, outcome } = entry.mind;
+  const said = response?.speech ? ` "${response.speech}"` : "";
+  return `${who.toUpperCase()} ${response?.action ?? "(no reply)"}${outcome === "started" ? "" : ` (${outcome})`}${said}`;
+}
+
+async function main() {
+  let args;
+  try {
+    args = parseServerArgs(process.argv.slice(2));
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+
+  let agents: Agents;
+  try {
+    agents = args.scripted ? scriptedAgents() : realAgents();
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+
+  const store = fileStore(join(REPO_ROOT, SERVER_SETTINGS.savePath));
+  let saved;
+  try {
+    saved = args.fresh ? null : store.load();
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+  if (saved === null) {
+    const now = Math.floor(Date.now() / TICK_MS) * TICK_MS;
+    const seed = args.seed ?? Math.floor(Math.random() * 2 ** 31);
+    saved = newGame(createWorld(now), seed, args.speed ?? "realTime");
+    store.save(saved);
+    console.log(`New game at ${toSydneyTime(now).label} Sydney time, seed ${seed}.`);
+  } else {
+    console.log(`Carrying on the saved game at ${toSydneyTime(saved.run.world.time).label} Sydney time.`);
+  }
+
+  const game = openGame(saved, agents);
+  if (args.speed !== null) game.setSpeed(args.speed);
+  const viewers = await startViewerServer({ port: args.port, hello: game.hello, onSetSpeed: game.setSpeed });
+  console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
+  console.log(`Viewers: ws://localhost:${viewers.port}/  (Ctrl+C saves and stops.)`);
+
+  let stopping = false;
+  const stop = () => {
+    if (stopping) process.exit(1); // a second Ctrl+C doesn't wait
+    stopping = true;
+    console.log("Stopping after this step...");
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+
+  await runGame(game, {
+    now: () => Date.now(),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    stopped: () => stopping,
+    save: (s) => store.save(s),
+    onUpdate: (update) => {
+      viewers.broadcast(update);
+      const time = toSydneyTime(update.state.time).label;
+      for (const entry of update.log) console.log(`${time}  ${describe(entry)}`);
+    },
+  });
+
+  store.save(game.saved());
+  await viewers.close();
+  console.log(`Saved at ${toSydneyTime(game.world().time).label}. Start again to carry on.`);
+}
+
+await main();

@@ -40,5 +40,9 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
     const update = await game.step();
     deps.save(game.saved());
     deps.onUpdate(update);
+    // Let everything else run before the next step: with agents that answer
+    // instantly (scripted), the loop would otherwise never give Ctrl+C, viewer
+    // messages or socket sends a turn.
+    await new Promise((resolve) => setImmediate(resolve));
   }
 }

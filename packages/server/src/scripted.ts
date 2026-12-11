@@ -1,0 +1,38 @@
+// Scripted agents for `npm run server -- --scripted`: they go round a fixed
+// list of replies instead of calling the AI, so the viewer can be tested end to
+// end for free. Some choices will be refused by the world (a shift at the wrong
+// moment, say); that's fine, and shows refusals too. Every reply also carries a
+// reflection, used when it's asked for one at the rent deadline.
+
+import { loadPromptSet, type ChatClient } from "@kimi-mando/agents";
+import type { Agents } from "./game";
+
+const line = (reply: Record<string, unknown>) => JSON.stringify(reply);
+
+export const MANDO_SCRIPT: readonly string[] = [
+  line({ thought: "Five more minutes of this.", speech: "", action: "scrollPhone", minutes: 30, mood: "bored", reflection: "Same old week, honestly." }),
+  line({ thought: "She's hovering again.", speech: "What's up, Kimi?", action: "talkToKimi", mood: "smug", reflection: "Kimi was on me all week." }),
+  line({ thought: "Fine. One shift.", speech: "Alright, alright, I'm going.", action: "workShift", mood: "guilty", reflection: "Did a shift. Felt good, weirdly." }),
+  line({ thought: "Content time.", speech: "", action: "filmContent", mood: "excited", reflection: "Filmed something decent for once." }),
+  line({ thought: "Let's see if it hits.", speech: "", action: "postContent", mood: "excited", reflection: "Posted. Nobody watched. Classic." }),
+  line({ thought: "Couch.", speech: "", action: "watchTv", minutes: 60, mood: "bored", reflection: "Mostly the couch, if I'm honest." }),
+  line({ thought: "Quick nap.", speech: "", action: "nap", minutes: 30, mood: "bored", reflection: "Slept a lot. No regrets." }),
+];
+
+export const KIMI_SCRIPT: readonly string[] = [
+  line({ thought: "Start gently.", speech: "Morning! Big day?", action: "talkToMando", mood: "calm", reflection: "He tried a little. I'll take it." }),
+  line({ thought: "Let him be for a bit.", speech: "", action: "wait", mood: "calm", reflection: "Patience is all I have left." }),
+  line({ thought: "Praise the small stuff.", speech: "That was actually great.", action: "encourageOrPraise", mood: "calm", reflection: "Praise works better than pushing." }),
+  line({ thought: "He needs a plan.", speech: "Shift at two, film at six.", action: "makePlan", mood: "calm", reflection: "Plans help, when he reads them." }),
+  line({ thought: "Ugh, again.", speech: "Rent, Mando. Rent.", action: "talkToMando", mood: "frustrated", reflection: "Sunday again, and here we are." }),
+];
+
+/** Both agents, scripted, with the real prompts (the prompts are built as usual, just never sent). */
+export function scriptedAgents(): Agents {
+  // Keeps no prompts (unlike the test helpers), so a long-running server doesn't grow.
+  const round = (script: readonly string[]): ChatClient => {
+    let call = 0;
+    return { complete: async () => script[call++ % script.length] ?? "" };
+  };
+  return { ...loadPromptSet(), mandoClient: round(MANDO_SCRIPT), kimiClient: round(KIMI_SCRIPT) };
+}

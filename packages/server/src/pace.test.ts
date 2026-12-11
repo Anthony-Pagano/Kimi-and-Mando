@@ -69,3 +69,26 @@ describe("runGame", () => {
     expect(updates.map((u) => u.clock.speed)).toEqual(["fastForward", "fastForward"]);
   });
 });
+
+describe("runGame: fast-forward with instant agents", () => {
+  it("lets other work run between steps, so Ctrl+C, viewers and sockets still get a turn", async () => {
+    const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
+      ...loadPromptSet(),
+      mandoClient: { complete: async () => JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 }) },
+      kimiClient: { complete: async () => JSON.stringify({ thought: "Hm.", speech: "", action: "wait" }) },
+    });
+    let stopAsked = false;
+    setTimeout(() => {
+      stopAsked = true;
+    }, 0);
+    let updates = 0;
+    await runGame(game, {
+      now: () => Date.now(),
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      stopped: () => stopAsked || updates >= 500,
+      onUpdate: () => updates++,
+      save: () => {},
+    });
+    expect(updates).toBeLessThan(500);
+  });
+});

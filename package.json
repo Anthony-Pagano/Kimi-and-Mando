@@ -19,7 +19,8 @@
     "day": "tsx packages/sim/src/demo/print-day.ts",
     "live": "tsx packages/agents/src/run/run-live.ts",
     "sample-world": "tsx packages/sim/src/demo/sample-world.ts",
-    "protocol-samples": "tsx packages/agents/src/protocol/write-samples.ts"
+    "protocol-samples": "tsx packages/agents/src/protocol/write-samples.ts",
+    "server": "tsx packages/server/src/main.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

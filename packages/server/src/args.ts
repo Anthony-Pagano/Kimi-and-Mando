@@ -1,0 +1,42 @@
+// The options of `npm run server`. A bad value stops with a message saying what
+// would work, never a guess.
+
+import { SPEEDS, type Speed } from "@kimi-mando/shared";
+import { SERVER_SETTINGS } from "./settings";
+
+export interface ServerArgs {
+  /** Start a new game, replacing the save. */
+  readonly fresh: boolean;
+  /** The speed to run at; null keeps the saved game's (a new game runs in real time). */
+  readonly speed: Speed | null;
+  /** Seed for a new game's dice; null picks one at random. */
+  readonly seed: number | null;
+  readonly port: number;
+  /** Scripted agents instead of the AI: free, for testing the viewer. */
+  readonly scripted: boolean;
+}
+
+const isSpeed = (value: string): value is Speed => (SPEEDS as readonly string[]).includes(value);
+
+function wholeNumber(value: string | undefined, name: string, max: number): number {
+  const n = Number(value);
+  if (value === undefined || !Number.isSafeInteger(n) || n < 0 || n > max) throw new Error(`${name} needs a whole number from 0 to ${max}.`);
+  return n;
+}
+
+export function parseServerArgs(args: readonly string[]): ServerArgs {
+  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false };
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--new") result = { ...result, fresh: true };
+    else if (arg === "--scripted") result = { ...result, scripted: true };
+    else if (arg === "--speed") {
+      const speed = args[++i];
+      if (speed === undefined || !isSpeed(speed)) throw new Error(`--speed needs one of: ${SPEEDS.join(", ")}.`);
+      result = { ...result, speed };
+    } else if (arg === "--seed") result = { ...result, seed: wholeNumber(args[++i], "--seed", 2 ** 32 - 1) };
+    else if (arg === "--port") result = { ...result, port: wholeNumber(args[++i], "--port", 65535) };
+    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --scripted.`);
+  }
+  return result;
+}

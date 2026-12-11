@@ -1,0 +1,377 @@
+{
+  "type": "hello",
+  "protocol": 1,
+  "state": {
+    "time": 1797773400000,
+    "coins": 30,
+    "fortune": 0.64,
+    "mando": {
+      "location": "bedroom",
+      "activity": {
+        "action": "sleep",
+        "startedAt": 1797767400000,
+        "endsAt": 1797796200000
+      },
+      "wokeAt": null,
+      "shiftsToday": {
+        "date": "2026-12-20",
+        "count": 0
+      },
+      "movingOutPending": false,
+      "belief": 65,
+      "needs": {
+        "hunger": 34.9999999999999,
+        "cleanliness": 50.9999999999999,
+        "energy": 100,
+        "boredom": 21.500000000000004
+      }
+    },
+    "kimi": {
+      "points": 51,
+      "activity": null
+    },
+    "help": {
+      "note": null,
+      "plan": {
+        "text": "Monday: one shift, then film something.",
+        "madeAt": 1797762900000
+      },
+      "contentIdea": null,
+      "cameraSetUp": false,
+      "workStuffLaidOut": false
+    },
+    "apartment": {
+      "mess": 20.916666666666693,
+      "fridge": {
+        "meals": 6,
+        "preppedMeals": 0
+      }
+    },
+    "items": {
+      "controller": "livingArea",
+      "phone": "withMando"
+    },
+    "content": {
+      "unpostedVideos": 0,
+      "followers": 100,
+      "followersAtLastCheck": 100,
+      "ideaVideos": 0
+    },
+    "record": {
+      "weeksSurvived": 1,
+      "evictions": 0
+    },
+    "luck": {
+      "week": "drought",
+      "positiveThisWeek": 0,
+      "scheduled": []
+    }
+  },
+  "clock": {
+    "speed": "fastForward",
+    "rentDueAt": 1798376400000,
+    "week": 2
+  },
+  "backlog": [
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797760800000,
+        "trigger": "the day begins",
+        "outcome": "started",
+        "reason": null,
+        "words": "aloud",
+        "who": "mando",
+        "response": {
+          "thought": "She's going to bring up rent. I've got it this week, for once.",
+          "speech": "Yeah, yeah. It's covered.",
+          "action": "talkToKimi",
+          "mood": "smug"
+        }
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797760800000,
+        "trigger": "the day begins",
+        "outcome": "started",
+        "reason": null,
+        "words": "aloud",
+        "who": "kimi",
+        "response": {
+          "thought": "Rent's at midnight. Does he actually have it?",
+          "speech": "Rent's due at midnight. You've got it?",
+          "action": "talkToMando",
+          "mood": "calm"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "type": "actionFinished",
+        "at": 1797761100000,
+        "action": "talkToKimi"
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "type": "kimiActionFinished",
+        "at": 1797761100000,
+        "action": "talkToMando",
+        "words": "Rent's due at midnight. You've got it?"
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797761100000,
+        "trigger": "finished talkToKimi",
+        "outcome": "rejected",
+        "reason": "There's no filmed video to post.",
+        "words": null,
+        "who": "mando",
+        "response": {
+          "thought": "Might as well post something while I'm on a roll.",
+          "speech": "",
+          "action": "postContent",
+          "mood": "excited"
+        }
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797761100000,
+        "trigger": "you finished talkToMando",
+        "outcome": "started",
+        "reason": null,
+        "words": "written",
+        "who": "kimi",
+        "response": {
+          "thought": "Tomorrow needs a plan, or it'll be Sunday night again.",
+          "speech": "Monday: one shift, then film something.",
+          "action": "makePlan",
+          "mood": "calm"
+        }
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797762000000,
+        "trigger": "heartbeat",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "mando",
+        "response": {
+          "thought": "Right, nothing filmed. Scroll it is.",
+          "speech": "",
+          "action": "scrollPhone",
+          "minutes": 30,
+          "mood": "bored"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "type": "kimiActionFinished",
+        "at": 1797762900000,
+        "action": "makePlan",
+        "words": "Monday: one shift, then film something."
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797762900000,
+        "trigger": "you finished makePlan",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "kimi",
+        "response": {
+          "thought": "Nothing more to do tonight.",
+          "speech": "",
+          "action": "wait"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "type": "actionFinished",
+        "at": 1797763800000,
+        "action": "scrollPhone"
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797763800000,
+        "trigger": "finished scrollPhone",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "mando",
+        "response": {
+          "thought": "One episode, then bed.",
+          "speech": "",
+          "action": "watchTv",
+          "minutes": 60
+        }
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797763800000,
+        "trigger": "heartbeat",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "kimi",
+        "response": {
+          "thought": "Nothing more to do tonight.",
+          "speech": "",
+          "action": "wait"
+        }
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797764700000,
+        "trigger": "heartbeat",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "kimi",
+        "response": {
+          "thought": "Nothing more to do tonight.",
+          "speech": "",
+          "action": "wait"
+        }
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797765600000,
+        "trigger": "heartbeat",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "kimi",
+        "response": {
+          "thought": "Nothing more to do tonight.",
+          "speech": "",
+          "action": "wait"
+        }
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797766500000,
+        "trigger": "heartbeat",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "kimi",
+        "response": {
+          "thought": "Nothing more to do tonight.",
+          "speech": "",
+          "action": "wait"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "type": "actionFinished",
+        "at": 1797767400000,
+        "action": "watchTv"
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797767400000,
+        "trigger": "finished watchTv",
+        "outcome": "started",
+        "reason": null,
+        "words": "aloud",
+        "who": "mando",
+        "response": {
+          "thought": "Done. Rent's in the jar.",
+          "speech": "Night, Kimi.",
+          "action": "sleep",
+          "minutes": 480,
+          "mood": "smug"
+        }
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797767400000,
+        "trigger": "Mando spoke to you",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "kimi",
+        "response": {
+          "thought": "Nothing more to do tonight.",
+          "speech": "",
+          "action": "wait"
+        }
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "type": "rentPaid",
+        "at": 1797771600000,
+        "rent": 100,
+        "coinsLeft": 30
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "type": "newWeek",
+        "at": 1797771600000,
+        "points": 51
+      }
+    },
+    {
+      "kind": "event",
+      "event": {
+        "type": "luckWeekRolled",
+        "at": 1797771600000,
+        "week": "drought"
+      }
+    },
+    {
+      "kind": "mind",
+      "mind": {
+        "at": 1797771600000,
+        "trigger": "rent day",
+        "outcome": "started",
+        "reason": null,
+        "words": null,
+        "who": "kimi",
+        "response": {
+          "thought": "Nothing more to do tonight.",
+          "speech": "",
+          "action": "wait"
+        }
+      }
+    }
+  ]
+}

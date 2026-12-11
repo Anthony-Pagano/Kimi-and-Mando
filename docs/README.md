@@ -12,6 +12,7 @@ Read the file for the area you're working on before changing code there.
 | `design/brain-loop.md` | The thinking cycle, the hybrid decision model, prompt contents, privacy rules, when agents think, the conversation cap, the AI model |
 | `design/memory.md` | Short-term and long-term memory, weekly reflections, the emergent-anger experiment |
 | `design/viewer.md` | What viewers see: the 3D apartment, thought bubbles, history logs, scoreboard |
+| `design/server-protocol.md` | What the world server and the viewer send each other, with recorded samples in `design/protocol-samples/` |
 | `design/dials.md` | Every tunable number with its starting value |
 | `design/tech-stack.md` | Languages, packages, validation, storage, testing |
 | `design/roadmap.md` | The first prototype milestone step by step, then rough ideas for later versions |

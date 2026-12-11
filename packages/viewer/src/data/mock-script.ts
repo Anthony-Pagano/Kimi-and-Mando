@@ -63,6 +63,8 @@ export interface KimiBeat {
    * (away or asleep). Left out means said aloud and heard.
    */
   readonly words?: "written" | "unheard";
+  /** Set when the world refuses the action: the reason. Then only her thought is shown. */
+  readonly rejected?: string;
 }
 
 export type Beat = MandoBeat | KimiBeat;
@@ -105,7 +107,9 @@ export function checkScript(script: readonly Beat[]): string[] {
   }
 
   // Each character's actions, end to end: none may start before the last ends.
-  const kimiActions = script.filter((beat) => beat.who === "kimi" && beat.action !== "wait");
+  const kimiActions = script.filter(
+    (beat) => beat.who === "kimi" && beat.action !== "wait" && beat.rejected === undefined,
+  );
   for (const actions of [startedMandoBeats(script), kimiActions]) {
     for (let i = 1; i < actions.length; i++) {
       const before = actions[i - 1]!;
@@ -294,6 +298,15 @@ export const MOCK_DAY: readonly Beat[] = [
     room: "livingArea",
     thought: "Earned it. Nobody talk to me for three hours.",
     speech: "I'm home! And I'm not here. Gaming.",
+  },
+  {
+    at: "13:30",
+    who: "kimi",
+    action: "talkToMando",
+    minutes: 5,
+    thought: "He's been staring at that screen for half an hour. Quick check-in.",
+    speech: "Hey, proud of you for the shift today!",
+    rejected: "He's in the middle of a gaming marathon and can't hear her.",
   },
   {
     at: "14:30",

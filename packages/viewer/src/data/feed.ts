@@ -20,7 +20,9 @@ import type {
  * What became of a character's words on a turn:
  * - "aloud": said, and heard by the other character;
  * - "written": Kimi's note, plan or content idea, written down, not said;
- * - "unheard": said while Mando couldn't hear (away or asleep), so it went nowhere.
+ * - "unheard": said while Mando couldn't hear (away, asleep, or busy with a
+ *   big action), so it went nowhere. Only words that come with a non-talking
+ *   action can go unheard: the world refuses a talking action he can't hear.
  */
 export type Words = "aloud" | "written" | "unheard";
 

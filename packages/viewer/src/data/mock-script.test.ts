@@ -119,6 +119,7 @@ describe("MOCK_DAY", () => {
     expect(kimiWords).toContain("unheard");
     expect(MOCK_DAY.some((beat) => beat.who === "kimi" && beat.speech !== "" && beat.words === undefined)).toBe(true);
     expect(MOCK_DAY.some((beat) => beat.who === "mando" && beat.rejected !== undefined)).toBe(true);
+    expect(MOCK_DAY.some((beat) => beat.who === "kimi" && beat.rejected !== undefined)).toBe(true);
   });
 });
 

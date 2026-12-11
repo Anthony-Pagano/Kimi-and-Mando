@@ -285,6 +285,44 @@ describe("createMockSource", () => {
     expect(updates).toHaveLength(3);
   });
 
+  it("sends Kimi's refused turn as her thought with the reason, changing nothing", () => {
+    const refusing = createMockSource({
+      script: [
+        {
+          at: "06:45",
+          who: "kimi",
+          action: "talkToMando",
+          minutes: 5,
+          thought: "Wake up!",
+          speech: "Rise and shine!",
+          rejected: "He's asleep and can't hear her.",
+        },
+        SCRIPT.at(-1)!,
+      ],
+      firstMidnight: MIDNIGHT,
+      beatIntervalMs: BEAT_MS,
+    });
+    const seen: WorldUpdate[] = [];
+    refusing.subscribe((update) => seen.push(update));
+    refusing.start();
+    vi.advanceTimersByTime(BEAT_MS);
+    refusing.stop();
+    expect(seen.at(-1)!.log).toEqual([
+      {
+        kind: "mind",
+        mind: {
+          who: "kimi",
+          at: at(6, 45),
+          outcome: "rejected",
+          reason: "He's asleep and can't hear her.",
+          words: null,
+          response: { thought: "Wake up!", speech: "Rise and shine!", action: "talkToMando" },
+        },
+      },
+    ]);
+    expect(seen.at(-1)!.state.kimi.activity).toBeNull();
+  });
+
   it("doesn't double up when started twice", () => {
     source.start();
     play(1);

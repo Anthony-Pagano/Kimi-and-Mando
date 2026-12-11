@@ -144,6 +144,16 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
   }
 
   function playKimi(beat: KimiBeat, time: EpochMs): LogEntry[] {
+    const response = { thought: beat.thought, speech: beat.speech, action: beat.action };
+    if (beat.rejected !== undefined) {
+      // Refused: only her thought, with the reason. Nothing is said or done.
+      return [
+        {
+          kind: "mind",
+          mind: { who: "kimi", at: time, outcome: "rejected", reason: beat.rejected, words: null, response },
+        },
+      ];
+    }
     const mind: LogEntry = {
       kind: "mind",
       mind: {
@@ -152,7 +162,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
         outcome: "started",
         reason: null,
         words: beat.speech === "" ? null : (beat.words ?? "aloud"),
-        response: { thought: beat.thought, speech: beat.speech, action: beat.action },
+        response,
       },
     };
     // Waiting is silent and changes nothing: only her thought.

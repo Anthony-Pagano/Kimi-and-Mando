@@ -29,14 +29,22 @@ export function clockTime(time: number): string {
 /** "Wed 16 Dec", Sydney time. */
 export const dayLabel = (time: number) => toSydneyTime(time).label.split(" ").slice(0, 3).join(" ");
 
-/** Like "4 days and 16 hours", rounded to the hour. */
+/** Two amounts like "4 days and 16 hours" or "1 hour", skipping a zero. */
+const twoParts = (big: number, bigWord: string, small: number, smallWord: string) => {
+  if (big === 0) return plural(small, smallWord);
+  if (small === 0) return plural(big, bigWord);
+  return `${plural(big, bigWord)} and ${plural(small, smallWord)}`;
+};
+
+/**
+ * Like "4 days and 16 hours", or in the last day "1 hour and 40 minutes".
+ * Always rounded down, so there's never less time left than it says.
+ */
 function untilText(ms: number): string {
-  const hours = Math.round(ms / (MINUTES_PER_HOUR * MS_PER_MINUTE));
-  const days = Math.floor(hours / HOURS_PER_DAY);
-  const rest = hours % HOURS_PER_DAY;
-  if (days === 0) return plural(rest, "hour");
-  if (rest === 0) return plural(days, "day");
-  return `${plural(days, "day")} and ${plural(rest, "hour")}`;
+  const minutes = Math.floor(ms / MS_PER_MINUTE);
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  if (hours < HOURS_PER_DAY) return twoParts(hours, "hour", minutes % MINUTES_PER_HOUR, "minute");
+  return twoParts(Math.floor(hours / HOURS_PER_DAY), "day", hours % HOURS_PER_DAY, "hour");
 }
 
 /** The values for {{day}}, {{time}}, {{rent}} and {{time_until_rent}}. */

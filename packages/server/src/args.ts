@@ -14,6 +14,8 @@ export interface ServerArgs {
   readonly port: number;
   /** Scripted agents instead of the AI: free, for testing the viewer. */
   readonly scripted: boolean;
+  /** At least this many real milliseconds between steps, so a fast-forward can be watched (0: no wait). */
+  readonly stepMs: number;
 }
 
 const isSpeed = (value: string): value is Speed => (SPEEDS as readonly string[]).includes(value);
@@ -25,7 +27,7 @@ function wholeNumber(value: string | undefined, name: string, max: number): numb
 }
 
 export function parseServerArgs(args: readonly string[]): ServerArgs {
-  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false };
+  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false, stepMs: 0 };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--new") result = { ...result, fresh: true };
@@ -36,7 +38,8 @@ export function parseServerArgs(args: readonly string[]): ServerArgs {
       result = { ...result, speed };
     } else if (arg === "--seed") result = { ...result, seed: wholeNumber(args[++i], "--seed", 2 ** 32 - 1) };
     else if (arg === "--port") result = { ...result, port: wholeNumber(args[++i], "--port", 65535) };
-    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --scripted.`);
+    else if (arg === "--step-ms") result = { ...result, stepMs: wholeNumber(args[++i], "--step-ms", 60_000) };
+    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --scripted, --step-ms <n>.`);
   }
   return result;
 }

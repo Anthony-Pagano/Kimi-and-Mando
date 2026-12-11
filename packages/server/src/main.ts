@@ -1,4 +1,4 @@
-// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted]`.
+// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--step-ms N]`.
 //
 // It carries on the saved game (data/game.json), or starts a new one at the
 // current time. It steps the world at its speed, saves after every step, and
@@ -97,6 +97,7 @@ async function main() {
     now: () => Date.now(),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     stopped: () => stopping,
+    stepMs: args.stepMs,
     save: (s) => store.save(s),
     onUpdate: (update) => {
       viewers.broadcast(update);

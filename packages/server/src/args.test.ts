@@ -3,16 +3,17 @@ import { parseServerArgs } from "./args";
 
 describe("parseServerArgs", () => {
   it("has defaults: carry on the saved game, at its own speed, on the usual port, with the real AI", () => {
-    expect(parseServerArgs([])).toEqual({ fresh: false, speed: null, seed: null, port: 8787, scripted: false });
+    expect(parseServerArgs([])).toEqual({ fresh: false, speed: null, seed: null, port: 8787, scripted: false, stepMs: 0 });
   });
 
   it("reads every option", () => {
-    expect(parseServerArgs(["--new", "--speed", "fastForward", "--seed", "42", "--port", "9000", "--scripted"])).toEqual({
+    expect(parseServerArgs(["--new", "--speed", "fastForward", "--seed", "42", "--port", "9000", "--scripted", "--step-ms", "250"])).toEqual({
       fresh: true,
       speed: "fastForward",
       seed: 42,
       port: 9000,
       scripted: true,
+      stepMs: 250,
     });
   });
 

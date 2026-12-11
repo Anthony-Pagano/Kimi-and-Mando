@@ -26,6 +26,8 @@ export interface LoopDeps {
   stopped(): boolean;
   onUpdate(update: Update): void;
   save(game: SavedGame): void;
+  /** At least this long (real milliseconds) between steps, so a fast-forward can be watched. 0 or missing: no wait. */
+  stepMs?: number;
 }
 
 /** Steps the game at its speed until stopped, saving after every step. */
@@ -43,6 +45,7 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
     // Let everything else run before the next step: with agents that answer
     // instantly (scripted), the loop would otherwise never give Ctrl+C, viewer
     // messages or socket sends a turn.
-    await new Promise((resolve) => setImmediate(resolve));
+    if (deps.stepMs) await deps.sleep(deps.stepMs);
+    else await new Promise((resolve) => setImmediate(resolve));
   }
 }

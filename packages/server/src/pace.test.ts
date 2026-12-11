@@ -92,3 +92,26 @@ describe("runGame: fast-forward with instant agents", () => {
     expect(updates).toBeLessThan(500);
   });
 });
+
+describe("runGame: a slower fast-forward for watching", () => {
+  it("with stepMs set, fast-forward waits that long between steps", async () => {
+    const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
+      ...loadPromptSet(),
+      mandoClient: { complete: async () => JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 }) },
+      kimiClient: { complete: async () => JSON.stringify({ thought: "Hm.", speech: "", action: "wait" }) },
+    });
+    const waits: number[] = [];
+    let updates = 0;
+    await runGame(game, {
+      now: () => T,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+      stopped: () => updates >= 3,
+      onUpdate: () => updates++,
+      save: () => {},
+      stepMs: 250,
+    });
+    expect(waits).toEqual([250, 250, 250]);
+  });
+});

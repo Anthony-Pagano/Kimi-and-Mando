@@ -57,7 +57,7 @@ describe("placeholder Mando", () => {
     expect(boundsOf(sitting.pieces.legs!).max.z).toBeGreaterThan(0.35);
   });
 
-  it("lies on his back on the surface, head the way he faced", () => {
+  it("lies on his back on the surface, head the opposite way to his facing (he tips backwards)", () => {
     const lying = createMando(VISUALS);
     poseMando(lying, "lie", 0.5, VISUALS);
     const box = boundsOf(lying.root);

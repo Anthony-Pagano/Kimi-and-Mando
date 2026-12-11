@@ -36,9 +36,15 @@ export class Walker {
     this.finalFacing = facing;
   }
 
-  /** True once it's at the end of its route. */
+  /** True once it's at the end of its route (it may still be turning). */
   get arrived(): boolean {
     return this.route.length === 0;
+  }
+
+  /** True once it has arrived and finished turning to its final facing. */
+  get done(): boolean {
+    // A millionth of a degree: "the same" allowing for rounding, not a setting.
+    return this.arrived && Math.abs(turnBetween(this.facing, this.finalFacing)) < 1e-6;
   }
 
   /** Walk this route (starting from where it is), then turn to `finalFacing`. */

@@ -2,7 +2,7 @@
 // lets the viewer orbit the camera with the mouse, keeps the picture sized to
 // the window, and redraws every frame. Everything visual comes from VISUALS.
 
-import { Clock, NeutralToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "three";
+import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { createDirector } from "./characters/director";
 import { VISUALS } from "./config/visuals";
 import { createMockSource } from "./data/mock-source";
@@ -47,11 +47,12 @@ function fitToWindow(): void {
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
 
-const clock = new Clock();
-renderer.setAnimationLoop(() => {
+const timer = new Timer();
+renderer.setAnimationLoop((now) => {
   // Time since the last frame, capped so a long pause (a hidden tab) doesn't
   // make the characters jump.
-  director.tick(Math.min(clock.getDelta(), VISUALS.characters.maxFrameSeconds));
+  timer.update(now);
+  director.tick(Math.min(timer.getDelta(), VISUALS.characters.maxFrameSeconds));
   // Damping only works if the controls are updated every frame.
   controls.update();
   renderer.render(stage.scene, stage.camera);

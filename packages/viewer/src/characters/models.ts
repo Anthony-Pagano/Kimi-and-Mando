@@ -39,8 +39,8 @@ export const createKimi = (visuals: Visuals): CharacterModel =>
   buildCharacter("kimi", visuals.characters.kimi.model, visuals);
 
 /**
- * Holds Mando in a pose. `seat` is the height of what he sits or lies on,
- * above his feet's level. A quick stand-in: sitting swings his legs forward
+ * Holds Mando in a pose. `seat` is the height of what he sits, lies or stands
+ * on, above the floor. A quick stand-in: sitting swings his legs forward
  * at the hips and lowers him onto the seat; lying tips him onto his back.
  * Step 6 replaces this with animation clips.
  */
@@ -48,7 +48,7 @@ export function poseMando(mando: CharacterModel, pose: Pose, seat: number, visua
   const { sitBottom, lieLift } = visuals.characters.mando;
   const body = mando.pieces.body!;
   const legs = mando.pieces.legs!;
-  body.position.y = pose === "sit" ? seat - sitBottom : pose === "lie" ? seat + lieLift : 0;
+  body.position.y = pose === "sit" ? seat - sitBottom : pose === "lie" ? seat + lieLift : seat;
   body.rotation.x = pose === "lie" ? degrees(-90) : 0;
   legs.rotation.x = pose === "sit" ? degrees(-90) : 0;
 }

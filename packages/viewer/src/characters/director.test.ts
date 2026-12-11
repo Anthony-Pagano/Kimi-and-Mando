@@ -1,10 +1,12 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
+import { Box3 } from "three";
 import { Vector3 } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
-import { VISUALS, degrees } from "../config/visuals";
+import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import type { WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { createNavGrid } from "./nav-grid";
 import { createDirector, type Director } from "./director";
 
 const { spots, walking, kimi: kimiConfig } = VISUALS.characters;
@@ -179,5 +181,126 @@ describe("the director", () => {
     expect(director.mando.pieces.phone!.visible).toBe(true);
     director.apply(update("livingArea", null, { items: { controller: "livingArea", phone: "hidden" } }));
     expect(director.mando.pieces.phone!.visible).toBe(false);
+  });
+
+  it("has already turned to face the right way on the frame he sits or lies down", () => {
+    const cases: [MandoLocation, MandoActionName, SpotName][] = [
+      ["bedroom", "sleep", "bed"],
+      ["livingArea", "watchTv", "couch"],
+      ["livingArea", "nap", "couchLie"],
+      ["bathroom", "scrollPhone", "toilet"],
+    ];
+    for (const [room, action, spot] of cases) {
+      const fresh = createDirector(createApartment(VISUALS), VISUALS);
+      fresh.apply(update("livingArea", null));
+      fresh.tick(0);
+      fresh.apply(update(room, action));
+      let checked = false;
+      run(fresh, 40, () => {
+        const posed =
+          Math.abs(fresh.mando.pieces.legs!.rotation.x) > 0.01 || Math.abs(fresh.mando.pieces.body!.rotation.x) > 0.01;
+        if (posed && !checked) {
+          checked = true;
+          const turn = fresh.mando.root.rotation.y - degrees(spots[spot].facing);
+          expect(Math.cos(turn), spot).toBeCloseTo(1, 5);
+        }
+      });
+      expect(checked, spot).toBe(true);
+    }
+  });
+
+  it("gets up and steps out the front of the couch, not through it", () => {
+    director.apply(update("livingArea", "watchTv"));
+    director.tick(0);
+    director.apply(update("kitchen", "cookMeal"));
+    let closest = Infinity;
+    run(director, 20, () => {
+      const [x, z] = floorPointOf(director);
+      closest = Math.min(closest, Math.hypot(x - spots.couch.from![0], z - spots.couch.from![1]));
+    });
+    expect(closest).toBeLessThan(0.01);
+  });
+
+  it("changes course mid-walk smoothly, from where he is", () => {
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    director.apply(update("bedroom", "lateNightGrind"));
+    run(director, 2);
+    director.apply(update("kitchen", "cookMeal"));
+    let last = floorPointOf(director);
+    let biggestStep = 0;
+    run(director, 25, () => {
+      const now = floorPointOf(director);
+      biggestStep = Math.max(biggestStep, Math.hypot(now[0] - last[0], now[1] - last[1]));
+      last = now;
+    });
+    expect(biggestStep).toBeLessThanOrEqual(walking.speed / 30 + 1e-9);
+    expect(floorPointOf(director)[0]).toBeCloseTo(spots.stove.at[0]);
+    expect(floorPointOf(director)[1]).toBeCloseTo(spots.stove.at[1]);
+  });
+
+  it("never walks through furniture or walls, apart from stepping into and out of a seat", () => {
+    const grid = createNavGrid(createApartment(VISUALS), VISUALS);
+    /** Distance from a point to the short leg between a spot's `from` and `at`. */
+    const nearSeatLeg = (point: FloorPoint): boolean =>
+      Object.values(spots).some((spot) => {
+        if (!spot.from) return false;
+        const [ax, az] = spot.from;
+        const [bx, bz] = spot.at;
+        const length = Math.hypot(bx - ax, bz - az);
+        const t = Math.max(0, Math.min(1, ((point[0] - ax) * (bx - ax) + (point[1] - az) * (bz - az)) / (length * length)));
+        return Math.hypot(point[0] - (ax + (bx - ax) * t), point[1] - (az + (bz - az) * t)) < 0.05;
+      });
+    const trips: [MandoLocation, MandoActionName | null][] = [
+      ["bedroom", "sleep"],
+      ["kitchen", "cookMeal"],
+      ["bathroom", "shower"],
+      ["kitchen", "eatFromFridge"],
+      ["away", "workShift"],
+      ["livingArea", "gamingMarathon"],
+    ];
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    for (const [room, action] of trips) {
+      director.apply(update(room, action));
+      run(director, 30, () => {
+        if (!director.mando.root.visible) return;
+        const point = floorPointOf(director);
+        if (!grid.isFree(point)) expect(nearSeatLeg(point), `${action} at ${point.join(", ")}`).toBe(true);
+      });
+    }
+  });
+
+  it("keeps Kimi wandering indoors when she does an action the table doesn't know, with him away", () => {
+    director.apply(withKimi(update("away", "workShift"), "flyToTheMoon" as KimiActionName));
+    director.tick(0);
+    run(director, 20);
+    expect(kimiPosition(director).x).toBeLessThan(VISUALS.apartment.rooms.livingArea.x[1]);
+  });
+
+  it("never parks Kimi inside furniture taller than she flies", () => {
+    const apartment = createApartment(VISUALS);
+    const wanderer = createDirector(apartment, VISUALS, (() => {
+      let seed = 7;
+      return () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      };
+    })());
+    apartment.group.updateMatrixWorld(true);
+    const tall = Object.values(apartment.furniture)
+      .map((piece) => new Box3().setFromObject(piece))
+      .filter((box) => box.max.y > floor + kimiConfig.flyHeight);
+    wanderer.apply(update("away", "workShift"));
+    wanderer.tick(0);
+    let previous = kimiPosition(wanderer);
+    run(wanderer, 300, () => {
+      const now = kimiPosition(wanderer);
+      // Resting (lingering at a wander point): not inside the fridge or the shower.
+      if (now.distanceTo(previous) < 1e-4) {
+        for (const box of tall) expect(box.containsPoint(now)).toBe(false);
+      }
+      previous = now;
+    });
   });
 });

@@ -4,7 +4,7 @@
 // what they do. Kimi's wandering while he's away is only for show.
 
 import type { WorldState } from "@kimi-mando/shared";
-import { Group, Vector3, type Object3D } from "three";
+import { Box3, Group, Vector3, type Object3D } from "three";
 import { degrees, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
 import type { WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
@@ -29,6 +29,10 @@ export interface Director {
 type KimiAim = { readonly kind: "mando" } | { readonly kind: "spot"; readonly at: FloorPoint } | { readonly kind: "wander" };
 
 const UP = new Vector3(0, 1, 0);
+// Scratch vectors reused every frame, so moving Kimi creates no garbage.
+const goal = new Vector3();
+const gap = new Vector3();
+const offset = new Vector3();
 
 export function createDirector(apartment: Apartment, visuals: Visuals, random: () => number = Math.random): Director {
   const config = visuals.characters;
@@ -45,7 +49,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
   // --- Mando ---------------------------------------------------------------
   const walker = new Walker(config.walking.outside, 0, config.walking.speed, config.walking.turnSpeed);
   let target: Target | null = null;
-  /** True once he's reached `target` and settled into its pose. */
+  /** True once he's reached `target`, turned to its facing and settled into its pose. */
   let settled = false;
   /** His pose right now (standing while he walks). */
   let mandoPose: Pose = "stand";
@@ -78,10 +82,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
       walker.placeAt(config.walking.outside, facingOf(config.walking.outside, doorHinge));
       points = [config.walking.outside];
       mando.root.visible = true;
-    } else if (settled && target !== "away" && target !== null) {
-      // Get up and step out of the furniture first.
+    } else if (target !== "away" && target !== null) {
+      // Get up and step out of the furniture first: when settled in it, or
+      // caught on the last step into it (standing somewhere the grid calls blocked).
       const from = config.spots[target].from;
-      if (from) points.push(from);
+      if (from && (settled || !grid.isFree(walker.position))) points.push(from);
     }
     mandoPose = "stand";
     poseMando(mando, "stand", 0, visuals);
@@ -100,7 +105,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     walker.update(seconds);
     mando.root.position.set(walker.position[0], floor, walker.position[1]);
     mando.root.rotation.y = degrees(walker.facing);
-    if (!settled && walker.arrived) settle();
+    // Settle only once he has turned to face the right way, so he never sits or lies down backwards.
+    if (!settled && walker.done) settle();
   }
 
   function swingDoor(seconds: number): void {
@@ -120,43 +126,57 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
   let kimiPlaced = false;
   let wanderPoint: Vector3 | null = null;
   let wanderWait = 0;
+  /** Furniture too tall to fly over: wander points inside these are skipped (she'd be inside the fridge). */
+  apartment.group.updateMatrixWorld(true);
+  const tallFurniture = Object.values(apartment.furniture)
+    .map((piece) => new Box3().setFromObject(piece))
+    .filter((box) => box.max.y > floor + config.kimi.flyHeight);
 
   function aimFor(state: WorldState): KimiAim {
     const action = state.kimi.activity?.action;
-    const where = action === undefined ? "mando" : config.kimiActionSpots[action];
+    // An action with no entry in the table (a new one) keeps her with Mando.
+    const where = (action === undefined ? undefined : config.kimiActionSpots[action]) ?? "mando";
     if (where === "wander") return { kind: "wander" };
     if (where === "mando") return state.mando.location === "away" ? { kind: "wander" } : { kind: "mando" };
-    const spot = config.kimiSpots[where];
-    return spot ? { kind: "spot", at: spot.at } : { kind: "mando" };
+    return { kind: "spot", at: config.kimiSpots[where].at };
   }
 
-  /** A random point to fly to: in a random room, away from its edges, at flying height. */
+  /**
+   * A random point to fly to: in a random room, away from its edges, at
+   * flying height, and not inside furniture taller than that.
+   */
   function pickWanderPoint(): Vector3 {
     const rooms = Object.values(visuals.apartment.rooms);
-    const room = rooms[Math.min(rooms.length - 1, Math.floor(random() * rooms.length))]!;
     const margin = config.kimi.wanderMargin;
     const between = (range: readonly [number, number]): number =>
       range[0] + margin + random() * (range[1] - range[0] - 2 * margin);
-    return new Vector3(between(room.x), floor + config.kimi.flyHeight, between(room.z));
+    let point = new Vector3();
+    for (let attempt = 0; attempt < config.kimi.wanderTries; attempt++) {
+      const room = rooms[Math.min(rooms.length - 1, Math.floor(random() * rooms.length))]!;
+      point = new Vector3(between(room.x), floor + config.kimi.flyHeight, between(room.z));
+      if (!tallFurniture.some((box) => box.containsPoint(point))) break;
+    }
+    return point;
   }
 
-  /** Where she wants to be this frame. */
+  /** Where she wants to be this frame (written into the scratch vector `goal`). */
   function kimiGoal(): Vector3 {
     if (aim.kind === "mando") {
+      // His pieces' world positions are only current after this; the renderer does the same each frame.
       mando.root.updateMatrixWorld(true);
-      const offset = new Vector3(...config.kimi.shoulderOffset[mandoPose]).applyAxisAngle(UP, degrees(walker.facing));
-      return mando.pieces.shoulder!.getWorldPosition(new Vector3()).add(offset);
+      offset.set(...config.kimi.shoulderOffset[mandoPose]).applyAxisAngle(UP, degrees(walker.facing));
+      return mando.pieces.shoulder!.getWorldPosition(goal).add(offset);
     }
-    if (aim.kind === "spot") return new Vector3(aim.at[0], floor + config.kimi.flyHeight, aim.at[1]);
+    if (aim.kind === "spot") return goal.set(aim.at[0], floor + config.kimi.flyHeight, aim.at[1]);
     wanderPoint ??= pickWanderPoint();
-    return wanderPoint;
+    return goal.copy(wanderPoint);
   }
 
   function moveKimi(seconds: number): void {
     const { speed, catchUp, turnSpeed, arriveDistance, wanderPause } = config.kimi;
-    const goal = kimiGoal();
+    kimiGoal();
     const position = kimi.root.position;
-    const gap = goal.clone().sub(position);
+    gap.subVectors(goal, position);
     const distance = gap.length();
     // Fast when far, easing in as she arrives, never above her top speed.
     const step = Math.min(distance, Math.min(speed, distance * catchUp) * seconds);
@@ -191,6 +211,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
 
       const nextAim = aimFor(state);
       if (nextAim.kind !== "wander") wanderPoint = null;
+      // Starting to wander: no leftover pause from last time.
+      if (nextAim.kind === "wander" && aim.kind !== "wander") wanderWait = 0;
       aim = nextAim;
       if (!kimiPlaced) {
         kimi.root.position.copy(kimiGoal());

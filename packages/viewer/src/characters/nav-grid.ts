@@ -74,7 +74,11 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
   ];
   const isFree = (point: FloorPoint): boolean => freeSquare(...squareOf(point));
 
-  /** The nearest free square to a point (itself if free), searching outwards ring by ring. */
+  /**
+   * A free square near a point (its own square if free), searching outwards
+   * in square rings; within the first ring that has one, the closest by
+   * straight-line distance.
+   */
   function nearestFree(point: FloorPoint): number {
     const [column, row] = squareOf(point);
     for (let ring = 0; ring < Math.max(columns, rows); ring++) {
@@ -173,6 +177,7 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
     const start = nearestFree(from);
     const goal = nearestFree(to);
     const chain = search(start, goal);
+    // No way through (a config mistake: a spot walled in). Walk straight rather than freeze; tests keep every spot reachable.
     if (chain.length === 0) return [from, to];
 
     // Pull the chain tight: from each point, jump to the farthest later point in a clear straight line.

@@ -518,8 +518,9 @@ const MANDO_MODEL: PartGroup = {
         { shape: "sphere", radius: 0.05, at: [0.06, 0.465, 0.03], color: MANDO_COLORS.tuft },
       ],
     },
-    mandoArm("armLeft", -1),
-    mandoArm("armRight", 1, [
+    // Arms are named for his own left and right (he faces +z, so his left is +x), like a rig's bones.
+    mandoArm("armLeft", 1),
+    mandoArm("armRight", -1, [
       {
         // His phone, in his right claws, so it moves with his arm. Shown only while he has it (the state's `items.phone`).
         name: "phone",
@@ -528,7 +529,7 @@ const MANDO_MODEL: PartGroup = {
       },
     ]),
     {
-      // A marker, no parts: the point Kimi hovers beside.
+      // A marker, no parts: the point Kimi hovers beside (his left shoulder, on the camera's side).
       name: "shoulder",
       pivot: [0.3, 1, 0],
       parts: [],
@@ -611,11 +612,13 @@ export type Pose = "stand" | "sit" | "lie";
 
 /**
  * A place Mando goes to do something. `at` is where his feet go (standing),
- * his hips (sitting) or his feet (lying, head pointing the way he faces
- * before lying back). `facing` is degrees around the upright axis: 0 faces
- * +z (towards the default camera), 90 faces +x. `seat` is the height of what
- * he sits or lies on, above the room's floor. `from` is where he stands
- * before settling in, for spots inside furniture (a test checks it's clear).
+ * his hips (sitting) or his feet (lying). `facing` is degrees around the
+ * upright axis: 0 faces +z (towards the default camera), 90 faces +x. He
+ * lies down by tipping backwards from standing, so lying with facing 0 puts
+ * his head towards −z: his head points the opposite way to his facing.
+ * `seat` is the height of what he sits, lies or stands on (a shower tray),
+ * above the room's floor. `from` is where he stands before settling in, for
+ * spots inside furniture (a test checks it's clear).
  */
 export interface Spot {
   readonly room: Room;
@@ -634,7 +637,7 @@ const SPOTS = {
   deskStool: { room: "bedroom", at: [-2.25, -2.4], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -1.75] },
   // Bathroom
   bathroomIdle: { room: "bathroom", at: [-2.6, 2.9], facing: 45, pose: "stand" },
-  shower: { room: "bathroom", at: [-4.85, 1.65], facing: 90, pose: "stand", from: [-3.85, 2.6] },
+  shower: { room: "bathroom", at: [-4.85, 1.65], facing: 90, pose: "stand", seat: 0.1, from: [-3.85, 2.6] },
   toilet: { room: "bathroom", at: [-5, 3.3], facing: 90, pose: "sit", seat: 0.44, from: [-4.3, 3.3] },
   // Kitchen
   kitchenIdle: { room: "kitchen", at: [0.2, -2.3], facing: 45, pose: "stand" },
@@ -651,6 +654,19 @@ const SPOTS = {
 /** The name of one of Mando's spots. */
 export type SpotName = keyof typeof SPOTS;
 
+/** Where Kimi flies for her actions: a point on the floor plan (she flies at `flyHeight`). */
+const KIMI_SPOTS = {
+  camera: { room: "bedroom", at: [-1.75, -1.85] },
+  desk: { room: "bedroom", at: [-1.6, -2.95] },
+  fridge: { room: "kitchen", at: [4.6, -2.85] },
+  kitchenTable: { room: "kitchen", at: [3.9, -2.05] },
+  byFrontDoor: { room: "livingArea", at: [4.9, 2.1] },
+  couchCushions: { room: "livingArea", at: [3.1, 2.6] },
+} as const satisfies Record<string, { readonly room: Room; readonly at: FloorPoint }>;
+
+/** The name of one of Kimi's spots. */
+export type KimiSpotName = keyof typeof KIMI_SPOTS;
+
 const CHARACTERS = {
   /** The longest step of time one frame may take, in seconds, so a paused tab doesn't make them jump. */
   maxFrameSeconds: 0.1,
@@ -664,8 +680,8 @@ const CHARACTERS = {
   kimi: {
     model: KIMI_MODEL,
     /**
-     * Where she hovers beside his shoulder, by his pose: right, up and forward
-     * of it, in metres (turned with him; "up" stays up). Higher when he lies
+     * Where she hovers beside his shoulder, by his pose: out to his left, up and
+     * forward of it, in metres (turned with him; "up" stays up). Higher when he lies
      * down, so she floats above him instead of sitting on him.
      */
     shoulderOffset: {
@@ -687,6 +703,8 @@ const CHARACTERS = {
     wanderPause: [2, 6] as const,
     /** While wandering: how far she keeps from a room's edges, in metres. */
     wanderMargin: 0.6,
+    /** While wandering: how many random points she tries before settling for one inside tall furniture. */
+    wanderTries: 20,
   },
   /** Mando's walk. He's a sloth: slow. */
   walking: {
@@ -739,15 +757,7 @@ const CHARACTERS = {
     kitchen: { idle: "kitchenIdle", phone: "kitchenStool" },
     livingArea: { idle: "livingIdle", phone: "couch" },
   } as Readonly<Record<Room, { readonly idle: SpotName; readonly phone: SpotName }>>,
-  /** Where Kimi flies for her actions: a point on the floor plan (she flies at `flyHeight`). */
-  kimiSpots: {
-    camera: { room: "bedroom", at: [-1.75, -1.85] },
-    desk: { room: "bedroom", at: [-1.6, -2.95] },
-    fridge: { room: "kitchen", at: [4.6, -2.85] },
-    kitchenTable: { room: "kitchen", at: [3.9, -2.05] },
-    byFrontDoor: { room: "livingArea", at: [4.9, 2.1] },
-    couchCushions: { room: "livingArea", at: [3.1, 2.6] },
-  } as Readonly<Record<string, { readonly room: Room; readonly at: FloorPoint }>>,
+  kimiSpots: KIMI_SPOTS as Readonly<Record<KimiSpotName, { readonly room: Room; readonly at: FloorPoint }>>,
   /**
    * Where Kimi goes for each action: one of `kimiSpots`, "mando" (beside his
    * shoulder; wandering if he's away) or "wander" (around the apartment).
@@ -768,7 +778,7 @@ const CHARACTERS = {
     tidyApartment: "wander",
     hideController: "couchCushions",
     wait: "mando",
-  } as Readonly<Record<KimiActionName, string>>,
+  } as Readonly<Partial<Record<KimiActionName, KimiSpotName | "mando" | "wander">>>,
 };
 
 export const VISUALS = {

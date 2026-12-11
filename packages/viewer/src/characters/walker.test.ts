@@ -71,3 +71,16 @@ describe("Walker", () => {
     expect(walker.arrived).toBe(true);
   });
 });
+
+describe("Walker.done", () => {
+  it("waits for the final turn after arriving", () => {
+    // Turning at 90° a second, the half turn takes 2 s; the walk takes 1 s.
+    const walker = new Walker([0, 0], 0, SPEED, 90);
+    walker.setRoute([[0, 0], [0, 1]], 180);
+    walker.update(1);
+    expect(walker.arrived).toBe(true);
+    expect(walker.done).toBe(false);
+    walker.update(1);
+    expect(walker.done).toBe(true);
+  });
+});

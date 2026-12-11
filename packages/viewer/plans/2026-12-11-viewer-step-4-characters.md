@@ -30,4 +30,4 @@
 - [x] **Walker:** tests: moves at the configured speed, arrives, faces the way it walks then turns to the spot's facing, and takes a new route from where it is.
 - [x] **Models:** tests: Mando's height and head share; Kimi's height is three quarters of his head; palette colours from the art style; Kimi's wings, tail and head are named groups.
 - [x] **Director:** tests (fake time): the first update places both at once; a new action walks him there and poses him on arrival; away walks him out and hides him, then brings him back; Kimi follows his shoulder at home and wanders inside the apartment while he's away.
-- [ ] **Hook up** in `main.ts`; screenshot; checks; review; merge.
+- [x] **Hook up** in `main.ts`; screenshot; checks; review; merge.

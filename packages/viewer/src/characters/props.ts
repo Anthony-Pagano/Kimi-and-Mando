@@ -3,7 +3,7 @@
 // them. All are rounded parts from the config, built once and shown or
 // hidden: what shows is decided elsewhere (look-now.ts), from the world.
 
-import { Group, type Object3D } from "three";
+import { Group, Quaternion, type Object3D } from "three";
 import { degrees, PROP_NAMES, type PhoneRest, type PropHold, type Visuals } from "../config/visuals";
 import { buildGroup } from "../scene/shapes";
 import type { CharacterModel } from "./models";
@@ -21,6 +21,12 @@ const GRIP_FOR: Readonly<Record<PropHold["hand"], (typeof GRIPS)[number]>> = {
 export interface HeldProps {
   /** Shows exactly these props, each in its hand; hides the rest. */
   show(holds: readonly PropHold[]): void;
+  /**
+   * Keeps what he holds upright and facing the way he faces, however his
+   * hand is turned, so a plate never tips and one shape fits every clip.
+   * Call it every frame, after his clip has moved him.
+   */
+  update(): void;
 }
 
 /**
@@ -33,14 +39,27 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
     const anchor = mando.pieces[grip];
     if (!anchor) throw new Error(`Mando has no ${grip} to hold things with`);
     for (const name of PROP_NAMES) {
-      const prop = buildGroup(visuals.props[name], {}, visuals);
+      const prop = new Group();
       prop.name = `prop:${name}`;
+      prop.add(buildGroup(visuals.props[name], {}, visuals));
       prop.visible = false;
       anchor.add(prop);
       built.set(`${name}@${grip}`, prop);
     }
   }
+  // Scratch turns reused every frame.
+  const handTurn = new Quaternion();
+  const bodyTurn = new Quaternion();
   return {
+    update() {
+      for (const prop of built.values()) {
+        if (!prop.visible) continue;
+        mando.root.getWorldQuaternion(bodyTurn);
+        prop.parent!.getWorldQuaternion(handTurn);
+        // Undo the hand's turn, then face the way his body does.
+        prop.quaternion.copy(handTurn.invert()).multiply(bodyTurn);
+      }
+    },
     show(holds) {
       const wanted = new Set(holds.map((hold) => `${hold.prop}@${GRIP_FOR[hold.hand]}`));
       for (const [key, prop] of built) prop.visible = wanted.has(key);

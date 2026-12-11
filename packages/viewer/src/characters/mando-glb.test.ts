@@ -78,6 +78,45 @@ describe("the Blender Mando file", () => {
     }
   });
 
+  /** Where a piece is, in the room. */
+  const placeOf = (piece: Object3D): Vector3 => piece.getWorldPosition(new Vector3());
+  /** How far a hand's grip is from the middle of its claws. */
+  function gripToClaws(side: "Right" | "Left"): number {
+    model.root.updateMatrixWorld(true);
+    const claws = new Box3();
+    model.root.traverse((part) => {
+      if (part instanceof Mesh && part.name.startsWith(`${side}Hand_claw`)) claws.expandByObject(part, true);
+    });
+    expect(claws.isEmpty()).toBe(false);
+    return placeOf(model.pieces[`grip${side}`]!).distanceTo(claws.getCenter(new Vector3()));
+  }
+
+  it("keeps each hand's grip at its claws, whatever he's doing, and the front one before his belly", () => {
+    for (const clip of CLIP_NAMES) {
+      pose(model, clip, 0.4);
+      for (const side of ["Right", "Left"] as const) expect(gripToClaws(side), `${clip} ${side}`).toBeLessThan(0.06);
+    }
+    pose(model, "idle", 0);
+    model.root.updateMatrixWorld(true);
+    const front = placeOf(model.pieces.gripFront!);
+    expect(Math.abs(front.x)).toBeLessThan(0.03);
+    expect(front.y).toBeCloseTo(0.78, 1);
+    expect(front.z).toBeGreaterThan(0.28); // clear of his belly, which reaches 0.22
+  });
+
+  it("holds the controller in both claws while gaming", () => {
+    for (const seconds of [0, 0.2, 0.4, 0.6]) {
+      pose(model, "sitGaming", seconds);
+      model.root.updateMatrixWorld(true);
+      const controller = placeOf(model.pieces.gripFront!);
+      // Its handles are 7 cm to each side of its middle.
+      for (const [side, x] of [["Left", 0.07], ["Right", -0.07]] as const) {
+        const handle = controller.clone().add(new Vector3(x, 0, 0));
+        expect(placeOf(model.pieces[`grip${side}`]!).distanceTo(handle), `${side} at ${seconds} s`).toBeLessThan(0.05);
+      }
+    }
+  });
+
   it("was made at his height, so the loader doesn't scale him", () => {
     const fileModel = model.pieces.body!.children[0]!;
     expect(fileModel.scale.x).toBeCloseTo(1, 3);

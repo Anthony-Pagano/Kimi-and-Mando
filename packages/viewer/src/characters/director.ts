@@ -227,6 +227,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const progress = blendSeconds > 0 ? Math.min(1, liftSeconds / blendSeconds) : 1;
     mando.pieces.body!.position.y = liftFrom + (liftTo - liftFrom) * progress;
     mandoAnimator.update(seconds);
+    held.update();
   }
 
   function swingDoor(seconds: number): void {

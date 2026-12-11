@@ -193,7 +193,8 @@ def build_body(arm):
 # his belly at hand height (a box, the controller). Each is an empty lined up
 # with his body at rest (x to his left, y up, z forward), so a prop made
 # upright and facing forward is held that way. The placeholder has the same
-# three, by the same names.
+# three, by the same names. Only where they are matters: the viewer keeps what
+# he holds upright and facing the way he faces, however his hand is turned.
 GRIPS = {
     "gripRight": ("RightHand", (-0.78, SHOULDER_Y - 0.04, 0.03)),
     "gripLeft": ("LeftHand", (0.78, SHOULDER_Y - 0.04, 0.03)),
@@ -206,6 +207,9 @@ def add_grips(arm):
         grip = bpy.data.objects.new(name, None)
         bpy.context.collection.objects.link(grip)
         grip.location = B(*at)
+        # Blender only works out where a new object is when told to; without
+        # this, pin() would read every grip as being at the floor's middle.
+        bpy.context.view_layer.update()
         pin(grip, arm, bone)
 
 
@@ -375,11 +379,13 @@ CLIPS = {
     }),
     "sitGaming": (0.8, {
         **sitting(0.8),
-        # Both claws out front on a controller, jiggling.
-        "LeftArm": [(0, -35, 0, -HANG + 15), (0.4, -38, 0, -HANG + 15), (0.8, -35, 0, -HANG + 15)],
-        "RightArm": [(0, -35, 0, HANG - 15), (0.4, -32, 0, HANG - 15), (0.8, -35, 0, HANG - 15)],
-        "LeftForeArm": hold(0.8, 0, -70, 0),
-        "RightForeArm": hold(0.8, 0, 70, 0),
+        # Elbows at his sides, both claws together on the controller in front
+        # of him (at gripFront), jiggling. The angles were worked out to put
+        # each hand's grip at one of the controller's handles.
+        "LeftArm": [(0, -42, 0, -78), (0.4, -45, 0, -78), (0.8, -42, 0, -78)],
+        "RightArm": [(0, -42, 0, 78), (0.4, -39, 0, 78), (0.8, -42, 0, 78)],
+        "LeftForeArm": hold(0.8, 0, -57, -52),
+        "RightForeArm": hold(0.8, 0, 57, 52),
         "Head": hold(0.8, 8, 0, 0),
     }),
     "lieDown": (5, {

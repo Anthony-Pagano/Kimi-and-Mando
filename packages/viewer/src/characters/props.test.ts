@@ -1,6 +1,6 @@
 // The things Mando holds, and the phone and controller lying in the room.
 
-import { Mesh, type Object3D } from "three";
+import { AnimationMixer, Mesh, Quaternion, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { PROP_NAMES, VISUALS } from "../config/visuals";
 import { placeholderMando } from "./load-mando";
@@ -49,6 +49,33 @@ describe("props", () => {
       if (each instanceof Mesh) meshes += 1;
     });
     expect(meshes).toBe(VISUALS.props.controller.parts.length);
+  });
+});
+
+describe("what he holds, as his hands move", () => {
+  it("stays upright and facing the way he faces, however his hand is turned", () => {
+    const mando = placeholderMando(VISUALS);
+    mando.root.rotation.y = 1.1;
+    const held = createHeldProps(mando, VISUALS);
+    const mixer = new AnimationMixer(mando.root);
+    mixer.clipAction(mando.clips.find((clip) => clip.name === "eat")!).play();
+    held.show([
+      { prop: "foodPlate", hand: "right" },
+      { prop: "noodleCup", hand: "left" },
+    ]);
+    const body = mando.root.quaternion;
+    for (let step = 0; step < 8; step++) {
+      mixer.update(0.25);
+      held.update();
+      mando.root.updateMatrixWorld(true);
+      for (const name of ["prop:foodPlate", "prop:noodleCup"]) {
+        let shown: Object3D | null = null;
+        mando.root.traverse((each) => {
+          if (each.name === name && each.visible) shown = each;
+        });
+        expect(shown!.getWorldQuaternion(new Quaternion()).angleTo(body), `${name} at step ${step}`).toBeLessThan(0.001);
+      }
+    }
   });
 });
 

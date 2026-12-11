@@ -22,6 +22,7 @@ import { VISUALS } from "../config/visuals";
 import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
+import { fitCamera } from "../scene/fit-camera";
 import { createOrbit } from "../scene/orbit";
 import { warmUp } from "../scene/warm-up";
 import { createBubbles } from "../ui/bubbles";
@@ -67,12 +68,11 @@ orbit.minDistance = VISUALS.studio.minDistance;
 function fit(): void {
   renderer.setSize(window.innerWidth, window.innerHeight);
   bubbleLayer.setSize(window.innerWidth, window.innerHeight);
-  stage.camera.aspect = window.innerWidth / window.innerHeight;
-  stage.camera.updateProjectionMatrix();
+  fitCamera(stage.camera, window.innerWidth, window.innerHeight, VISUALS);
 }
 fit();
 window.addEventListener("resize", fit);
-warmUp(renderer, stage.scene, stage.camera, apartment);
+warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
 
 function draw(): void {
   orbit.update();

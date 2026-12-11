@@ -235,6 +235,8 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Known: in the kitchen, talking, the TV hides his legs. Kimi's own desk spot is behind the ring light. Many poses still look alike until his new clips.
   - Open: one full test run had one failure whose name wasn't kept, and it hasn't come back in the many runs since. Separately, the longest tests pass the 30 s limit if several full runs share the machine.
 
+- After the layout's review (2026-12-12): the whole home fits a window of any shape; the page opens faster (it gets the lights ready by drawing one dot instead of whole pictures); long thoughts stay clear of their cloud's round edge.
+
 **Next:** round 2, part two: Mando's new clips (sections B and C of the Mando spec). Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**

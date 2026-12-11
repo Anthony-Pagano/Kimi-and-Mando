@@ -31,7 +31,8 @@
   flex-direction: column;
   gap: var(--bubble-gap);
   width: max-content;
-  max-width: var(--bubble-max-width);
+  /* In a narrow window, no more than its share, so his and hers fit side by side. */
+  max-width: min(var(--bubble-max-width), 44vw);
   pointer-events: auto;
   cursor: pointer;
   font: var(--bubble-font-size) / 1.35 system-ui, sans-serif;
@@ -112,9 +113,10 @@
   margin-top: calc(var(--bubble-padding) * 2);
 }
 
-/* Thought: a fully rounded cloud in the softer colour, in italics, with two shrinking puffs. */
+/* Thought: a rounded cloud in the softer colour, in italics, with two shrinking puffs.
+   One line gets fully round ends; the corners of a long one stay clear of its words. */
 .bubble.thought {
-  border-radius: 999px;
+  border-radius: calc(var(--bubble-padding) * 2.4);
   padding-inline: calc(var(--bubble-padding) * 1.6);
   border-color: var(--thought-edge);
   background: var(--thought-fill);

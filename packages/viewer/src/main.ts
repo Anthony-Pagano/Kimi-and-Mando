@@ -17,6 +17,7 @@ import { MOCK_DAY } from "./data/mock-script";
 import { createApartment } from "./scene/apartment";
 import { createOrbit } from "./scene/orbit";
 import { createStage } from "./scene/create-stage";
+import { fitCamera } from "./scene/fit-camera";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { followWorld } from "./ui/follow-world";
@@ -77,12 +78,11 @@ function fitToWindow(): void {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, VISUALS.renderer.maxPixelRatio));
   renderer.setSize(container.clientWidth, container.clientHeight);
   bubbleLayer.setSize(container.clientWidth, container.clientHeight);
-  stage.camera.aspect = container.clientWidth / container.clientHeight;
-  stage.camera.updateProjectionMatrix();
+  fitCamera(stage.camera, container.clientWidth, container.clientHeight, VISUALS);
 }
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
-warmUp(renderer, stage.scene, stage.camera, apartment);
+warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
 
 const timer = new Timer();
 renderer.setAnimationLoop((now) => {

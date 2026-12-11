@@ -1979,7 +1979,20 @@ export const VISUALS = {
     position: vec3(9.45, 9.69, 13.11),
     /** The point the camera looks at and orbits around. */
     target: vec3(0.2, -0.04, 0.31),
+    /**
+     * The narrowest window, as width divided by height, the view above was
+     * framed for. In a narrower one the camera sees more, to keep the whole
+     * home in view.
+     */
+    narrowestShape: 1.7,
   },
+
+  /**
+   * The most furniture lights that can be on together: Mando's action lights
+   * one or two, Kimi's another, and the camera she set up glows on its own.
+   * Getting ready for more would only make the page slower to open.
+   */
+  mostLightsOn: 3,
 
   /** The studio page, which shows one action at a time (src/studio/studio.ts). */
   studio: {

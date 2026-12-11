@@ -4,6 +4,12 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-11 | OpenRouter, model `deepseek/deepseek-v4.1-flash`, routed only to zero-data-retention hosts that don't train on prompts, excluding DeepSeek's own API, and only hosts that support JSON mode | One key for many models; privacy enforced on every request, as the design asks |
+| 2026-12-11 | Mando thinks only while idle; any finished action triggers thinking, as do feeling changes and the 15-minute heartbeat | Actions can't be interrupted, so thinking during one is wasted money; deciding right after finishing keeps him from idling |
+| 2026-12-11 | The JSON response format lives in code; identity text lives in `prompts/` | The format is the contract the validator checks, not character writing |
+| 2026-12-11 | Feeling words ("hungry", "restless") are in code (`feelings.ts`) for now | Plain, factual, in one table; the author can move them into `prompts/` later |
+| 2026-12-11 | Needs are shown as words by default, with a setting for numbers or both | The design says feelings; the open question stays testable |
+| 2026-12-11 | A hidden item appears to Mando as "you can't find it" | He mustn't learn from his own prompt that Kimi hid it |
 | 2026-12-11 | Actions: costs (coins, fridge meals) are paid when an action starts; everything else arrives when it finishes | You pay at the counter and eat afterwards; money can't be spent twice while an action runs |
 | 2026-12-11 | Each action has a place; Mando moves there instantly when it starts, and arrives home in the living area after being away | The design gives a room per action; walking time adds nothing to the story yet |
 | 2026-12-11 | A rejected request returns a plain-English reason | The AI (step 3) can be told why, instead of the request being quietly changed |

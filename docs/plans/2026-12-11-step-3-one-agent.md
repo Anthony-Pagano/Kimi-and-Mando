@@ -74,14 +74,14 @@ export const mandoResponseSchema;                             // { thought: non-
 export type MandoResponse = z.infer<typeof mandoResponseSchema>;
 ```
 
-- [ ] **Step 1:** Tests:
+- [x] **Step 1:** Tests:
   - A valid response parses.
   - `action: null` parses.
   - Each of these fails: an unknown action, `"talkToKimi"`, `minutes: "480"`, `minutes: 2.5`, `minutes: 0`, a missing `thought`, `speech: 5`.
-- [ ] **Step 2:** Run `npx vitest run packages/shared`. Expected: FAIL (module missing).
-- [ ] **Step 3:** Implement. Run `npm install zod@^4.6.7 -w @kimi-mando/shared`.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add the shared action list and response schemas`.
+- [x] **Step 2:** Run `npx vitest run packages/shared`. Expected: FAIL (module missing).
+- [x] **Step 3:** Implement. Run `npm install zod@^4.6.7 -w @kimi-mando/shared`.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Add the shared action list and response schemas`.
 
 ### Task 2: Fortune and the stats event
 
@@ -89,13 +89,13 @@ export type MandoResponse = z.infer<typeof mandoResponseSchema>;
 
 **Interfaces (Produces):** `| { type: "statsChecked"; at: EpochMs; followers: number; gained: number }`, where `gained = followers - followersAtLastCheck` before the check. `createWorld` sets `fortune: DIALS.fortune.starting`.
 
-- [ ] **Step 1:** Tests:
+- [x] **Step 1:** Tests:
   - A new world has fortune 0.6.
   - Checking stats with 150 followers and a last check at 100 gives a `statsChecked` event with `gained: 50`.
-- [ ] **Step 2:** Run `npx vitest run packages/sim`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add fortune and the follower-stats event`.
+- [x] **Step 2:** Run `npx vitest run packages/sim`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Add fortune and the follower-stats event`.
 
 ### Task 3: Feelings
 
@@ -128,17 +128,17 @@ The line formats are:
 - Numbers: `Hunger: 34/100`.
 - Both: `Hunger: hungry (34/100)`.
 
-- [ ] **Step 1:** Tests, one per band edge:
+- [x] **Step 1:** Tests, one per band edge:
   - Hunger 14 is starving, 15 is hungry, 40 is not hungry.
   - Boredom 50 is content, 51 restless, 76 too bored to face work, 91 unbearably bored.
   - Each display format renders as above.
   - `isGroggy` is true 30 minutes after waking, false at 61 minutes, and false when `wokeAt` is null.
   - Confidence with belief 60 and fortune 0.6 is "confident" (64).
   - Confidence with belief 60 and fortune 0 is "worried about money" (40, not above 40).
-- [ ] **Step 2:** Run `npx vitest run packages/agents`. Expected: FAIL.
-- [ ] **Step 3:** Implement. The words live in one table at the top of `feelings.ts`, with a comment saying the author may move them into `prompts/` later.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Describe Mando's needs and mood as feelings`.
+- [x] **Step 2:** Run `npx vitest run packages/agents`. Expected: FAIL.
+- [x] **Step 3:** Implement. The words live in one table at the top of `feelings.ts`, with a comment saying the author may move them into `prompts/` later.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Describe Mando's needs and mood as feelings`.
 
 ### Task 4: Short-term memory
 
@@ -153,14 +153,14 @@ export function rememberAction(memory: ShortTermMemory, entry: MemoryEntry): Sho
 export function rememberThought(memory: ShortTermMemory, entry: MemoryEntry): ShortTermMemory;  // keeps the last DIALS.memory.shortTermThoughts
 ```
 
-- [ ] **Step 1:** Tests:
+- [x] **Step 1:** Tests:
   - After 12 remembered actions only the last 10 are kept, oldest first.
   - After 55 thoughts, the last 50 are kept.
   - The input memory is unchanged.
-- [ ] **Step 2:** Run `npx vitest run packages/agents/src/memory`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run the same command. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add Mando's short-term memory`.
+- [x] **Step 2:** Run `npx vitest run packages/agents/src/memory`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run the same command. Expected: PASS.
+- [x] **Step 5:** Commit: `Add Mando's short-term memory`.
 
 ### Task 5: Mando's view and his options
 
@@ -181,17 +181,17 @@ The view has these sections, in this order:
 5. `## Your last choice didn't work`: only when there's a rejection.
 6. `## What you can do now`: one line per option, like `workShift (240 min)` or `sleep (choose 360 to 540 min)`.
 
-- [ ] **Step 1:** Tests:
+- [x] **Step 1:** Tests:
   - Fresh-world options include `workShift` and exclude `postContent`; with the controller hidden they exclude `gamingMarathon`.
   - The view contains each section heading.
   - With words, the view contains no needs as numbers (no "60/100").
   - The view never contains "fortune", "luck" or "points", even when fortune is 0.1.
   - A rejection appears under its heading.
   - Sleep is shown with its range.
-- [ ] **Step 2:** Run `npx vitest run packages/agents/src/perception`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Build Mando's view of the world`.
+- [x] **Step 2:** Run `npx vitest run packages/agents/src/perception`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Build Mando's view of the world`.
 
 ### Task 6: Prompt and response parsing
 
@@ -209,15 +209,15 @@ export function parseMandoResponse(text: string): ParseResult;
 
 `parseMandoResponse` strips a surrounding ```` ```json ```` fence and surrounding whitespace, then parses the JSON and validates it with `mandoResponseSchema`. The reason is the JSON error or `z.prettifyError`. It never throws.
 
-- [ ] **Step 1:** Tests:
+- [x] **Step 1:** Tests:
   - The system message starts with the identity and contains the response format; the user message is the view.
   - `loadPrompt` from a temporary folder returns the file's text, and throws the "Write prompts/mando.md first" message when the file is missing.
   - Parsing a valid response is ok, with and without fences.
   - Not-JSON, `[]`, an unknown action and `minutes: "480"` all fail with a non-empty reason.
-- [ ] **Step 2:** Run `npx vitest run packages/agents/src/prompt packages/agents/src/response`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Build Mando's prompt and validate his responses`.
+- [x] **Step 2:** Run `npx vitest run packages/agents/src/prompt packages/agents/src/response`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Build Mando's prompt and validate his responses`.
 
 ### Task 7: The AI client
 
@@ -243,16 +243,16 @@ The client sends one POST to `${baseUrl}/chat/completions` with:
 
 It returns `choices[0].message.content`. If the HTTP status isn't 2xx, or the content is empty, it throws `AI request failed: <status> <first 200 chars of body>`. The error message never includes the key.
 
-- [ ] **Step 1:** Tests with a fake `fetch` that records the request:
+- [x] **Step 1:** Tests with a fake `fetch` that records the request:
   - The URL, model, both messages, `response_format`, `reasoning.effort` and `provider.zdr === true` are all sent.
   - The bearer header is set.
   - It returns the content.
   - A 500 response throws, and the message doesn't contain the key.
   - An empty `choices` list throws.
-- [ ] **Step 2:** Run `npx vitest run packages/agents/src/ai`. Expected: FAIL.
-- [ ] **Step 3:** Implement. `.env.example` contains `OPENROUTER_API_KEY=` and a comment.
-- [ ] **Step 4:** Run the same command. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add the OpenRouter client`.
+- [x] **Step 2:** Run `npx vitest run packages/agents/src/ai`. Expected: FAIL.
+- [x] **Step 3:** Implement. `.env.example` contains `OPENROUTER_API_KEY=` and a comment.
+- [x] **Step 4:** Run the same command. Expected: PASS.
+- [x] **Step 5:** Commit: `Add the OpenRouter client`.
 
 ### Task 8: The brain loop
 
@@ -295,7 +295,7 @@ Trigger rules:
 
 `runMando` runs a turn at the start, then ticks for `minutes` game minutes. After each tick it records finished actions and post results in memory, checks the trigger, and awaits a turn when there is one.
 
-- [ ] **Step 1:** Tests, with a fake client that returns queued replies and counts calls:
+- [x] **Step 1:** Tests, with a fake client that returns queued replies and counts calls:
   - **Triggers:**
     - Null while asleep or during a shift, even with a heartbeat due.
     - "finished shower" after a shower ends.
@@ -309,10 +309,10 @@ Trigger rules:
     - A reply with `action: null` is "idle".
   - **Run:**
     - A run over 8 hours where every reply is "sleep 480" calls the client once at the start and once after waking, so twice in total.
-- [ ] **Step 2:** Run `npx vitest run packages/agents/src/brain`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add Mando's brain loop`.
+- [x] **Step 2:** Run `npx vitest run packages/agents/src/brain`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Add Mando's brain loop`.
 
 ### Task 9: Running Mando
 
@@ -326,14 +326,14 @@ Behaviour:
   - Run `--hours N` game hours (default 24) from Wednesday 07:00 Sydney time.
   - Print each turn: time, trigger, `(thinks)`, `says:`, and the action and outcome. Print each event as in the sim demo.
 
-- [ ] **Step 1:** Write the script.
-- [ ] **Step 2:** Run `npm run mando -- --show-prompt`. Expected: the placeholder notice, a system message ending with the response format, and a user message with every section.
-- [ ] **Step 3:** Run `npm run mando` with no key. Expected: a clear message naming `OPENROUTER_API_KEY` and `.env.example`, and exit code 1.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add npm run mando`.
+- [x] **Step 1:** Write the script.
+- [x] **Step 2:** Run `npm run mando -- --show-prompt`. Expected: the placeholder notice, a system message ending with the response format, and a user message with every section.
+- [x] **Step 3:** Run `npm run mando` with no key. Expected: a clear message naming `OPENROUTER_API_KEY` and `.env.example`, and exit code 1.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Add npm run mando`.
 
 ### Finish
 
-- [ ] Update `docs/progress.md` and `docs/decisions.md` (OpenRouter with zero data retention; think only when idle; any finished action triggers thinking; response format in code, identity in `prompts/`; feelings words in code for now).
-- [ ] Final review, fixes, and a fresh run of `npm test` and `npm run typecheck`.
-- [ ] Commit: `Update progress for step 3`. Stop for the author's review.
+- [x] Update `docs/progress.md` and `docs/decisions.md` (OpenRouter with zero data retention; think only when idle; any finished action triggers thinking; response format in code, identity in `prompts/`; feelings words in code for now).
+- [x] Final review, fixes, and a fresh run of `npm test` and `npm run typecheck`.
+- [x] Commit: `Update progress for step 3`. Stop for the author's review.

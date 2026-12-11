@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 2: Actions.** Built on branch `step-2-actions` (plan: `plans/2026-12-11-step-2-actions.md`). Waiting for the author's review and merge into `main`.
+**Step 3: One agent.** Built on branch `step-3-one-agent` (plan: `plans/2026-12-11-step-3-one-agent.md`). Waiting for the author's review, `prompts/mando.md`, and an OpenRouter key for the first live run.
 
 ## Done
 
@@ -26,12 +26,20 @@
   - Costs are paid when an action starts; results arrive when it finishes. Actions can't be interrupted.
   - Posting rolls a random payout (flop, decent or viral) and moves belief.
   - `npm run day` now plays a scripted day of actions as a log.
+- Step 3, one agent (2026-12-11):
+  - Mando's view of the world as prompt text: feelings as words, surroundings, memory, and only the actions possible now. Never shows luck, fortune, points, or that an item was hidden.
+  - Short-term memory (last 10 actions, 50 thoughts).
+  - Prompt = the author's `prompts/mando.md` + the JSON response format (system), and his view (user).
+  - Every reply is validated with Zod; bad replies and impossible actions become a reason he sees next turn.
+  - OpenRouter client for DeepSeek V4.1 Flash, zero data retention only.
+  - Brain loop: thinks only when idle, after an action finishes, when a feeling changes, or every 15 minutes.
+  - `npm run mando` runs a game day with the real AI; `npm run mando -- --show-prompt` prints his prompt.
 
 ## Next
 
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
 2. ~~**Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.~~ Done.
-3. **One agent:** Mando alone, returning thought, speech and action.
+3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Built; first live run waits for `prompts/mando.md` and a key.
 4. **Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.
 5. **Fast-forward:** run a whole simulated day in a few minutes and read the log.
 
@@ -46,12 +54,13 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 ## Notes from the last session
 
-- Step 2 was reviewed by a fresh reviewer: no critical problems. One fix made: the sleep and nap tests couldn't catch energy bugs because the 100 cap hid them.
-- **Carry into step 3** (the AI starts sending requests):
-  - Validate every AI request before it reaches `checkAction`: unknown action names, `talkToKimi` (not built yet), and `minutes` that aren't whole numbers (strings, NaN) must be rejected with a reason, not crash.
-  - Checking follower stats needs an event saying how many followers he gained since the last check, so his prompt can say whether it felt flat or like a surge.
-- Small clean-ups left for later (no behaviour change):
-  - NaN minutes get the "multiple of 5 minutes" reason instead of an accurate one.
-  - A typo in an action's dial key (like `boredomPerHr`) would be silently ignored; `satisfies` in dials.ts would catch it.
-  - Milliseconds-per-minute/hour constants are now spelled in five places; one shared `util/time-units.ts` would be clearer.
-  - From step 1: "Sept" label width, the week-of-ticks test never sleeps, and a daylight-saving sweep test.
+- Step 3 was reviewed by a fresh reviewer: no critical problems. Fixed: the API key could leak into the log through a malformed-key error; an unusual reply shape could crash the run; options now say lengths go in steps of 5; OpenRouter must use hosts that honour JSON mode.
+- **Cost to watch:** about 100 AI calls a game day when Mando idles, as designed. If he chains many 5-minute actions it can reach about 290, because every finished action triggers a turn.
+- **Before the first live run:** write `prompts/mando.md`, copy `.env.example` to `.env` and add an OpenRouter key. `npm run mando -- --show-prompt` shows exactly what he'll receive. Not verified yet: whether a zero-data-retention host serves DeepSeek V4.1 Flash. If none does, every turn logs "AI request failed".
+- Small things left for later (decide when they matter):
+  - Each action uses two of the 10 memory slots (started and finished), so he remembers about 5 actions. Is "about 10 actions" meant as 10 lines or 10 actions?
+  - No length cap on thoughts and speech; a runaway model could make prompts very long.
+  - Rejection reasons are in the third person ("He doesn't have his phone").
+  - No request timeout; a stalled provider pauses a fast-forward run for minutes.
+  - Extra fields in a reply are silently dropped rather than rejected.
+  - From earlier steps: time-unit constants, "Sept" label width, a daylight-saving sweep test.

@@ -225,7 +225,17 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - The new lights make each frame about a third slower to draw, measured with software drawing (290 to 390 ms); not measured on a real graphics card yet.
   - On the couch, one arm pokes through the back while he naps; that belongs to the lying-down clip.
 
-**Next:** the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
+- Actions, milestone 1b, after its review (2026-12-12): lights that are off no longer cost drawing time, and the first use of one no longer freezes the picture (the page starts slower instead); the TV repaints 18 times a second, not every frame; starting something else drops his trip to the fridge; the fridge is empty when there are no meals; steam is soft puffs, not see-through balls.
+
+- Looks, round 2, part one: staging (2026-12-12, waiting for review). Specs: `plans/2026-12-12-viewer-looks-mando.md` (section A) and `plans/2026-12-12-viewer-looks-kimi.md` (item 1).
+  - New furniture layout, spots and starting camera, so his face shows at everything he does but the stop at the fridge. Provisional: `decisions.md` lists every old value and where we left the spec.
+  - Kimi stays to the right of his head on screen. Bubbles stay inside the window. He walks round open doors.
+  - What he holds is bigger, and the steam, bubbles, "Z"s, laptop and ring light are tuned from the new camera.
+  - Tests check what the audience sees (`src/characters/staging.test.ts`): the whole home in the window, his face, nothing in front of him, Kimi clear of furniture, the doors, and a way to every spot.
+  - Known: in the kitchen, talking, the TV hides his legs. Kimi's own desk spot is behind the ring light. Many poses still look alike until his new clips.
+  - Open: one full test run had one failure whose name wasn't kept, and it hasn't come back in the many runs since. Separately, the longest tests pass the 30 s limit if several full runs share the machine.
+
+**Next:** round 2, part two: Mando's new clips (sections B and C of the Mando spec). Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**
 

@@ -6,6 +6,18 @@
 import { z } from "zod";
 import { KIMI_ACTIONS, MANDO_ACTIONS } from "./world";
 
+/** How each of them comes across right now, for the viewer's art (docs/design/art-style.md). */
+export const MANDO_MOODS = ["bored", "smug", "guilty", "excited"] as const;
+export const KIMI_MOODS = ["calm", "frustrated", "fed up"] as const;
+export type MandoMood = (typeof MANDO_MOODS)[number];
+export type KimiMood = (typeof KIMI_MOODS)[number];
+
+/**
+ * An optional mood. The prompts don't ask for one yet (see docs/prompt-suggestions.md),
+ * so a missing or unknown mood is simply no mood: it never makes a reply invalid.
+ */
+const optionalMood = <T extends readonly [string, ...string[]]>(moods: T) => z.enum(moods).optional().catch(undefined);
+
 /**
  * Mando's reply, in the shape prompts/mando.md asks for: a private thought,
  * what he says out loud ("" for nothing), one action he can do, and, for
@@ -21,6 +33,7 @@ export const mandoResponseSchema = z.object({
     (minutes) => (minutes === null || minutes === 0 ? undefined : minutes),
     z.number().int().positive().optional(),
   ),
+  mood: optionalMood(MANDO_MOODS),
 });
 
 export type MandoResponse = z.infer<typeof mandoResponseSchema>;
@@ -30,6 +43,7 @@ export const kimiResponseSchema = z.object({
   thought: z.string().min(1),
   speech: z.string(),
   action: z.enum(KIMI_ACTIONS),
+  mood: optionalMood(KIMI_MOODS),
 });
 
 export type KimiResponse = z.infer<typeof kimiResponseSchema>;

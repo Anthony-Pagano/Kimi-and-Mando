@@ -18,6 +18,12 @@ describe("mandoTurn", () => {
     expect(mind.lastThoughtAt).toBe(START);
   });
 
+  it("keeps his mood in the record when he gives one", async () => {
+    const withMood = JSON.stringify({ thought: "Nailed it.", speech: "", action: "shower", mood: "smug" });
+    expect((await mandoTurn(createWorld(START), NEW_MIND, fakeClient(withMood), PROMPT, "heartbeat")).record.mood).toBe("smug");
+    expect((await mandoTurn(createWorld(START), NEW_MIND, fakeClient(reply("shower")), PROMPT, "heartbeat")).record.mood).toBeUndefined();
+  });
+
   it("rejects an impossible choice and shows the reason in his next prompt", async () => {
     const w = createWorld(START);
     const hidden = { ...w, items: { ...w.items, controller: "hidden" as const } };

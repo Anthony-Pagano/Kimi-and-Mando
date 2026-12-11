@@ -80,9 +80,9 @@ export async function kimiTurn(
     };
   }
 
-  const { thought, speech, action } = parsed.response;
+  const { thought, speech, action, mood } = parsed.response;
   let memory = rememberThought(mind.memory, { at, text: thought });
-  const said = { at, trigger, thought, speech, action: { action } };
+  const said = { at, trigger, thought, speech, action: { action }, ...(mood === undefined ? {} : { mood }) };
 
   const capped = isTalking(action) && !hearing.talkAllowed ? "You've been talking a while: do something instead, or wait." : null;
   const cantHear = whyMandoCantHear(world);

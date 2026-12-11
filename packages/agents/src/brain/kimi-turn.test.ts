@@ -79,3 +79,11 @@ describe("kimiTurn", () => {
     expect(world).toBe(w);
   });
 });
+
+describe("kimiTurn: mood", () => {
+  it("keeps her mood in the record when she gives one", async () => {
+    const withMood = JSON.stringify({ thought: "Again.", speech: "", action: "wait", mood: "fed up" });
+    const { record } = await kimiTurn(createWorld(START), NEW_KIMI_MIND, fakeClient(withMood), PROMPT, "heartbeat", { heard: null, talkAllowed: true }, () => 0.5);
+    expect(record.mood).toBe("fed up");
+  });
+});

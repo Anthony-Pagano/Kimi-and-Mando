@@ -51,3 +51,14 @@ describe("kimiResponseSchema", () => {
     expect(ok({ speech: "", action: "wait" })).toBe(false);
   });
 });
+
+describe("moods (optional, for the viewer)", () => {
+  it("keeps a known mood, and treats a missing or unknown one as no mood, never as a bad reply", () => {
+    expect(mandoResponseSchema.parse({ ...valid, mood: "smug" }).mood).toBe("smug");
+    expect(mandoResponseSchema.parse(valid).mood).toBeUndefined();
+    expect(mandoResponseSchema.parse({ ...valid, mood: "furious" }).mood).toBeUndefined();
+    const kimi = { thought: "Again?", speech: "", action: "wait" };
+    expect(kimiResponseSchema.parse({ ...kimi, mood: "fed up" }).mood).toBe("fed up");
+    expect(kimiResponseSchema.parse({ ...kimi, mood: "smug" }).mood).toBeUndefined();
+  });
+});

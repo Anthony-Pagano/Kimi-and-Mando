@@ -83,6 +83,9 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 - **Live day with both agents** (96 AI calls, no rejected replies or failed calls, the key not in the log):
   - Kimi staged everything overnight (clothes, camera, idea, plan), waited until he woke, then nudged once. He worked a shift. He also filmed 3 videos and ended on 37 coins.
   - She waited 47 times. While he slept she checked in about every 40 minutes, repeating nearly the same thought each time, which uses calls but no points.
+- After telling Kimi that videos almost never pay (74 AI calls, no failures):
+  - She spent nothing on content (before: 5 points on ideas and the camera). She backed his filming in words while steering him to a shift, and he worked one. He ended on 61 coins and she on 39 points.
+  - Once she tried to say "Deal…" with `wait`, which was refused because waiting is silent, so he never heard it.
 - From the step 4 review, left for later:
   - **Kimi's monologues:** while he's in a long small action (TV), her finished talking actions re-trigger her, so she can say 6 lines he can't answer for 30 minutes. That burns points and calls.
   - **Kimi's memory fills up:** her 10 action slots fill with his routine ("started", "finished", what he said), so she forgets her own earlier attempts.

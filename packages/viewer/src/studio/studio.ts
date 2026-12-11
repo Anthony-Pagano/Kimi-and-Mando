@@ -23,6 +23,7 @@ import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
 import { createOrbit } from "../scene/orbit";
+import { warmUp } from "../scene/warm-up";
 import { createBubbles } from "../ui/bubbles";
 import { applyTheme } from "../ui/theme";
 import "../ui/ui.css";
@@ -71,6 +72,7 @@ function fit(): void {
 }
 fit();
 window.addEventListener("resize", fit);
+warmUp(renderer, stage.scene, stage.camera, apartment);
 
 function draw(): void {
   orbit.update();

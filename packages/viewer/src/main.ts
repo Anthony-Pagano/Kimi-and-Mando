@@ -17,6 +17,7 @@ import { MOCK_DAY } from "./data/mock-script";
 import { createApartment } from "./scene/apartment";
 import { createOrbit } from "./scene/orbit";
 import { createStage } from "./scene/create-stage";
+import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { followWorld } from "./ui/follow-world";
 import { createHistoryPanel } from "./ui/history-panel";
@@ -81,6 +82,7 @@ function fitToWindow(): void {
 }
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
+warmUp(renderer, stage.scene, stage.camera, apartment);
 
 const timer = new Timer();
 renderer.setAnimationLoop((now) => {

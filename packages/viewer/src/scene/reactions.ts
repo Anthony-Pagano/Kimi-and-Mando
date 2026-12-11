@@ -4,7 +4,7 @@
 // for it (see `FurniturePiece`). What is on, and how far, is decided
 // elsewhere (characters/room-now.ts); this only makes it so.
 
-import { Mesh, PointLight, type MeshStandardMaterial, type Object3D } from "three";
+import { Mesh, type MeshStandardMaterial, type Object3D, type PointLight } from "three";
 import { degrees, type FurniturePiece, type PictureName, type ReactionName, type Visuals } from "../config/visuals";
 import type { Apartment } from "./apartment";
 import { createPicture, type Picture } from "./pictures";
@@ -30,6 +30,8 @@ interface Switchable {
   readonly picture: Picture | null;
   /** Which picture it shows (it keeps the last one while it goes dark). */
   showing: PictureName | null;
+  /** When the picture was last painted, in seconds since the start. */
+  paintedAt: number;
   /** How far it should be on. */
   wanted: number;
   /** How brightly it's lit now, on its way to `wanted`. */
@@ -50,23 +52,25 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
       const name = `${furniture.name}.${spec.name}`;
       const object = apartment.pieces[name]!;
       const glowing: MeshStandardMaterial[] = [];
-      let light: PointLight | null = null;
       object.traverse((each) => {
-        if (each instanceof PointLight) light = each;
         if (!(each instanceof Mesh)) return;
         const material = each.material as MeshStandardMaterial;
         if (material.emissive.getHex() !== 0) glowing.push(material);
       });
       const picture = screens.has(name) ? createPicture(visuals) : null;
       if (picture) for (const material of glowing) material.emissiveMap = picture.texture;
-      switchables.set(name, { spec, object, glowing, light, picture, showing: null, wanted: 0, lit: 0 });
+      switchables.set(name, { spec, object, glowing, light: apartment.lights[name] ?? null, picture, showing: null, paintedAt: -Infinity, wanted: 0, lit: 0 });
     }
   }
 
   /** Puts a piece's light and glow at the strength it's lit to now. */
   function shine({ spec, glowing, light, lit }: Switchable): void {
     for (const material of glowing) material.emissiveIntensity = visuals.glowIntensity * lit;
-    if (light && spec.light) light.intensity = spec.light.intensity * lit;
+    if (!light || !spec.light) return;
+    light.intensity = spec.light.intensity * lit;
+    // Every light that counts slows down drawing everything, even at no
+    // strength, so one that's off doesn't. (warm-up.ts keeps the switch smooth.)
+    light.visible = lit > 0;
   }
 
   function set(piece: Switchable, amount: number): void {
@@ -93,7 +97,10 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
           // Two reactions on one piece: the stronger wins.
           if (amount <= (wanted.get(piece) ?? 0)) continue;
           wanted.set(piece, amount);
-          if (picture) switchables.get(piece)!.showing = picture;
+          const screen = switchables.get(piece)!;
+          if (!picture || screen.showing === picture) continue;
+          screen.showing = picture;
+          screen.paintedAt = -Infinity; // a new picture is painted at once
         }
       }
       for (const [name, piece] of switchables) set(piece, wanted.get(name) ?? 0);
@@ -104,7 +111,8 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
       for (const piece of switchables.values()) {
         piece.lit = fadeSeconds > 0 ? towards(piece.lit, piece.wanted, seconds / fadeSeconds) : piece.wanted;
         shine(piece);
-        if (piece.picture && piece.showing && piece.lit > 0) {
+        if (piece.picture && piece.showing && piece.lit > 0 && elapsed - piece.paintedAt >= 1 / visuals.pictures.perSecond) {
+          piece.paintedAt = elapsed;
           piece.picture.paint(piece.showing, elapsed);
           // The room is lit in the colours on the screen.
           piece.light?.color.copy(piece.picture.average);

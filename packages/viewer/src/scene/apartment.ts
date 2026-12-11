@@ -16,6 +16,8 @@ export interface Apartment {
   readonly furniture: Readonly<Record<string, Group>>;
   /** The furniture's switchable pieces, by "furniture.piece" ("tv.screen"); reactions.ts switches them. */
   readonly pieces: Readonly<Record<string, Object3D>>;
+  /** The light each piece throws, for those that have one, by the same names. */
+  readonly lights: Readonly<Record<string, PointLight>>;
   /** One group per wall in the config (same order), holding its pieces between doorways. */
   readonly walls: Group;
 }
@@ -85,23 +87,28 @@ function makeWall(wall: WallSpec, visuals: Visuals): Group {
 
 /**
  * One piece of furniture: its parts, placed on the room's floor and turned.
- * Its switchable pieces are added to `pieces`, each with its light if it has
- * one. The lights are always in the room, at no strength until switched on:
- * adding a light later would make the graphics card rebuild every material.
+ * Its switchable pieces are added to `pieces`, and the light of each that has
+ * one to `lights`. A light hangs beside its piece, not inside it: a piece
+ * that's hidden until it's on would hide its light too, and whether a light
+ * counts is for reactions.ts alone to say.
  */
-function makeFurniture(spec: FurnitureSpec, pieces: Record<string, Object3D>, visuals: Visuals): Group {
+function makeFurniture(spec: FurnitureSpec, pieces: Record<string, Object3D>, lights: Record<string, PointLight>, visuals: Visuals): Group {
   const piece = new Group();
   piece.name = spec.name;
   for (const part of spec.parts) piece.add(makePart(part, visuals));
   for (const each of spec.pieces ?? []) {
     const built = buildGroup(each, {}, visuals);
+    const name = `${spec.name}.${each.name}`;
+    piece.add(built);
+    pieces[name] = built;
     if (each.light) {
       const light = new PointLight(each.light.color, 0, each.light.reach);
-      light.position.set(...each.light.at);
-      built.add(light);
+      // `at` is measured from the piece, like its parts.
+      built.updateMatrix();
+      light.position.set(...each.light.at).applyMatrix4(built.matrix);
+      piece.add(light);
+      lights[name] = light;
     }
-    piece.add(built);
-    pieces[`${spec.name}.${each.name}`] = built;
   }
   piece.position.set(spec.at[0], visuals.apartment.floorThickness, spec.at[1]);
   piece.rotation.y = degrees(spec.turn ?? 0);
@@ -123,8 +130,9 @@ export function createApartment(visuals: Visuals): Apartment {
 
   const furniture: Record<string, Group> = {};
   const pieces: Record<string, Object3D> = {};
+  const lights: Record<string, PointLight> = {};
   for (const spec of visuals.apartment.furniture) {
-    const piece = makeFurniture(spec, pieces, visuals);
+    const piece = makeFurniture(spec, pieces, lights, visuals);
     furniture[spec.name] = piece;
     rooms[spec.room].add(piece);
   }
@@ -134,5 +142,5 @@ export function createApartment(visuals: Visuals): Apartment {
   for (const wall of visuals.apartment.walls) walls.add(makeWall(wall, visuals));
   group.add(walls);
 
-  return { group, rooms, furniture, pieces, walls };
+  return { group, rooms, furniture, pieces, lights, walls };
 }

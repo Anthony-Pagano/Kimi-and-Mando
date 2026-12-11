@@ -1,7 +1,7 @@
 // The furniture's switchable pieces: everything starts off, and each does
 // its own thing (appear, light up, swing, pile up) when a reaction is on.
 
-import { Box3, Mesh, PointLight, type MeshStandardMaterial, type Object3D } from "three";
+import { Box3, Mesh, Vector3, type MeshStandardMaterial, type Object3D, type PointLight } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { degrees, REACTION_NAMES, VISUALS, type ReactionName } from "../config/visuals";
 import { createApartment, type Apartment } from "./apartment";
@@ -30,8 +30,11 @@ function glowOf(name: string): number {
   });
   return most;
 }
-function lightOf(name: string): PointLight {
-  return piece(name).children.find((each) => each instanceof PointLight) as PointLight;
+const lightOf = (name: string): PointLight => apartment.lights[name]!;
+/** Whether three.js counts a light: it and everything it hangs off are shown. */
+function counted(light: Object3D): boolean {
+  for (let at: Object3D | null = light; at; at = at.parent) if (!at.visible) return false;
+  return true;
 }
 
 describe("the furniture's reactions", () => {
@@ -49,7 +52,7 @@ describe("the furniture's reactions", () => {
         if (each.on === "show" || each.on === "grow") expect(piece(name).visible, name).toBe(false);
         if (each.on === "glow") expect(glowOf(name), name).toBe(0);
         if (each.on === "hinge") expect(piece(name).rotation.y, name).toBe(0);
-        if (each.light) expect(lightOf(name).intensity, name).toBe(0);
+        if (each.light) expect(counted(lightOf(name)), name).toBe(false);
       }
     }
   });
@@ -63,7 +66,39 @@ describe("the furniture's reactions", () => {
     expect(glowOf("ringLight.ring")).toBeCloseTo(full * 0.4);
     settleOn({});
     expect(glowOf("ringLight.ring")).toBe(0);
-    expect(lightOf("ringLight.ring").intensity).toBe(0);
+  });
+
+  it("count a light only while it's lit: one that's off costs no drawing time", () => {
+    for (const [reaction, name] of [["ringLight", "ringLight.ring"], ["laptop", "desk.laptop"], ["tvSoft", "tv.screen"], ["stoveOn", "stove.burner"], ["fridgeOpen", "fridge.inside"]] as const) {
+      settleOn({ [reaction]: 1 });
+      expect(counted(lightOf(name)), name).toBe(true);
+      expect(Object.values(apartment.lights).filter(counted), name).toHaveLength(1);
+      settleOn({});
+      expect(counted(lightOf(name)), name).toBe(false);
+    }
+  });
+
+  it("shine each light where its piece is, whether or not the piece is shown", () => {
+    for (const spec of VISUALS.apartment.furniture) {
+      for (const each of spec.pieces ?? []) {
+        if (!each.light) continue;
+        const name = `${spec.name}.${each.name}`;
+        apartment.group.updateMatrixWorld(true);
+        const from = piece(name).localToWorld(new Vector3(...each.light.at));
+        expect(lightOf(name).getWorldPosition(new Vector3()).distanceTo(from), name).toBeLessThan(1e-6);
+        for (let at: Object3D | null = lightOf(name).parent; at; at = at.parent) expect(at.visible, name).toBe(true);
+      }
+    }
+  });
+
+  it("repaint the TV only so often: not at every frame", () => {
+    const screen = piece("tv.screen").children.find((each) => each instanceof Mesh) as Mesh<never, MeshStandardMaterial>;
+    settleOn({ tvGame: 1 });
+    const before = screen.material.emissiveMap!.version;
+    for (let frame = 0; frame < 120; frame++) reactions.update(1 / 60);
+    const painted = screen.material.emissiveMap!.version - before;
+    expect(painted).toBeGreaterThanOrEqual(2 * 15);
+    expect(painted).toBeLessThanOrEqual(2 * 20);
   });
 
   it("fade a light up rather than snapping it on", () => {

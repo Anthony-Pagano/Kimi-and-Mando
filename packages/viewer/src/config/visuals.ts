@@ -2019,6 +2019,8 @@ export const VISUALS = {
     /** The grid each is painted on: few squares, blurred up to size. */
     columns: 64,
     rows: 36,
+    /** How many times a second a picture is repainted: enough to look smooth, and less work than at every frame. */
+    perSecond: 18,
     /** How soft a shape's edge is, as a share of its size. */
     softness: 0.25,
     /** How far past the sides a drifting shape goes before it comes back, as a share of the picture. */

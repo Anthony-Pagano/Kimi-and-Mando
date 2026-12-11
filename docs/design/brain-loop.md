@@ -1,0 +1,58 @@
+# Brain loop
+
+Each agent decides with a hybrid model: the numbers shape what they feel, and the AI makes the choice. One call returns a thought, a line of speech and an action.
+
+Thinking cycle (one per agent):
+
+1. **Trigger:** an event, or the 15-minute heartbeat.
+2. **Build prompt:** state as feelings, perception, memories, available options.
+3. **AI decides:** returns `{ thought, speech, action }`.
+4. **World server checks the action is possible**, then routes the three outputs:
+    - **Thought:** saved to the thinker's own memory only.
+    - **Speech:** passed to the other agent.
+    - **Action:** changes the world state.
+5. Wait for the next trigger.
+
+The world server is the only path between the agents: it applies actions, passes speech on, and saves each thought only to its thinker's memory.
+
+## Decision model
+
+Numbers such as needs, belief and fatigue become feelings in the prompt ("you're feeling very confident it'll work out"). Persuadability works through this too: it lowers or raises the confidence shown to Mando (see `economy-and-luck.md`, "Belief"). The AI then decides freely. The luck, belief and points systems steer behaviour without scripting it.
+
+## What goes into each prompt
+
+| Section | Mando | Kimi |
+| --- | --- | --- |
+| Identity | Personality, backstory, how he sees Kimi | Personality, role as guardian angel, how she sees Mando |
+| State | Needs as feelings, location, time, money, time until rent | Points balance, time, time until rent |
+| Perception | What Kimi just said or did, notes, apartment state | What Mando is doing, his money and follower stats, apartment state |
+| Memory | Recent and relevant long-term memories | Recent and relevant long-term memories |
+| Options | Only actions possible right now | Only actions she can afford and perform right now |
+| Response | thought, speech, action | thought, speech, action |
+
+## Privacy rules
+
+- Thoughts are never shared between agents. Only speech and actions pass between them, enforced by the world server.
+- Mando doesn't know luck exists, and never sees Kimi's points or costs.
+- Kimi can see Mando's money and follower stats, but never his thoughts.
+
+## When they think
+
+- **Immediately:** a big action finishes, the other one speaks to them, a need crosses a threshold, a world event happens, or Mando arrives home.
+- **Heartbeat:** every \~15 minutes while awake and idle or doing small actions.
+- **Never:** during big actions or while asleep.
+- **Kimi while Mando is away:** a slower check every 30 to 60 minutes.
+- **Conversation cap:** at most 6 lines of speech in a row (from either of them) before someone has to act or the conversation ends.
+
+This works out to roughly 100 calls a day and 8 to 9 million tokens a month, about $2 a month on the chosen model.
+
+## Model
+
+The agents run on DeepSeek V4.1 Flash, hosted by a provider outside China with zero data retention (for example DeepInfra, or OpenRouter limited to zero-retention providers), not DeepSeek's own API.
+
+- **Why this model:** one of the cheapest capable models available.
+- **Why another host:** the same open-weight model with clearer data handling. This matters once visitors' messages reach the agents.
+- **Price:** about $0.20 per million input tokens and $0.60 per million output tokens, roughly $2 a month at the estimated usage.
+- **Swappable:** the provider and model are one setting in code, so switching is a one-line change.
+- **Prompt order:** stable parts (identity, rules, action list) first and changing parts (state, memories) last, so caching helps where the provider supports it.
+- **Reasoning effort:** start low and raise it only if decisions are poor, since reasoning tokens are billed as output.

@@ -1,0 +1,32 @@
+# Dials
+
+These are starting values to tune in fast-forward mode before launch. Need rates, content payout odds and luck events have their own tables in those sections.
+
+| Dial | Starting value | Controls |
+| --- | --- | --- |
+| Rent | 100 coins / week | Overall difficulty |
+| Shift pay | 30 coins | Shifts needed per week |
+| Side gig pay | 15 coins | Value of the late-night grind |
+| Luck baseline weight | 0.1 | How fast the track record changes luck |
+| Typical weekly luck | 10 to 25% of rent | How easy normal weeks are |
+| Weekly luck cap | 30 + 50 × fortune (about 60 at start) | How right Mando's philosophy feels |
+| Spike frequency | 20% of weeks (about 1 in 5) | How often Mando gets proven right |
+| Drought frequency | 15% of weeks | How often Kimi gets proven right |
+| Small luck event | 20% chance per day | How lucky a typical week is |
+| Kimi's weekly points | 35 + 25 × fortune (about 50 at start) | How much she can do |
+| Starting fortune | 0.6 | Where points, persuadability and the luck cap begin |
+| Mando's persuadability | 1.5 − fortune (0.9× at start) | Recovery strength (must outweigh lost points) |
+| Short-term memory | About 10 actions, 50 thoughts | What they remember right now |
+| Heartbeat | Every 15 minutes | Cost vs responsiveness |
+| Kimi's check while alone | Every 30 to 60 minutes | Cost while Mando is out |
+| Conversation cap | 6 lines of speech | Prevents ping-pong loops |
+| Need decay rates | See the Needs section | How fast hunger, energy, cleanliness and boredom change |
+| Clock tick | 5 game minutes | Smallest step of time |
+| Grocery run | 8 coins for a full fridge (12 meals) | Cost of eating at home |
+| Takeout | 15 coins | Cost of being lazy about food |
+| Mess | +0.5 per hour at home, meals +3 to +6; dishes −25 | How often chores come up |
+| Belief | Starts at 60; see the Belief table | How sure Mando is it'll work out |
+| Confidence weight | 40 | How strongly persuadability changes Mando's confidence |
+| Hidden item | 40% per search, 3% per hour by chance | How long hiding things works |
+| Catching Kimi | 60% when searching, 30% by chance | How risky hiding things is |
+| Starting values | See premise-and-world.md | Where a new game begins |

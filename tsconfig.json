@@ -1,0 +1,6 @@
+{
+  // Root config: only type-checks the root config files (like vitest.config.ts).
+  // Each package type-checks its own code with its own tsconfig.json.
+  "extends": "./tsconfig.base.json",
+  "include": ["vitest.config.ts"]
+}

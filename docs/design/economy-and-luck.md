@@ -1,0 +1,125 @@
+# Economy, luck and Kimi's points
+
+## Economy
+
+Rent is 100 coins a week, and a normal week needs about three shifts. Mando chooses each week between Kimi's safe path and his own risky dream.
+
+- **Kimi's way, steady work:** a shift pays about 30 coins, reliably.
+- **Mando's way, content:** filmed and posted content rarely pays, but occasionally pays big. His dream is itself an "it'll work itself out" bet.
+- **Social platform:** simulated for now. A real account is a possible later step, with moderation and platform rules to handle.
+
+### Content payouts
+
+Each posted video rolls once:
+
+| Outcome | Chance | Coins | Followers |
+| --- | --- | --- | --- |
+| Flop | 70% | 0 to 3 | +0 to 10 |
+| Decent | 25% | 5 to 15 | +10 to 50 |
+| Viral | 5% (8% with Kimi's content idea) | 40 to 60 | +200 to 500 |
+
+With Kimi's content idea the extra 3% comes out of flops, which drop to 67%.
+
+A post earns about 6 coins on average, so filming pays roughly 3 coins an hour against 7.5 for a shift. The rare viral hit keeps Mando's dream alive. Content earnings come from his own action, so they don't count toward the weekly luck cap.
+
+Both agents can see the follower count, and it moves Mando's mood when he checks his stats: fewer than 10 new followers since his last check feels flat, 50 or more feels like a surge. Whether followers should raise payouts over time is a later decision.
+
+### When rent is paid
+
+Rent is taken automatically at 12am Monday. If Mando has at least 100 coins, it's paid.
+
+- The week counts as survived.
+- Money left over stays with him for wants: things for the apartment he can use, such as a gaming chair (designed later).
+- What they buy becomes a visible record of their progress. Choosing what to buy is its own argument.
+
+### When rent is missed
+
+An eviction resets the apartment and adds to the fail count, shown as a running scoreboard ("Weeks survived: 7 · Evictions: 3"). Memories carry over, so evictions become shared history. It hurts both of them:
+
+- **Mando:** can't afford things like food, and his luck baseline drops.
+- **Kimi:** her points budget drops for the following weeks.
+
+A basic food floor, such as instant noodles, is worth considering so a poverty spiral can't trap them forever.
+
+## Luck
+
+Luck has two layers: a slow baseline set by their track record, and fast random spikes and droughts on top. Mando doesn't know luck exists; he just experiences lucky events.
+
+### Baseline: a moving average
+
+Each week nudges the baseline a little, and old weeks fade out:
+
+```
+luck_new = 0.9 * luck_old + 0.1 * result_week
+```
+
+The week's result is 1 for a survived week and 0 for an eviction. A higher weight on the new week makes recent weeks matter more. The luck baseline and fortune are the same number.
+
+### Weekly randomness
+
+- **Typical weeks:** luck covers about 10 to 25% of rent.
+- **Spikes:** rare jackpot weeks approach the cap, roughly once every 4 to 6 weeks. Rare big wins reinforce Mando's belief more than steady small ones.
+- **Droughts:** dry spells, ideally landing when Kimi's warnings are most justified.
+- Spikes and droughts are pure chance, independent of the baseline.
+
+Each Monday the week is rolled: a spike week (20%, about 1 in 5), a drought week (15%) or a typical week. In typical and spike weeks, each day has a 20% chance of a small event, which averages about 16% of rent a week. A spike week also gets one spike event. A drought week has no positive events, and each day has a 15% chance of a cost event. Positive luck stops once it reaches the weekly cap.
+
+### Luck events
+
+| Event | Kind | Coins |
+| --- | --- | --- |
+| Finds money in the couch | Small | +5 to 10 |
+| Friend pays back a debt | Small | +10 to 15 |
+| Sells an old item online | Small | +10 to 15 |
+| Scratchie win | Small | +5 to 20 |
+| Gift money from family | Spike | +30 to 50 |
+| Tax refund | Spike | +40 to 50 |
+| Parking fine | Drought | −10 |
+| Cracked phone screen | Drought | −15 |
+| Surprise phone bill | Drought | −10 to 20 |
+
+Positive events count toward the weekly cap. During a drought, positive luck stops and small costs can appear, which proves Kimi right. Mando hears each event as something that just happened, never as "luck".
+
+### Weekly cap
+
+Total luck in a week is always less than the rent, so Mando must take at least one real action. The cap also follows the fortune baseline, so it drifts gradually: 30 + 50 × fortune, rounded down, 60 coins at the start and never more than 80.
+
+### Belief
+
+Luck feeds Mando's belief that "it'll work itself out", which makes him harder to convince. After an eviction his belief drops and Kimi's advice lands again. This loop self-corrects and produces boom-and-bust arcs.
+
+Belief runs from 0 to 100 and starts at 60. Big wins move it far more than small ones:
+
+| Event | Belief |
+| --- | --- |
+| Small luck event | +3 |
+| Spike luck event | +15 |
+| Drought cost | −5 |
+| Decent post | +2 |
+| Viral post | +20 |
+| Rent paid | +5 |
+| Eviction | −30 |
+
+His prompt shows confidence as a feeling, not belief directly. Confidence = belief − (persuadability − 1) × 40, kept between 0 and 100. Low fortune raises persuadability, which lowers his confidence, so Kimi's words land better. Bands: certain above 80, confident above 60, relaxed above 40, worried above 20, panicking at 20 or below.
+
+## Kimi's points and the recovery rule
+
+Kimi gets a weekly points budget, about 50 to start, that resets every week. That allows about 15 to 25 actions a week, so she can make a few real attempts every day even though persuasion often fails. She can see her balance; Mando can't.
+
+- **Linked to fortune:** her budget comes from the same moving-average baseline as Mando's luck. One number, their overall fortune, drives both.
+- **No carry-over:** unused points are lost at the end of the week, so she has to pick her battles. Within the week she chooses whether to spend early or save points for the Sunday-night panic.
+- **Anger is not a mechanic:** it shows only in her thoughts and tone.
+
+### Recovery rule
+
+Kimi's points and Mando's persuadability both follow the slow fortune baseline, so they drift a little each week instead of jumping after an eviction. As fortune falls, two effects pull in opposite directions:
+
+- Kimi has fewer points, which pushes toward a spiral.
+- Mando is easier to convince, so each point goes further, which pushes toward recovery.
+
+**As fortune falls, the persuadability boost slightly outweighs the lost points.** Starting formulas, with fortune between 0 and 1 (starting at 0.6):
+
+- Kimi's weekly points = 35 + 25 × fortune, rounded down, so between 35 and 60.
+- Mando's persuadability = 1.5 − fortune, so between 0.5× and 1.5×.
+
+One eviction moves fortune by only about 10%. At the start, Kimi drops from 50 points to about 48, not to 35, and Mando becomes slightly easier to convince. Each week feels similar to the last, while a run of bad weeks slowly tilts the balance toward recovery.

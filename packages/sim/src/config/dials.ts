@@ -1,0 +1,502 @@
+// Every tunable number in the simulation lives here. Nothing else in the code
+// should contain one of these numbers directly.
+//
+// Source of truth: docs/design/. Each value says which file and section it comes
+// from. If you change a value, change the design doc too (or the other way round).
+//
+// Units, chosen to match the docs so values can be compared at a glance:
+//   - Changes over time: points per hour.
+//   - Durations: minutes.
+//   - Money: coins (whole numbers).
+//   - Chances: 0 to 1 (0.05 means 5%).
+//   - A range is { min, max }, both inclusive.
+//
+// Thresholds are strict, exactly as the docs word them: "hungryBelow: 40" means
+// hunger < 40, and "restlessAbove: 50" means boredom > 50.
+//
+// `as const` makes every value read-only, so code can't change a dial by accident.
+
+/** An inclusive range, for values the docs give as "3 to 5". */
+export interface Range {
+  readonly min: number;
+  readonly max: number;
+}
+
+export const DIALS = {
+  // ---------------------------------------------------------------------------
+  // Time and the clock
+  // docs/design/premise-and-world.md, "World" and "Clock"
+  // ---------------------------------------------------------------------------
+  time: {
+    /** The apartment runs on Sydney time. */
+    timeZone: "Australia/Sydney",
+    /** Rent is taken at 12am Monday (the start of Monday). Day 1 = Monday, as in ISO weeks. */
+    rentDue: { isoWeekday: 1, hour: 0 },
+    /** The world moves forward in steps of this many game minutes. Every duration is a multiple of it. */
+    tickMinutes: 5,
+    /** Real milliseconds between ticks. Real time: 5 real minutes per tick. */
+    realTimeMsPerTick: 5 * 60 * 1000,
+    /** Fast-forward doesn't wait between ticks; AI calls are what limit its speed. */
+    fastForwardMsPerTick: 0,
+  },
+
+  // ---------------------------------------------------------------------------
+  // Starting values for a brand-new game (not after an eviction)
+  // docs/design/premise-and-world.md, "Starting values"
+  // ---------------------------------------------------------------------------
+  start: {
+    coins: 30,
+    followers: 100,
+    hunger: 60,
+    cleanliness: 60,
+    energy: 90,
+    boredom: 45,
+    belief: 60,
+    apartmentMess: 20,
+    fridgeMeals: 6,
+  },
+
+  // ---------------------------------------------------------------------------
+  // Mando's needs
+  // docs/design/needs-and-actions.md, "Needs" table and "How effects combine"
+  // Hunger, energy and cleanliness: 100 = fully satisfied.
+  // Boredom: 0 = content, 100 = unbearable.
+  // ---------------------------------------------------------------------------
+  needs: {
+    /** All needs run from 0 to 100 and are clamped there. */
+    min: 0,
+    max: 100,
+
+    hunger: {
+      perHourAwake: -10,
+      perHourAsleep: -4,
+      hungryBelow: 40,
+      starvingBelow: 15,
+    },
+
+    cleanliness: {
+      perHourAwake: -4,
+      perHourAsleep: -1,
+      /** A shower sets cleanliness to this value (it doesn't add to it). */
+      showerResetsTo: 100,
+      wantsShowerBelow: 40,
+    },
+
+    energy: {
+      perHourAwake: -1.5,
+      /** Applies during sleep only. A nap gives its flat bonus instead. */
+      perHourAsleep: 10,
+      tiredBelow: 30,
+      exhaustedBelow: 15,
+    },
+
+    boredom: {
+      /**
+       * While awake, unless the current action has its own boredomPerHour.
+       * Small actions without one (eating, showering, talking) count as idle.
+       */
+      perHourIdle: 12,
+      /** After sleep (not a nap), boredom is set to this value. */
+      onWakingResetsTo: 45,
+      restlessAbove: 50,
+      resistsWorkAbove: 75,
+      unbearableAbove: 90,
+    },
+
+    /**
+     * Morning grogginess: for this long after waking, productive actions feel harder.
+     * docs/design/needs-and-actions.md, "Morning grogginess"
+     */
+    grogginessMinutesAfterWaking: 60,
+  },
+
+  // ---------------------------------------------------------------------------
+  // The apartment: mess and fridge
+  // docs/design/premise-and-world.md, "Apartment mess" and "Fridge"
+  // Mess: 0 = spotless, 100 = filthy. Effects of actions are in mandoActions.
+  // ---------------------------------------------------------------------------
+  apartment: {
+    mess: {
+      min: 0,
+      max: 100,
+      /** Builds slowly while Mando is awake at home. Meals add more (see actions). */
+      perHourAwakeAtHome: 0.5,
+      messyAbove: 50,
+      filthyAbove: 80,
+    },
+    fridge: {
+      /** The fridge holds food counted in meals. */
+      capacityMeals: 12,
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Mando's actions
+  // Durations: docs/design/needs-and-actions.md, "Mando: big actions" and
+  //   "Mando: small actions" tables.
+  // Need effects: the "Action effects" column of the "Needs" table.
+  //
+  // `big: true` = takes hours, can't be interrupted, goes into long-term memory.
+  // Effects are added ON TOP of the normal hourly rates (needs-and-actions.md,
+  // "How effects combine"). Effect keys:
+  //   hunger / energy / cleanliness / boredom / mess: one-off change.
+  //   boredomPerHour: replaces the idle boredom rate while doing the action.
+  //   coins: money gained (positive) or spent (negative).
+  //   fridgeMeals: meals added to (positive) or taken from (negative) the fridge.
+  //   asleep: true = asleep rates apply during it.
+  // ---------------------------------------------------------------------------
+  mandoActions: {
+    // Big actions
+    workShift: {
+      big: true,
+      minutes: 240,
+      coins: 30,
+      energy: -30,
+      cleanliness: -20,
+      boredomPerHour: 15,
+    },
+    lateNightGrind: {
+      big: true,
+      minutes: 120,
+      coins: 15,
+      energy: -30,
+      boredomPerHour: 15,
+    },
+    filmContent: {
+      big: true,
+      minutes: 120,
+      energy: -15,
+      boredomPerHour: -10,
+    },
+    gamingMarathon: {
+      big: true,
+      minutes: { min: 180, max: 300 },
+      energy: -10,
+      boredomPerHour: -25,
+    },
+    sleep: {
+      big: true,
+      minutes: { min: 360, max: 540 },
+      asleep: true,
+      boredomPerHour: 0,
+    },
+    deepClean: {
+      big: true,
+      minutes: 90,
+      energy: -15,
+      cleanliness: -15,
+      mess: -60,
+      boredomPerHour: 20,
+    },
+    groceryRun: {
+      big: true,
+      minutes: 60,
+      energy: -5,
+      coins: -8,
+      /** Fills the fridge up to capacity, at most this many meals. */
+      fridgeMeals: 12,
+      /** Out of the house: a change of scene, so boredom holds steady. */
+      boredomPerHour: 0,
+    },
+
+    // Small actions
+    eatFromFridge: {
+      big: false,
+      minutes: 15,
+      hunger: 35,
+      fridgeMeals: -1,
+      mess: 3,
+    },
+    cookMeal: {
+      big: false,
+      minutes: 30,
+      hunger: 60,
+      fridgeMeals: -1,
+      mess: 6,
+      boredom: 5,
+    },
+    orderTakeout: {
+      big: false,
+      minutes: 30,
+      hunger: 60,
+      coins: -15,
+      mess: 4,
+    },
+    shower: {
+      big: false,
+      minutes: 15,
+      // Sets cleanliness to needs.cleanliness.showerResetsTo.
+    },
+    scrollPhone: {
+      big: false,
+      minutes: { min: 15, max: 30 },
+      boredomPerHour: -15,
+    },
+    watchTv: {
+      big: false,
+      minutes: { min: 30, max: 60 },
+      boredomPerHour: -20,
+    },
+    nap: {
+      big: false,
+      minutes: { min: 30, max: 60 },
+      asleep: true,
+      /** Flat bonus, in place of the per-hour sleep gain. No boredom reset after a nap. */
+      energy: 15,
+      boredomPerHour: 0,
+    },
+    postContent: {
+      big: false,
+      minutes: 5,
+      // Triggers the content payout roll (see contentPayouts).
+    },
+    checkFollowerStats: {
+      big: false,
+      minutes: 5,
+    },
+    doDishes: {
+      big: false,
+      minutes: 15,
+      mess: -25,
+      boredom: 5,
+    },
+    talkToKimi: {
+      big: false,
+      minutes: 5,
+    },
+    /** Look for a missing item (controller or phone). See hiddenItems. */
+    searchForItem: {
+      big: false,
+      minutes: 15,
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Kimi's actions
+  // docs/design/needs-and-actions.md, "Kimi" table
+  // cost = points. minutes: 0 = instant. "Wait" has no fixed duration.
+  // ---------------------------------------------------------------------------
+  kimiActions: {
+    observeMando: { cost: 0, minutes: 0 },
+    thinkOrReflect: { cost: 0, minutes: 0 },
+    wait: { cost: 0 },
+    talkToMando: { cost: 1, minutes: 5 },
+    encourageOrPraise: { cost: 1, minutes: 5 },
+    leaveNote: { cost: 1, minutes: 5 },
+    makePlan: { cost: 2, minutes: 30 },
+    prepareContentIdea: {
+      cost: 2,
+      minutes: 30,
+      // Changes the payout odds: see contentPayouts.*.chanceWithKimiIdea.
+    },
+    setUpCamera: {
+      cost: 2,
+      minutes: 15,
+      /** Mando's next filming session costs this much energy instead of 15. */
+      filmingEnergy: -8,
+      /** ...and lowers boredom this much per hour instead of 10. */
+      filmingBoredomPerHour: -15,
+    },
+    layOutWorkStuff: { cost: 2, minutes: 15 },
+    prepMeal: {
+      cost: 2,
+      minutes: 30,
+      /** Turns one fridge meal into a prepped meal. */
+      fridgeMeals: -1,
+      /** Eating the prepped meal (as "eat from fridge") gives this much hunger instead of 35. */
+      mealHunger: 60,
+    },
+    tidyApartment: { cost: 2, minutes: 60, mess: -30 },
+    guiltTrip: { cost: 3, minutes: 5 },
+    bringUpPastFailures: { cost: 3, minutes: 5 },
+    hideController: { cost: 4, minutes: 5 },
+    hidePhone: { cost: 4, minutes: 5 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Hidden items and catching Kimi
+  // docs/design/needs-and-actions.md, "Hidden items"
+  // ---------------------------------------------------------------------------
+  hiddenItems: {
+    /** Chance each "search for item" finds it. */
+    findChancePerSearch: 0.4,
+    /** Chance per hour, while awake at home, that he stumbles on it without looking. */
+    stumbleChancePerHourAtHome: 0.03,
+    /** When he finds it, the chance he works out Kimi hid it. */
+    catchKimiChance: { whenSearching: 0.6, whenStumbling: 0.3 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Economy
+  // docs/design/economy-and-luck.md, "Economy"; docs/design/dials.md
+  // (shift, side-gig, grocery and takeout money are in mandoActions above)
+  // ---------------------------------------------------------------------------
+  economy: {
+    /** Taken automatically at rentDue. Anything left over stays with Mando. */
+    rentPerWeek: 100,
+  },
+
+  // ---------------------------------------------------------------------------
+  // Content payouts: one roll per posted video
+  // docs/design/economy-and-luck.md, "Content payouts" table
+  // Chances in each column add up to 1.
+  // ---------------------------------------------------------------------------
+  contentPayouts: {
+    flop: {
+      chance: 0.7,
+      /** With Kimi's idea, the extra viral chance comes out of flops. */
+      chanceWithKimiIdea: 0.67,
+      coins: { min: 0, max: 3 },
+      followers: { min: 0, max: 10 },
+    },
+    decent: {
+      chance: 0.25,
+      chanceWithKimiIdea: 0.25,
+      coins: { min: 5, max: 15 },
+      followers: { min: 10, max: 50 },
+    },
+    viral: {
+      chance: 0.05,
+      chanceWithKimiIdea: 0.08,
+      coins: { min: 40, max: 60 },
+      followers: { min: 200, max: 500 },
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Fortune: the one slow number behind luck, Kimi's points and persuadability
+  // (the docs also call it the "luck baseline")
+  // docs/design/economy-and-luck.md, "Baseline: a moving average" and
+  //   "Recovery rule"; docs/design/dials.md
+  //   fortune_new = (1 - weight) * fortune_old + weight * weekResult
+  // ---------------------------------------------------------------------------
+  fortune: {
+    min: 0,
+    max: 1,
+    starting: 0.6,
+    /** Weight of the newest week (0.1 = "0.9 old + 0.1 new"). */
+    newWeekWeight: 0.1,
+    /** The week's result fed into the formula. */
+    weekResult: { survived: 1, evicted: 0 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Weekly luck
+  // docs/design/economy-and-luck.md, "Weekly randomness", "Weekly cap";
+  //   docs/design/dials.md
+  // Each Monday the week is rolled as a spike week, a drought week or a typical one.
+  // ---------------------------------------------------------------------------
+  luck: {
+    /** About 1 in 5 weeks (the docs say 1 in 4 to 6). */
+    spikeWeekChance: 0.2,
+    /** About 1 in 7 weeks. */
+    droughtWeekChance: 0.15,
+    /** Typical and spike weeks: chance per day of a small event. */
+    smallEventChancePerDay: 0.2,
+    /** Spike weeks also get this many spike events, at a random time. */
+    spikeEventsPerSpikeWeek: 1,
+    /** Drought weeks: no positive events, and this chance per day of a cost event. */
+    droughtCostChancePerDay: 0.15,
+    /**
+     * Tuning target, not used by the rules: a typical week's luck should land in
+     * this fraction of rent. With the chances above it averages about 16%.
+     */
+    typicalWeekFractionOfRent: { min: 0.1, max: 0.25 },
+    /** Weekly cap on positive luck = base + perFortune * fortune, rounded down (60 at the start). */
+    weeklyCap: { base: 30, perFortune: 50 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Luck events: what Mando experiences (he never hears the word "luck")
+  // docs/design/economy-and-luck.md, "Luck events" table
+  // Positive events count toward the weekly cap.
+  // ---------------------------------------------------------------------------
+  luckEvents: {
+    findsMoneyInCouch: { kind: "small", coins: { min: 5, max: 10 } },
+    friendPaysBackDebt: { kind: "small", coins: { min: 10, max: 15 } },
+    sellsOldItemOnline: { kind: "small", coins: { min: 10, max: 15 } },
+    scratchieWin: { kind: "small", coins: { min: 5, max: 20 } },
+    giftMoneyFromFamily: { kind: "spike", coins: { min: 30, max: 50 } },
+    taxRefund: { kind: "spike", coins: { min: 40, max: 50 } },
+    parkingFine: { kind: "drought", coins: { min: -10, max: -10 } },
+    crackedPhoneScreen: { kind: "drought", coins: { min: -15, max: -15 } },
+    surprisePhoneBill: { kind: "drought", coins: { min: -20, max: -10 } },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Kimi's points and Mando's persuadability
+  // docs/design/economy-and-luck.md, "Kimi's points and the recovery rule";
+  //   docs/design/dials.md
+  // ---------------------------------------------------------------------------
+  kimiPoints: {
+    /** Weekly budget = base + perFortune * fortune, rounded down (50 at the start). No carry-over. */
+    weeklyBudget: { base: 35, perFortune: 25 },
+  },
+  persuadability: {
+    /** Persuadability = base - fortune (0.9x at the start). Used in confidence below. */
+    base: 1.5,
+  },
+
+  // ---------------------------------------------------------------------------
+  // Belief and confidence
+  // docs/design/economy-and-luck.md, "Belief"
+  // Belief: 0 to 100, how sure Mando is that "it'll work itself out".
+  // Confidence (what his prompt shows) = belief - (persuadability - 1) * persuadabilityWeight,
+  // clamped to 0..100. Low fortune -> higher persuadability -> lower confidence.
+  // ---------------------------------------------------------------------------
+  belief: {
+    min: 0,
+    max: 100,
+    /** One-off changes to belief. Big wins count far more than small ones. */
+    change: {
+      smallLuckEvent: 3,
+      spikeLuckEvent: 15,
+      droughtCost: -5,
+      decentPost: 2,
+      viralPost: 20,
+      rentPaid: 5,
+      eviction: -30,
+    },
+    persuadabilityWeight: 40,
+    /** Confidence bands for the prompt's feeling, from top down. */
+    confidence: {
+      certainAbove: 80,
+      confidentAbove: 60,
+      relaxedAbove: 40,
+      worriedAbove: 20,
+      // 20 and below: panicking.
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Followers
+  // docs/design/economy-and-luck.md, "Content payouts"
+  // Checking stats compares against the last check; the band sets his mood.
+  // ---------------------------------------------------------------------------
+  followers: {
+    /** Gained since the last check: under flatBelow = flat, surgingFrom or more = surging. */
+    gainedSinceLastCheck: { flatBelow: 10, surgingFrom: 50 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Thinking schedule
+  // docs/design/brain-loop.md, "When they think"; docs/design/dials.md
+  // ---------------------------------------------------------------------------
+  thinking: {
+    /** Heartbeat while awake and idle or doing small actions. */
+    heartbeatMinutes: 15,
+    /** Kimi's slower check while Mando is away. */
+    kimiAloneCheckMinutes: { min: 30, max: 60 },
+    /** At most this many lines of speech in a row (either agent's) before someone has to act. */
+    conversationCap: 6,
+  },
+
+  // ---------------------------------------------------------------------------
+  // Memory
+  // docs/design/memory.md; docs/design/dials.md
+  // ---------------------------------------------------------------------------
+  memory: {
+    shortTermActions: 10,
+    shortTermThoughts: 50,
+  },
+} as const;

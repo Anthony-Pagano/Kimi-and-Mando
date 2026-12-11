@@ -1,0 +1,25 @@
+# Tech stack
+
+Everything is written in TypeScript, so the simulation, world server and 3D viewer share one set of types.
+
+- **Simulation and world server:** TypeScript on Node.js. Shared types define the world state, needs, actions, events and each agent's response (thought, speech, action).
+- **AI responses:** parsed and validated against those types (for example with Zod), so an invalid or impossible action is rejected before it reaches the world.
+- **Storage, from the memory stage:** Postgres, with vector search for memory retrieval later.
+- **Viewer:** three.js in the browser, using the same types.
+- **Tests:** world rules (needs, actions, rent, the luck cap) are tested with no AI calls.
+
+## Repository layout
+
+An npm workspaces monorepo. Packages are created only when a step needs them.
+
+```
+packages/
+├── shared/   types used everywhere: world state, needs, actions, events, agent responses
+├── sim/      the simulation: clock, needs, actions, economy, luck, events, config/dials.ts
+├── agents/   perception (privacy), prompt building, AI client, response validation, memory, conversation
+├── server/   later: world server, database, live updates to viewers
+└── viewer/   later: three.js apartment, thought bubbles, history logs
+tools/        later: fast-forward runner, log reader, mood-over-time analysis
+```
+
+The text prototype needs only `shared`, `sim` and `agents`.

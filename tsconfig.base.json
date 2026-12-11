@@ -1,0 +1,30 @@
+{
+  // Shared compiler settings. Every package's tsconfig.json extends this file.
+  "compilerOptions": {
+    // Modern JavaScript output and ES modules (import/export).
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    // "bundler" resolution lets imports omit the .js extension. tsc only checks
+    // types here (noEmit); Vitest and, later, tsx run the code.
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "types": ["node"],
+
+    // Strictness: catch mistakes at compile time.
+    "strict": true,
+    // array[i] and record[key] might be undefined, so make us check.
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // Every file can be compiled on its own (needed by Vitest's fast transpiler).
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  }
+}

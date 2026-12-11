@@ -1,0 +1,37 @@
+# Decisions
+
+Newest first. Each entry: the decision and why. Details live in the design files.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-11 | Rent is taken automatically at 12am Monday; money left over stays and later buys wants (things for the apartment, such as a gaming chair) | Author's answer. Keeps rent simple and gives surplus money a purpose |
+| 2026-12-11 | Balance numbers set by Claude at the author's request: food, mess, starting values, luck week types, belief, hidden items, follower mood (all in `dials.ts`) | Target: Kimi's path (3 shifts and a few posts) just covers rent and food, 2 shifts needs luck, 1 shift means eviction. To tune in fast-forward |
+| 2026-12-11 | Action effects add on top of hourly rates; an action's own boredom rate replaces the idle rate | The design's worked examples only add up this way |
+| 2026-12-11 | Kimi's content idea takes its extra 3% viral chance from flops | Keeps payout chances adding up to 100% |
+| 2026-12-11 | Fortune's week result: survived 1, evicted 0; "luck baseline" and fortune are one number | Matches the docs' own example (one eviction: 0.6 to 0.54, Kimi's points 50 to 48) |
+| 2026-12-11 | Persuadability lowers or raises the confidence shown in Mando's prompt | The AI makes the choice, so persuadability can only act through a feeling |
+| 2026-12-11 | 5-minute clock tick; fast-forward runs ticks without waiting | Every duration is a multiple of 5 minutes; AI calls limit the speed anyway |
+| 2026-12-11 | Conversation cap counts lines of speech from either agent (6 in a row) | Cheapest reading; each line is an AI call |
+| 2026-12-11 | Mando gets a "search for a missing item" action | The design mentions him searching for hidden items but had no action for it |
+| 2026-12-11 | Repo setup: npm workspaces with `shared`, `sim` and `agents`; each package's entry is its `src/index.ts`, with no build step | Packages import each other's TypeScript directly, so there's nothing to compile before running tests. A build step can be added if the server ever needs one |
+| 2026-12-11 | Vitest as the test runner, run once from the root over all packages | Runs TypeScript with no extra setup, is fast, and uses the familiar `describe`/`it`/`expect` style. Considered Jest (needs extra TypeScript setup) and Node's built-in `node:test` (fewer features, weaker watch mode) |
+| 2026-12-11 | `tsc` only checks types (`noEmit`) and uses `bundler` module resolution | Imports don't need `.js` extensions. Code runs through Vitest now and a TypeScript runner (such as tsx) later, not through compiled output |
+| 2026-12-11 | Strict TypeScript plus `noUncheckedIndexedAccess`, no unused variables or parameters | Catches "this might be undefined" bugs at compile time, for example reading a memory slot that doesn't exist |
+| 2026-12-11 | `dials.ts` is one read-only `DIALS` object grouped by design-doc section, using the docs' units (per hour, minutes, coins, 0 to 1 chances) and `{ min, max }` for ranges | Each value can be compared to its doc line at a glance. Numbers the docs give only in words are listed at the bottom of the file, not guessed |
+| 2026-12-11 | TypeScript everywhere, as a monorepo | Simulation, server and 3D viewer share one set of types |
+| 2026-12-11 | DeepSeek V4.1 Flash via a non-China host with zero data retention | Among the cheapest capable models; clearer data handling once visitor messages exist |
+| 2026-12-11 | Needs: hunger ~3 meals a day, cleanliness one shower a day, energy mostly action-driven, boredom rises fast and resets to ~45 on waking | Makes Mando's default an unproductive day that starts with scrolling |
+| 2026-12-11 | Mando's description says what can move him (rent close, good mood, Kimi making tasks easy) | A purely lazy description risks the AI always refusing, so Kimi never wins |
+| 2026-12-11 | Trust and resentment come only from memory, not numbers | Part of the experiment: does a relationship emerge from memory alone? |
+| 2026-12-11 | "Easier" effects of Kimi's help are a line in Mando's prompt unless a number is given | Fits the hybrid model: numbers shape feelings, the AI decides |
+| 2026-12-11 | Kimi's points, Mando's persuadability and the luck cap all follow one slow fortune baseline | Each week should feel similar to the last; only runs of weeks shift the balance |
+| 2026-12-11 | Kimi gets ~50 points a week, reset weekly | Real-time weeks need several attempts a day; weekly budget lets her save for Sunday night |
+| 2026-12-11 | Hybrid decision model | Keeps the luck, belief and points systems meaningful while the AI makes real choices |
+| 2026-12-11 | Thinking is event-driven plus a 15-minute heartbeat; none during big actions or sleep; conversation cap of 6 | Keeps costs low and prevents agents ping-ponging forever |
+| 2026-12-11 | Big actions are labelled in code and can't be interrupted | Simple and predictable; Kimi has to wait out a gaming marathon |
+| 2026-12-11 | Thoughts and speech returned in one call; thoughts never shared between agents | Cheaper than two calls; the gap between thought and speech is the main entertainment |
+| 2026-12-11 | Short-term memory windows plus long-term big actions and weekly reflections | Keeps memory small while evictions are still remembered |
+| 2026-12-11 | One game week = one real week; rent due 12am Monday Sydney time | Syncs with real life; Sunday night becomes the weekly climax |
+| 2026-12-11 | Luck baseline is a moving average (weight 0.1) plus random spikes and droughts; weekly luck always below rent | Gradual long-term drift with week-to-week drama; Mando must always take at least one real action |
+| 2026-12-11 | Evictions reset with a fail count; memories carry over; evictions hurt both | Never-ending project with shared history and real stakes |
+| 2026-12-11 | Kimi is a guardian angel; only Mando can earn money | Splits motivation from ability, so persuasion is the core mechanic |

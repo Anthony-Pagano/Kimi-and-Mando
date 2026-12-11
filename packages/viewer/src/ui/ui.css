@@ -1,0 +1,252 @@
+/*
+ * Bubbles and the history panel. Every colour and size comes from the
+ * config (visuals.ts) through CSS variables set by theme.ts; this file only
+ * says which goes where. Smaller details are proportions of those sizes
+ * (in em, or multiples of the bubble padding), so they scale together. Soft and rounded, like the rest of the toy world:
+ * no sharp corners anywhere.
+ */
+
+/* The layer of bubbles over the 3D scene lets clicks and drags through to the camera… */
+.bubble-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* …except on the bubbles themselves. Each anchor is a point above a head, with no size. */
+.bubble-anchor {
+  width: 0;
+  height: 0;
+}
+
+.bubble-stack {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bubble-gap);
+  width: max-content;
+  max-width: var(--bubble-max-width);
+  pointer-events: auto;
+  cursor: pointer;
+  font: var(--bubble-font-size) / 1.35 system-ui, sans-serif;
+}
+/* Mando's grow up and to the left of his head, Kimi's up and to the right, so they don't cover each other. */
+.bubble-anchor.mando .bubble-stack {
+  right: 0;
+  align-items: flex-end;
+}
+.bubble-anchor.kimi .bubble-stack {
+  left: 0;
+  align-items: flex-start;
+}
+.bubble-anchor.mando {
+  --fill: var(--mando-speech-fill);
+  --edge: var(--mando-speech-edge);
+  --thought-fill: var(--mando-thought-fill);
+  --thought-edge: var(--mando-thought-edge);
+  --ink: var(--mando-text);
+}
+.bubble-anchor.kimi {
+  --fill: var(--kimi-speech-fill);
+  --edge: var(--kimi-speech-edge);
+  --thought-fill: var(--kimi-thought-fill);
+  --thought-edge: var(--kimi-thought-edge);
+  --ink: var(--kimi-text);
+}
+
+.bubble {
+  position: relative;
+  padding: var(--bubble-padding);
+  color: var(--ink);
+  border: var(--bubble-edge-width) solid var(--edge);
+  background: var(--fill);
+  overflow-wrap: anywhere;
+}
+/* Hidden means hidden, whatever display a kind of bubble has (the puff is a grid). */
+.bubble-stack > .bubble[hidden] {
+  display: none;
+}
+
+/* Speech: a rounded box with a round little tail towards the head. */
+.bubble.speech {
+  border-radius: var(--bubble-round);
+}
+.bubble.speech::after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--bubble-padding) * -1);
+  width: var(--bubble-padding);
+  height: var(--bubble-padding);
+  border-radius: 50%;
+  background: var(--fill);
+  border: var(--bubble-edge-width) solid var(--edge);
+}
+.mando .bubble.speech::after {
+  right: var(--bubble-padding);
+}
+.kimi .bubble.speech::after {
+  left: var(--bubble-padding);
+}
+/* Written down (Kimi's note): a dashed edge, like a page torn from a pad. */
+.bubble.speech.written {
+  border-style: dashed;
+}
+/* Said where nobody could hear: faded. */
+.bubble.speech.unheard {
+  opacity: var(--bubble-unheard-opacity);
+}
+.bubble .tag {
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.75;
+}
+
+/* Thought: a fully rounded cloud in the softer colour, in italics, with two shrinking puffs. */
+.bubble.thought {
+  border-radius: 999px;
+  padding-inline: calc(var(--bubble-padding) * 1.6);
+  border-color: var(--thought-edge);
+  background: var(--thought-fill);
+  font-style: italic;
+}
+.bubble.thought::before,
+.bubble.thought::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: var(--thought-fill);
+  border: var(--bubble-edge-width) solid var(--thought-edge);
+}
+.bubble.thought::before {
+  width: calc(var(--bubble-padding) * 1.2);
+  height: calc(var(--bubble-padding) * 1.2);
+  bottom: calc(var(--bubble-padding) * -1.4);
+}
+.bubble.thought::after {
+  width: calc(var(--bubble-padding) * 0.6);
+  height: calc(var(--bubble-padding) * 0.6);
+  bottom: calc(var(--bubble-padding) * -2.4);
+}
+.mando .bubble.thought::before {
+  right: calc(var(--bubble-padding) * 2);
+}
+.mando .bubble.thought::after {
+  right: calc(var(--bubble-padding) * 1.2);
+}
+.kimi .bubble.thought::before {
+  left: calc(var(--bubble-padding) * 2);
+}
+.kimi .bubble.thought::after {
+  left: calc(var(--bubble-padding) * 1.2);
+}
+
+/* Once read, a bubble shrinks to a little "…" puff, still there to click for the history. */
+.bubble.puff {
+  width: var(--bubble-puff-size);
+  height: var(--bubble-puff-size);
+  padding: 0;
+  border-radius: 50%;
+  border-color: var(--thought-edge);
+  background: var(--thought-fill);
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+/* The history panel: slides in from the right. Sizes are in em, proportions of its font size. */
+.history {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(var(--history-width), 100%);
+  display: flex;
+  flex-direction: column;
+  background: var(--history-background);
+  color: var(--history-text);
+  font: var(--history-font-size) / 1.4 system-ui, sans-serif;
+  box-shadow: -0.3em 0 1.3em rgb(0 0 0 / 12%);
+  border-radius: var(--history-round) 0 0 var(--history-round);
+  transition: transform var(--history-slide) ease, visibility var(--history-slide);
+}
+.history[hidden] {
+  display: flex;
+  transform: translateX(105%);
+  visibility: hidden;
+}
+.history header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1em 1.15em 0.4em;
+}
+.history h2 {
+  margin: 0;
+  font-size: 1.2em;
+}
+.history button {
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.3em 0.85em;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.history .tabs {
+  display: flex;
+  gap: 0.3em;
+  padding: 0 0.85em 0.6em;
+}
+.history .tabs button[aria-pressed="true"] {
+  background: rgb(0 0 0 / 8%);
+  font-weight: 600;
+}
+.history ol {
+  flex: 1;
+  margin: 0;
+  padding: 0 1.15em 1.15em;
+  list-style: none;
+  overflow-y: auto;
+}
+.history li {
+  margin: 0.7em 0;
+  padding: 0.7em 0.85em;
+  border-radius: var(--history-round);
+}
+.history li.mando {
+  background: var(--mando-speech-fill);
+  border-left: 0.3em solid var(--mando-speech-edge);
+}
+.history li.kimi {
+  background: var(--kimi-speech-fill);
+  border-left: 0.3em solid var(--kimi-speech-edge);
+}
+.history li.event {
+  padding: 0.15em 0.85em;
+  color: var(--history-muted);
+  font-size: 0.9em;
+}
+.history .meta {
+  font-size: 0.85em;
+  color: var(--history-muted);
+}
+.history p {
+  margin: 0.3em 0 0;
+}
+.history .thought {
+  font-style: italic;
+}
+.history .speech.unheard {
+  opacity: var(--bubble-unheard-opacity);
+}
+.history .tag {
+  font-size: 0.8em;
+  color: var(--history-muted);
+  margin-right: 0.3em;
+}
+.history .refused {
+  color: var(--history-muted);
+}

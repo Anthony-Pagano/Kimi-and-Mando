@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LogEntry, Mind, WorldUpdate } from "./feed";
 import { createMockSource } from "./mock-source";
 import type { Beat } from "./mock-script";
+import { timeOf } from "../ui/history-store";
 
 // A tiny script, so each test can say exactly what should happen. The real
 // day (MOCK_DAY) has its own tests in mock-script.test.ts.
@@ -258,7 +259,7 @@ describe("createMockSource", () => {
       expect(update.state.time).toBeGreaterThan(updates[i - 1]!.state.time);
       let previous = updates[i - 1]!.state.time;
       for (const entry of update.log) {
-        const time = entry.kind === "event" ? entry.event.at : entry.mind.at;
+        const time = timeOf(entry);
         expect(time).toBeGreaterThanOrEqual(previous);
         expect(time).toBeLessThanOrEqual(update.state.time);
         previous = time;

@@ -1,8 +1,11 @@
-// The browser entry: puts the stage on screen. It makes the WebGL renderer,
-// lets the viewer orbit the camera with the mouse, keeps the picture sized to
-// the window, and redraws every frame. Everything visual comes from VISUALS.
+// The browser entry: puts the stage on screen. It makes the WebGL renderer
+// and a layer of HTML bubbles over it, lets the viewer orbit the camera with
+// the mouse and click a character for their history, keeps the picture
+// sized to the window, and redraws every frame. Everything visual comes from
+// VISUALS.
 
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
+import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "./characters/director";
 import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
@@ -11,6 +14,13 @@ import { MOCK_DAY } from "./data/mock-script";
 import { createApartment } from "./scene/apartment";
 import { createOrbit } from "./scene/orbit";
 import { createStage } from "./scene/create-stage";
+import { createBubbles } from "./ui/bubbles";
+import { followWorld } from "./ui/follow-world";
+import { createHistoryPanel } from "./ui/history-panel";
+import { createHistoryStore } from "./ui/history-store";
+import { listenForPicks } from "./ui/pick";
+import { applyTheme } from "./ui/theme";
+import "./ui/ui.css";
 
 function findContainer(): HTMLElement {
   const element = document.getElementById("app");
@@ -29,6 +39,11 @@ renderer.toneMapping = NeutralToneMapping;
 renderer.toneMappingExposure = VISUALS.renderer.exposure;
 renderer.outputColorSpace = SRGBColorSpace;
 container.appendChild(renderer.domElement);
+// The bubbles' layer: HTML over the canvas, kept in step with the camera.
+const bubbleLayer = new CSS2DRenderer();
+bubbleLayer.domElement.className = "bubble-layer";
+container.appendChild(bubbleLayer.domElement);
+applyTheme(document.documentElement, VISUALS);
 
 const stage = createStage(VISUALS);
 const apartment = createApartment(VISUALS);
@@ -37,6 +52,16 @@ stage.scene.add(apartment.group);
 // console says which). Everything that moves waits for him.
 const director = createDirector(apartment, VISUALS, { mando: await findMando(VISUALS) });
 stage.scene.add(director.group);
+// Everything that has happened, the history panel showing it, and the
+// bubbles. Clicking a character or their bubbles opens their history.
+const history = createHistoryStore(VISUALS.history.limit);
+const panel = createHistoryPanel(history, VISUALS);
+container.appendChild(panel.element);
+const bubbles = createBubbles({ mando: director.mando, kimi: director.kimi }, VISUALS, (who) => panel.open(who));
+stage.scene.add(bubbles.group);
+listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) =>
+  panel.open(who),
+);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 
 function fitToWindow(): void {
@@ -44,6 +69,7 @@ function fitToWindow(): void {
   // another screen.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, VISUALS.renderer.maxPixelRatio));
   renderer.setSize(container.clientWidth, container.clientHeight);
+  bubbleLayer.setSize(container.clientWidth, container.clientHeight);
   stage.camera.aspect = container.clientWidth / container.clientHeight;
   stage.camera.updateProjectionMatrix();
 }
@@ -55,10 +81,13 @@ renderer.setAnimationLoop((now) => {
   // Time since the last frame, capped so a long pause (a hidden tab) doesn't
   // make the characters jump.
   timer.update(now);
-  director.tick(Math.min(timer.getDelta(), VISUALS.characters.maxFrameSeconds));
+  const seconds = Math.min(timer.getDelta(), VISUALS.characters.maxFrameSeconds);
+  director.tick(seconds);
+  bubbles.tick(seconds);
   // Damping only works if the controls are updated every frame.
   controls.update();
   renderer.render(stage.scene, stage.camera);
+  bubbleLayer.render(stage.scene, stage.camera);
 });
 
 // Where the world comes from. Only the mock exists for now; a live connection
@@ -68,10 +97,6 @@ const source = createMockSource({
   firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
   beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
 });
-// The characters follow every update. The console log shows the feed too,
-// until bubbles and history show it on screen.
-source.subscribe((update) => {
-  director.apply(update);
-  console.info("world update", update);
-});
+// Every update goes through the history to the characters and bubbles.
+followWorld(source, history, { director, bubbles });
 source.start();

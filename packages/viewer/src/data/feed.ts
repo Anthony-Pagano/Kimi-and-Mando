@@ -48,10 +48,23 @@ export type Mind =
   | (TurnBase & { readonly who: "mando"; readonly response: MandoResponse })
   | (TurnBase & { readonly who: "kimi"; readonly response: KimiResponse });
 
-/** One thing that happened: a world event, or a character's turn. */
+/**
+ * A character's private look back at the week, written at the rent deadline.
+ * Like thoughts, it's never shown to the other character; the audience sees
+ * everything.
+ */
+export interface Reflection {
+  readonly who: "mando" | "kimi";
+  readonly at: EpochMs;
+  readonly week: number;
+  readonly text: string;
+}
+
+/** One thing that happened: a world event, a character's turn, or a weekly reflection. */
 export type LogEntry =
   | { readonly kind: "event"; readonly event: WorldEvent }
-  | { readonly kind: "mind"; readonly mind: Mind };
+  | { readonly kind: "mind"; readonly mind: Mind }
+  | { readonly kind: "reflection"; readonly reflection: Reflection };
 
 /** One step of the world: the new state and what happened to get there. */
 export interface WorldUpdate {

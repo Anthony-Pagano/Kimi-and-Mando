@@ -1133,6 +1133,81 @@ export const VISUALS = {
 
   characters: CHARACTERS,
 
+  /**
+   * Speech and thought bubbles over the characters' heads (step 7). Sizes in
+   * CSS pixels, except `headroom` (metres in the 3D world).
+   */
+  bubbles: {
+    /** Mando's: warm coral tones (art-style.md). */
+    mando: {
+      speechFill: "#FFF1E8",
+      speechEdge: "#F28C5B",
+      thoughtFill: "#FFE3D3",
+      thoughtEdge: "#E9A27F",
+      text: "#4B3A2F",
+    },
+    /** Kimi's: blue and purple. */
+    kimi: {
+      speechFill: "#EEF1FE",
+      speechEdge: "#5C7FE8",
+      thoughtFill: "#EFE9FC",
+      thoughtEdge: "#8B6BDA",
+      text: "#2B3470",
+    },
+    /** How far above the top of each head the bubbles start, in metres. */
+    headroom: 0.12,
+    fontSize: 14,
+    /** The widest a bubble grows before its text wraps. */
+    maxWidth: 240,
+    padding: 10,
+    /** Corner rounding of a speech bubble. Thought bubbles are fully rounded clouds. */
+    round: 16,
+    edgeWidth: 2,
+    /** Space between a character's two bubbles. */
+    gap: 6,
+    /** Size of the little "…" puff a bubble shrinks to once read. */
+    puffSize: 26,
+    /** Faded speech that went unheard: how see-through (1 = solid). */
+    unheardOpacity: 0.55,
+    /**
+     * How long a bubble stays open: long enough to read its text, within limits.
+     * Seconds = clamp(perCharacter × the longer text's length, min, max).
+     */
+    readSeconds: { perCharacter: 0.07, min: 6, max: 20 },
+  },
+
+  /** The history panel: a character's past thoughts, speech and actions (step 7). */
+  history: {
+    /** The most entries kept; the oldest go first. */
+    limit: 500,
+    /** Panel width in CSS pixels (narrower screens get the whole width). */
+    width: 380,
+    /** Text size in CSS pixels; the panel's other sizes are in proportion to it. */
+    fontSize: 14,
+    /** Rounding of the panel's inner corners and its entries, in CSS pixels. */
+    round: 16,
+    /** Seconds it takes to slide in or out. */
+    slideSeconds: 0.25,
+    /** The panel's own colours: paper-like, with muted grey for world events. */
+    background: "#FBF7F1",
+    text: "#3A2C24",
+    muted: "#8C8079",
+    /** How close to the bottom (CSS pixels) still counts as "at the bottom", so new entries keep scrolling into view. */
+    followSlack: 40,
+    /** Times are shown in the apartment's time zone. */
+    timeZone: "Australia/Sydney",
+    /** Events left out because the turn above them already says the same (he started scrolling his phone). */
+    hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished"] as readonly string[],
+  },
+
+  /** Telling a click on a character from a drag that turns the camera. */
+  pick: {
+    /** The pointer may move at most this far (CSS pixels) between press and release. */
+    clickPixels: 5,
+    /** And be released within this many seconds. */
+    clickSeconds: 0.4,
+  },
+
   /** Playback of the mock day (src/data/mock-script.ts), until the real server exists. */
   mock: {
     /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */

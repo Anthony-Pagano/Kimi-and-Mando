@@ -1,0 +1,41 @@
+// Hands the config's bubble and panel colours and sizes to the style sheet
+// (ui.css) as CSS variables, so every value still lives in visuals.ts.
+
+import type { Visuals } from "../config/visuals";
+
+/** The CSS variables for the bubbles and the history panel, by name. */
+export function themeVariables(visuals: Visuals): Record<string, string> {
+  const { bubbles, history } = visuals;
+  const px = (value: number): string => `${value}px`;
+  const variables: Record<string, string> = {
+    "--bubble-font-size": px(bubbles.fontSize),
+    "--bubble-max-width": px(bubbles.maxWidth),
+    "--bubble-padding": px(bubbles.padding),
+    "--bubble-round": px(bubbles.round),
+    "--bubble-edge-width": px(bubbles.edgeWidth),
+    "--bubble-gap": px(bubbles.gap),
+    "--bubble-puff-size": px(bubbles.puffSize),
+    "--bubble-unheard-opacity": String(bubbles.unheardOpacity),
+    "--history-width": px(history.width),
+    "--history-font-size": px(history.fontSize),
+    "--history-round": px(history.round),
+    "--history-slide": `${history.slideSeconds}s`,
+    "--history-background": history.background,
+    "--history-text": history.text,
+    "--history-muted": history.muted,
+  };
+  for (const who of ["mando", "kimi"] as const) {
+    const colors = bubbles[who];
+    variables[`--${who}-speech-fill`] = colors.speechFill;
+    variables[`--${who}-speech-edge`] = colors.speechEdge;
+    variables[`--${who}-thought-fill`] = colors.thoughtFill;
+    variables[`--${who}-thought-edge`] = colors.thoughtEdge;
+    variables[`--${who}-text`] = colors.text;
+  }
+  return variables;
+}
+
+/** Sets the variables on an element (the page's root), where the style sheet reads them. */
+export function applyTheme(element: HTMLElement, visuals: Visuals): void {
+  for (const [name, value] of Object.entries(themeVariables(visuals))) element.style.setProperty(name, value);
+}

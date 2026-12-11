@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { VISUALS } from "../config/visuals";
+import { themeVariables } from "./theme";
+
+// The style sheet's text, read with Node's file reader. (Tests hand CSS
+// imports over empty, and the viewer's types are the browser's, so Node's
+// reader is loaded by name with just the type it needs.)
+const fs = (await import("node:fs" as string)) as { readFileSync(path: URL, encoding: "utf8"): string };
+const css = fs.readFileSync(new URL("./ui.css", import.meta.url), "utf8");
+
+describe("the bubble and panel theme", () => {
+  it("gives the style sheet every variable it reads, and nothing it doesn't", () => {
+    const read = new Set([...css.matchAll(/var\((--[a-z-]+)\)/g)].map((match) => match[1]!));
+    // Set inside the style sheet itself, per character.
+    for (const own of ["--fill", "--edge", "--thought-fill", "--thought-edge", "--ink"]) read.delete(own);
+    expect([...read].sort()).toEqual(Object.keys(themeVariables(VISUALS)).sort());
+  });
+
+  it("uses the art style's colours: coral for Mando, blue and purple for Kimi", () => {
+    const variables = themeVariables(VISUALS);
+    expect(variables["--mando-speech-edge"]).toBe("#F28C5B");
+    expect(variables["--kimi-speech-edge"]).toBe("#5C7FE8");
+    expect(variables["--kimi-thought-edge"]).toBe("#8B6BDA");
+  });
+
+  it("has no colours of its own in the style sheet, apart from see-through shadows", () => {
+    expect(css.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull();
+  });
+
+  it("hides a hidden bubble with a rule stronger than any bubble's own display", () => {
+    // Two classes and an attribute beat any ".bubble.<kind>" rule (two classes).
+    expect(css).toMatch(/\.bubble-stack > \.bubble\[hidden\]\s*\{\s*display: none;/);
+    expect(css).not.toMatch(/^\.bubble\[hidden\]/m);
+  });
+});

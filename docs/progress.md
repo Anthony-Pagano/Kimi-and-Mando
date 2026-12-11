@@ -92,7 +92,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** viewer step 6 (Mando's animation system). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** viewer step 7 (bubbles and history). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -128,7 +128,13 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Every size and speed is in `VISUALS.characters.kimi.motion`.
   - Review: her head aimed 12° low when she leaned in, and rolled at big turns; fixed by aiming in the frame her head hangs in and turning before nodding, with tests that measure where her head actually points.
 
-**Next:** step 6, Mando's animation system (action → clip table, GLB clips with smooth blending, simple stand-in poses until real clips exist).
+- Step 6, Mando's animation (2026-12-12):
+  - Each action plays one of eight clips (idle, walk, sit, sit with phone, sit gaming, lie down, eat, talk) from one table in the config. If a clip doesn't fit the pose of the spot he's at, that pose's basic clip plays (talking to Kimi from the couch keeps him seated).
+  - Clips blend smoothly into each other, and his height onto a seat or bed eases over the same time.
+  - The placeholder plays stand-in clips made of keyframes in the config. A real model dropped in at `packages/viewer/public/models/mando.glb` replaces it, with its own clips and bones found by the names in the config.
+  - Review: every clip after the first was being thrown away by the zero-length step after each update, so he walked without moving his legs. Fixed, with tests that check what actually plays.
+
+**Next:** step 7, speech and thought bubbles, and click a character for their history.
 
 **Open (viewer):**
 
@@ -138,6 +144,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
 - `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger); the author's later overnight instruction to rig Mando in Blender is recorded in `decisions.md` (Viewer). Update the art style's animation plan if the author agrees.
 - **Before step 7 (bubbles):** a late visitor's backlog and a re-sent latest update would replay old lines; bubbles and Kimi's attention need one rule for "is this line new" (by its time, `mind.at`).
+- **Step 9 (real Mando):** walk clips must be "in place" (no forward drift); real sitting and lying clips lower his hips themselves, so the seat and lying heights get measured for that model and its clips.
 - **Step 10 (real Kimi):** her animator overwrites her body's scale and lean and her head's rotation; a GLB's pieces may carry their own resting rotation or scale, so capture those and animate on top of them.
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.
 

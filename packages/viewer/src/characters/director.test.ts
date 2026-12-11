@@ -135,7 +135,7 @@ describe("the director", () => {
     director.apply(update("away", "workShift"));
     let doorOpened = false;
     run(director, 20, () => {
-      if (director.frontDoor.rotation.y > degrees(45)) doorOpened = true;
+      if (Math.abs(director.frontDoor.rotation.y) > degrees(45)) doorOpened = true;
     });
     expect(doorOpened).toBe(true);
     expect(director.mando.root.visible).toBe(false);
@@ -628,11 +628,11 @@ describe("the director, as an action goes on", () => {
     // Four hours of cleaning, an hour of game time each real second, held at 1.5 hours in: the second stop.
     director.apply(timed("livingArea", "deepClean", 4, 0, { pace: HOUR / 1000, until: start.time + 1.5 * HOUR }));
     director.tick(0);
-    expect(at(director, "cleanLiving")).toBe(true);
+    expect(at(director, "cleanKitchen")).toBe(true);
     run(director, 1.2);
     expect(director.mandoClip).toBe("walk");
     run(director, 30);
-    expect(at(director, "cleanKitchen")).toBe(true);
+    expect(at(director, "cleanLiving")).toBe(true);
   });
 
   it("starts a page opened in the middle of a round at the stop for that time", () => {

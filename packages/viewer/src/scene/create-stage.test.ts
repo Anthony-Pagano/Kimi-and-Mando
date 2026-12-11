@@ -39,20 +39,18 @@ describe("createStage", () => {
     expect(stage.key.shadow.mapSize.toArray()).toEqual([key.shadowMapSize, key.shadowMapSize]);
   });
 
-  it("reaches every corner of the floor with the key light's shadows", () => {
-    // The shadow map is a picture taken from the light. A floor point gets
-    // shadows only if it lands inside that picture: 0 to 1 across and up.
+  it("reaches every corner of the home with the key light's shadows", () => {
+    // The shadow map is a picture taken from the light. A point casts and
+    // catches shadows only if it lands inside that picture: 0 to 1 across and
+    // up. A shadow on the ground lands where what casts it does, so the home's
+    // own corners, floor to wall top, cover the ground around it too.
     stage.key.updateMatrixWorld();
     stage.key.target.updateMatrixWorld();
     stage.key.shadow.updateMatrices(stage.key);
-    const half = VISUALS.floor.size / 2;
-    for (const [x, z] of [
-      [-half, -half],
-      [-half, half],
-      [half, -half],
-      [half, half],
-    ] as const) {
-      const inShadowMap = new Vector3(x, 0, z).applyMatrix4(stage.key.shadow.matrix);
+    const { walls } = VISUALS.apartment;
+    const corners = walls.flatMap(({ from, to, height }) => [from, to].flatMap(([x, z]) => [new Vector3(x, 0, z), new Vector3(x, height, z)]));
+    for (const corner of corners) {
+      const inShadowMap = corner.applyMatrix4(stage.key.shadow.matrix);
       expect(inShadowMap.x).toBeGreaterThanOrEqual(0);
       expect(inShadowMap.x).toBeLessThanOrEqual(1);
       expect(inShadowMap.y).toBeGreaterThanOrEqual(0);

@@ -182,7 +182,8 @@ export interface NeedBandSpec {
 // The apartment (docs/design/premise-and-world.md: four rooms). A dollhouse
 // seen from the front right: 11 m wide (x −5.5 to 5.5), 8 m deep (z −4 at
 // the back to 4 at the front). Layout and reasons in
-// packages/viewer/plans/2026-12-11-viewer-step-3-apartment.md.
+// packages/viewer/plans/2026-12-11-viewer-step-3-apartment.md, as moved so that
+// Mando faces the camera at whatever he does (2026-12-12-viewer-looks-mando.md).
 
 const ROOMS: Readonly<Record<Room, RoomSpec>> = {
   bedroom: { x: [-5.5, -1], z: [-4, 1], floorColor: "#EADCF0" },
@@ -191,8 +192,8 @@ const ROOMS: Readonly<Record<Room, RoomSpec>> = {
   livingArea: { x: [-1, 5.5], z: [-1.5, 4], floorColor: "#F3E4D2" },
 };
 
-/** Wall heights: the back and left walls are full; inside walls are low enough to see over; the cut-away front and right are a rim. */
-const WALL_HEIGHT = { full: 2.6, half: 1, rim: 0.3 };
+/** Wall heights: the back and left walls are full, just over the tallest furniture (lower walls leave the home more of the window); inside walls are low enough to see over; the cut-away front and right are a rim. */
+const WALL_HEIGHT = { full: 2.1, half: 1, rim: 0.3 };
 
 const WALLS: readonly WallSpec[] = [
   { from: [-5.5, -4], to: [5.5, -4], height: WALL_HEIGHT.full },
@@ -234,14 +235,15 @@ const FURNITURE: readonly FurnitureSpec[] = [
   {
     name: "rug",
     room: "livingArea",
-    at: [2.3, 1.2],
+    at: [1.5, 1.7],
     parts: [{ shape: "box", size: [3, 0.03, 2], round: 0.015, at: [0, 0.015, 0], color: "#F4CDBE" }],
   },
   {
-    // Faces the TV (towards the back, −z).
+    // Its back against the low wall to the bathroom, facing across the room (+x): he sits side-on to the camera, never with his back to it.
     name: "couch",
     room: "livingArea",
-    at: [2.3, 2.9],
+    at: [-0.33, 1.75],
+    turn: -85,
     parts: [
       { shape: "box", size: [2.3, 0.4, 0.95], round: 0.12, at: [0, 0.2, 0], color: "#7FB3AE" },
       { shape: "box", size: [2.3, 0.6, 0.28], round: 0.12, at: [0, 0.6, 0.34], color: "#7FB3AE" },
@@ -254,7 +256,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
   {
     name: "coffeeTable",
     room: "livingArea",
-    at: [2.3, 1.4],
+    at: [1.22, 1.85],
+    turn: 95,
     parts: [
       { shape: "box", size: [1.1, 0.12, 0.6], round: 0.05, at: [0, 0.4, 0], color: WOOD.light },
       ...legs(0.45, 0.2, 0.34, 0.05, WOOD.mid),
@@ -263,24 +266,26 @@ const FURNITURE: readonly FurnitureSpec[] = [
   {
     name: "tvStand",
     room: "livingArea",
-    at: [2.3, -1.05],
-    parts: [{ shape: "box", size: [1.8, 0.45, 0.45], round: 0.08, at: [0, 0.225, 0], color: WOOD.mid }],
+    at: [4.05, -1.08],
+    turn: -14,
+    parts: [{ shape: "box", size: [1.6, 0.36, 0.45], round: 0.08, at: [0, 0.18, 0], color: WOOD.mid }],
   },
   {
-    // Faces the couch (towards the front, +z).
+    // Turned a little to the couch, and still to the camera, so the audience sees what's on.
     name: "tv",
     room: "livingArea",
-    at: [2.3, -1.1],
+    at: [4.05, -1.11],
+    turn: -14,
     restsOn: "tvStand",
     parts: [
-      { shape: "box", size: [0.4, 0.06, 0.2], round: 0.03, at: [0, 0.48, 0], color: GADGET },
-      { shape: "box", size: [1.5, 0.88, 0.1], round: 0.05, at: [0, 0.95, 0], color: GADGET },
+      { shape: "box", size: [0.4, 0.06, 0.2], round: 0.03, at: [0, 0.39, 0], color: GADGET },
+      { shape: "box", size: [1.5, 0.88, 0.1], round: 0.05, at: [0, 0.86, 0], color: GADGET },
     ],
     pieces: [
       {
         // Dark unless he watches or plays; then it shows a moving picture and lights the room in its colours.
         name: "screen",
-        pivot: [0, 0.95, 0.05],
+        pivot: [0, 0.86, 0.05],
         parts: [{ shape: "box", size: [1.36, 0.74, 0.02], round: 0.01, at: [0, 0, 0], color: "#262B3A", glow: "#FFFFFF" }],
         on: "glow",
         light: { at: [0, 0, 0.5], color: "#FFFFFF", intensity: 3, reach: 4 },
@@ -289,54 +294,58 @@ const FURNITURE: readonly FurnitureSpec[] = [
   },
   {
     // Stands in the gap in the right-hand rim. Its origin is the hinge (the
-    // front edge), so turning it swings the door open.
+    // back edge), so turning it swings the door open, out of the camera's way.
     name: "frontDoor",
     room: "livingArea",
-    at: [5.42, 3.1],
+    at: [5.42, 2.1],
     parts: [
-      { shape: "box", size: [0.08, 2.1, 1], round: 0.04, at: [0, 1.05, -0.5], color: "#E8A87C" },
-      { shape: "sphere", radius: 0.05, at: [-0.06, 1, -0.88], color: "#F2C14E" },
+      { shape: "box", size: [0.08, 2.1, 1], round: 0.04, at: [0, 1.05, 0.5], color: "#E8A87C" },
+      { shape: "sphere", radius: 0.05, at: [-0.06, 1, 0.88], color: "#F2C14E" },
     ],
   },
   // --- Kitchen ---------------------------------------------------------------
   {
+    // An island: he stands behind it, so he cooks and washes up facing the
+    // camera. Low enough to see his hands over it.
     name: "counter",
     room: "kitchen",
-    at: [1.9, -3.6],
+    at: [0.95, -1.95],
     parts: [
-      { shape: "box", size: [3.6, 0.86, 0.62], at: [0, 0.43, 0], color: "#F3E6D3" },
-      { shape: "box", size: [3.7, 0.06, 0.68], round: 0.03, at: [0, 0.89, 0], color: "#D9C7A0" },
-      { shape: "sphere", radius: 0.03, at: [-1.2, 0.65, 0.32], color: WOOD.mid },
-      { shape: "sphere", radius: 0.03, at: [0, 0.65, 0.32], color: WOOD.mid },
-      { shape: "sphere", radius: 0.03, at: [1.2, 0.65, 0.32], color: WOOD.mid },
+      { shape: "box", size: [3, 0.64, 0.62], at: [0, 0.32, 0], color: "#F3E6D3" },
+      { shape: "box", size: [3.1, 0.06, 0.68], round: 0.03, at: [0, 0.67, 0], color: "#D9C7A0" },
+      { shape: "sphere", radius: 0.03, at: [-1, 0.5, 0.32], color: WOOD.mid },
+      { shape: "sphere", radius: 0.03, at: [0, 0.5, 0.32], color: WOOD.mid },
+      { shape: "sphere", radius: 0.03, at: [1, 0.5, 0.32], color: WOOD.mid },
     ],
   },
   {
-    // Sits on the counter top.
+    // Sits on the counter top, turned to him.
     name: "stove",
     room: "kitchen",
-    at: [1, -3.6],
+    at: [0.2, -1.95],
+    turn: 180,
     restsOn: "counter",
     parts: [
-      { shape: "box", size: [0.8, 0.03, 0.55], round: 0.012, at: [0, 0.935, 0], color: "#5A5560" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.955, -0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.955, -0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.955, 0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.955, 0.13], color: "#3A3640" },
+      { shape: "box", size: [0.8, 0.03, 0.55], round: 0.012, at: [0, 0.715, 0], color: "#5A5560" },
+      { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, -0.13], color: "#3A3640" },
+      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, -0.13], color: "#3A3640" },
+      { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, 0.13], color: "#3A3640" },
+      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, 0.13], color: "#3A3640" },
     ],
     pieces: [
       {
-        // The front right burner, wider than the pan so its glow shows around it.
+        // The burner nearest his right hand, wider than the pan so its glow shows around it.
         name: "burner",
-        pivot: [0.2, 0.965, 0.13],
+        pivot: [0.2, 0.745, 0.13],
         parts: [{ shape: "torus", radius: 0.14, tube: 0.018, at: [0, 0, 0], turn: [90, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
         on: "glow",
-        light: { at: [0, 0.12, 0.2], color: "#FF8A3D", intensity: 0.5, reach: 1.2 },
+        // Low over the pan, clear of his belly, or it bleaches his shirt.
+        light: { at: [0, 0.2, -0.05], color: "#FF8A3D", intensity: 0.22, reach: 1.2 },
       },
       {
-        // His dinner in a pan, its handle towards the room.
+        // His dinner in a pan, its handle out to his right.
         name: "pan",
-        pivot: [0.2, 0.975, 0.13],
+        pivot: [0.2, 0.755, 0.13],
         parts: [
           { shape: "cylinder", radius: 0.13, height: 0.06, at: [0, 0.03, 0], color: GADGET },
           { shape: "sphere", radius: 0.1, stretch: [1, 0.25, 1], at: [0, 0.06, 0], color: "#E9A93A" },
@@ -349,21 +358,22 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
   {
-    // Sits in the counter top.
+    // Sits in the counter top, turned to him, its tap on the far side.
     name: "sink",
     room: "kitchen",
-    at: [2.8, -3.6],
+    at: [1.75, -1.95],
+    turn: 180,
     restsOn: "counter",
     parts: [
-      { shape: "box", size: [0.7, 0.04, 0.45], round: 0.02, at: [0, 0.93, 0], color: "#CFE6EA" },
-      { shape: "capsule", radius: 0.03, length: 0.25, at: [0, 1.08, -0.2], color: METAL },
-      { shape: "capsule", radius: 0.025, length: 0.15, at: [0, 1.2, -0.12], turn: [90, 0, 0], color: METAL },
+      { shape: "box", size: [0.7, 0.04, 0.45], round: 0.02, at: [0, 0.71, 0], color: "#CFE6EA" },
+      { shape: "capsule", radius: 0.03, length: 0.25, at: [0, 0.86, -0.2], color: METAL },
+      { shape: "capsule", radius: 0.025, length: 0.15, at: [0, 0.98, -0.12], turn: [90, 0, 0], color: METAL },
     ],
     pieces: [
       {
         // Water running from the tap, and a heap of foam in the bowl.
         name: "water",
-        pivot: [0, 0.95, 0],
+        pivot: [0, 0.73, 0],
         parts: [
           { shape: "capsule", radius: 0.014, length: 0.2, at: [0, 0.12, -0.03], color: "#BFE3F2" },
           { shape: "sphere", radius: 0.12, stretch: [1.3, 0.5, 1], at: [-0.12, 0.035, 0.04], color: PORCELAIN },
@@ -376,7 +386,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
       {
         // Clean plates on the counter beside it, one more at a time.
         name: "cleanPlates",
-        pivot: [0.58, 0.935, 0.04],
+        pivot: [0.58, 0.715, 0.04],
         parts: Array.from({ length: 8 }, (_, plate) => ({
           shape: "sphere" as const,
           radius: 0.14,
@@ -436,10 +446,10 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
   {
-    // Out from the counter, leaving a walkway to the sink.
+    // Against the back wall, seen over the island.
     name: "kitchenTable",
     room: "kitchen",
-    at: [3.6, -2],
+    at: [3.5, -3.3],
     parts: [
       { shape: "cylinder", radius: 0.45, height: 0.06, at: [0, 0.75, 0], color: WOOD.light },
       { shape: "cylinder", radius: 0.06, height: 0.72, at: [0, 0.36, 0], color: WOOD.mid },
@@ -504,10 +514,10 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
   {
-    // On a little tripod on the desk, pointing at the stool.
+    // On a little tripod at the back of the desk, pointing at the stool.
     name: "camera",
     room: "bedroom",
-    at: [-1.45, -2.4],
+    at: [-1.3, -2.4],
     turn: -90,
     restsOn: "desk",
     parts: [
@@ -529,7 +539,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
     // Around the camera, facing the stool.
     name: "ringLight",
     room: "bedroom",
-    at: [-1.45, -2.4],
+    at: [-1.3, -2.4],
     turn: -90,
     restsOn: "desk",
     parts: [
@@ -542,15 +552,15 @@ const FURNITURE: readonly FurnitureSpec[] = [
         pivot: [0, 1.02, 0.02],
         parts: [{ shape: "torus", radius: 0.22, tube: 0.03, at: [0, 0, 0], color: "#D9D2C8", glow: "#FFF1DA" }],
         on: "glow",
-        light: { at: [0, 0.1, 0.35], color: "#FFF1DA", intensity: 1.1, reach: 2.6 },
+        light: { at: [0, 0.1, 0.35], color: "#FFF1DA", intensity: 0.6, reach: 2.6 },
       },
     ],
   },
   {
-    // Where Mando sits to film, facing the camera (and the viewer).
+    // Where Mando sits to film, facing the camera (and the viewer), near enough to reach the keyboard.
     name: "stool",
     room: "bedroom",
-    at: [-2.25, -2.4],
+    at: [-2.07, -2.4],
     parts: [
       { shape: "cylinder", radius: 0.22, height: 0.08, at: [0, 0.48, 0], color: "#E8A87C" },
       { shape: "cylinder", radius: 0.04, height: 0.44, at: [0, 0.22, 0], color: WOOD.mid },
@@ -708,7 +718,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     opacity: [0.95, 0],
     glow: 1,
   },
-  // Grey steam off the pan, rising past his head: he cooks with his back to the audience.
+  // Grey steam off the pan, rising past him.
   cookSteam: {
     shape: "ball",
     from: { of: "furniture", name: "stove.pan", at: [0, 0.12, 0] },
@@ -1313,38 +1323,42 @@ export interface Spot {
 export type PhoneRest = "nightstand" | "couchArm";
 
 const SPOTS = {
+  // He faces the camera's side of the room (about 0 to 120) everywhere but at the fridge, so his face always shows.
   // Bedroom
   bedroomIdle: { room: "bedroom", at: [-2.7, -0.6], facing: 45, pose: "stand" },
   bed: { room: "bedroom", at: [-4.2, -1.95], facing: 0, pose: "lie", seat: 0.52, from: [-4.2, -1.3], phoneRest: "nightstand" },
   bedEdge: { room: "bedroom", at: [-3.6, -2.6], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -2.6] },
-  deskStool: { room: "bedroom", at: [-2.25, -2.4], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -1.75] },
+  deskStool: { room: "bedroom", at: [-2.07, -2.4], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -1.75] },
   // Bathroom
   bathroomIdle: { room: "bathroom", at: [-2.6, 2.9], facing: 45, pose: "stand" },
-  shower: { room: "bathroom", at: [-4.85, 1.65], facing: 90, pose: "stand", seat: 0.1, from: [-3.85, 2.6] },
+  shower: { room: "bathroom", at: [-4.85, 1.65], facing: 60, pose: "stand", seat: 0.1, from: [-3.85, 2.6] },
   toilet: { room: "bathroom", at: [-5, 3.3], facing: 90, pose: "sit", seat: 0.44, from: [-4.3, 3.3] },
   // Kitchen
-  kitchenIdle: { room: "kitchen", at: [0.2, -2.3], facing: 45, pose: "stand" },
-  stove: { room: "kitchen", at: [1, -3.05], facing: 180, pose: "stand", from: [1, -2.6] },
-  sink: { room: "kitchen", at: [2.8, -3.05], facing: 180, pose: "stand", from: [2.8, -2.8] },
+  kitchenIdle: { room: "kitchen", at: [2.95, -2.1], facing: 20, pose: "stand" },
+  // Behind the island.
+  stove: { room: "kitchen", at: [0.2, -2.5], facing: 0, pose: "stand", from: [0.2, -2.65] },
+  sink: { room: "kitchen", at: [1.75, -2.5], facing: 0, pose: "stand", from: [1.75, -2.65] },
   // Before the fridge, just outside the sweep of its door.
   fridge: { room: "kitchen", at: [4.8, -2.2], facing: 180, pose: "stand" },
-  kitchenStool: { room: "kitchen", at: [2.85, -2], facing: 90, pose: "sit", seat: 0.54, from: [2.15, -2] },
+  kitchenStool: { room: "kitchen", at: [2.75, -3.3], facing: 70, pose: "sit", seat: 0.54, from: [2.1, -3.1] },
   // Living area
-  livingIdle: { room: "livingArea", at: [3.9, 0.9], facing: 45, pose: "stand" },
-  couch: { room: "livingArea", at: [2.3, 2.85], facing: 180, pose: "sit", seat: 0.57, from: [2.3, 2.05] },
-  couchLie: { room: "livingArea", at: [1.55, 2.85], facing: -90, pose: "lie", seat: 0.57, from: [1.55, 2.05], phoneRest: "couchArm" },
-  livingFilm: { room: "livingArea", at: [1, 0.5], facing: 45, pose: "stand" },
+  livingIdle: { room: "livingArea", at: [2.7, 1.1], facing: 45, pose: "stand" },
+  couch: { room: "livingArea", at: [-0.28, 1.7], facing: 95, pose: "sit", seat: 0.57, from: [0.52, 1.7] },
+  // His head at the far end, his feet towards the camera.
+  couchLie: { room: "livingArea", at: [-0.2, 2.5], facing: 5, pose: "lie", seat: 0.57, from: [0.52, 2.5], phoneRest: "couchArm" },
+  livingFilm: { room: "livingArea", at: [2.4, 0.3], facing: 45, pose: "stand" },
   // Stops on his rounds: cleaning every room, searching for something, carrying boxes out.
-  cleanBedroom: { room: "bedroom", at: [-3.9, -0.9], facing: 180, pose: "stand" },
-  cleanBathroom: { room: "bathroom", at: [-3.2, 2.1], facing: 180, pose: "stand" },
-  cleanKitchen: { room: "kitchen", at: [1.9, -2.6], facing: 180, pose: "stand" },
-  cleanLiving: { room: "livingArea", at: [2.3, 0.7], facing: 0, pose: "stand" },
-  searchBedroom: { room: "bedroom", at: [-2, -1.3], facing: 180, pose: "stand" },
-  searchKitchen: { room: "kitchen", at: [4.2, -2.3], facing: 180, pose: "stand" },
-  searchLiving: { room: "livingArea", at: [3.4, 2], facing: 0, pose: "stand" },
-  packBedroom: { room: "bedroom", at: [-3.3, -0.4], facing: 180, pose: "stand" },
-  // Near the front door, but far enough that it stays shut: open, it would hide him from the audience.
-  boxPile: { room: "livingArea", at: [4.2, 1.95], facing: 60, pose: "stand" },
+  cleanBedroom: { room: "bedroom", at: [-2.9, -1.6], facing: 90, pose: "stand" },
+  cleanBathroom: { room: "bathroom", at: [-3.1, 2.5], facing: 50, pose: "stand" },
+  cleanKitchen: { room: "kitchen", at: [4.95, -2.2], facing: 10, pose: "stand" },
+  cleanLiving: { room: "livingArea", at: [2.8, 1.7], facing: 20, pose: "stand" },
+  // The desk, the fridge and the TV stand, all seen side-on. At the fridge he steps into where its door swings (it's shut: he isn't eating).
+  searchBedroom: { room: "bedroom", at: [-2.15, -1.85], facing: 95, pose: "stand" },
+  searchKitchen: { room: "kitchen", at: [4.2, -2.6], facing: 110, pose: "stand", from: [4.6, -2.2] },
+  searchLiving: { room: "livingArea", at: [2.85, -0.95], facing: 95, pose: "stand" },
+  packBedroom: { room: "bedroom", at: [-3.3, -0.4], facing: 60, pose: "stand" },
+  // By the front door, which opens for him and never stands in front of him.
+  boxPile: { room: "livingArea", at: [4.2, 3.1], facing: 60, pose: "stand" },
 } satisfies Record<string, Spot>;
 
 /** The name of one of Mando's spots. */
@@ -1355,9 +1369,10 @@ const KIMI_SPOTS = {
   camera: { room: "bedroom", at: [-1.75, -1.85] },
   desk: { room: "bedroom", at: [-1.6, -2.95] },
   fridge: { room: "kitchen", at: [4.85, -2.2] },
-  kitchenTable: { room: "kitchen", at: [3.9, -2.05] },
-  byFrontDoor: { room: "livingArea", at: [4.9, 2.1] },
-  couchCushions: { room: "livingArea", at: [3.1, 2.6] },
+  kitchenTable: { room: "kitchen", at: [3.5, -3.32] },
+  // In front of the open door, not behind it.
+  byFrontDoor: { room: "livingArea", at: [4.5, 3.35] },
+  couchCushions: { room: "livingArea", at: [-0.3, 2.3] },
 } as const satisfies Record<string, { readonly room: Room; readonly at: FloorPoint }>;
 
 /** The name of one of Kimi's spots. */
@@ -1546,11 +1561,11 @@ const PROPS = {
 
 /** Where the phone and controller lie when nobody holds them: [x, y, z] (y above the floor) and a turn in degrees. */
 const PROP_SPOTS = {
-  coffeeTable: { at: [2.1, 0.48, 1.35], turn: [0, 20, 0] },
+  coffeeTable: { at: [1.15, 0.48, 1.7], turn: [0, 20, 0] },
   // Beside the lamp, not under it.
   nightstand: { at: [-2.87, 0.5, -3.51], turn: [0, -8, 0] },
   // Along the top of the arm by his head.
-  couchArm: { at: [3.45, 0.725, 2.85], turn: [0, 8, 0] },
+  couchArm: { at: [-0.12, 0.725, 0.62], turn: [0, 98, 0] },
 } as const satisfies Record<"coffeeTable" | PhoneRest, { readonly at: Vec3; readonly turn: Vec3 }>;
 
 const right = (prop: PropName): PropHold => ({ prop, hand: "right" });
@@ -1576,8 +1591,8 @@ const MANDO_LOOKS = {
   nap: { where: { spots: { bedroom: "bed", livingArea: "couchLie" } }, clip: "lieDown", effects: ["napZs"] },
   deepClean: {
     where: {
-      // In the order that keeps the walks short: only the kitchen to the bedroom is far.
-      route: [{ spot: "cleanLiving" }, { spot: "cleanKitchen" }, { spot: "cleanBedroom" }, { spot: "cleanBathroom" }],
+      // From one end of the home to the other, so no walk between stops is long.
+      route: [{ spot: "cleanKitchen" }, { spot: "cleanLiving" }, { spot: "cleanBedroom" }, { spot: "cleanBathroom" }],
     },
     clip: "idle",
     holds: [left("sprayBottle"), right("cloth")],
@@ -1833,19 +1848,19 @@ const CHARACTERS = {
     /** Where he goes when he leaves (outside the front door), and comes back from. */
     outside: [6.4, 2.6] as FloorPoint,
   },
-  /** The fridge opens as someone who needs it comes near. */
+  /** The fridge opens as someone who needs it gets to it. */
   fridge: {
-    /** How near, from its middle, in metres. */
-    openDistance: 1.6,
+    /** How near to where Mando stands at it (the `fridge` spot), in metres. */
+    openDistance: 0.7,
     /** How long Mando stands at it on his way to eat or cook, in seconds. */
     lingerSeconds: 1.2,
   },
   /** The front door swings open as Mando comes near. */
   frontDoor: {
     /** How far it opens, in degrees (inwards, towards the room). */
-    openAngle: 95,
-    /** It opens when he's this close to the doorway, in metres. */
-    openDistance: 1.4,
+    openAngle: -95,
+    /** It opens when he's this close to its hinge, in metres: early enough that it's out of his way before he gets there. */
+    openDistance: 1.7,
     /** Degrees per second it swings. */
     swingSpeed: 220,
   },
@@ -1870,9 +1885,9 @@ export const VISUALS = {
    */
   fog: {
     /** Distance from the camera where the fade starts. */
-    near: 18,
+    near: 24,
     /** Distance where the floor has become the background colour. */
-    far: 38,
+    far: 46,
   },
 
   renderer: {
@@ -1931,8 +1946,8 @@ export const VISUALS = {
       shadowMapSize: 2048,
       /**
        * Half the width of the square the shadow covers, as seen from the
-       * light. The light shines in at a slant, so this must be bigger than
-       * half the floor for shadows to reach its corners (a test checks).
+       * light: the home and the ground its shadows fall on (a test checks).
+       * Past it the bare floor is simply lit.
        */
       shadowHalfSize: 22,
       /** Nudges shadows off the surfaces that cast them, to stop striping. */
@@ -1942,13 +1957,13 @@ export const VISUALS = {
 
   camera: {
     /** Vertical field of view in degrees (three.js measures it in degrees). */
-    fov: 40,
+    fov: 28,
     near: 0.1,
     far: 200,
     /** Where the camera starts: up and to the side, looking down at the apartment. */
-    position: vec3(10, 9, 12),
+    position: vec3(9.45, 9.69, 13.11),
     /** The point the camera looks at and orbits around. */
-    target: vec3(0, 1, 0),
+    target: vec3(0.2, -0.04, 0.31),
   },
 
   /** The studio page, which shows one action at a time (src/studio/studio.ts). */
@@ -1975,8 +1990,8 @@ export const VISUALS = {
 
   floor: {
     color: "#EFE6DC",
-    /** Width and depth of the square floor. */
-    size: 30,
+    /** Width and depth of the square floor: past where the fog hides it, as the camera starts out, so its edge never shows. */
+    size: 90,
   },
 
   apartment: {

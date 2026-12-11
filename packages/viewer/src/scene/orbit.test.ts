@@ -12,7 +12,7 @@ describe("createOrbit", () => {
   const controls = createOrbit(camera, target, VISUALS);
 
   it("orbits around the config target", () => {
-    expect(controls.target.toArray()).toEqual([...VISUALS.camera.target]);
+    controls.target.toArray().forEach((value, axis) => expect(value).toBeCloseTo(VISUALS.camera.target[axis]!));
   });
 
   it("applies the config's zoom and tilt limits and glide", () => {

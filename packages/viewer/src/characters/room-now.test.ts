@@ -91,7 +91,7 @@ describe("the ring light", () => {
 });
 
 describe("the fridge", () => {
-  const fridge = VISUALS.apartment.furniture.find((each) => each.name === "fridge")!.at;
+  const fridge = VISUALS.characters.spots.fridge.at;
   const near: FloorPoint = [fridge[0], fridge[1] + VISUALS.characters.fridge.openDistance - 0.1];
   const far: FloorPoint = [fridge[0], fridge[1] + VISUALS.characters.fridge.openDistance + 0.1];
   const open = (now: RoomNow): boolean => (now.reactions.fridgeOpen ?? 0) > 0;

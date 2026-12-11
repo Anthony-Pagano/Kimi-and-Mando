@@ -135,8 +135,8 @@ describe("what he does as the action goes on", () => {
   });
 
   it("goes from stop to stop on a route as the time moves", () => {
-    expect(at("deepClean", "livingArea", 0.1).target).toBe("cleanLiving");
-    expect(at("deepClean", "livingArea", 0.3).target).toBe("cleanKitchen");
+    expect(at("deepClean", "livingArea", 0.1).target).toBe("cleanKitchen");
+    expect(at("deepClean", "livingArea", 0.3).target).toBe("cleanLiving");
     expect(at("deepClean", "livingArea", 0.6).target).toBe("cleanBedroom");
     expect(at("deepClean", "livingArea", 0.9).target).toBe("cleanBathroom");
   });
@@ -146,7 +146,7 @@ describe("what he does as the action goes on", () => {
   });
 
   it("starts at the first stop when there's no time yet", () => {
-    expect(mandoNow(mando("livingArea", "deepClean"), ITEMS, null, null, VISUALS).target).toBe("cleanLiving");
+    expect(mandoNow(mando("livingArea", "deepClean"), ITEMS, null, null, VISUALS).target).toBe("cleanKitchen");
   });
 
   it("changes clip and what he holds with the action's phases", () => {

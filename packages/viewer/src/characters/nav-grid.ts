@@ -3,8 +3,8 @@
 // furniture or a wall. A point counts as free when its square is. A search (A*, "A star") finds the shortest chain of free
 // squares, and then the chain is pulled tight into a few straight legs.
 
-import { Box3 } from "three";
-import type { FloorPoint, Visuals } from "../config/visuals";
+import { Box3, type Object3D } from "three";
+import { degrees, type FloorPoint, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
 
 export interface NavGrid {
@@ -30,6 +30,27 @@ const NEIGHBOURS = [
   [-1, -1],
 ] as const;
 
+/**
+ * The floor each door takes up once it's open (the front door and the
+ * fridge's). He keeps off it always, so a door never swings into him and
+ * he never walks through an open one.
+ */
+function openDoors(apartment: Apartment, visuals: Visuals): Box3[] {
+  const doors: [door: Object3D, openAngle: number][] = [[apartment.furniture.frontDoor!, visuals.characters.frontDoor.openAngle]];
+  for (const { name, pieces } of visuals.apartment.furniture) {
+    for (const piece of pieces ?? []) if (piece.on === "hinge") doors.push([apartment.pieces[`${name}.${piece.name}`]!, piece.openAngle ?? 0]);
+  }
+  return doors.map(([door, openAngle]) => {
+    const before = door.rotation.y;
+    door.rotation.y = degrees(openAngle);
+    door.updateWorldMatrix(true, true);
+    const box = new Box3().setFromObject(door);
+    door.rotation.y = before;
+    door.updateWorldMatrix(true, true);
+    return box;
+  });
+}
+
 export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
   const { gridCell: cell, bodyRadius, gridMargin, walkThrough, outside } = visuals.characters.walking;
   const rooms = Object.values(visuals.apartment.rooms);
@@ -48,6 +69,7 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
       .map(([, piece]) => piece),
     ...apartment.walls.children.flatMap((wall) => wall.children),
   ].map((object) => new Box3().setFromObject(object));
+  obstacles.push(...openDoors(apartment, visuals));
   const blockedAt = (x: number, z: number): boolean =>
     obstacles.some(
       (box) =>
@@ -154,6 +176,8 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
     if (!freeSquare(column, row)) return false;
     while (column !== endColumn || row !== endRow) {
       if (crossX > 1 && crossZ > 1) break; // reached b (guards against rounding)
+      // So close to a corner that rounding decides which side it passes: count it as through the corner.
+      if (Math.abs(crossX - crossZ) < 1e-6) crossZ = crossX;
       if (crossX < crossZ) {
         column += stepX;
         crossX += gapX;

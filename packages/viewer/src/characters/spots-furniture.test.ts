@@ -61,7 +61,7 @@ describe("spots on their furniture", () => {
 
   it("sits him on the couch with its back behind him and the floor in front", () => {
     expect(surfaceAt(ahead("couch", -0.35))).toBeGreaterThan(spots.couch.seat! + 0.2);
-    expect(grid.isFree(ahead("couch", 0.75))).toBe(true);
+    expect(grid.isFree(ahead("couch", 0.8))).toBe(true);
   });
 
   it("keeps Mando and Kimi out of the fridge door's way as it swings", () => {

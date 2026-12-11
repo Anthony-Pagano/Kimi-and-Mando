@@ -28,13 +28,15 @@ const entries: [string, FloorPoint][] = [
 
 describe("the walking grid", () => {
   it("blocks furniture and walls, but not the rug or doorways", () => {
-    expect(grid.isFree([2.3, 2.9])).toBe(false); // couch
+    expect(grid.isFree([-0.3, 1.8])).toBe(false); // couch
     expect(grid.isFree([-4.2, -2.8])).toBe(false); // bed
     expect(grid.isFree([-1, -2])).toBe(false); // the low wall
     expect(grid.isFree([-1, -0.25])).toBe(true); // its doorway
     expect(grid.isFree([-2.2, 1])).toBe(true); // bathroom doorway
     expect(grid.isFree([5.5, 2.6])).toBe(true); // front doorway (the door swings open)
     expect(grid.isFree([5.5, 0])).toBe(false); // the rim beside it
+    expect(grid.isFree([4.9, 2.05])).toBe(false); // where the front door stands open
+    expect(grid.isFree([4.2, -2.6])).toBe(false); // and the fridge's
     expect(grid.isFree([2.3, 0.5])).toBe(true); // on the rug
   });
 

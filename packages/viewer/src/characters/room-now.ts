@@ -39,15 +39,13 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
 }
 
 /**
- * Whether someone who needs the fridge is near it: Mando getting food, or
+ * Whether someone who needs the fridge is at it, or nearly: Mando getting food, or
  * Kimi prepping a meal. The one thing that doesn't wait for him to settle:
  * he only passes by.
  */
 function fridgeWanted(world: WorldState, mando: MandoNow, where: Whereabouts, visuals: Visuals): boolean {
-  const fridge = visuals.apartment.furniture.find((piece) => piece.name === "fridge");
-  if (!fridge) return false;
-  const near = (at: FloorPoint | null): boolean =>
-    at !== null && Math.hypot(at[0] - fridge.at[0], at[1] - fridge.at[1]) < visuals.characters.fridge.openDistance;
+  const [x, z] = visuals.characters.spots.fridge.at;
+  const near = (at: FloorPoint | null): boolean => at !== null && Math.hypot(at[0] - x, at[1] - z) < visuals.characters.fridge.openDistance;
   const kimi = world.kimi.activity;
   const kimiUsesIt = kimi !== null && (visuals.characters.kimi.looks[kimi.action]?.usesFridge ?? false);
   return (mando.usesFridge && near(where.mando)) || (kimiUsesIt && near(where.kimi));

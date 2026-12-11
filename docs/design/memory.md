@@ -8,6 +8,14 @@ Memory is split into short-term and long-term so it stays small without forgetti
 - **Thoughts are remembered:** Kimi's private thoughts are saved, so resentment can build quietly while she's polite out loud.
 - **Persists through evictions:** a reset clears the apartment, not their memories.
 
+## How it's built (step 7) (provisional: made while the author was away)
+
+- **Big moments, in each one's own words.** Mando keeps: finishing a big action (not sleep, which happens every night), a viral post, rent paid, an eviction, working out that Kimi hid something, an uncovered lie, and any guilt trip or past failures he heard, quoted. Kimi keeps the same about him, plus her own guilt trips and past-failure talks that he heard. She isn't told when he works out she hid something: that's his conclusion, and she learns it only if he says so.
+- **Lies.** While something she hid is missing, the first time he names it out loud counts as asking, and the next thing she says that he hears is her answer. If he later works out she hid it, he remembers her exact words: "When you asked about the controller, Kimi told you: "...". She'd hidden it herself." Code never judges whether it was a lie; he does.
+- **Weekly reflection.** At the rent deadline, before anyone's turn, each writes 2 to 3 sentences on the week that ended (`prompts/reflection-mando.md`, `prompts/reflection-kimi.md`, drafts). The prompt holds only their own memories. A failed or invalid reply saves nothing that week. The viewer sees saved reflections.
+- **In the prompt.** `{{long_term_memories}}` shows the last 8 reflections, then the last 15 big moments with dates, oldest first. Everything is kept; only the prompt is capped (`memory.*` in `dials.ts`).
+- **Evictions.** Minds live outside the world state, so an eviction can't touch them.
+
 ## The experiment
 
 Does anger emerge from limited memory alone? Score the mood of Kimi's thoughts over time and chart it, for example "Kimi's mood over 30 days".

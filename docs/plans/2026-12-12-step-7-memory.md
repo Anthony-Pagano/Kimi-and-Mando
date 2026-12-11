@@ -67,7 +67,7 @@
 
 ## Tasks
 
-### Task 1: Long-term memory and big moments
+### Task 1 (done): Long-term memory and big moments
 **Files:** create `packages/agents/src/memory/long-term.ts` (+ test); modify `brain/mando-turn.ts`, `brain/kimi-turn.ts` (minds gain `longTerm`), `brain/run-both.ts`, `perception/common.ts`, `perception/mando-view.ts`, `perception/kimi-view.ts`; dials `memory.longTermShown`.
 - `interface LongTermMemory { events: readonly MemoryEntry[]; reflections: readonly Reflection[] }` and `interface Reflection { week: number; at: EpochMs; text: string }`; `EMPTY_LONG_TERM`.
 - `rememberBig(memory, entry)`, `rememberReflection(memory, reflection)`, `longTermText(memory): string` (`- nothing yet` when empty).
@@ -79,7 +79,7 @@
   - a 2-week scripted `runBoth` where an eviction keeps both long-term memories;
   - the privacy test extended with marked thoughts in long-term memory.
 
-### Task 2: Lies uncovered
+### Task 2 (done): Lies uncovered
 **Files:** create `packages/agents/src/memory/lie-watch.ts` (+ test); modify `brain/run-both.ts`.
 - `LieWatch` (plain data, per item: `asked`, `answer`), `watchHiding(watch, item)`, `heardMando(watch, speech)`, `heardKimi(watch, speech)`, `itemBack(watch, item)`, `uncovered(watch, item): string | null`, `dropReturned(watch, world)`.
 - Tests:
@@ -90,7 +90,7 @@
   - an eviction drops the watch;
   - a scripted `runBoth`: Kimi hides the controller, he asks, she answers, he searches and catches her (a seeded find), and his next prompt shows the quote.
 
-### Task 3: Weekly reflections
+### Task 3 (done): Weekly reflections
 **Files:** create `prompts/reflection-mando.md` and `prompts/reflection-kimi.md` (DRAFT), `packages/agents/src/brain/reflect.ts` (+ test); modify `shared/src/agent-response.ts` (`reflectionSchema`), `prompt/prompt-file.ts` (`REFLECTION_PLACEHOLDERS`: `week`, `how_it_ended`, `recent_memories`, `long_term_memories`), `brain/run-both.ts` (`onReflection`), `shared/src/protocol.ts` and `protocol/feed.ts` (the new log kind), `run/run-live.ts` and `run/run-summary.ts` (log and count reflections), the protocol samples; dials `memory.reflectionsShown` and `memory.reflectionMaxChars`.
 - `reflect(who, mind, client, promptFile, week, howItEnded): Promise<{ mind, record: ReflectionRecord }>`.
 - Tests:
@@ -104,6 +104,6 @@
 
 ### Task 4: Live check, docs, review
 - [ ] A live 2-week run (if the budget allows): check that week 1's reflection shows in week 2's prompts and shapes what they say, and that no rule breaks.
-- [ ] `progress.md`, `decisions.md` (the rulings above), `memory.md`, `dials.md`, `server-protocol.md`, `prompt-suggestions.md`.
+- [x] `progress.md`, `decisions.md` (the rulings above), `memory.md`, `dials.md`, `server-protocol.md`, `prompt-suggestions.md`.
 - [ ] Tell the viewer session about the reflection log entry.
 - [ ] A fresh review, fixes, and a merge if it says go.

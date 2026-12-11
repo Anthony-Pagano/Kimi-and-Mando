@@ -53,3 +53,13 @@ becomes
 > Early in the week rent feels far away, and you'd usually rather keep the day for yourself; once in a while, on a really good day, a good push from Kimi gets you there anyway.
 
 Left as it is, each week runs one shift a day after real persuasion, then a Sunday push. In 2 of 3 weeks that covered rent.
+
+## 4. The weekly reflection prompts are drafts (`prompts/reflection-mando.md`, `prompts/reflection-kimi.md`)
+
+**What happens:** step 7 needs each agent to write a 2 to 3 sentence reflection at the end of every week (`design/memory.md`). There was no prompt for it, so I wrote two new files, each marked "DRAFT: written while the author was away" in a comment at the top (comments are never sent). `mando.md` and `kimi.md` are untouched: they already had `{{long_term_memories}}`, which now shows the reflections and the big moments.
+
+**What they ask:** a short persona, then "look back on the week honestly, in your own voice: what happened, how you feel about it, and how you feel about Kimi (or Mando) right now. Two or three sentences. Nobody else will read this." The reply is `{"reflection": "..."}`, at most 600 characters.
+
+**Placeholders you can use:** `{{week}}`, `{{how_it_ended}}` (the rent-day line in their own words), `{{recent_memories}}`, `{{long_term_memories}}`.
+
+**What to decide:** rewrite them in your voice, or keep them. The persona lines are shorter copies of yours; if you'd rather the reflection reuse the whole stable part of `mando.md`/`kimi.md`, say so and the code can do that.

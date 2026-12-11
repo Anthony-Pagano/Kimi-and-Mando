@@ -48,12 +48,15 @@ One per tick (5 game minutes), in order. `state` is the world after the tick and
 
 ### `LogEntry`
 
-Either something that happened, or a turn:
+Something that happened, a turn, or a weekly reflection:
 
 ```json
 { "kind": "event", "event": { "type": "rentPaid", "at": 1797771600000, "rent": 100, "coinsLeft": 30 } }
 { "kind": "mind", "mind": { ...MindEntry } }
+{ "kind": "reflection", "reflection": { "who": "kimi", "at": 1797771600000, "week": 1, "text": "He made it, but only because Sunday scared him." } }
 ```
+
+A reflection is what one of them wrote, privately, looking back on the week at the rent deadline: 2 or 3 sentences, `week` counting from 1. Only saved ones are sent. It comes in the rent-day update, after the rent events and before that tick's turns.
 
 Events are the `WorldEvent` union in `world.ts`: `actionStarted`, `actionFinished`, `kimiActionStarted`, `kimiActionFinished`, `contentPosted`, `statsChecked`, `itemFound`, `rentPaid`, `evicted`, `newWeek`, `luckWeekRolled`, `luckEvent`. One of them, `luckWeekRolled`, says what kind of luck week it is; the audience may see it, though Mando never does.
 

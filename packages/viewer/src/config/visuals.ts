@@ -594,8 +594,9 @@ const KIMI_MODEL: PartGroup = {
         { shape: "capsule", radius: 0.014, length: 0.04, at: [0.035, 0.165, -0.02], turn: [-20, 0, -15], color: KIMI_COLORS.horns },
       ],
     },
-    kimiWing("wingLeft", -1),
-    kimiWing("wingRight", 1),
+    // Named for her own left and right (she faces +z, so her left is +x).
+    kimiWing("wingLeft", 1),
+    kimiWing("wingRight", -1),
     {
       name: "tail",
       pivot: [0, 0.07, -0.08],
@@ -705,6 +706,38 @@ const CHARACTERS = {
     wanderMargin: 0.6,
     /** While wandering: how many random points she tries before settling for one inside tall furniture. */
     wanderTries: 20,
+    /**
+     * Her procedural animation (step 5): no rig, no clips, just motion worked
+     * out from time and her speed each frame (art-style.md).
+     */
+    motion: {
+      /** Hovering up and down: how far above and below her point (metres), and full bobs per second. */
+      bob: { height: 0.035, perSecond: 0.6 },
+      /** Wing beats: how far each wing swings up and down (degrees), and beats per second hovering and at top speed. */
+      wings: { angle: 35, hoverBeatsPerSecond: 2.5, flyingBeatsPerSecond: 6 },
+      /** Tail sway: how far it swings side to side (degrees), and sways per second. */
+      tail: { angle: 20, perSecond: 0.8 },
+      /** Squash and stretch with the bob: how much taller (and thinner) she gets rising, and shorter (and wider) sinking. 0.08 = 8%. */
+      squash: 0.08,
+      /** How much longer she stretches along her flight at top speed. 0.12 = 12%. */
+      flightStretch: 0.12,
+      /** How far she tips forward into her flight at top speed, in degrees. */
+      lean: 18,
+      /** How quickly flying, listening and leaning blend in and out: higher = snappier. Roughly "per second". */
+      blendRate: 4,
+      /** When a line is said aloud: she turns to look at Mando's head. */
+      listen: {
+        /** How long she pays attention after a line, in seconds. */
+        seconds: 5,
+        /** The furthest her head turns left or right, and up or down, in degrees (beyond that she'd twist past her shoulders). */
+        headTurnMax: 70,
+        headNodMax: 35,
+        /** Her curious head tilt when Mando is the one talking, in degrees. */
+        curiousTilt: 18,
+        /** How far she leans in towards him when she's the one talking, in degrees. */
+        leanIn: 12,
+      },
+    },
   },
   /** Mando's walk. He's a sloth: slow. */
   walking: {

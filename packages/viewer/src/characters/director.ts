@@ -8,6 +8,7 @@ import { Box3, Group, Vector3, type Object3D } from "three";
 import { degrees, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
 import type { WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
+import { createKimiAnimator } from "./kimi-motion";
 import { createKimi, createMando, poseMando, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
 import { spotFor, type Target } from "./spots";
@@ -33,6 +34,7 @@ const UP = new Vector3(0, 1, 0);
 const goal = new Vector3();
 const gap = new Vector3();
 const offset = new Vector3();
+const mandoHead = new Vector3();
 
 export function createDirector(apartment: Apartment, visuals: Visuals, random: () => number = Math.random): Director {
   const config = visuals.characters;
@@ -137,6 +139,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
 
   // --- Kimi ----------------------------------------------------------------
   let aim: KimiAim = { kind: "mando" };
+  const animator = createKimiAnimator(kimi, visuals);
+  /** Seconds since the director started, for timing how long she pays attention. */
+  let elapsed = 0;
+  /** Who said the last line aloud, and until when she pays attention to it. */
+  let speaker: "mando" | "kimi" | null = null;
+  let attentionUntil = -Infinity;
   let kimiFacing = 0;
   let kimiPlaced = false;
   let wanderPoint: Vector3 | null = null;
@@ -197,11 +205,29 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     const step = Math.min(distance, Math.min(speed, distance * catchUp) * seconds);
     if (distance > 0) position.addScaledVector(gap, step / distance);
 
+    // Paying attention to a line said aloud: she looks at Mando's head (if he's home).
+    const attending = elapsed < attentionUntil && mando.root.visible;
+    if (attending) {
+      mando.root.updateMatrixWorld(true);
+      mando.pieces.head!.getWorldPosition(mandoHead);
+    }
+
     const flatGap = Math.hypot(gap.x, gap.z);
     const wanted =
-      flatGap > arriveDistance ? facingOf([0, 0], [gap.x, gap.z]) : aim.kind === "mando" ? walker.facing : kimiFacing;
+      flatGap > arriveDistance
+        ? facingOf([0, 0], [gap.x, gap.z])
+        : attending
+          ? facingOf([position.x, position.z], [mandoHead.x, mandoHead.z])
+          : aim.kind === "mando"
+            ? walker.facing
+            : kimiFacing;
     kimiFacing = turnTowards(kimiFacing, wanted, turnSpeed * seconds);
     kimi.root.rotation.y = degrees(kimiFacing);
+    animator.update(seconds, {
+      speed: seconds > 0 ? step / seconds : 0,
+      lookAt: attending ? mandoHead : null,
+      speaker: attending ? speaker : null,
+    });
 
     if (aim.kind === "wander" && distance - step < arriveDistance) {
       wanderWait -= seconds;
@@ -217,7 +243,14 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     mando,
     kimi,
     frontDoor,
-    apply({ state }) {
+    apply({ state, log }) {
+      // A line said aloud (not written or unheard) catches her attention.
+      for (const entry of log) {
+        if (entry.kind === "mind" && entry.mind.words === "aloud") {
+          speaker = entry.mind.who;
+          attentionUntil = elapsed + config.kimi.motion.listen.seconds;
+        }
+      }
       mando.pieces.phone!.visible = state.items.phone === "withMando";
       const next = spotFor(state.mando, target, visuals);
       if (target === null) placeAt(next);
@@ -235,6 +268,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
       }
     },
     tick(seconds) {
+      elapsed += seconds;
       moveMando(seconds);
       swingDoor(seconds);
       if (kimiPlaced) moveKimi(seconds);

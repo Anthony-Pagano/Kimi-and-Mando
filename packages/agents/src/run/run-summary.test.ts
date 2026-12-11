@@ -1,7 +1,7 @@
 import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import type { TurnRecord } from "../brain/mando-turn";
-import { addRuleBreaks, countTurn, emptyStats, summaryLines } from "./run-summary";
+import { addRuleBreaks, countTurn, emptyStats, freshBreaks, summaryLines } from "./run-summary";
 
 const START = Date.parse("2026-12-15T20:00:00Z");
 const turn = (action: string, outcome: TurnRecord["outcome"] = "started"): TurnRecord => ({
@@ -46,8 +46,24 @@ describe("summaryLines", () => {
     expect(text).toContain("Real time: 6m 12s.");
   });
 
-  it("lists every rule break", () => {
-    const stats = addRuleBreaks(emptyStats(), ["Kimi has -1 points."]);
-    expect(summaryLines(stats, start, end, 1)).toContain("Rules broken: 1. Kimi has -1 points.");
+  it("lists every rule break on its own line", () => {
+    const stats = addRuleBreaks(emptyStats(), [
+      { rule: "points", detail: "Kimi has -1 points." },
+      { rule: "coins", detail: "Mando has -5 coins." },
+    ]);
+    const lines = summaryLines(stats, start, end, 1);
+    expect(lines).toContain("Rules broken: 2.");
+    expect(lines).toContain("  - Kimi has -1 points.");
+    expect(lines).toContain("  - Mando has -5 coins.");
+  });
+
+  it("a break that lasts is new only once, even as its numbers change", () => {
+    const hunger = (value: number) => ({ rule: "hunger", detail: `Mando's hunger is ${value}.` });
+    expect(freshBreaks(new Set(), [hunger(101)])).toEqual([hunger(101)]);
+    expect(freshBreaks(new Set(["hunger"]), [hunger(102)])).toEqual([]);
+  });
+
+  it("real time never reads 60 seconds", () => {
+    expect(summaryLines(emptyStats(), start, end, 359.6)).toContain("Real time: 6m 0s.");
   });
 });

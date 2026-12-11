@@ -10,39 +10,52 @@ import { weeklyPoints } from "../kimi/kimi-catalogue";
 const AWAY_ACTIONS: readonly string[] = ["workShift", "groceryRun"];
 const PHONE_ACTIONS: readonly string[] = ["scrollPhone", "checkFollowerStats"];
 
+/**
+ * One broken rule. `rule` names which rule and stays the same while the numbers
+ * change, so a run can report a lasting break once; `detail` says what it is now.
+ */
+export interface RuleBreak {
+  readonly rule: string;
+  readonly detail: string;
+}
+
+/** Inside the range, and a real number: NaN fails this, where `value < min || value > max` would let it through. */
+const within = (value: number, min: number, max: number) => value >= min && value <= max;
+
 /** Every rule the world breaks right now; empty if none. */
-export function ruleBreaks(world: WorldState): string[] {
-  const breaks: string[] = [];
+export function ruleBreaks(world: WorldState): RuleBreak[] {
+  const breaks: RuleBreak[] = [];
+  const broken = (rule: string, detail: string) => breaks.push({ rule, detail });
   const { mando, kimi, apartment, content, items } = world;
   const { min, max } = DIALS.needs;
   const activity = mando.activity?.action;
 
   for (const [need, value] of Object.entries(mando.needs)) {
-    if (value < min || value > max) breaks.push(`Mando's ${need} is ${value}, outside ${min} to ${max}.`);
+    if (!within(value, min, max)) broken(`${need} in range`, `Mando's ${need} is ${value}, outside ${min} to ${max}.`);
   }
   const mess = DIALS.apartment.mess;
-  if (apartment.mess < mess.min || apartment.mess > mess.max) {
-    breaks.push(`The mess is ${apartment.mess}, outside ${mess.min} to ${mess.max}.`);
+  if (!within(apartment.mess, mess.min, mess.max)) {
+    broken("mess in range", `The mess is ${apartment.mess}, outside ${mess.min} to ${mess.max}.`);
   }
-  if (world.coins < 0) breaks.push(`Mando has ${world.coins} coins.`);
+  if (!(world.coins >= 0)) broken("coins not negative", `Mando has ${world.coins} coins.`);
 
   const budget = weeklyPoints(world.fortune);
-  if (kimi.points < 0) breaks.push(`Kimi has ${kimi.points} points.`);
-  if (kimi.points > budget) breaks.push(`Kimi has ${kimi.points} points, more than her weekly budget of ${budget}.`);
+  if (!(kimi.points >= 0)) broken("points not negative", `Kimi has ${kimi.points} points.`);
+  if (kimi.points > budget) broken("points within budget", `Kimi has ${kimi.points} points, more than her weekly budget of ${budget}.`);
 
   const { meals, preppedMeals } = apartment.fridge;
-  if (preppedMeals > meals) breaks.push(`The fridge has ${preppedMeals} prepped meals but only ${meals} meals.`);
-  if (meals > DIALS.apartment.fridge.capacityMeals) breaks.push(`The fridge has ${meals} meals, more than it holds.`);
+  if (preppedMeals > meals) broken("prepped meals are meals", `The fridge has ${preppedMeals} prepped meals but only ${meals} meals.`);
+  if (meals > DIALS.apartment.fridge.capacityMeals) broken("fridge capacity", `The fridge has ${meals} meals, more than it holds.`);
   if (content.ideaVideos > content.unpostedVideos) {
-    breaks.push(`${content.ideaVideos} videos from Kimi's idea, but only ${content.unpostedVideos} unposted.`);
+    broken("idea videos are unposted", `${content.ideaVideos} videos from Kimi's idea, but only ${content.unpostedVideos} unposted.`);
   }
 
-  if (activity === "gamingMarathon" && items.controller === "hidden") breaks.push("Mando is gaming but the controller is hidden.");
+  if (activity === "gamingMarathon" && items.controller === "hidden") broken("gaming needs the controller", "Mando is gaming but the controller is hidden.");
   if (activity !== undefined && PHONE_ACTIONS.includes(activity) && items.phone !== "withMando") {
-    breaks.push(`Mando is using his phone (${activity}) but doesn't have it.`);
+    broken("phone actions need the phone", `Mando is using his phone (${activity}) but doesn't have it.`);
   }
   if (mando.location === "away" && (activity === undefined || !AWAY_ACTIONS.includes(activity))) {
-    breaks.push("Mando is away but not on a shift or a grocery run.");
+    broken("away only for shifts and groceries", "Mando is away but not on a shift or a grocery run.");
   }
   return breaks;
 }

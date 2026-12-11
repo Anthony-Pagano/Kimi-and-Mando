@@ -27,9 +27,10 @@ const MS_PER_MINUTE = 60 * 1000;
  * - if the weekly rent deadline has passed, Kimi's points reset,
  * - and while he's awake at home, he might stumble on a hidden item.
  * Returns a new state and what happened; the state passed in is left untouched.
- * `random` is only used by actions with random results (posting).
+ * `random` is used for posting results; `findRandom` for finding hidden things.
+ * They're separate so a seeded run keeps the same posting luck whatever gets hidden.
  */
-export function tick(world: WorldState, random: () => number = Math.random): StepResult {
+export function tick(world: WorldState, random: () => number = Math.random, findRandom: () => number = random): StepResult {
   const minutes = DIALS.time.tickMinutes;
   const { mando, apartment } = world;
   const activity = mando.activity;
@@ -54,7 +55,7 @@ export function tick(world: WorldState, random: () => number = Math.random): Ste
   };
 
   let step: StepResult = { world: moved, events: [] };
-  if (activity !== null && activity.endsAt <= moved.time) step = finishAction(moved, random);
+  if (activity !== null && activity.endsAt <= moved.time) step = finishAction(moved, random, findRandom);
   const kimiActivity = step.world.kimi.activity;
   if (kimiActivity !== null && kimiActivity.endsAt <= moved.time) step = then(step, finishKimiAction(step.world));
   if (nextRentDue(world.time) <= moved.time) step = then(step, startNewWeek(step.world));
@@ -62,7 +63,7 @@ export function tick(world: WorldState, random: () => number = Math.random): Ste
   // searching: the search has its own roll.
   const home = step.world.mando.location !== "away";
   const searching = activity?.action === "searchForItem";
-  if (home && !searching && !isAsleep(step.world)) step = then(step, findItems(step.world, random, false));
+  if (home && !searching && !isAsleep(step.world)) step = then(step, findItems(step.world, findRandom, false));
   return step;
 }
 
@@ -84,11 +85,11 @@ function startNewWeek(world: WorldState): StepResult {
 }
 
 /** The world after `count` ticks, with every tick's events in order. */
-export function runTicks(world: WorldState, count: number, random: () => number = Math.random): StepResult {
+export function runTicks(world: WorldState, count: number, random: () => number = Math.random, findRandom: () => number = random): StepResult {
   let current = world;
   const events: WorldEvent[] = [];
   for (let i = 0; i < count; i++) {
-    const step = tick(current, random);
+    const step = tick(current, random, findRandom);
     current = step.world;
     events.push(...step.events);
   }

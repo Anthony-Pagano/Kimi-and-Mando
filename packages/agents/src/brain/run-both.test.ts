@@ -32,6 +32,18 @@ describe("runBoth: privacy", () => {
   });
 });
 
+describe("runBoth: dice", () => {
+  it("Kimi's check-in times use her own dice, so her turns can't shift the world's luck", async () => {
+    const worldDice = () => {
+      throw new Error("Kimi drew from the world's dice");
+    };
+    const mandoClient = fakeClient(reply("scrollPhone", 15));
+    const kimiClient = fakeClient(kimiReply("wait"));
+    await runBoth(createWorld(START), { ...prompts, minutes: 30, mandoClient, kimiClient, random: worldDice, kimiRandom: () => 0.5 });
+    expect(kimiClient.prompts.length).toBeGreaterThan(0);
+  });
+});
+
 describe("runBoth: speech", () => {
   it("his words reach her next prompt, and hers reach his", async () => {
     const mandoClient = fakeClient(reply("talkToKimi", undefined, "Hm.", "What's the plan?"), reply("scrollPhone", 15));

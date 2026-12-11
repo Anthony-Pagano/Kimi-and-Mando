@@ -2,10 +2,12 @@ import type { Activity, MandoActionName, WorldState } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { DIALS } from "../config/dials";
 import { createWorld } from "./create-world";
-import { ruleBreaks } from "./rules";
+import { ruleBreaks as allBreaks } from "./rules";
 
 const START = Date.parse("2026-12-15T21:00:00Z");
 const fresh = () => createWorld(START);
+/** Just the sentences, for the tests that check what each break says. */
+const ruleBreaks = (w: WorldState) => allBreaks(w).map((b) => b.detail);
 const doing = (w: WorldState, action: MandoActionName): WorldState => {
   const activity: Activity = { action, startedAt: START, endsAt: START + 3_600_000 };
   return { ...w, mando: { ...w.mando, activity } };
@@ -46,6 +48,20 @@ describe("ruleBreaks", () => {
     const hidden = { ...fresh(), items: { controller: "hidden" as const, phone: "hidden" as const } };
     expect(ruleBreaks(doing(hidden, "gamingMarathon"))).toEqual(["Mando is gaming but the controller is hidden."]);
     expect(ruleBreaks(doing(hidden, "scrollPhone"))).toEqual(["Mando is using his phone (scrollPhone) but doesn't have it."]);
+  });
+
+  it("a break keeps the same rule while its numbers change, so a run can report it once", () => {
+    const hunger = (value: number) => allBreaks({ ...fresh(), mando: { ...fresh().mando, needs: { ...fresh().mando.needs, hunger: value } } });
+    expect(hunger(101)[0]?.rule).toBeDefined();
+    expect(hunger(101)[0]?.rule).toBe(hunger(102.5)[0]?.rule);
+    expect(hunger(101)[0]?.rule).not.toContain("101");
+  });
+
+  it("a number that isn't a number breaks the rules too", () => {
+    expect(ruleBreaks({ ...fresh(), coins: Number.NaN })).toHaveLength(1);
+    expect(ruleBreaks({ ...fresh(), mando: { ...fresh().mando, needs: { ...fresh().mando.needs, energy: Number.NaN } } })).toHaveLength(1);
+    expect(ruleBreaks({ ...fresh(), apartment: { ...fresh().apartment, mess: Number.NaN } })).toHaveLength(1);
+    expect(ruleBreaks({ ...fresh(), kimi: { points: Number.NaN, activity: null } })).toHaveLength(1);
   });
 
   it("he's only away on a shift or a grocery run", () => {

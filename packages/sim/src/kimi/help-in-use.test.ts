@@ -142,6 +142,18 @@ describe("finding hidden items", () => {
     expect(tick(hidden(), seq(perTick, 0)).world.items.controller).toBe("hidden");
   });
 
+  it("finding rolls its own dice, so what's hidden can't shift the posting luck", () => {
+    const noWorldDice = () => {
+      throw new Error("drew from the posting dice");
+    };
+    const perTick = (DIALS.hiddenItems.stumbleChancePerHourAtHome * TICK) / 60;
+    expect(tick(hidden(), noWorldDice, seq(perTick - 0.0001, 0.29)).world.items.controller).toBe("livingArea");
+    const searching = startAction(hidden(), { action: "searchForItem" });
+    if (!searching.ok) throw new Error(searching.reason);
+    const searched = runTicks(searching.world, actionMinutes({ action: "searchForItem" }) / TICK, noWorldDice, seq(0.39, 0.59));
+    expect(searched.world.items.controller).toBe("livingArea");
+  });
+
   it("no stumbling while he's asleep or out (no random numbers are even drawn)", () => {
     const asleep = startAction(hidden(), { action: "sleep", minutes: 480 });
     if (!asleep.ok) throw new Error(asleep.reason);

@@ -11,7 +11,7 @@
 
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { WorldState } from "@kimi-mando/shared";
 import { createWorld, ruleBreaks, seededRandom, toSydneyTime } from "@kimi-mando/sim";
@@ -27,13 +27,17 @@ import { mandoPromptValues } from "../perception/mando-view";
 import { buildPrompt } from "../prompt/build-prompt";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, type PromptFile } from "../prompt/prompt-file";
-import { addRuleBreaks, countTurn, emptyStats, summaryLines, type RunStats } from "./run-summary";
+import { addRuleBreaks, countTurn, emptyStats, freshBreaks, summaryLines, type RunStats } from "./run-summary";
 
 /** Start: Wednesday 16 December 2026, 07:00 Sydney time, as in the sim demo. */
 const START = Date.parse("2026-12-15T20:00:00Z");
 const DEFAULT_HOURS = 24;
 const ENV_FILE = fileURLToPath(new URL("../../../../.env", import.meta.url));
-const LOGS_DIR = fileURLToPath(new URL("../../../../logs", import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+const LOGS_DIR = join(REPO_ROOT, "logs");
+/** Each kind of dice gets its own stream from the one seed, so one kind can't shift another. */
+const FIND_DICE_SALT = 0x9e3779b9;
+const KIMI_DICE_SALT = 0x85ebca6b;
 const NOTHING_HAPPENED = { heard: null, talkAllowed: true, lastRejection: null };
 
 function fail(message: string): never {
@@ -54,7 +58,7 @@ function seedArgument(args: readonly string[]): number {
   const index = args.indexOf("--seed");
   if (index === -1) return Math.floor(Math.random() * 2 ** 31);
   const seed = Number(args[index + 1]);
-  if (!Number.isSafeInteger(seed) || seed < 0) fail("--seed needs a whole number, like --seed 1234");
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed >= 2 ** 32) fail("--seed needs a whole number from 0 to 4294967295, like --seed 1234");
   return seed;
 }
 
@@ -145,18 +149,18 @@ async function main(): Promise<void> {
   say(`Seed ${seed}: it fixes the world's dice (posting, finding things, Kimi's check-ins), not what the AI says.`);
   say(`Prompts: mando.md ${fingerprint("mando")}, kimi.md ${fingerprint("kimi")}.`);
   say(`Repeat with: npm run live -- --hours ${hours} --seed ${seed}`);
-  say(`Log: ${logFile}`);
+  say(`Log: ${relative(REPO_ROOT, logFile)}`);
 
   // Rule checks run after every tick and every turn. A break is printed (and counted) when it
-  // first appears, not again on every check while it lasts.
+  // first appears, not again on every check while it lasts, even as its numbers change.
   let stats: RunStats = emptyStats();
-  let broken = new Set<string>();
+  let broken: ReadonlySet<string> = new Set();
   const checkRules = (w: WorldState) => {
     const now = ruleBreaks(w);
-    const fresh = now.filter((rule) => !broken.has(rule));
-    for (const rule of fresh) say(`${time(w)}  !! RULE BROKEN: ${rule}`);
+    const fresh = freshBreaks(broken, now);
+    for (const b of fresh) say(`${time(w)}  !! RULE BROKEN: ${b.detail}`);
     stats = addRuleBreaks(stats, fresh);
-    broken = new Set(now);
+    broken = new Set(now.map((b) => b.rule));
   };
 
   const startedAt = Date.now();
@@ -167,6 +171,8 @@ async function main(): Promise<void> {
     mandoPrompt,
     kimiPrompt,
     random: seededRandom(seed),
+    findRandom: seededRandom((seed ^ FIND_DICE_SALT) >>> 0),
+    kimiRandom: seededRandom((seed ^ KIMI_DICE_SALT) >>> 0),
     onTick: (w) => checkRules(w),
     onTurn: (who, record, w) => {
       for (const line of turnLines(who, record, w)) say(line);

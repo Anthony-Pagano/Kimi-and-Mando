@@ -14,4 +14,4 @@ export { isTalking, isWriting, kimiCost, kimiMinutes, TALKING_ACTIONS, weeklyPoi
 export { planFor, readNote } from "./kimi/help";
 export { findItems, hiddenItems } from "./items/hidden-items";
 export { seededRandom } from "./util/seeded-random";
-export { ruleBreaks } from "./world/rules";
+export { ruleBreaks, type RuleBreak } from "./world/rules";

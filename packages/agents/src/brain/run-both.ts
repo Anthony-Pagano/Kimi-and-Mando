@@ -33,7 +33,12 @@ export interface RunOptions {
   readonly mandoPrompt: PromptFile;
   readonly kimiPrompt: PromptFile;
   readonly display?: NeedsDisplay;
+  /** Dice for posting results (and everything else, unless the two below are given). */
   readonly random?: () => number;
+  /** Dice for finding hidden things; `random` if not given. */
+  readonly findRandom?: () => number;
+  /** Dice for Kimi's check-in times; `random` if not given. Kept apart so her turns can't shift the world's luck. */
+  readonly kimiRandom?: () => number;
   readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState) => void;
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
   /** After each tick, before anyone's turn. */
@@ -54,6 +59,8 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
   const { mandoClient, kimiClient, mandoPrompt, kimiPrompt, onTurn, onEvent, onTick } = options;
   const display = options.display ?? AGENT_SETTINGS.needsDisplay;
   const random = options.random ?? Math.random;
+  const findRandom = options.findRandom ?? random;
+  const kimiRandom = options.kimiRandom ?? random;
   const cap = DIALS.thinking.conversationCap;
 
   let world = start;
@@ -103,7 +110,7 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
   };
 
   const kimiTakesTurn = async (trigger: string) => {
-    const result = await kimiTurn(world, kimi, kimiClient, kimiPrompt, trigger, { heard: kimiHeard, talkAllowed: linesInARow < cap }, random);
+    const result = await kimiTurn(world, kimi, kimiClient, kimiPrompt, trigger, { heard: kimiHeard, talkAllowed: linesInARow < cap }, kimiRandom);
     world = result.world;
     kimi = result.mind;
     turns++;
@@ -123,7 +130,7 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
   const ticks = Math.floor(options.minutes / DIALS.time.tickMinutes);
   for (let i = 0; i < ticks; i++) {
     const before = world;
-    const step = tick(world, random);
+    const step = tick(world, random, findRandom);
     world = step.world;
     onTick?.(world, step.events);
     for (const event of step.events) {

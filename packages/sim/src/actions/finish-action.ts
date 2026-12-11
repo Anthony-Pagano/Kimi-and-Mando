@@ -17,10 +17,10 @@ export interface StepResult {
 
 /**
  * Applies the end-of-action results and makes Mando idle again.
- * `random` is for actions with a random result (posting); it's passed in so
- * tests can fix the outcome.
+ * `random` is for posting's result and `findRandom` for a search; they're passed
+ * in so tests can fix the outcome, and kept apart so seeded runs stay repeatable.
  */
-export function finishAction(world: WorldState, random: () => number): StepResult {
+export function finishAction(world: WorldState, random: () => number, findRandom: () => number = random): StepResult {
   const activity = world.mando.activity;
   if (activity === null) throw new Error("finishAction called while Mando is idle");
   const { action } = activity;
@@ -78,7 +78,7 @@ export function finishAction(world: WorldState, random: () => number): StepResul
     };
   }
   if (action === "searchForItem") {
-    const search = findItems(next, random, true);
+    const search = findItems(next, findRandom, true);
     return { world: search.world, events: [finished, ...search.events] };
   }
   if (action !== "postContent") return { world: next, events: [finished] };

@@ -2,6 +2,7 @@
 // day can be judged at a glance before reading the whole log.
 
 import type { WorldState } from "@kimi-mando/shared";
+import type { RuleBreak } from "@kimi-mando/sim";
 import type { TurnRecord } from "../brain/mando-turn";
 import type { Agent } from "../brain/run-both";
 
@@ -13,6 +14,7 @@ export interface RunStats {
   /** Actions that went ahead, by name. */
   readonly mandoActions: Counts;
   readonly kimiActions: Counts;
+  /** What each break said when it first appeared. */
   readonly ruleBreaks: readonly string[];
 }
 
@@ -34,8 +36,13 @@ export function countTurn(stats: RunStats, who: Agent, record: TurnRecord): RunS
     : { ...stats, turns, kimiActions: plus(stats.kimiActions, action) };
 }
 
-export function addRuleBreaks(stats: RunStats, breaks: readonly string[]): RunStats {
-  return breaks.length === 0 ? stats : { ...stats, ruleBreaks: [...stats.ruleBreaks, ...breaks] };
+/** The breaks in `now` whose rule wasn't already broken at the last check. */
+export function freshBreaks(alreadyBroken: ReadonlySet<string>, now: readonly RuleBreak[]): RuleBreak[] {
+  return now.filter((b) => !alreadyBroken.has(b.rule));
+}
+
+export function addRuleBreaks(stats: RunStats, breaks: readonly RuleBreak[]): RunStats {
+  return breaks.length === 0 ? stats : { ...stats, ruleBreaks: [...stats.ruleBreaks, ...breaks.map((b) => b.detail)] };
 }
 
 const total = (outcomes: Readonly<Record<Outcome, number>>) => Object.values(outcomes).reduce((a, b) => a + b, 0);
@@ -51,15 +58,17 @@ export function summaryLines(stats: RunStats, start: WorldState, end: WorldState
     .sort(([, a], [, b]) => b - a)
     .map(([action, n]) => `${action} ${n}`)
     .join(", ");
-  const minutes = Math.floor(realSeconds / 60);
-  const seconds = Math.round(realSeconds % 60);
+  const wholeSeconds = Math.round(realSeconds);
+  const minutes = Math.floor(wholeSeconds / 60);
+  const seconds = wholeSeconds % 60;
+  const broken = stats.ruleBreaks.length === 0 ? ["Rules broken: none."] : [`Rules broken: ${stats.ruleBreaks.length}.`, ...stats.ruleBreaks.map((b) => `  - ${b}`)];
 
   return [
     `Coins: ${start.coins} → ${end.coins}. Followers: ${start.content.followers} → ${end.content.followers}. Kimi's points: ${start.kimi.points} → ${end.kimi.points}.`,
     `Mando worked ${plural(count("workShift"), "shift")} and ${plural(count("lateNightGrind"), "late-night grind")}, filmed ${plural(count("filmContent"), "video")} and posted ${count("postContent")}.`,
     `AI calls: ${total(mando) + total(kimi)} (Mando ${total(mando)}, Kimi ${total(kimi)}). Rejected actions: ${sum("rejected")}. Invalid replies: ${sum("invalid")}. Failed calls: ${sum("failed")}.`,
     `Kimi did: ${kimiDid === "" ? "nothing" : kimiDid}.`,
-    stats.ruleBreaks.length === 0 ? "Rules broken: none." : `Rules broken: ${stats.ruleBreaks.length}. ${stats.ruleBreaks.join(" ")}`,
+    ...broken,
     `Real time: ${minutes}m ${seconds}s.`,
   ];
 }

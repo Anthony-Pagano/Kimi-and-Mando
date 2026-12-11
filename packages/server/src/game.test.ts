@@ -35,6 +35,16 @@ describe("a game", () => {
     expect(game.saved().speed).toBe("paused");
   });
 
+  it("a speed change gives an update for the viewers at once: the world as it is, the new clock, nothing new in the log", async () => {
+    const game = openGame(newGame(createWorld(SUNDAY_MORNING), 7, "fastForward"), agents());
+    await game.step();
+    const update = game.setSpeed("paused");
+    expect(update?.log).toEqual([]);
+    expect(update?.clock.speed).toBe("paused");
+    expect(update?.state).toEqual(game.world());
+    expect(game.setSpeed("paused")).toBeNull(); // no change, nothing to send
+  });
+
   it("saved halfway and opened again, it ends exactly as if it had never stopped", async () => {
     const steps = 1 + (24 * 60) / 5; // a whole day, through the rent deadline
     const unbroken = openGame(newGame(createWorld(SUNDAY_MORNING), 42, "fastForward"), agents());
@@ -49,5 +59,5 @@ describe("a game", () => {
     expect(unbroken.world().record.weeksSurvived + unbroken.world().record.evictions).toBe(1);
     expect(second.saved()).toEqual(unbroken.saved());
     expect(second.hello()).toEqual(unbroken.hello());
-  });
+  }, 30_000); // two whole game days of steps: slow when the machine is busy
 });

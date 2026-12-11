@@ -7,6 +7,7 @@
 // agents' prompts are built in `stepRun` from their own minds only.
 
 import {
+  clockFor,
   createFeed,
   diceFromSeed,
   diceFromStates,
@@ -38,7 +39,8 @@ export interface Game {
   /** What a viewer gets on connecting. */
   hello(): Hello;
   speed(): Speed;
-  setSpeed(speed: Speed): void;
+  /** Changes the speed. Returns the update to send every viewer (the new clock, nothing new in the log), or null if the speed didn't change. */
+  setSpeed(speed: Speed): Update | null;
   world(): WorldState;
   /** Everything needed to carry on later, as plain data. */
   saved(): SavedGame;
@@ -72,8 +74,10 @@ export function openGame(saved: SavedGame, agents: Agents): Game {
     hello: () => feed.hello(run.world),
     speed: () => speed,
     setSpeed(next) {
+      if (next === speed) return null;
       speed = next;
       feed.setSpeed(next);
+      return { type: "update", state: run.world, clock: clockFor(run.world, next), log: [] };
     },
     world: () => run.world,
     saved: () => ({ version: SAVE_VERSION, speed, run, dice: diceStates(dice), history: feed.history() }),

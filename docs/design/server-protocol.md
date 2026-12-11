@@ -80,7 +80,9 @@ Moods, when given: Mando `bored`, `smug`, `guilty`, `excited`; Kimi `calm`, `fru
 { "type": "setSpeed", "speed": "fastForward" }
 ```
 
-The server applies it and every following `clock` shows it. Anything else the viewer sends is ignored.
+The server applies it and sends every viewer an `update` at once: the world as it is, the new `clock`, and an empty `log`. Every following `clock` shows it too. Setting the speed it already has sends nothing. Anything else the viewer sends is ignored.
+
+An update can arrive with an empty `log` for this reason; it only means the clock changed.
 
 ## Samples
 

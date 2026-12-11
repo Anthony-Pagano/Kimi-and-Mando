@@ -80,7 +80,13 @@ async function main() {
 
   const game = openGame(saved, agents);
   if (args.speed !== null) game.setSpeed(args.speed);
-  const viewers = await startViewerServer({ port: args.port, hello: game.hello, onSetSpeed: game.setSpeed });
+  const viewers = await startViewerServer({ port: args.port, hello: game.hello,
+    // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
+    onSetSpeed: (speed) => {
+      const update = game.setSpeed(speed);
+      if (update !== null) viewers.broadcast(update);
+    },
+  });
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
   console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 

@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 1: World state.** On branch `step-1-world-state`. Plan written (`plans/2026-12-11-step-1-world-state.md`), waiting for the author's review before building.
+**Step 1: World state.** Built on branch `step-1-world-state` (plan: `plans/2026-12-11-step-1-world-state.md`). Waiting for the author's review and merge into `main`.
 
 ## Done
 
@@ -15,10 +15,16 @@
   - `packages/sim/src/config/dials.ts` holds every number from the design docs, not used yet.
   - `.gitignore` and `README.md`.
   - Balance numbers decided and recorded; `dials.test.ts` checks the dials agree with each other (payout chances add to 1, luck cap below rent, durations fit the 5-minute tick).
+- Step 1, world state (2026-12-11):
+  - World-state types in `packages/shared/src/world.ts`.
+  - Sydney clock and next rent deadline (`packages/sim/src/clock/`), correct across daylight saving and on any computer time zone.
+  - Needs changing awake or asleep (`packages/sim/src/needs/`), tested against the design's worked examples.
+  - `createWorld` and the 5-minute `tick` (`packages/sim/src/world/`); mess builds while Mando is awake at home.
+  - `npm run day` prints a simulated day hour by hour.
 
 ## Next
 
-1. **World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.
+1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
 2. **Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.
 3. **One agent:** Mando alone, returning thought, speech and action.
 4. **Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.
@@ -36,5 +42,11 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 ## Notes from the last session
 
-- `CLAUDE.md` says "don't create packages before the current step needs them", but `agents` was created now because the setup request asked for it. It holds only a setup test.
-- Nothing is committed yet; all files are untracked, waiting for review.
+- Step 1 was reviewed by a fresh reviewer. Two findings fixed: tests now run on a non-Sydney time zone, and the weekday no longer depends on how Intl spells day names.
+- Small clean-ups the review found, left for later (none affect behaviour):
+  - September labels read "Sept", one character wider, so demo columns shift in September.
+  - The week-of-ticks test keeps Mando awake throughout and only checks the end state; it could alternate sleep and check every tick.
+  - Milliseconds-per-minute/hour constants are spelled three ways across files; one shared `util/time-units.ts` would be clearer.
+  - The demo loop sets `asleep` twice; a small helper would read better.
+  - A test that sweeps every 5 minutes across the 2027 daylight-saving weeks would cover more edge cases cheaply.
+- Before step 2: decide how sleep length works (see "Still open").

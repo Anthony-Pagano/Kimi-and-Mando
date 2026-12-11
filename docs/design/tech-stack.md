@@ -6,7 +6,8 @@ Everything is written in TypeScript, so the simulation, world server and 3D view
 - **AI responses:** parsed and validated against those types (for example with Zod), so an invalid or impossible action is rejected before it reaches the world.
 - **Storage, from the memory stage:** Postgres, with vector search for memory retrieval later.
 - **Viewer:** three.js in the browser, using the same types.
-- **Tests:** world rules (needs, actions, rent, the luck cap) are tested with no AI calls.
+- **Tests:** world rules (needs, actions, rent, the luck cap) are tested with no AI calls, using Vitest.
+- **Scripts:** tsx runs TypeScript scripts directly, such as the `npm run day` demo.
 
 ## Repository layout
 

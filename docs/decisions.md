@@ -4,6 +4,10 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-11 | Simulation functions are pure: each returns a new world state and never changes the one passed in | Old states stay intact for logs, the viewer and tests; easier to reason about |
+| 2026-12-11 | Time is stored as UTC milliseconds; Sydney time is read with `Intl` and an explicit time zone | Daylight saving and the computer's own time zone can't shift the rent deadline. No date library needed |
+| 2026-12-11 | tsx runs TypeScript scripts (`npm run day`) | Runs `.ts` files directly with the same import style Vitest uses; no build step |
+| 2026-12-11 | Until the sleep action exists, the demo puts Mando to bed from 23:00 to 07:00 itself | Lets the demo show a full day; it's demo code, not simulation logic |
 | 2026-12-11 | Rent is taken automatically at 12am Monday; money left over stays and later buys wants (things for the apartment, such as a gaming chair) | Author's answer. Keeps rent simple and gives surplus money a purpose |
 | 2026-12-11 | Balance numbers set by Claude at the author's request: food, mess, starting values, luck week types, belief, hidden items, follower mood (all in `dials.ts`) | Target: Kimi's path (3 shifts and a few posts) just covers rent and food, 2 shifts needs luck, 1 shift means eviction. To tune in fast-forward |
 | 2026-12-11 | Action effects add on top of hourly rates; an action's own boredom rate replaces the idle rate | The design's worked examples only add up this way |

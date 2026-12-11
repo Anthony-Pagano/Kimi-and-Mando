@@ -71,10 +71,10 @@
   ```
   All fields `readonly`. Each type gets a one-line comment saying what it means.
 
-- [ ] **Step 1:** Write `world.ts` and update `index.ts` and `package.json` as above.
-- [ ] **Step 2:** Run `npm run typecheck`. Expected: exit 0.
-- [ ] **Step 3:** Run `npm test`. Expected: PASS (sim and agents setup tests still run).
-- [ ] **Step 4:** Commit: `Add world-state types`.
+- [x] **Step 1:** Write `world.ts` and update `index.ts` and `package.json` as above.
+- [x] **Step 2:** Run `npm run typecheck`. Expected: exit 0.
+- [x] **Step 3:** Run `npm test`. Expected: PASS (sim and agents setup tests still run).
+- [x] **Step 4:** Commit: `Add world-state types`.
 
 ### Task 2: Sydney clock and rent deadline
 
@@ -91,7 +91,7 @@
   export function nextRentDue(time: EpochMs): EpochMs;        // first rent deadline strictly after `time`
   ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 const utc = (iso: string) => Date.parse(iso);
@@ -116,17 +116,17 @@ it("a minute before the deadline, it's that same deadline", () => {
 });
 ```
 
-- [ ] **Step 2:** Run `npx vitest run packages/sim/src/clock`. Expected: FAIL (module not found).
-- [ ] **Step 3: Implement `toSydneyTime` and `nextRentDue`.** Read parts with `Intl.DateTimeFormat("en-AU", { timeZone: DIALS.time.timeZone, weekday, year, month, day, hour, minute, hourCycle: "h23" }).formatToParts`. For `nextRentDue`: from today's Sydney date, step forward day by day (at most 8) to the first date whose weekday is `DIALS.time.rentDue.isoWeekday`. Turn that local date at `rentDue.hour`:00 into `EpochMs`, using the steps below, and return the first result that is greater than `time`. To turn a Sydney local time into `EpochMs`:
+- [x] **Step 2:** Run `npx vitest run packages/sim/src/clock`. Expected: FAIL (module not found).
+- [x] **Step 3: Implement `toSydneyTime` and `nextRentDue`.** Read parts with `Intl.DateTimeFormat("en-AU", { timeZone: DIALS.time.timeZone, weekday, year, month, day, hour, minute, hourCycle: "h23" }).formatToParts`. For `nextRentDue`: from today's Sydney date, step forward day by day (at most 8) to the first date whose weekday is `DIALS.time.rentDue.isoWeekday`. Turn that local date at `rentDue.hour`:00 into `EpochMs`, using the steps below, and return the first result that is greater than `time`. To turn a Sydney local time into `EpochMs`:
   1. Guess `Date.UTC(y, m - 1, d, hour)`.
   2. Read the guess back as Sydney time and take the gap from what you wanted. That gap is the UTC offset.
   3. Subtract the offset from the guess.
   4. Repeat once in case the offset changed between the guess and the answer.
 
   Sydney never changes its clocks at midnight on Monday, so the result is never ambiguous.
-- [ ] **Step 4:** Run `npx vitest run packages/sim/src/clock`. Expected: PASS.
-- [ ] **Step 5:** Run `TZ=America/New_York npx vitest run packages/sim/src/clock`. Expected: PASS (Review Focus 2).
-- [ ] **Step 6:** Commit: `Add Sydney clock and rent deadline`.
+- [x] **Step 4:** Run `npx vitest run packages/sim/src/clock`. Expected: PASS.
+- [x] **Step 5:** Run `TZ=America/New_York npx vitest run packages/sim/src/clock`. Expected: PASS (Review Focus 2).
+- [x] **Step 6:** Commit: `Add Sydney clock and rent deadline`.
 
 ### Task 3: Needs change over time
 
@@ -143,7 +143,7 @@ it("a minute before the deadline, it's that same deadline", () => {
   ```
   Awake: each need moves by its `perHourAwake` rate (boredom by `perHourIdle`). Asleep: `perHourAsleep` rates, and boredom doesn't change. Change = rate × minutes / 60, then clamp to `DIALS.needs.min`/`max`. (Step 2 will add action-specific boredom rates; leave a comment saying so.)
 
-- [ ] **Step 1: Write the failing tests.** The expected values are the worked examples in `needs-and-actions.md`:
+- [x] **Step 1: Write the failing tests.** The expected values are the worked examples in `needs-and-actions.md`:
 
 ```ts
 const needs = (n: Partial<Needs>): Needs => ({ hunger: 50, cleanliness: 50, energy: 50, boredom: 50, ...n });
@@ -176,10 +176,10 @@ it("does not change the needs it was given", () => {
 });
 ```
 
-- [ ] **Step 2:** Run `npx vitest run packages/sim/src/needs`. Expected: FAIL (module not found).
-- [ ] **Step 3:** Implement `clamp` and `applyNeedRates` as described in Interfaces.
-- [ ] **Step 4:** Run `npx vitest run packages/sim/src/needs`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add needs changing over time`.
+- [x] **Step 2:** Run `npx vitest run packages/sim/src/needs`. Expected: FAIL (module not found).
+- [x] **Step 3:** Implement `clamp` and `applyNeedRates` as described in Interfaces.
+- [x] **Step 4:** Run `npx vitest run packages/sim/src/needs`. Expected: PASS.
+- [x] **Step 5:** Commit: `Add needs changing over time`.
 
 ### Task 4: World creation and the tick
 
@@ -204,7 +204,7 @@ it("does not change the needs it was given", () => {
   - Applies need rates for that many minutes.
   - If Mando is awake and not `"away"`, adds `DIALS.apartment.mess.perHourAwakeAtHome × minutes / 60` to mess, clamped to the mess min/max.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
@@ -253,10 +253,10 @@ it("a week of ticks keeps every need between 0 and 100", () => {
 });
 ```
 
-- [ ] **Step 2:** Run `npx vitest run packages/sim/src/world`. Expected: FAIL (module not found).
-- [ ] **Step 3:** Implement `createWorld`, `tick` and `runTicks` (`runTicks` calls `tick` `count` times), and update `index.ts`.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: all PASS, exit 0.
-- [ ] **Step 5:** Commit: `Add world creation and the clock tick`.
+- [x] **Step 2:** Run `npx vitest run packages/sim/src/world`. Expected: FAIL (module not found).
+- [x] **Step 3:** Implement `createWorld`, `tick` and `runTicks` (`runTicks` calls `tick` `count` times), and update `index.ts`.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: all PASS, exit 0.
+- [x] **Step 5:** Commit: `Add world creation and the clock tick`.
 
 ### Task 5: Demo, a printed day
 
@@ -267,17 +267,17 @@ it("a week of ticks keeps every need between 0 and 100", () => {
 **Interfaces:**
 - Consumes: `createWorld`, `tick`, `toSydneyTime`, `nextRentDue` (Tasks 2 and 4).
 
-- [ ] **Step 1:** Write the script:
+- [x] **Step 1:** Write the script:
   - Start at Wednesday 07:00 Sydney time and run 24 game hours.
   - Print one line per game hour: Sydney time label, the four needs rounded to whole numbers, mess to one decimal place, and hours until rent.
   - Put Mando to sleep from 23:00 to 07:00 by setting `asleep` directly. Use named constants `DEMO_BEDTIME_HOUR` and `DEMO_WAKE_HOUR`, with a comment saying this is a demo stand-in until the sleep action arrives in step 2, not simulation logic.
-- [ ] **Step 2:** Run `npm run day`. Expected: 24 lines. Hunger falls 10 an hour while awake and 4 while asleep, stopping at 0. Energy rises overnight. Nothing goes outside 0 to 100.
-- [ ] **Step 3:** Run `npm test` and `npm run typecheck`. Expected: PASS, exit 0.
-- [ ] **Step 4:** Commit: `Add a demo that prints a simulated day`.
+- [x] **Step 2:** Run `npm run day`. Expected: 24 lines. Hunger falls 10 an hour while awake and 4 while asleep, stopping at 0. Energy rises overnight. Nothing goes outside 0 to 100.
+- [x] **Step 3:** Run `npm test` and `npm run typecheck`. Expected: PASS, exit 0.
+- [x] **Step 4:** Commit: `Add a demo that prints a simulated day`.
 
 ### Finish
 
-- [ ] Update `docs/progress.md` (step 1 done, notes) and `docs/decisions.md`, plus `tech-stack.md` for the tsx choice.
-- [ ] Run `npm test` and `npm run typecheck` and show their output.
-- [ ] Commit: `Update progress for step 1`.
-- [ ] Stop for the author's review (see `docs/workflow.md`).
+- [x] Update `docs/progress.md` (step 1 done, notes) and `docs/decisions.md`, plus `tech-stack.md` for the tsx choice.
+- [x] Run `npm test` and `npm run typecheck` and show their output.
+- [x] Commit: `Update progress for step 1`.
+- [x] Stop for the author's review (see `docs/workflow.md`).

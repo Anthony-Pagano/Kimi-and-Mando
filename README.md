@@ -25,6 +25,7 @@ npm install         # once
 npm test            # run every package's tests (Vitest)
 npm run typecheck   # check types in every package (TypeScript)
 npm run test:watch  # re-run tests as files change
+npm run day         # print one simulated day, hour by hour
 ```
 
 Tests sit next to the code they test, named `*.test.ts`.

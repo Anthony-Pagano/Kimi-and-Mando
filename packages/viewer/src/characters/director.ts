@@ -39,7 +39,7 @@ export interface Director {
 export interface DirectorOptions {
   /** Mando's model and clips (the GLB, once there is one). Default: the placeholder. */
   readonly mando?: MandoModel;
-  /** Random numbers for Kimi's wandering. Tests pass a fixed sequence. */
+  /** Random numbers for Kimi's wandering and her mood particles. Tests pass a fixed sequence. */
   readonly random?: () => number;
 }
 

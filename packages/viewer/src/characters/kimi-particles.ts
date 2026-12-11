@@ -31,9 +31,6 @@ interface Particle {
   opacity: number;
 }
 
-/** Segments around and down each ball: few, as they're tiny. */
-const SEGMENTS = [10, 8] as const;
-
 /** Which effect each mood uses. */
 const EFFECT: Readonly<Record<KimiMoodName, "smoke" | "flame" | null>> = {
   calm: null,
@@ -49,11 +46,15 @@ export function createKimiParticles(kimi: CharacterModel, visuals: Visuals, rand
   const config = visuals.characters.kimi.moods;
   const group = new Group();
   group.name = "kimiParticles";
-  const ball = new SphereGeometry(1, SEGMENTS[0], SEGMENTS[1]);
+  // The particles' positions are in the room's frame, so they stay put as
+  // she flies on. This group ignores wherever its parent is, so that holds
+  // whatever it's added to.
+  group.matrixWorldAutoUpdate = false;
+  const ball = new SphereGeometry(1, config.segments[0], config.segments[1]);
   const particles: Particle[] = [];
   for (let index = 0; index < config.pool; index++) {
     // Each has its own material, so each can fade on its own.
-    const material = new MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1 });
+    const material = new MeshStandardMaterial({ ...visuals.matte, transparent: true, depthWrite: false });
     const mesh = new Mesh(ball, material);
     mesh.visible = false;
     group.add(mesh);

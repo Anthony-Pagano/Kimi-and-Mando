@@ -1,4 +1,4 @@
-import { Box3, Vector3 } from "three";
+import { Box3, Raycaster, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { faceName, MANDO_MOODS, VISUALS } from "../config/visuals";
 import { createMandoFace } from "./mando-face";
@@ -21,6 +21,31 @@ describe("Mando's face", () => {
     for (const mood of MANDO_MOODS) {
       face.show(mood);
       expect(shown(mando)).toEqual([mood]);
+    }
+  });
+
+  it("shows every part of each face from the front: none sunk inside his head", () => {
+    const mando = createMando(VISUALS);
+    const face = createMandoFace(mando);
+    const ray = new Raycaster();
+    const shownAll = (object: Object3D): boolean => {
+      for (let at: Object3D | null = object; at; at = at.parent) if (!at.visible) return false;
+      return true;
+    };
+    for (const mood of MANDO_MOODS) {
+      face.show(mood);
+      mando.root.updateMatrixWorld(true);
+      const group = mando.pieces[faceName(mood)]!;
+      group.traverse((part) => {
+        if (part === group) return;
+        // Look straight at the part's middle from in front of him.
+        const middle = part.getWorldPosition(new Vector3());
+        ray.set(new Vector3(middle.x, middle.y, 5), new Vector3(0, 0, -1));
+        const first = ray.intersectObject(mando.root, true).find((hit) => shownAll(hit.object));
+        let inFace = false;
+        for (let at: Object3D | null = first?.object ?? null; at; at = at.parent) if (at === group) inFace = true;
+        expect(inFace, `${mood}: ${part.name || "a part"} at ${middle.toArray().map((n) => n.toFixed(3))}`).toBe(true);
+      });
     }
   });
 

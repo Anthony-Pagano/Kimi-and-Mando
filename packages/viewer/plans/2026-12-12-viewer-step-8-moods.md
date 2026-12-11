@@ -13,7 +13,7 @@
   - A turn without a mood keeps the last mood shown. Before any mood arrives, each has their default.
   - The lists come from the shared types (the backend's step 6, now on main); the viewer still accepts only listed values. The prompts don't ask for a mood yet, so the mock script supplies them.
 - **Mando's faces:**
-  - The design asks for "swappable face textures". On the placeholder each face is a group of rounded parts (eyes, lids, brows, mouth, sweat drop, sparkles) in the config, and only the current mood's group is shown.
+  - The design asks for "swappable face textures". On the placeholder each face is a group of rounded parts (eyes, squashed or wide eyes, mouth, sweat drop, sparkles) in the config, and only the current mood's group is shown.
   - The real model (step 9) swaps the face material's picture instead, one image per mood. Both sit behind one `showMood(mood)`, so the rest of the viewer doesn't care which.
   - The parts shared by every face (fur, cream mask, eye patches, nose) stay on the head.
 - **Kimi's particles:**
@@ -29,7 +29,7 @@
 
 - `src/config/visuals.ts`: `MANDO_FACES` (a part group per mood, as children of his head), `characters.kimi.moods` (smoke and flame), and the mood lists.
 - `src/characters/moods.ts`: `moodOf(mind)` (careful read), `nextMoods(current, entries)` (latest per character, keeping the last).
-- `src/characters/mando-face.ts`: `createMandoFace(model, visuals)` with `show(mood)`.
+- `src/characters/mando-face.ts`: `createMandoFace(model)` with `show(mood)`.
 - `src/characters/kimi-particles.ts`: `createKimiParticles(kimi, visuals)` with `group`, `setMood(mood)` and `update(seconds)`.
 - `src/characters/director.ts`: tracks moods from new turns and passes them on.
 - `src/data/mock-script.ts` and `mock-source.ts`: moods on some turns.

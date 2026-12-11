@@ -1,4 +1,4 @@
-import { Color, Vector3, type Mesh, type MeshStandardMaterial } from "three";
+import { Color, Group, Vector3, type Mesh, type MeshStandardMaterial } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { createKimiParticles } from "./kimi-particles";
@@ -70,7 +70,8 @@ describe("Kimi's mood particles", () => {
     expect(flame.material.emissive.equals(new Color(0, 0, 0))).toBe(false);
     const size = flame.scale.x;
     run(config.flame.life / 2);
-    expect(flame.visible ? flame.scale.x : 0).toBeLessThan(size);
+    expect(flame.visible).toBe(true);
+    expect(flame.scale.x).toBeLessThan(size);
     // Short-lived: at a steady state there are about life ÷ every flames.
     expect(particles.live).toBeLessThanOrEqual(Math.ceil(config.flame.life / config.flame.every) + 1);
   });
@@ -108,5 +109,17 @@ describe("Kimi's mood particles", () => {
     kimi.root.updateMatrixWorld(true);
     run(0.2);
     expect(Math.abs(puff.position.x - x)).toBeLessThan(config.smoke.drift);
+  });
+
+  it("stay in the room's frame whatever their group is added to", () => {
+    const { particles, run, out, snout } = setUp();
+    const holder = new Group();
+    holder.position.set(5, 0, -3);
+    holder.add(particles.group);
+    particles.setMood("frustrated");
+    run(config.smoke.every + FRAME);
+    holder.updateMatrixWorld(true);
+    const puff = out()[0]!;
+    expect(puff.getWorldPosition(new Vector3()).distanceTo(snout())).toBeLessThan(0.05);
   });
 });

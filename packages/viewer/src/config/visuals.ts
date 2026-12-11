@@ -963,6 +963,8 @@ const CHARACTERS = {
     moods: {
       /** The most particles out at once (made once, reused). */
       pool: 48,
+      /** Segments around and down each ball: few, as they're tiny. */
+      segments: [10, 8] as readonly [number, number],
       /** Where they come from, in her head's frame: just in front of her snout. */
       snout: [0, 0.07, 0.13] as Vec3,
       smoke: {
@@ -970,14 +972,14 @@ const CHARACTERS = {
         /** One puff every this many seconds. */
         every: 0.4,
         life: 1.8,
-        /** How fast they float up, and how far they wander sideways. */
+        /** How fast they float up, and the fastest they drift sideways. */
         rise: 0.22,
         drift: 0.05,
         /** Radius when it appears, and when it has faded away. */
         size: [0.014, 0.042] as readonly [number, number],
         opacity: 0.7,
-        /** Glow (0 = none): smoke doesn't glow. */
-        glow: 0,
+        /** Glow (0 = none, 1 = its full colour): a little, so the lilac shows in shadow. */
+        glow: 0.25,
       },
       flame: {
         colors: ["#FF8A3D", "#FFD45C"] as readonly string[],

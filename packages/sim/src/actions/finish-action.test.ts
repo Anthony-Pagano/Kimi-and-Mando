@@ -18,6 +18,11 @@ function doAction(world: WorldState, request: ActionRequest): { world: WorldStat
   return runTicks(result.world, actionMinutes(request) / TICK);
 }
 
+/** The world with Mando's energy set to `energy`. */
+function withEnergy(world: WorldState, energy: number): WorldState {
+  return { ...world, mando: { ...world.mando, needs: { ...world.mando.needs, energy } } };
+}
+
 const finished = (events: readonly WorldEvent[]) => events.filter((e) => e.type === "actionFinished");
 
 describe("finishing actions", () => {
@@ -56,11 +61,12 @@ describe("finishing actions", () => {
     expect(doAction(createWorld(START), { action: "shower" }).world.mando.needs.cleanliness).toBe(100);
   });
 
-  it("waking from sleep resets boredom to 45 and records the time", () => {
-    const after = doAction(createWorld(START), { action: "sleep", minutes: 480 }).world;
+  it("waking from sleep resets boredom to 45, records the time, and gains 10 energy an hour", () => {
+    const tired = withEnergy(createWorld(START), 10);
+    const after = doAction(tired, { action: "sleep", minutes: 480 }).world;
     expect(after.mando.needs.boredom).toBe(DIALS.needs.boredom.onWakingResetsTo);
     expect(after.mando.wokeAt).toBe(START + 480 * 60_000);
-    expect(after.mando.needs.energy).toBe(100);
+    expect(after.mando.needs.energy).toBeCloseTo(90);
   });
 
   it("a nap doesn't count as waking up", () => {
@@ -68,8 +74,12 @@ describe("finishing actions", () => {
     const after = doAction(w, { action: "nap", minutes: 30 }).world;
     expect(after.mando.wokeAt).toBeNull();
     expect(after.mando.needs.boredom).toBe(w.mando.needs.boredom);
-    // The flat +15 replaces the hourly sleep gain.
-    expect(after.mando.needs.energy).toBe(Math.min(100, w.mando.needs.energy + 15));
+  });
+
+  it("a nap's flat +15 energy replaces the hourly sleep gain", () => {
+    // Starts low so the 100 cap can't hide an extra gain.
+    const after = doAction(withEnergy(createWorld(START), 40), { action: "nap", minutes: 60 }).world;
+    expect(after.mando.needs.energy).toBeCloseTo(55);
   });
 
   it("filming adds an unposted video, and checking stats remembers the follower count", () => {

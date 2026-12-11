@@ -4,13 +4,8 @@
 // TypeScript types vanish when the code runs, so they can't check AI output.
 
 import { z } from "zod";
+import { KIMI_MOODS, MANDO_MOODS } from "./moods";
 import { KIMI_ACTIONS, MANDO_ACTIONS } from "./world";
-
-/** How each of them comes across right now, for the viewer's art (docs/design/art-style.md). */
-export const MANDO_MOODS = ["bored", "smug", "guilty", "excited"] as const;
-export const KIMI_MOODS = ["calm", "frustrated", "fed up"] as const;
-export type MandoMood = (typeof MANDO_MOODS)[number];
-export type KimiMood = (typeof KIMI_MOODS)[number];
 
 /**
  * An optional mood. The prompts don't ask for one yet (see docs/prompt-suggestions.md),

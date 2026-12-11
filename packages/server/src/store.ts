@@ -8,9 +8,9 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { DiceStates, RunState } from "@kimi-mando/agents";
-import type { LogEntry, Speed } from "@kimi-mando/shared";
+import { SPEEDS, type LogEntry, type Speed } from "@kimi-mando/shared";
 
-/** Bumped whenever SavedGame changes shape, so an old save is refused instead of misread. */
+/** Bumped whenever SavedGame changes shape, so an old save is refused instead of misread. A test fingerprints the shape and fails until this is bumped. */
 export const SAVE_VERSION = 1;
 
 /** Everything needed to carry on: the run, its dice, the speed, and the viewers' last game day. */
@@ -40,7 +40,7 @@ function check(data: unknown, path: string): SavedGame {
   }
   const looksRight =
     typeof game.run?.world?.time === "number" &&
-    typeof game.speed === "string" &&
+    (SPEEDS as readonly unknown[]).includes(game.speed) &&
     Array.isArray(game.history) &&
     typeof game.dice?.world === "number" &&
     typeof game.dice.find === "number" &&

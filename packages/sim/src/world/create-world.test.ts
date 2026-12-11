@@ -31,6 +31,13 @@ describe("createWorld", () => {
       unpostedVideos: 0,
       followers: DIALS.start.followers,
       followersAtLastCheck: DIALS.start.followers,
+      ideaVideos: 0,
     });
+  });
+
+  it("gives Kimi her first week's points, nothing to do yet, and no help in place", () => {
+    const w = createWorld(START);
+    expect(w.kimi).toEqual({ points: 50, activity: null });
+    expect(w.help).toEqual({ note: null, plan: null, contentIdea: null, cameraSetUp: false, workStuffLaidOut: false });
   });
 });

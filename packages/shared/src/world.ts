@@ -31,10 +31,7 @@ export interface Needs {
   readonly boredom: number;
 }
 
-/**
- * Mando's actions (docs/design/needs-and-actions.md). "Talk to Kimi" and
- * "search for a missing item" arrive with Kimi in step 4.
- */
+/** Mando's actions (docs/design/needs-and-actions.md). */
 export const MANDO_ACTIONS = [
   "workShift",
   "lateNightGrind",
@@ -53,6 +50,8 @@ export const MANDO_ACTIONS = [
   "postContent",
   "checkFollowerStats",
   "doDishes",
+  "talkToKimi",
+  "searchForItem",
 ] as const;
 
 /** One of Mando's actions. */
@@ -67,11 +66,22 @@ export interface ActionRequest {
   readonly minutes?: number;
 }
 
+/** Kimi's help that an action of Mando's is using up. */
+export interface Boosts {
+  /** She set up the camera: filming costs less energy and is more fun. */
+  readonly camera?: boolean;
+  /** He's filming her content idea. */
+  readonly idea?: boolean;
+  /** He's eating a meal she prepped. */
+  readonly preppedMeal?: boolean;
+}
+
 /** The action Mando is in the middle of. It can't be interrupted. */
 export interface Activity {
   readonly action: MandoActionName;
   readonly startedAt: EpochMs;
   readonly endsAt: EpochMs;
+  readonly boosts?: Boosts;
 }
 
 /** Everything about Mando the world tracks. */
@@ -93,6 +103,71 @@ export interface ContentStats {
   readonly followers: number;
   /** Followers when he last checked his stats, so the next check can compare. */
   readonly followersAtLastCheck: number;
+  /** How many of the unposted videos were filmed from Kimi's content idea. */
+  readonly ideaVideos: number;
+}
+
+/**
+ * Kimi's actions (docs/design/needs-and-actions.md, "Kimi"). "Observe Mando"
+ * and "think or reflect" aren't separate choices: every turn already shows her
+ * his situation and asks for a thought. `wait` is her free choice.
+ */
+export const KIMI_ACTIONS = [
+  "wait",
+  "talkToMando",
+  "encourageOrPraise",
+  "leaveNote",
+  "makePlan",
+  "prepareContentIdea",
+  "setUpCamera",
+  "layOutWorkStuff",
+  "prepMeal",
+  "tidyApartment",
+  "guiltTrip",
+  "bringUpPastFailures",
+  "hideController",
+  "hidePhone",
+] as const;
+
+/** One of Kimi's actions. */
+export type KimiActionName = (typeof KIMI_ACTIONS)[number];
+
+/**
+ * Asking to do one of Kimi's actions. `words` is her speech: said aloud for
+ * most actions, or the written note, plan or idea for the writing ones.
+ */
+export interface KimiRequest {
+  readonly action: KimiActionName;
+  readonly words: string;
+}
+
+/** The action Kimi is in the middle of. */
+export interface KimiActivity {
+  readonly action: KimiActionName;
+  readonly startedAt: EpochMs;
+  readonly endsAt: EpochMs;
+  readonly words: string;
+}
+
+/** Everything about Kimi the world tracks. She has no needs; her limit is points. */
+export interface KimiState {
+  /** Points left this week. Mando never sees them. */
+  readonly points: number;
+  readonly activity: KimiActivity | null;
+}
+
+/** Help Kimi has left for Mando, waiting to be seen or used. */
+export interface KimiHelp {
+  /** A note for when he gets home. */
+  readonly note: string | null;
+  /** Her plan, shown to him for the rest of the Sydney day it was made. */
+  readonly plan: { readonly text: string; readonly madeAt: EpochMs } | null;
+  /** A content idea, until he films it. */
+  readonly contentIdea: string | null;
+  /** The camera is set up for his next filming session. */
+  readonly cameraSetUp: boolean;
+  /** His work clothes are laid out by the door, until his next shift. */
+  readonly workStuffLaidOut: boolean;
 }
 
 /** How a posted video did. */
@@ -107,6 +182,29 @@ export type WorldEvent =
       readonly minutes: number;
     }
   | { readonly type: "actionFinished"; readonly at: EpochMs; readonly action: MandoActionName }
+  | {
+      readonly type: "kimiActionStarted";
+      readonly at: EpochMs;
+      readonly action: KimiActionName;
+      readonly words: string;
+    }
+  | {
+      readonly type: "kimiActionFinished";
+      readonly at: EpochMs;
+      readonly action: KimiActionName;
+      readonly words: string;
+    }
+  | {
+      readonly type: "itemFound";
+      readonly at: EpochMs;
+      readonly item: ItemName;
+      /** True if he found it by searching, false if he stumbled on it. */
+      readonly searching: boolean;
+      /** He worked out that Kimi hid it. */
+      readonly caughtKimi: boolean;
+    }
+  /** The weekly rent deadline passed: Kimi's points reset. */
+  | { readonly type: "newWeek"; readonly at: EpochMs; readonly points: number }
   | {
       readonly type: "statsChecked";
       readonly at: EpochMs;
@@ -146,6 +244,8 @@ export interface WorldState {
    */
   readonly fortune: number;
   readonly mando: MandoState;
+  readonly kimi: KimiState;
+  readonly help: KimiHelp;
   readonly apartment: Apartment;
   readonly items: Readonly<Record<ItemName, ItemLocation>>;
   readonly content: ContentStats;

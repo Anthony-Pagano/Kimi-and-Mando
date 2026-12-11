@@ -3,6 +3,7 @@
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
+import { weeklyPoints } from "../kimi/kimi-catalogue";
 
 export function createWorld(startTime: EpochMs): WorldState {
   const start = DIALS.start;
@@ -23,6 +24,8 @@ export function createWorld(startTime: EpochMs): WorldState {
         boredom: start.boredom,
       },
     },
+    kimi: { points: weeklyPoints(DIALS.fortune.starting), activity: null },
+    help: { note: null, plan: null, contentIdea: null, cameraSetUp: false, workStuffLaidOut: false },
     apartment: {
       mess: start.apartmentMess,
       fridge: { meals: start.fridgeMeals, preppedMeals: 0 },
@@ -32,6 +35,7 @@ export function createWorld(startTime: EpochMs): WorldState {
       unpostedVideos: 0,
       followers: start.followers,
       followersAtLastCheck: start.followers,
+      ideaVideos: 0,
     },
   };
 }

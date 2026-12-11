@@ -4,7 +4,7 @@
 // TypeScript types vanish when the code runs, so they can't check AI output.
 
 import { z } from "zod";
-import { MANDO_ACTIONS } from "./world";
+import { KIMI_ACTIONS, MANDO_ACTIONS } from "./world";
 
 /**
  * Mando's reply, in the shape prompts/mando.md asks for: a private thought,
@@ -24,3 +24,12 @@ export const mandoResponseSchema = z.object({
 });
 
 export type MandoResponse = z.infer<typeof mandoResponseSchema>;
+
+/** Kimi's reply, in the shape prompts/kimi.md asks for. Her actions all have a fixed length. */
+export const kimiResponseSchema = z.object({
+  thought: z.string().min(1),
+  speech: z.string(),
+  action: z.enum(KIMI_ACTIONS),
+});
+
+export type KimiResponse = z.infer<typeof kimiResponseSchema>;

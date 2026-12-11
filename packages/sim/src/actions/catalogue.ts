@@ -31,6 +31,8 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   postContent: "anywhere",
   checkFollowerStats: "anywhere",
   doDishes: ["kitchen"],
+  talkToKimi: "anywhere",
+  searchForItem: "anywhere",
 };
 
 /** The one-off effects an action can have (see the key list in dials.ts). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mandoResponseSchema } from "./agent-response";
+import { kimiResponseSchema, mandoResponseSchema } from "./agent-response";
 
 // The shape prompts/mando.md asks for: { thought, speech, action, minutes? }.
 const valid = { thought: "Rent's days away.", speech: "", action: "sleep", minutes: 480 };
@@ -18,9 +18,9 @@ describe("mandoResponseSchema", () => {
     }
   });
 
-  it("rejects actions that don't exist or aren't built yet, and a missing action", () => {
+  it("rejects actions that don't exist or aren't his, and a missing action", () => {
     expect(parses({ ...valid, action: "fly" })).toBe(false);
-    expect(parses({ ...valid, action: "talkToKimi" })).toBe(false);
+    expect(parses({ ...valid, action: "talkToMando" })).toBe(false); // Kimi's, not his
     expect(parses({ thought: "hm", speech: "" })).toBe(false);
   });
 
@@ -33,5 +33,21 @@ describe("mandoResponseSchema", () => {
   it("rejects a missing thought or speech that isn't text", () => {
     expect(parses({ speech: "", action: "shower" })).toBe(false);
     expect(parses({ ...valid, speech: 5 })).toBe(false);
+  });
+});
+
+describe("kimiResponseSchema", () => {
+  // The shape prompts/kimi.md asks for: { thought, speech, action }.
+  const ok = (value: unknown) => kimiResponseSchema.safeParse(value).success;
+
+  it("accepts her shape", () => {
+    expect(ok({ thought: "He's stalling.", speech: "", action: "wait" })).toBe(true);
+    expect(ok({ thought: "Try kindness.", speech: "Nice video!", action: "encourageOrPraise" })).toBe(true);
+  });
+
+  it("rejects actions that aren't hers, and a missing thought", () => {
+    expect(ok({ thought: "hm", speech: "", action: "observeMando" })).toBe(false);
+    expect(ok({ thought: "hm", speech: "", action: "workShift" })).toBe(false);
+    expect(ok({ speech: "", action: "wait" })).toBe(false);
   });
 });

@@ -127,10 +127,10 @@ export const kimiResponseSchema // { thought: string min 1, speech: string, acti
 ```
 `MANDO_ACTIONS` gains `talkToKimi` and `searchForItem` (both `"anywhere"`).
 
-- [ ] Tests:
+- [x] Tests:
   - `createWorld` gives Kimi 50 points, no activity, empty help and `ideaVideos: 0`.
   - `kimiResponseSchema` accepts `{thought, speech, action: "wait"}`; rejects `"observeMando"`, `"workShift"` and a missing thought.
-- [ ] Run (fails), implement, `npm test` + `npm run typecheck` pass, commit "Add Kimi's state and actions to the world types".
+- [x] Run (fails), implement, `npm test` + `npm run typecheck` pass, commit "Add Kimi's state and actions to the world types".
 
 ### Task 2: Kimi's actions in the simulation
 

@@ -70,7 +70,12 @@ export interface TurnWords {
   readonly refused: string | null;
 }
 
-export function turnWords(mind: Mind): TurnWords {
+/**
+ * The words of a turn, or null when the turn had no usable answer: the AI
+ * call failed or its reply was garbled (then `mind.reason` says what went wrong).
+ */
+export function turnWords(mind: Mind): TurnWords | null {
+  if (mind.response === null) return null;
   const { thought, speech, action } = mind.response;
   return {
     thought,

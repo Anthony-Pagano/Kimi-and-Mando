@@ -56,6 +56,11 @@ export function renderEntry(entry: LogEntry, visuals: Visuals): HTMLLIElement {
   const words = turnWords(mind);
   const item = el("li", `turn ${mind.who}`);
   item.append(el("div", "meta", `${NAMES[mind.who]} · ${clockTime(mind.at, timeZone)}`));
+  if (!words) {
+    // No usable answer this turn: say so quietly, and why.
+    item.append(el("p", "action refused", `… no answer: ${mind.reason ?? "nothing came back"}`));
+    return item;
+  }
   const thought = el("p", "thought");
   thought.append(el("span", "tag", "thinks"), words.thought);
   item.append(thought);

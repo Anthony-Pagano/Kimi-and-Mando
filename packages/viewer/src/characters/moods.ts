@@ -18,6 +18,7 @@ export const DEFAULT_MOODS: Moods = { mando: MANDO_MOODS[0], kimi: KIMI_MOODS[0]
  * and keeps a stray value (from any source) off the screen.
  */
 export function moodOf(mind: Mind): MandoMoodName | KimiMoodName | null {
+  if (mind.response === null) return null;
   const mood: unknown = mind.response.mood;
   const allowed: readonly string[] = mind.who === "mando" ? MANDO_MOODS : KIMI_MOODS;
   return typeof mood === "string" && allowed.includes(mood) ? (mood as MandoMoodName | KimiMoodName) : null;

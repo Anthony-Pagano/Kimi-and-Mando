@@ -18,6 +18,9 @@ import {
   type TimelessEvent,
 } from "./mock-script";
 
+/** Why the mock's characters think: the world's regular check-in (the mock has no other reasons). */
+const MOCK_TRIGGER = "heartbeat";
+
 export interface MockSourceOptions {
   /** The day to play, in time order. It repeats every 24 game hours. */
   readonly script: readonly Beat[];
@@ -115,7 +118,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       return [
         {
           kind: "mind",
-          mind: { who: "mando", at: time, outcome: "rejected", reason: beat.rejected, words: null, response },
+          mind: { who: "mando", at: time, trigger: MOCK_TRIGGER, outcome: "rejected", reason: beat.rejected, words: null, response },
         },
       ];
     }
@@ -134,6 +137,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
         mind: {
           who: "mando",
           at: time,
+          trigger: MOCK_TRIGGER,
           outcome: "started",
           reason: null,
           // Kimi is always home and awake, so whatever he says, she hears.
@@ -157,7 +161,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       return [
         {
           kind: "mind",
-          mind: { who: "kimi", at: time, outcome: "rejected", reason: beat.rejected, words: null, response },
+          mind: { who: "kimi", at: time, trigger: MOCK_TRIGGER, outcome: "rejected", reason: beat.rejected, words: null, response },
         },
       ];
     }
@@ -166,6 +170,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       mind: {
         who: "kimi",
         at: time,
+        trigger: MOCK_TRIGGER,
         outcome: "started",
         reason: null,
         words: beat.speech === "" ? null : (beat.words ?? "aloud"),

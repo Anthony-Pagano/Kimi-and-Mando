@@ -258,3 +258,48 @@
 .history .refused {
   color: var(--history-muted);
 }
+
+/* The live world's status, top left: the connection note and the author's speed buttons. */
+.live-status {
+  position: absolute;
+  top: 1em;
+  left: 1em;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+  font: var(--history-font-size) / 1.4 system-ui, sans-serif;
+  color: var(--history-text);
+  pointer-events: none;
+}
+.live-status > * {
+  margin: 0;
+  padding: 0.35em 0.6em;
+  background: var(--history-background);
+  border-radius: var(--history-round);
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 12%);
+  pointer-events: auto;
+}
+.live-status > [hidden] {
+  display: none;
+}
+.live-status .connection {
+  color: var(--history-muted);
+}
+.live-status .speeds {
+  display: flex;
+  gap: 0.3em;
+}
+.live-status button {
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.3em 0.85em;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.live-status button[aria-pressed="true"] {
+  background: rgb(0 0 0 / 8%);
+  font-weight: 600;
+}

@@ -6,7 +6,7 @@ import { VISUALS } from "../config/visuals";
 import { createKimi } from "../characters/models";
 import { placeholderMando } from "../characters/load-mando";
 import { createBubbles, readingSeconds } from "./bubbles";
-import { kimiTurn, mandoTurn } from "./test-entries";
+import { kimiTurn, mandoTurn, noAnswerTurn } from "./test-entries";
 
 function setUp() {
   const characters = { mando: placeholderMando(VISUALS), kimi: createKimi(VISUALS) };
@@ -37,6 +37,15 @@ describe("the bubbles", () => {
     expect(part("mando", "thought").textContent).toBe("second");
     expect(part("kimi", "thought").textContent).toBe("hers");
     expect(part("kimi", "speech").textContent).toBe("Rent!");
+  });
+
+  it("show nothing new for a turn without an answer, keeping the one before", () => {
+    const { bubbles, part } = setUp();
+    bubbles.show([mandoTurn(1, "Nap time.")]);
+    bubbles.show([noAnswerTurn(2, "mando", "invalid", "the reply wasn't JSON")]);
+    expect(part("mando", "thought").textContent).toBe("Nap time.");
+    bubbles.show([mandoTurn(3, "Snack.", "", null), noAnswerTurn(4, "mando", "failed", "timed out")]);
+    expect(part("mando", "thought").textContent).toBe("Snack.");
   });
 
   it("shows a thought alone when nothing was said (or the turn was refused)", () => {

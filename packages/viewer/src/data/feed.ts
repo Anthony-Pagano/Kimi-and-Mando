@@ -8,68 +8,31 @@
 // (CLAUDE.md). When this moves into packages/shared for the world server,
 // keep it in a viewer-only module.
 
-import type {
-  EpochMs,
-  KimiResponse,
-  MandoResponse,
-  WorldEvent,
-  WorldState,
-} from "@kimi-mando/shared";
+import type { Clock, LogEntry, MindEntry, ReflectionEntry, WorldState } from "@kimi-mando/shared";
 
-/**
- * What became of a character's words on a turn:
- * - "aloud": said, and heard by the other character;
- * - "written": Kimi's note, plan or content idea, written down, not said;
- * - "unheard": said while Mando couldn't hear (away, asleep, or busy with a
- *   big action), so it went nowhere. Only words that come with a non-talking
- *   action can go unheard: the world refuses a talking action he can't hear.
- */
-export type Words = "aloud" | "written" | "unheard";
-
-/** The part of a turn every character shares. */
-interface TurnBase {
-  readonly at: EpochMs;
-  /**
-   * "started": the action went ahead. "rejected": the world refused it (the
-   * reason says why), so nothing happened and nothing was said.
-   */
-  readonly outcome: "started" | "rejected";
-  /** Why the world refused the action; null when it went ahead. */
-  readonly reason: string | null;
-  /** What became of the speech; null when there was no speech or the turn was rejected. */
-  readonly words: Words | null;
-}
-
+// The world server's own types for a turn, a reflection and a history line
+// (packages/shared/src/protocol.ts), under the names the viewer uses.
+export type { LogEntry, Words } from "@kimi-mando/shared";
 /**
  * One character's turn: what they thought, said and asked to do, exactly as
- * their AI answered, plus what the world did with it.
+ * their AI answered (null when there was no usable answer), plus what the
+ * world did with it ("started", "rejected", "invalid" or "failed").
  */
-export type Mind =
-  | (TurnBase & { readonly who: "mando"; readonly response: MandoResponse })
-  | (TurnBase & { readonly who: "kimi"; readonly response: KimiResponse });
-
-/**
- * A character's private look back at the week, written at the rent deadline.
- * Like thoughts, it's never shown to the other character; the audience sees
- * everything.
- */
-export interface Reflection {
-  readonly who: "mando" | "kimi";
-  readonly at: EpochMs;
-  readonly week: number;
-  readonly text: string;
-}
-
-/** One thing that happened: a world event, a character's turn, or a weekly reflection. */
-export type LogEntry =
-  | { readonly kind: "event"; readonly event: WorldEvent }
-  | { readonly kind: "mind"; readonly mind: Mind }
-  | { readonly kind: "reflection"; readonly reflection: Reflection };
+export type Mind = MindEntry;
+/** A character's private look back at the week, written at the rent deadline. */
+export type Reflection = ReflectionEntry;
 
 /** One step of the world: the new state and what happened to get there. */
 export interface WorldUpdate {
   /** The whole world as it is now. The latest update is always the truth. */
   readonly state: WorldState;
+  /** The world's clock (speed, next rent, week), when the source has one: the server does, the mock doesn't. */
+  readonly clock?: Clock;
+  /**
+   * Only on the first update after connecting: the history so far, oldest
+   * first, which replaces whatever the page had. `log` is then empty.
+   */
+  readonly backlog?: readonly LogEntry[];
   /**
    * What happened since the previous update, in the order it happened. A
    * turn comes just before the event its action caused (the thought, then

@@ -6,7 +6,7 @@ import { DEFAULT_MOODS, moodOf, nextMoods } from "./moods";
 /** A turn with a mood (or none, or a wrong one). */
 function turn(who: "mando" | "kimi", mood?: unknown): LogEntry & { kind: "mind" } {
   const response = { thought: "…", speech: "", action: who === "mando" ? "scrollPhone" : "wait", ...(mood === undefined ? {} : { mood }) };
-  return { kind: "mind", mind: { at: 0, who, response, outcome: "started", reason: null, words: null } as never };
+  return { kind: "mind", mind: { at: 0, who, response, trigger: "heartbeat", outcome: "started", reason: null, words: null } as never };
 }
 
 describe("moods", () => {
@@ -24,6 +24,8 @@ describe("moods", () => {
     expect(moodOf(turn("kimi", "furious").mind)).toBeNull();
     expect(moodOf(turn("kimi", 3).mind)).toBeNull();
     expect(moodOf(turn("mando").mind)).toBeNull();
+    // A turn with no answer at all (the AI call failed).
+    expect(moodOf({ ...turn("mando", "smug").mind, response: null, outcome: "failed" } as never)).toBeNull();
   });
 
   it("take each character's latest mood, and keep the last when a turn has none", () => {

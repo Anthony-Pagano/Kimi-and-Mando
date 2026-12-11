@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import type { Mind } from "../data/feed";
 import { actionWords, clockTime, eventWords, turnWords } from "./describe";
-import { mandoTurn } from "./test-entries";
+import { mandoTurn, noAnswerTurn } from "./test-entries";
+
+const noAnswer = (outcome: "failed" | "invalid", reason: string): Mind => mindOf(noAnswerTurn(0, "mando", outcome, reason));
 
 const mindOf = (entry: ReturnType<typeof mandoTurn>): Mind => (entry.kind === "mind" ? entry.mind : (null as never));
 
@@ -57,8 +59,8 @@ describe("plain words", () => {
   });
 
   it("leaves out speech when nothing was said", () => {
-    expect(turnWords(mindOf(mandoTurn(0, "Hmm.", "", null))).speech).toBeNull();
-    expect(turnWords(mindOf(mandoTurn(0, "Hmm.", "   ", "aloud"))).speech).toBeNull();
+    expect(turnWords(mindOf(mandoTurn(0, "Hmm.", "", null)))!.speech).toBeNull();
+    expect(turnWords(mindOf(mandoTurn(0, "Hmm.", "   ", "aloud")))!.speech).toBeNull();
   });
 
   it("says why a refused action was refused", () => {
@@ -66,8 +68,8 @@ describe("plain words", () => {
     expect(turnWords(mindOf(refused))).toMatchObject({ action: "eat from fridge", refused: "the fridge is empty" });
   });
 
-  it("treats any outcome but started as the action not happening", () => {
-    const failed = mandoTurn(0, "Hm.", "", null, { outcome: "failed" as never, reason: "the AI didn't answer" });
-    expect(turnWords(mindOf(failed)).refused).toBe("the AI didn't answer");
+  it("has no words for a turn without an answer (the AI call failed, or its reply was garbled)", () => {
+    expect(turnWords(noAnswer("failed", "the AI didn't answer"))).toBeNull();
+    expect(turnWords(noAnswer("invalid", "the reply wasn't JSON"))).toBeNull();
   });
 });

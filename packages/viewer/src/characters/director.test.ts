@@ -322,6 +322,7 @@ describe("the director", () => {
       at: 0,
       who: "mando",
       response: { thought: "Hmm.", speech: "Leave me alone.", action: "talkToKimi" },
+      trigger: "heartbeat",
       outcome: "started",
       reason: null,
       words,
@@ -334,6 +335,7 @@ describe("the director", () => {
       at: 0,
       who: "kimi",
       response: { thought: "Come on.", speech: "Rent's due Monday.", action: "talkToMando" },
+      trigger: "heartbeat",
       outcome: "started",
       reason: null,
       words,
@@ -494,6 +496,7 @@ describe("the director", () => {
         at,
         who,
         response: { thought: "…", speech: "", action: who === "mando" ? "scrollPhone" : "wait", ...(mood ? { mood } : {}) },
+        trigger: "heartbeat",
         outcome: "started",
         reason: null,
         words: null,
@@ -519,5 +522,40 @@ describe("the director", () => {
     run(director, 1);
     expect(director.moods).toEqual({ mando: "smug", kimi: "frustrated" });
     expect(faceShown()).toEqual(["faceSmug"]);
+  });
+
+  it("catches up on a backlog: the latest moods show, and Kimi doesn't react to old lines", () => {
+    const said = (who: "mando" | "kimi", mood: string, at: number): LogEntry => ({
+      kind: "mind",
+      mind: {
+        at,
+        who,
+        response: { thought: "…", speech: "Hey.", action: who === "mando" ? "talkToKimi" : "talkToMando", mood },
+        trigger: "heartbeat",
+        outcome: "started",
+        reason: null,
+        words: "aloud",
+      } as never,
+    });
+    director.apply(update("livingArea", "watchTv"));
+    director.tick(0);
+    const head = director.kimi.pieces.head!;
+    run(director, 1);
+    const before = head.rotation.clone();
+    director.catchUp([said("mando", "guilty", 1), said("kimi", "fed up", 2)]);
+    expect(director.moods).toEqual({ mando: "guilty", kimi: "fed up" });
+    expect(director.mando.pieces.faceGuilty!.visible).toBe(true);
+    // No one said anything just now: her head keeps doing what it was.
+    run(director, 1);
+    expect(Math.abs(head.rotation.y - before.y)).toBeLessThan(0.05);
+  });
+
+  it("waits quietly for the first update: frames before it don't move or break anything", () => {
+    const waiting = createDirector(createApartment(VISUALS), VISUALS);
+    expect(() => {
+      for (let frame = 0; frame < 120; frame++) waiting.tick(1 / 60);
+    }).not.toThrow();
+    waiting.apply(update("livingArea", "watchTv"));
+    expect(() => run(waiting, 1)).not.toThrow();
   });
 });

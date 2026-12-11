@@ -134,6 +134,7 @@ describe("createMockSource", () => {
         mind: {
           who: "kimi",
           at: at(6, 45),
+          trigger: "heartbeat",
           outcome: "started",
           reason: null,
           words: null,
@@ -155,6 +156,7 @@ describe("createMockSource", () => {
         mind: {
           who: "mando",
           at: at(7, 30),
+          trigger: "heartbeat",
           outcome: "rejected",
           reason: "He has no filmed video to post.",
           words: null,
@@ -179,6 +181,7 @@ describe("createMockSource", () => {
         mind: {
           who: "mando",
           at: at(8),
+          trigger: "heartbeat",
           outcome: "started",
           reason: null,
           words: "aloud",
@@ -314,6 +317,7 @@ describe("createMockSource", () => {
         mind: {
           who: "kimi",
           at: at(6, 45),
+          trigger: "heartbeat",
           outcome: "rejected",
           reason: "He's asleep and can't hear her.",
           words: null,

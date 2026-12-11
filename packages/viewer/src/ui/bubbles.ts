@@ -98,6 +98,7 @@ export function createBubbles(
 
   function showTurn(bubbles: CharacterBubbles, mind: Mind): void {
     const words = turnWords(mind);
+    if (!words) return;
     bubbles.thought.textContent = words.thought;
     bubbles.thought.hidden = false;
     if (words.speech) {
@@ -124,7 +125,8 @@ export function createBubbles(
     group,
     show(entries) {
       const latest: Partial<Record<Who, Mind>> = {};
-      for (const entry of entries) if (entry.kind === "mind") latest[entry.mind.who] = entry.mind;
+      // Each character's latest turn with an answer (one without has nothing to show).
+      for (const entry of entries) if (entry.kind === "mind" && entry.mind.response !== null) latest[entry.mind.who] = entry.mind;
       for (const who of ["mando", "kimi"] as const) {
         const mind = latest[who];
         if (mind) showTurn(all[who], mind);

@@ -9,6 +9,8 @@ import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "./characters/director";
 import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
+import type { WorldSource } from "./data/feed";
+import { createLiveSource } from "./data/live-source";
 import { createMockSource } from "./data/mock-source";
 import { MOCK_DAY } from "./data/mock-script";
 import { createApartment } from "./scene/apartment";
@@ -18,6 +20,7 @@ import { createBubbles } from "./ui/bubbles";
 import { followWorld } from "./ui/follow-world";
 import { createHistoryPanel } from "./ui/history-panel";
 import { createHistoryStore } from "./ui/history-store";
+import { createLiveStatus } from "./ui/live-status";
 import { listenForPicks } from "./ui/pick";
 import { applyTheme } from "./ui/theme";
 import "./ui/ui.css";
@@ -90,13 +93,24 @@ renderer.setAnimationLoop((now) => {
   bubbleLayer.render(stage.scene, stage.camera);
 });
 
-// Where the world comes from. Only the mock exists for now; a live connection
-// to the world server will implement the same WorldSource and replace this.
-const source = createMockSource({
-  script: MOCK_DAY,
-  firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
-  beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
-});
+// Where the world comes from: the made-up day by default, or the world
+// server with `?live` in the address (`?live=ws://host:port/` for another
+// one). With a live world, a note shows while it's connecting, and
+// `?controls` adds the author's speed buttons.
+const address = new URLSearchParams(location.search);
+const liveUrl = address.get("live");
+let source: WorldSource;
+if (liveUrl === null) {
+  source = createMockSource({
+    script: MOCK_DAY,
+    firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
+    beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
+  });
+} else {
+  const live = createLiveSource({ url: liveUrl || VISUALS.live.url, retrySeconds: VISUALS.live.retrySeconds });
+  container.appendChild(createLiveStatus(live, { controls: address.has("controls") }).element);
+  source = live;
+}
 // Every update goes through the history to the characters and bubbles.
 followWorld(source, history, { director, bubbles });
 source.start();

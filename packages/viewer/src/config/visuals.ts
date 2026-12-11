@@ -1339,6 +1339,13 @@ export const VISUALS = {
   },
 
   /** Playback of the mock day (src/data/mock-script.ts), until the real server exists. */
+  /** The world server (`?live` in the address uses it instead of the mock). */
+  live: {
+    /** Where it listens: on this computer only (docs/design/server-protocol.md). */
+    url: "ws://127.0.0.1:8787/",
+    /** Seconds between tries when the connection drops. */
+    retrySeconds: 3,
+  },
   mock: {
     /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */
     firstMidnight: "2026-12-09T00:00:00+11:00",

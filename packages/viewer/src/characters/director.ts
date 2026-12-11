@@ -6,7 +6,7 @@
 import type { MandoActionName, WorldState } from "@kimi-mando/shared";
 import { Box3, Group, Vector3, type Object3D } from "three";
 import { degrees, type ClipName, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
-import type { WorldUpdate } from "../data/feed";
+import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import { createKimiAnimator } from "./kimi-motion";
 import { placeholderMando, type MandoModel } from "./load-mando";
@@ -30,6 +30,8 @@ export interface Director {
   readonly mandoClip: ClipName | null;
   /** How each of them feels, from their latest turn with a mood. */
   readonly moods: Moods;
+  /** Catches up on past entries (the server's backlog on connecting): only their latest moods show; nothing else reacts. */
+  catchUp(entries: readonly LogEntry[]): void;
   /** Takes in a world update: sets where each of them is heading. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
@@ -162,6 +164,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   }
 
   function moveMando(seconds: number): void {
+    // Nothing to do until the first update says where he is (a live world
+    // takes a moment to say hello, and frames keep coming meanwhile).
+    if (target === null) return;
     walker.update(seconds);
     mando.root.position.set(walker.position[0], floor, walker.position[1]);
     mando.root.rotation.y = degrees(walker.facing);
@@ -306,6 +311,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     },
     get moods() {
       return moods;
+    },
+    catchUp(entries) {
+      feel(nextMoods(moods, entries));
     },
     apply({ state, log }) {
       // A line said aloud (not written or unheard) catches her attention.

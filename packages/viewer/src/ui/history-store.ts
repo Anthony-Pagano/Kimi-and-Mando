@@ -12,11 +12,15 @@ export type HistoryTab = "mando" | "kimi" | "both";
 export interface HistoryStore {
   /** Adds what an update brought. Returns only the entries not seen before, in order. */
   add(entries: readonly LogEntry[]): LogEntry[];
-  /** Adds past entries (a late visitor's catch-up). They go into the history, but nothing new is reported. */
-  addBacklog(entries: readonly LogEntry[]): void;
+  /**
+   * Starts over from these past entries (the server's backlog on connecting):
+   * they become the whole history. Nothing is reported as new; listeners are
+   * told the history changed.
+   */
+  restart(entries: readonly LogEntry[]): void;
   /** Every entry kept, oldest first. */
   all(): readonly LogEntry[];
-  /** Calls `listener` whenever entries are added (new or backlog). Returns a function that stops it. */
+  /** Calls `listener` whenever the history changes (new entries, or a restart). Returns a function that stops it. */
   subscribe(listener: () => void): () => void;
 }
 
@@ -63,6 +67,10 @@ export function createHistoryStore(limit: number): HistoryStore {
   const seen = new Set<string>();
   const listeners = new Set<() => void>();
 
+  function tell(): void {
+    for (const listener of listeners) listener();
+  }
+
   /** Adds the entries not seen before, keeping time order. Returns them. */
   function insert(incoming: readonly LogEntry[]): LogEntry[] {
     const added: LogEntry[] = [];
@@ -80,14 +88,21 @@ export function createHistoryStore(limit: number): HistoryStore {
     }
     // Too many: the oldest go, and are forgotten.
     while (entries.length > limit) seen.delete(identityOf(entries.shift()!));
-    if (added.length > 0) for (const listener of listeners) listener();
     return added;
   }
 
   return {
-    add: insert,
-    addBacklog(incoming) {
+    add(incoming) {
+      const added = insert(incoming);
+      if (added.length > 0) tell();
+      return added;
+    },
+    restart(incoming) {
+      entries.length = 0;
+      seen.clear();
       insert(incoming);
+      // One change, told once, even if the backlog is empty.
+      tell();
     },
     all: () => entries,
     subscribe(listener) {

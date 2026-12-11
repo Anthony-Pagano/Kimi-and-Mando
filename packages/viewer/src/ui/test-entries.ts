@@ -11,6 +11,7 @@ export function mandoTurn(at: number, thought: string, speech = "", words: Words
       at,
       who: "mando",
       response: { thought, speech, action: (change.action ?? "scrollPhone") as never },
+      trigger: "heartbeat",
       outcome: change.outcome ?? "started",
       reason: change.reason ?? null,
       words,
@@ -22,7 +23,7 @@ export function mandoTurn(at: number, thought: string, speech = "", words: Words
 export function kimiTurn(at: number, thought: string, speech = "", words: Words | null = null): LogEntry {
   return {
     kind: "mind",
-    mind: { at, who: "kimi", response: { thought, speech, action: "talkToMando" }, outcome: "started", reason: null, words },
+    mind: { at, who: "kimi", response: { thought, speech, action: "talkToMando" }, trigger: "heartbeat", outcome: "started", reason: null, words },
   };
 }
 
@@ -32,3 +33,8 @@ export const reflection = (who: "mando" | "kimi", at: number, week: number, text
   kind: "reflection",
   reflection: { who, at, week, text },
 });
+
+/** A turn with no usable answer: the AI call failed, or its reply was garbled. */
+export function noAnswerTurn(at: number, who: "mando" | "kimi", outcome: "failed" | "invalid", reason: string): LogEntry {
+  return { kind: "mind", mind: { at, who, response: null, trigger: "heartbeat", outcome, reason, words: null } };
+}

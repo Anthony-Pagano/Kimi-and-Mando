@@ -20,13 +20,14 @@ describe("the history store", () => {
     expect(store.add([mandoTurn(2, "same")])).toHaveLength(1);
   });
 
-  it("puts a backlog into the history in time order, without reporting it as new", () => {
+  it("starts over from a backlog: it becomes the whole history, in time order", () => {
     const store = createHistoryStore(100);
-    store.add([mandoTurn(10, "now")]);
-    store.addBacklog([mandoTurn(1, "long ago"), kimiTurn(5, "a while ago")]);
-    expect(store.all().map(timeOf)).toEqual([1, 5, 10]);
-    // The backlog's lines are known now: re-sent, they're not new.
+    store.add([mandoTurn(10, "from before the connection dropped")]);
+    store.restart([kimiTurn(5, "a while ago"), mandoTurn(1, "long ago")]);
+    expect(store.all().map(timeOf)).toEqual([1, 5]);
+    // The backlog's lines are known now: re-sent, they're not new. The old line is forgotten.
     expect(store.add([mandoTurn(1, "long ago")])).toEqual([]);
+    expect(store.add([mandoTurn(10, "from before the connection dropped")])).toHaveLength(1);
   });
 
   it("keeps at most `limit` entries, dropping the oldest", () => {
@@ -41,11 +42,14 @@ describe("the history store", () => {
     const stop = store.subscribe(() => calls++);
     store.add([mandoTurn(1, "a")]);
     store.add([mandoTurn(1, "a")]);
-    store.addBacklog([kimiTurn(0, "b")]);
+    store.restart([kimiTurn(0, "b"), mandoTurn(1, "a")]);
     expect(calls).toBe(2);
+    // A restart is one change, told once, even with nothing in it.
+    store.restart([]);
+    expect(calls).toBe(3);
     stop();
     store.add([mandoTurn(2, "c")]);
-    expect(calls).toBe(2);
+    expect(calls).toBe(3);
   });
 
   it("puts each entry in its character's tab, and world events in every tab", () => {

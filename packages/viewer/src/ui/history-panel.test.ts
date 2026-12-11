@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { atBottom, createHistoryPanel } from "./history-panel";
 import { createHistoryStore } from "./history-store";
-import { event, kimiTurn, mandoTurn, reflection } from "./test-entries";
+import { event, kimiTurn, mandoTurn, noAnswerTurn, reflection } from "./test-entries";
 
 // Wed 9 Dec 2026, 14:05 in Sydney.
 const AT = Date.parse("2026-12-09T03:05:00Z");
@@ -63,6 +63,14 @@ describe("the history panel", () => {
     panel.open("mando");
     expect(items()[0]!.querySelector(".refused")!.textContent).toBe("✕ wanted to eat from fridge: the fridge is empty");
     expect(items()[0]!.querySelector(".speech")).toBeNull();
+  });
+
+  it("says quietly when a turn had no answer, and why", () => {
+    const { store, panel, items } = setUp();
+    store.add([noAnswerTurn(AT, "mando", "failed", "the AI call timed out")]);
+    panel.open("mando");
+    expect(items()[0]!.querySelector(".refused")!.textContent).toBe("… no answer: the AI call timed out");
+    expect(items()[0]!.querySelector(".thought")).toBeNull();
   });
 
   it("shows weekly reflections in their character's tab", () => {

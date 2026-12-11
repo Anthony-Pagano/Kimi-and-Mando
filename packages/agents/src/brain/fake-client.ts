@@ -1,0 +1,29 @@
+// Test helper: a ChatClient that returns queued replies and records every prompt.
+// Nothing here calls the network.
+
+import type { ChatClient } from "../ai/client";
+import type { Prompt } from "../prompt/build-prompt";
+
+export interface FakeClient extends ChatClient {
+  readonly prompts: Prompt[];
+}
+
+/** Replies are used in order; the last one repeats. A reply that's an Error is thrown. */
+export function fakeClient(...replies: (string | Error)[]): FakeClient {
+  const prompts: Prompt[] = [];
+  return {
+    prompts,
+    async complete(prompt) {
+      prompts.push(prompt);
+      const reply = replies.length > 1 ? replies.shift() : replies[0];
+      if (reply === undefined) throw new Error("fakeClient has no replies");
+      if (reply instanceof Error) throw reply;
+      return reply;
+    },
+  };
+}
+
+/** A valid reply as JSON text. */
+export function reply(action: { action: string; minutes?: number } | null, thought = "Hmm.", speech = ""): string {
+  return JSON.stringify({ thought, speech, action });
+}

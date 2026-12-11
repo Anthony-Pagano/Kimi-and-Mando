@@ -14,5 +14,5 @@ export { checkKimiAction, finishKimiAction, mandoCanHear, startKimiAction, whyMa
 export { isTalking, isWriting, kimiCost, kimiMinutes, TALKING_ACTIONS, weeklyPoints, WRITING_ACTIONS } from "./kimi/kimi-catalogue";
 export { planFor, readNote } from "./kimi/help";
 export { findItems, hiddenItems } from "./items/hidden-items";
-export { seededRandom } from "./util/seeded-random";
+export { seededDice, seededRandom, type Dice } from "./util/seeded-random";
 export { ruleBreaks, type RuleBreak } from "./world/rules";

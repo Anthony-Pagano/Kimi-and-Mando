@@ -29,4 +29,4 @@
 - [x] Loader, config, director option, main.
 - [x] Tests.
 - [x] Looked at: side by side with the placeholder, front and side; in the apartment.
-- [ ] Review, fix, merge.
+- [x] Review (GO), then: fallback tests for `findKimi` and `loadKimi`, and her file test now checks each piece hangs from her body and the snout point sits in front of her snout.

@@ -122,7 +122,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** all ten viewer steps are built; step 10 is in review. Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** all ten viewer steps are built, reviewed and merged. Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -199,6 +199,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Adds the art style's details: big shiny eyes with white highlights and pink cheeks painted on a face shell, two round spines on her head, and a curled tail with a round tip.
   - The parts both scripts use moved into `toy_shapes.py`. Mando's file was rebuilt with them and passed every test.
   - A test checks the file: pieces, face, size, pivots, resting pose, where her snout is, and that her motion moves her.
+  - Review: no problems; added tests for falling back to the placeholder (no file, no answer, a file missing a piece) and that each piece hangs from her body.
 
 **Next:** nothing left in the viewer brief. Mixamo isn't needed: both characters were made and animated without it.
 

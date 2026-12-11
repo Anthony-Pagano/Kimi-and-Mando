@@ -980,6 +980,7 @@ const CHARACTERS = {
        * head's turn and size outright, so those two must rest unturned and
        * at full size in the file.
        */
+      // Her motion (kimi-motion.ts) reads these exact names, so all five must be here.
       pieces: ["body", "head", "wingLeft", "wingRight", "tail"] as readonly string[],
     },
     /**

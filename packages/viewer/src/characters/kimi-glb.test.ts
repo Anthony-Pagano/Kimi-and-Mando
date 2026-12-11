@@ -58,6 +58,11 @@ describe("the Blender Kimi file", () => {
       const stand = placeholder.pieces[name]!;
       expect(real.position.distanceTo(stand.position), name).toBeLessThan(1e-4);
       expect(real.quaternion.angleTo(stand.quaternion), name).toBeLessThan(1e-3);
+      // Hung from her body, as on the placeholder, so it follows her bob and squash.
+      if (name !== "body") {
+        expect(stand.parent, name).toBe(placeholder.pieces.body);
+        expect(real.parent, name).toBe(kimi.pieces.body);
+      }
     }
   });
 
@@ -79,6 +84,10 @@ describe("the Blender Kimi file", () => {
       nearest = Math.min(nearest, new Box3().setFromObject(part, true).distanceToPoint(snout));
     });
     expect(nearest).toBeLessThan(0.02);
+    // And in front of her snout, not inside it: the puffs come out of it.
+    // (At rest she faces +z with her head unturned, so the room's z is her head's.)
+    const snoutPart = kimi.pieces.head!.getObjectByName("snout")!;
+    expect(snout.z).toBeGreaterThan(new Box3().setFromObject(snoutPart, true).max.z);
   });
 
   it("wears her face on a see-through shell", () => {

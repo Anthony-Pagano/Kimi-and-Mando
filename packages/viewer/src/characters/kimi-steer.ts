@@ -1,0 +1,198 @@
+// Finds Kimi's way past what's solid: the furniture, the walls, the doors as
+// they stand right now, and Mando. Each thing is a box reaching down to the
+// floor (she never goes underneath). If one is in the way of the straight
+// line to where she's going, she heads for a point just over it, or just past
+// one of its corners, whichever makes the shorter way. That's worked out
+// again every frame, so it's a rule of thumb, not a planned route.
+
+import { Box3, Vector3, type Object3D } from "three";
+import type { Visuals } from "../config/visuals";
+import type { Apartment } from "../scene/apartment";
+
+export interface KimiSteering {
+  /** Takes in where the doors and Mando are now (call every frame, before the others). `him` is null when he's out. */
+  look(him: { readonly head: Vector3; readonly feet: Vector3 } | null): void;
+  /** Where to head for right now, to get from one point to another: written into `out`. */
+  headFor(from: Vector3, to: Vector3, out: Vector3): Vector3;
+  /** Moves a point beside Mando clear of everything but him. */
+  clear(point: Vector3): void;
+  /** Moves a point out of whatever has moved onto it: a door, or Mando. Returns whether anything had. */
+  dodge(point: Vector3): boolean;
+}
+
+const AXES = ["x", "y", "z"] as const;
+
+export function createKimiSteering(apartment: Apartment, visuals: Visuals): KimiSteering {
+  const { size, margin, tries, clearance, himself } = visuals.characters.kimi.steering;
+  const floor = visuals.apartment.floorThickness;
+
+  // --- What's solid ------------------------------------------------------------
+  /** The box round something, down to the floor. */
+  const measure = (object: Object3D, box = new Box3()): Box3 => {
+    box.setFromObject(object);
+    box.min.y = 0;
+    return box;
+  };
+  const doors = [
+    apartment.furniture.frontDoor!,
+    ...visuals.apartment.furniture.flatMap(({ name, pieces = [] }) => pieces.filter((piece) => piece.on === "hinge").map((piece) => apartment.pieces[`${name}.${piece.name}`]!)),
+  ];
+  const switchable = new Set(Object.values(apartment.pieces));
+  const lights = new Set<Object3D>(Object.values(apartment.lights));
+  apartment.group.updateMatrixWorld(true);
+  // These never move, so they're measured once. A flat thing (the rug) is in nobody's way.
+  const still = [
+    ...Object.values(apartment.furniture).filter((piece) => !doors.includes(piece)).flatMap((piece) => piece.children),
+    ...apartment.walls.children.flatMap((wall) => wall.children),
+  ]
+    .filter((part) => !switchable.has(part) && !lights.has(part))
+    .map((part) => measure(part))
+    .filter((box) => box.max.y > floor + margin)
+    // What's all inside something bigger (a table's legs, once its top reaches the floor) changes nothing.
+    .filter((box, index, all) => !all.some((other, at) => at !== index && other.containsBox(box) && !(box.containsBox(other) && index < at)));
+  const doorBoxes = doors.map((door) => measure(door));
+  const doorAngles = doors.map((door) => door.rotation.y);
+  const him = new Box3();
+  const moving: Box3[] = [...doorBoxes];
+  const solid: Box3[] = [...still, ...moving];
+
+  // --- Her size ------------------------------------------------------------------
+  // She's a box too, measured from her feet. Instead of moving a box about,
+  // every solid thing is made bigger by her size, and she's a point.
+  const grow = { min: new Vector3(size.side, size.up, size.side), max: new Vector3(size.side, size.down, size.side) };
+
+  /**
+   * How much room a point has from a box, as a share of her size: 1 or more,
+   * she doesn't touch it there; 0 or less, the point itself is inside it.
+   */
+  function room(point: Vector3, box: Box3): number {
+    let most = -Infinity;
+    for (const axis of AXES) most = Math.max(most, (box.min[axis] - point[axis]) / grow.min[axis], (point[axis] - box.max[axis]) / grow.max[axis]);
+    return most;
+  }
+
+  /** The first and last share of the line between two points that's inside a box made bigger by `share` of her size, or null if it misses. */
+  const span = { enter: 0, leave: 1 };
+  function crosses(from: Vector3, to: Vector3, box: Box3, share: number, axes: readonly (typeof AXES)[number][] = AXES): typeof span | null {
+    span.enter = 0;
+    span.leave = 1;
+    for (const axis of axes) {
+      const [low, high] = [box.min[axis] - grow.min[axis] * share, box.max[axis] + grow.max[axis] * share];
+      const run = to[axis] - from[axis];
+      if (Math.abs(run) < 1e-9) {
+        if (from[axis] <= low || from[axis] >= high) return null;
+        continue;
+      }
+      const [a, b] = [(low - from[axis]) / run, (high - from[axis]) / run];
+      span.enter = Math.max(span.enter, Math.min(a, b));
+      span.leave = Math.min(span.leave, Math.max(a, b));
+    }
+    return span.enter < span.leave ? span : null;
+  }
+
+  /** The share of her size to keep from a box on this way: all of it, unless she sets off from, or is going to, somewhere nearer it than that. */
+  const shareFor = (from: Vector3, to: Vector3, box: Box3): number => Math.min(1, room(from, box), room(to, box)) - 1e-3;
+
+  /** The first box in the way between two points, or null. */
+  function inTheWay(from: Vector3, to: Vector3, goal: Vector3): Box3 | null {
+    let first: Box3 | null = null;
+    let soonest = Infinity;
+    for (const box of solid) {
+      // Most are nowhere near, even with all the room she'd like.
+      if (!crosses(from, to, box, 1)) continue;
+      const share = shareFor(from, goal, box);
+      const hit = share > 0 && crosses(from, to, box, share);
+      if (hit && hit.enter < soonest) [first, soonest] = [box, hit.enter];
+    }
+    return first;
+  }
+
+  /** The four corners of the box in the way, a little outside it, and how far it is from each to where she's going. */
+  const corners = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+  const onwards = [0, 0, 0, 0];
+
+  /** The best way past one box: over it, or round by its corners. Written into `out`. */
+  function past(from: Vector3, to: Vector3, box: Box3, out: Vector3): void {
+    // Over it: up to its near edge, then (once she's up there) across to its far edge.
+    const top = box.max.y + grow.max.y + margin;
+    const level = crosses(from, to, box, 1, ["x", "z"]);
+    const up = from.y < top - margin / 2;
+    out.lerpVectors(from, to, level ? (up ? level.enter : level.leave) : 0);
+    out.y = top;
+    let best = from.distanceTo(out) + out.distanceTo(to);
+
+    const share = shareFor(from, to, box);
+    corners.forEach((corner, index) => {
+      const { min, max } = grow;
+      corner.x = index === 0 || index === 3 ? box.min.x - min.x - margin : box.max.x + max.x + margin;
+      corner.z = index < 2 ? box.min.z - min.z - margin : box.max.z + max.z + margin;
+      // As high as she'd be at that point of the way.
+      const [before, after] = [Math.hypot(corner.x - from.x, corner.z - from.z), Math.hypot(to.x - corner.x, to.z - corner.z)];
+      corner.y = from.y + (to.y - from.y) * (before / (before + after || 1));
+      onwards[index] = crosses(corner, to, box, share) ? Infinity : corner.distanceTo(to);
+    });
+    corners.forEach((corner, index) => {
+      // Straight on from this corner, or else by way of the next one round, either way.
+      const byWayOf = (next: number): number => corner.distanceTo(corners[next]!) + onwards[next]!;
+      const rest = Math.min(onwards[index]!, byWayOf((index + 1) % 4), byWayOf((index + 3) % 4));
+      const length = from.distanceTo(corner) + rest;
+      if (length >= best || crosses(from, corner, box, share)) return;
+      // No good if something else is standing there.
+      if (solid.some((other) => other !== box && room(corner, other) < 1)) return;
+      out.copy(corner);
+      best = length;
+    });
+  }
+
+  /** Moves a point out of a box by the shortest way that isn't down. Doors get all the room she needs, as they swing; the rest a little less. */
+  function leave(at: Vector3, box: Box3): boolean {
+    const share = doorBoxes.includes(box) ? 1 : clearance;
+    if (room(at, box) >= share) return false;
+    const ways = [
+      ["x", box.min.x - grow.min.x * share],
+      ["x", box.max.x + grow.max.x * share],
+      ["z", box.min.z - grow.min.z * share],
+      ["z", box.max.z + grow.max.z * share],
+      ["y", box.max.y + grow.max.y * share],
+    ] as const;
+    const [axis, to] = ways.reduce((best, way) => (Math.abs(way[1] - at[way[0]]) < Math.abs(best[1] - at[best[0]]) ? way : best));
+    at[axis] = to;
+    return true;
+  }
+
+  const aim = new Vector3();
+
+  return {
+    look(mando) {
+      doors.forEach((door, index) => {
+        // Most of the time a door stands still.
+        if (door.rotation.y === doorAngles[index]) return;
+        doorAngles[index] = door.rotation.y;
+        door.updateWorldMatrix(true, true);
+        measure(door, doorBoxes[index]);
+      });
+      const known = moving.includes(him);
+      if (mando) {
+        him.setFromPoints([mando.head, mando.feet]).expandByScalar(himself);
+        if (!known) [moving, solid].forEach((list) => list.push(him));
+      } else if (known) [moving, solid].forEach((list) => list.splice(list.indexOf(him), 1));
+    },
+    headFor(from, to, out) {
+      out.copy(to);
+      for (let attempt = 0; attempt < tries; attempt++) {
+        const box = inTheWay(from, out, to);
+        if (!box) break;
+        past(from, aim.copy(out), box, out);
+      }
+      return out;
+    },
+    clear(at) {
+      for (const box of solid) if (box !== him) leave(at, box);
+    },
+    dodge(at) {
+      let moved = false;
+      for (const box of moving) if (leave(at, box)) moved = true;
+      return moved;
+    },
+  };
+}

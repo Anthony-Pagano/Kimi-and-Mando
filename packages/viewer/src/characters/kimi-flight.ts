@@ -10,6 +10,7 @@ import { degrees, type EffectName, type KimiHoldName, type KimiStage, type KimiT
 import type { Apartment } from "../scene/apartment";
 import { createKimiAnimator } from "./kimi-motion";
 import { flickerAt, hopAt, kimiLook, stageFor } from "./kimi-now";
+import { createKimiSteering } from "./kimi-steer";
 import type { CharacterModel } from "./models";
 import { facingAlong, turnTowards } from "./walker";
 
@@ -19,10 +20,14 @@ export interface KimiView {
   /** The shown game time. */
   readonly time: EpochMs | null;
   readonly mando: {
-    /** He's in the apartment, to be seen. */
+    /** He's at home: not away, nor on his way out. */
     readonly home: boolean;
+    /** He's in the room to be seen, if only on his way out. */
+    readonly inSight: boolean;
     /** The middle of his head, in the room. */
     readonly head: Vector3;
+    /** Where his feet are: the other end of him. */
+    readonly feet: Vector3;
     readonly pose: Pose;
     /** Which way he faces, in degrees. */
     readonly facing: number;
@@ -56,6 +61,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   const config = visuals.characters.kimi;
   const floor = visuals.apartment.floorThickness;
   const animator = createKimiAnimator(kimi, visuals);
+  const steering = createKimiSteering(apartment, visuals);
   const position = kimi.root.position;
   let placed = false;
   let facing = 0;
@@ -125,7 +131,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
 
   // Scratch vectors reused every frame, so moving her creates no garbage.
   const goal = new Vector3();
+  const aim = new Vector3();
   const gap = new Vector3();
+  const velocity = new Vector3();
   const offset = new Vector3();
 
   /** Where she is for this part of her action: with him away, what she'd do beside him turns into wandering. */
@@ -138,6 +146,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const { distance, direction, up } = config.beside;
       goal.copy(view.mando.head).addScaledVector(offset.set(...direction).normalize(), distance);
       goal.y += up[view.mando.pose];
+      // Not in a wall or a door he's walking past.
+      steering.clear(goal);
     } else if (at === "wander") {
       wanderPoint ??= pickWanderPoint();
       goal.copy(wanderPoint);
@@ -148,25 +158,32 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const spot = visuals.characters.kimiSpots[at];
       goal.set(spot.at[0], floor + (spot.up ?? config.flyHeight), spot.at[1]);
       if (stage.hops) goal.add(hopAt(stage.hops, there ? seconds : 0, visuals, offset));
+      // He may be standing right there (at the fridge): beside him, then.
+      steering.dodge(goal);
     }
   }
 
-  /** Flies her towards `goal`: fast when far, easing in as she arrives, and over the walls on a long way. Returns her speed. */
+  /**
+   * Flies her towards `goal`, round and over what's in the way: fast when
+   * far, easing in as she arrives, and up over the walls on a long way.
+   * Returns her speed.
+   */
   function fly(frame: number, pace: number, catchUp: number): number {
-    gap.subVectors(goal, position);
-    const distance = gap.length();
     const { crossing } = config;
-    if (Math.hypot(gap.x, gap.z) > crossing.distance) {
-      gap.y = Math.max(goal.y, floor + config.flyHeight) - position.y;
-      if (gap.y > crossing.slack) {
-        gap.x *= crossing.climbing;
-        gap.z *= crossing.climbing;
-      }
-    }
+    const distance = goal.distanceTo(position);
+    aim.copy(goal);
+    if (Math.hypot(goal.x - position.x, goal.z - position.z) > crossing.distance) aim.y = Math.max(goal.y, floor + config.flyHeight);
+    steering.headFor(position, aim, aim);
+    gap.subVectors(aim, position);
     const length = gap.length();
-    const step = Math.min(length, Math.min(config.speed * pace, distance * catchUp) * frame);
-    if (length > 0) position.addScaledVector(gap, step / length);
-    return frame > 0 ? step / frame : 0;
+    const speed = Math.min(config.speed * pace, distance * catchUp, frame > 0 ? length / frame : Infinity);
+    if (length > 0) gap.multiplyScalar(speed / length);
+    // She swings round to a new way, rather than turning on the spot.
+    velocity.lerp(gap, 1 - Math.exp(-config.steering.turns * catchUp * frame));
+    // A door swinging at her, or him walking into her: out of the way first, and quickly.
+    if (frame > 0 && steering.dodge(aim.copy(position))) velocity.subVectors(aim, position).divideScalar(frame).clampLength(0, config.steering.dodgeSpeed);
+    position.addScaledVector(velocity, frame);
+    return velocity.length();
   }
 
   /** Which way she wants to face, in degrees. */
@@ -238,6 +255,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         partSeconds = 0;
       }
 
+      steering.look(view.mando.inSight ? view.mando : null);
       const stage = stages[part]!;
       const at = placeOf(stage, view);
       // Back from wandering: no leftover point or pause for next time.

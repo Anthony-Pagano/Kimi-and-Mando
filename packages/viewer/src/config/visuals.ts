@@ -2529,13 +2529,28 @@ const CHARACTERS = {
     /** Her gesture starts when she's this close to her place, and stops when she's left this far behind (he walks off), in metres. */
     gestureWithin: 0.15,
     gestureLostAt: 0.8,
+    /** Crossing the home: with more than `distance` metres to go she rises to her flying height, and comes down at the end. */
+    crossing: { distance: 0.7 },
     /**
-     * Crossing the home: with more than `distance` metres to go she climbs to
-     * her flying height, over the walls and furniture, and comes down at
-     * the end. While she's more than `slack` below it, she moves along at only
-     * `climbing` of her speed, so she's up before she reaches a wall.
+     * Going round and over what's in the way (kimi-steer.ts), in metres: the
+     * furniture, the walls, the doors as they stand, and Mando.
      */
-    crossing: { distance: 0.7, slack: 0.2, climbing: 0.3 },
+    steering: {
+      /** The room she needs: to each side of her, above her feet (her ears), and below them (what she carries). */
+      size: { side: 0.18, up: 0.44, down: 0.08 },
+      /** How far past a corner or an edge she aims, so she doesn't scrape it. */
+      margin: 0.06,
+      /** How many things in a row she looks past: a chair, the wall behind it, the door behind that. */
+      tries: 4,
+      /** The room she keeps from him, and from the furniture and walls he walks past with her beside him, as a share of `size`. */
+      clearance: 0.7,
+      /** How far Mando reaches from the line between the middle of his head and his feet. */
+      himself: 0.26,
+      /** How quickly she swings round to a new way, in times her `catchUp`: 4 or more, or she'd overshoot. */
+      turns: 4,
+      /** Metres per second she gets out of the way of a swinging door. */
+      dodgeSpeed: 3,
+    },
     /**
      * Tidying: two places in each room, on clear floor the audience can see,
      * one after another and round again. Her feet are `up` above the floor;

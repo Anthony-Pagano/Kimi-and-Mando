@@ -59,6 +59,7 @@ export interface DirectorOptions {
 
 // A scratch vector reused every frame, so finding his head creates no garbage.
 const mandoHead = new Vector3();
+const mandoFeet = new Vector3();
 
 export function createDirector(apartment: Apartment, visuals: Visuals, options: DirectorOptions = {}): Director {
   const config = visuals.characters;
@@ -314,10 +315,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // His pieces' places in the room are only current after this; the renderer does the same each frame.
     mando.root.updateMatrixWorld(true);
     mando.pieces.head!.localToWorld(mandoHead.set(0, config.mando.headMiddle, 0));
+    mando.pieces.body!.getWorldPosition(mandoFeet);
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", head: mandoHead, pose: mandoPose, facing: walker.facing, onCouch: now?.target === "couchLie" },
+      mando: { home: world.mando.location !== "away", inSight: mando.root.visible, head: mandoHead, feet: mandoFeet, pose: mandoPose, facing: walker.facing, onCouch: now?.target === "couchLie" },
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && mando.root.visible ? speaker : null,
     });

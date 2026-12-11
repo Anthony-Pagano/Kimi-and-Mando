@@ -109,7 +109,7 @@ describe("Kimi's place beside him", () => {
 });
 
 describe("where Kimi works", () => {
-  const { rounds, crossing } = VISUALS.characters.kimi;
+  const { rounds } = VISUALS.characters.kimi;
   const camera = new Vector3(...VISUALS.camera.position);
   const { group } = createApartment(VISUALS);
   group.updateMatrixWorld(true);
@@ -140,10 +140,9 @@ describe("where Kimi works", () => {
     expect([...inRoom.values()]).toEqual([2, 2, 2, 2]);
   });
 
-  it("never flies through a wall: she climbs over it on a long way", () => {
-    // The walls inside are 1 m; her flying height clears them, with room for what she carries.
+  it("has her flying height above the walls inside, for a long way", () => {
     const inside = VISUALS.apartment.walls.filter((wall) => wall.height > 0.5 && wall.height < 2);
-    for (const wall of inside) expect(floor + VISUALS.characters.kimi.flyHeight - crossing.slack).toBeGreaterThan(wall.height);
+    for (const wall of inside) expect(floor + VISUALS.characters.kimi.flyHeight).toBeGreaterThan(wall.height);
   });
 });
 

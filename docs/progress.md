@@ -4,13 +4,13 @@
 
 In progress: this section is rewritten when the run ends.
 
-- **Done and merged into `main`:** step 5 (fast-forward) and step 6 (weekly cycle). Step 7 (memory and relationships) is reviewed and waiting for its live run to finish; step 8 (the world server) is reviewed and fixed.
+- **Done and merged into `main`:** step 5 (fast-forward), step 6 (weekly cycle) and step 7 (memory and relationships). Step 8 (the world server) is reviewed and fixed.
 - **Prompt suggestions waiting:** 4, in `prompt-suggestions.md`.
 - **Stuck on:** nothing.
 
 ## Current step
 
-**Step 7: Memory and relationships.** Branch `step-7-memory`, plan `plans/2026-12-12-step-7-memory.md`. Then step 8, the world server (branch `step-8-world-server`).
+**Step 8: The world server.** Branch `step-8-world-server`, plan `plans/2026-12-12-step-8-world-server.md`.
 
 ## Done
 
@@ -73,6 +73,13 @@ In progress: this section is rewritten when the run ends.
   - **Rules held** over two simulated years for each of 5 seeds with no AI: 520 rent days, all at 00:00 Sydney.
   - **A live two-week run** (`logs/2026-12-12-001355-317h-seed707.log`, 1099 AI calls, no failed calls, no rules broken): both rent days were evictions (43 and 28 coins taken). He worked 12 shifts in two weeks, and ordered takeout a lot. Kimi ran out of points on the Friday of week 1, so she was silent all that Sunday.
 
+- Step 7, memory and relationships (2026-12-12):
+  - **Long-term memory** for each of them, in their own words, that survives an eviction: big actions, viral posts, rent days, guilt trips heard, and fights. Prompts show the last 15 key moments plus the last 5 routine ones (shifts and the like), so routine can't push a lie or an eviction out of view.
+  - **Weekly reflections:** at the rent deadline each looks back on the week in a short paragraph (at most 600 characters), from their own memories only. Prompts show the last 8. The two prompts are drafts for you: `prompts/reflection-mando.md` and `prompts/reflection-kimi.md`.
+  - **Lies uncovered:** when Mando asks about an item she hid, her next line is her answer. If he later finds she hid it, he remembers what she told him. Kimi isn't told he found out.
+  - The viewer gets saved reflections as a third log entry kind.
+  - **A live two-week run** (`logs/2026-12-12-003648-317h-seed808.log`, 971 AI calls, no failed calls, no rules broken, 4 reflections saved): rent paid in week 1, eviction in week 2. Week 1 shaped week 2. Kimi's reflection said "I spent Sunday repeating myself into the void… I was noise, not support… turn that nervous energy into an actual plan"; on Monday she wrote one plan, then held back for days, thinking "exactly the noise I promised to cut this week". After the eviction Mando wrote: "I'm filthy at her for going quiet when I actually needed a shove, but honestly she was right all along."
+
 ## Next
 
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
@@ -81,7 +88,8 @@ In progress: this section is rewritten when the run ends.
 4. ~~**Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.~~ Done.
 5. ~~**Fast-forward:** run a whole simulated day in a few minutes and read the log.~~ Done.
 6. ~~**Weekly cycle:** rent, eviction, weekly luck, fortune and belief.~~ Done.
-7. **Memory and relationships** (now), then the **world server**.
+7. ~~**Memory and relationships:** long-term memory, weekly reflections, lies uncovered.~~ Done.
+8. **The world server** (now).
 
 ## Setup questions: answered (2026-12-11)
 
@@ -164,7 +172,6 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 ## Still open, for later steps
 
 - **Wants:** the list of things Mando can buy, their costs and effects (in `open-questions.md`).
-- **Lies and long-term memory:** being caught hiding something goes into Mando's short-term memory only. Uncovered lies and big events wait for the memory step.
 
 ## Notes from the last session
 

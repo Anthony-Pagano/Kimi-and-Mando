@@ -4,6 +4,8 @@
 
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "three";
 import { VISUALS } from "./config/visuals";
+import { createMockSource } from "./data/mock-source";
+import { MOCK_DAY } from "./data/mock-script";
 import { createOrbit } from "./scene/orbit";
 import { createStage } from "./scene/create-stage";
 
@@ -44,3 +46,17 @@ renderer.setAnimationLoop(() => {
   controls.update();
   renderer.render(stage.scene, stage.camera);
 });
+
+// Where the world comes from. Only the mock exists for now; a live connection
+// to the world server will implement the same WorldSource and replace this.
+const source = createMockSource({
+  script: MOCK_DAY,
+  firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
+  beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
+});
+// Nothing draws the updates yet (characters and bubbles come in later steps),
+// so log them to the browser console to show the feed is flowing.
+source.subscribe((update) => {
+  console.info("world update", update);
+});
+source.start();

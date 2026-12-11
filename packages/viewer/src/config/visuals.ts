@@ -104,6 +104,14 @@ export const VISUALS = {
     size: 30,
   },
 
+  /** Playback of the mock day (src/data/mock-script.ts), until the real server exists. */
+  mock: {
+    /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */
+    firstMidnight: "2026-12-09T00:00:00+11:00",
+    /** Real seconds between beats of the script. */
+    secondsPerBeat: 4,
+  },
+
   /**
    * A rounded block for judging the light and shadows on an empty stage.
    * Removed in step 3, when the apartment arrives.

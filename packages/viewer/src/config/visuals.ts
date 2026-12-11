@@ -516,7 +516,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
           { shape: "sphere", radius: 0.035, stretch: [1, 1, 0.25], at: [0, 0.14, -0.132], color: PORCELAIN, glow: "#CFE6FF" },
         ],
         on: "show",
-        light: { at: [0, 0.2, 0.15], color: "#BFDCFF", intensity: 0.8, reach: 1.6 },
+        light: { at: [0, 0.26, -0.09], color: "#BFDCFF", intensity: 0.35, reach: 1.6 },
       },
     ],
   },
@@ -559,7 +559,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
         pivot: [0, 1.02, 0.02],
         parts: [{ shape: "torus", radius: 0.22, tube: 0.03, at: [0, 0, 0], color: "#D9D2C8", glow: "#FFF1DA" }],
         on: "glow",
-        light: { at: [0, 0.1, 0.35], color: "#FFF1DA", intensity: 0.6, reach: 2.6 },
+        // In the ring itself: nearer him, it bleaches his shirt.
+        light: { at: [0, 0, 0.06], color: "#FFF1DA", intensity: 0.7, reach: 2.6 },
       },
     ],
   },
@@ -741,6 +742,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     glow: 0.5,
   },
   // Pastel soap bubbles floating up from the sink: no steam here, so it can't be taken for cooking.
+  // They drift off to his right, clear of his face.
   dishBubbles: {
     shape: "ball",
     from: { of: "furniture", name: "sink.water", at: [0, 0.09, 0.02] },
@@ -748,9 +750,9 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     colors: ["#BFE3F2", "#F7C6D9", "#D9CCF5", "#FFFFFF"],
     every: 0.16,
     life: 2.8,
-    velocity: [0, 0.36, 0.02],
-    drift: 0.12,
-    size: [0.03, 0.065],
+    velocity: [-0.2, 0.34, 0.06],
+    drift: 0.1,
+    size: [0.04, 0.085],
     opacity: [0.85, 0.5],
     glow: 0.45,
   },
@@ -785,7 +787,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   // A wisp off the noodle cup in his left hand.
   noodleSteam: {
     shape: "puff",
-    from: { of: "mando", name: "gripLeft", at: [0, 0.08, 0.03] },
+    from: { of: "mando", name: "gripLeft", at: [0, 0.12, 0.04] },
     spread: [0.02, 0, 0.02],
     colors: ["#FFFFFF", "#F1EEEC"],
     every: 0.16,
@@ -796,18 +798,18 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     opacity: [0.95, 0],
     glow: 0.5,
   },
-  // Big slow "Z"s drifting up from his pillow.
+  // Big slow "Z"s drifting up from his pillow, in the teal of his slides (purple would look like Kimi's).
   sleepZs: {
     shape: "zed",
     from: { of: "mando", name: "head", at: [0, 0, 0], above: 0.4 },
     spread: [0.03, 0, 0.03],
-    colors: ["#7B5CCB"],
+    colors: ["#3E8E9B"],
     every: 1.1,
     life: 3.6,
-    velocity: [0.14, 0.3, 0.06],
+    velocity: [0.1, 0.28, 0.04],
     drift: 0.03,
-    size: [0.05, 0.16],
-    opacity: [1, 0.2],
+    size: [0.08, 0.17],
+    opacity: [1, 0.35],
     glow: 0.5,
   },
   // A nap: fewer and smaller.
@@ -815,13 +817,13 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     shape: "zed",
     from: { of: "mando", name: "head", at: [0, 0, 0], above: 0.35 },
     spread: [0.03, 0, 0.03],
-    colors: ["#7B5CCB"],
+    colors: ["#3E8E9B"],
     every: 2,
     life: 3.2,
-    velocity: [0.12, 0.26, 0.05],
+    velocity: [0.1, 0.26, 0.04],
     drift: 0.03,
-    size: [0.04, 0.1],
-    opacity: [1, 0.2],
+    size: [0.07, 0.13],
+    opacity: [1, 0.35],
     glow: 0.5,
   },
 };
@@ -1117,10 +1119,10 @@ const MANDO_MODEL: PartGroup = {
     mandoArm("armLeft", 1),
     mandoArm("armRight", -1, [
       {
-        // His phone, in his right claws, so it moves with his arm. Shown only while he has it (the state's `items.phone`).
+        // His phone, in his right claws, so it moves with his arm. Bigger than life, like all he holds (see `PROPS`). Shown only while he has it (the state's `items.phone`).
         name: "phone",
         pivot: [0, -0.5, 0.06],
-        parts: [{ shape: "box", size: [0.07, 0.13, 0.014], round: 0.007, at: [0, 0, 0], color: GADGET }],
+        parts: [{ shape: "box", size: [0.11, 0.21, 0.022], round: 0.01, at: [0, 0, 0], color: GADGET }],
       },
     ]),
     // A marker in front of his belly at hand height: what he carries in both arms (a box, the controller).
@@ -1365,7 +1367,7 @@ const SPOTS = {
   cleanLiving: { room: "livingArea", at: [2.8, 1.7], facing: 20, pose: "stand" },
   // The desk, the fridge and the TV stand, all seen side-on. At the fridge he steps into where its door swings (it's shut: he isn't eating).
   searchBedroom: { room: "bedroom", at: [-2.15, -1.85], facing: 95, pose: "stand" },
-  searchKitchen: { room: "kitchen", at: [4.2, -2.6], facing: 110, pose: "stand", from: [4.6, -2.2] },
+  searchKitchen: { room: "kitchen", at: [4.2, -2.6], facing: 95, pose: "stand", from: [4.6, -2.2] },
   searchLiving: { room: "livingArea", at: [2.7, -0.9], facing: 95, pose: "stand" },
   packBedroom: { room: "bedroom", at: [-3.3, -0.4], facing: 60, pose: "stand" },
   // By the front door, which opens for him and never stands in front of him.
@@ -1472,7 +1474,9 @@ export interface KimiLook {
 
 /**
  * The shapes of the things he holds, each around the point it's held by (the
- * grip: x to his left, y up, z forward, as he stands at rest).
+ * grip: x to his left, y up, z forward, as he stands at rest). All are
+ * bigger than life, as in a toy box: 10 cm is only about 10 pixels from the
+ * audience's camera.
  */
 const PROPS = {
   controller: {
@@ -1489,19 +1493,19 @@ const PROPS = {
     name: "spatula",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "capsule", radius: 0.012, length: 0.18, at: [0, 0.06, 0], color: WOOD.mid },
-      { shape: "box", size: [0.07, 0.012, 0.09], round: 0.006, at: [0, 0.17, 0.03], color: "#A9B2B8" },
+      { shape: "capsule", radius: 0.018, length: 0.27, at: [0, 0.09, 0], color: WOOD.mid },
+      { shape: "box", size: [0.105, 0.018, 0.135], round: 0.008, at: [0, 0.255, 0.045], color: "#A9B2B8" },
     ],
   },
   plate: {
     name: "plate",
     pivot: [0, 0, 0],
-    parts: [{ shape: "sphere", radius: 0.1, stretch: [1, 0.12, 1], at: [0, 0.02, 0.06], color: "#FFF6E8" }],
+    parts: [{ shape: "sphere", radius: 0.14, stretch: [1, 0.12, 1], at: [0, 0.02, 0.1], color: "#FFF6E8" }],
   },
   sponge: {
     name: "sponge",
     pivot: [0, 0, 0],
-    parts: [{ shape: "box", size: [0.08, 0.04, 0.05], round: 0.014, at: [0, 0.01, 0.03], color: "#F2C14E" }],
+    parts: [{ shape: "box", size: [0.12, 0.06, 0.075], round: 0.02, at: [0, 0.01, 0.04], color: "#F2C14E" }],
   },
   sprayBottle: {
     name: "sprayBottle",
@@ -1528,44 +1532,44 @@ const PROPS = {
     name: "foodPlate",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "sphere", radius: 0.1, stretch: [1, 0.12, 1], at: [0, 0.02, 0.06], color: "#FFF6E8" },
-      { shape: "sphere", radius: 0.04, stretch: [1.2, 0.6, 1], at: [-0.02, 0.04, 0.05], color: "#E9A93A" },
-      { shape: "sphere", radius: 0.03, at: [0.035, 0.04, 0.08], color: "#4FA37A" },
+      { shape: "sphere", radius: 0.14, stretch: [1, 0.12, 1], at: [0, 0.02, 0.1], color: "#FFF6E8" },
+      { shape: "sphere", radius: 0.06, stretch: [1.2, 0.6, 1], at: [-0.03, 0.045, 0.085], color: "#E9A93A" },
+      { shape: "sphere", radius: 0.042, at: [0.05, 0.045, 0.125], color: "#4FA37A" },
     ],
   },
   preppedBox: {
     name: "preppedBox",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "box", size: [0.16, 0.06, 0.11], round: 0.02, at: [0, 0.02, 0.05], color: "#FFF6E8" },
+      { shape: "box", size: [0.22, 0.085, 0.155], round: 0.025, at: [0, 0.03, 0.07], color: "#FFF6E8" },
       // Kimi's blue lid: she made it.
-      { shape: "box", size: [0.165, 0.02, 0.115], round: 0.008, at: [0, 0.06, 0.05], color: "#5C7FE8" },
+      { shape: "box", size: [0.23, 0.028, 0.16], round: 0.01, at: [0, 0.085, 0.07], color: "#5C7FE8" },
     ],
   },
   noodleCup: {
     name: "noodleCup",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "cylinder", radius: 0.045, height: 0.09, at: [0, 0.03, 0.03], color: "#FFF6E8" },
-      { shape: "cylinder", radius: 0.047, height: 0.025, at: [0, 0.05, 0.03], color: "#E0603A" },
+      { shape: "cylinder", radius: 0.063, height: 0.126, at: [0, 0.042, 0.042], color: "#FFF6E8" },
+      { shape: "cylinder", radius: 0.066, height: 0.035, at: [0, 0.07, 0.042], color: "#E0603A" },
     ],
   },
   chopsticks: {
     name: "chopsticks",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "capsule", radius: 0.005, length: 0.2, at: [-0.008, 0.07, 0.02], color: WOOD.light, turn: [20, 0, 0] },
-      { shape: "capsule", radius: 0.005, length: 0.2, at: [0.008, 0.07, 0.02], color: WOOD.light, turn: [25, 0, 0] },
+      { shape: "capsule", radius: 0.0075, length: 0.3, at: [-0.012, 0.105, 0.03], color: WOOD.light, turn: [20, 0, 0] },
+      { shape: "capsule", radius: 0.0075, length: 0.3, at: [0.012, 0.105, 0.03], color: WOOD.light, turn: [25, 0, 0] },
     ],
   },
   takeoutBox: {
     name: "takeoutBox",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "box", size: [0.12, 0.1, 0.12], round: 0.015, at: [0, 0.04, 0.05], color: "#FFFFFF" },
+      { shape: "box", size: [0.17, 0.14, 0.17], round: 0.02, at: [0, 0.056, 0.075], color: "#FFFFFF" },
       // The wire handle over the top.
-      { shape: "capsule", radius: 0.004, length: 0.11, at: [0, 0.11, 0.05], color: "#A9B2B8", turn: [0, 0, 90] },
-      { shape: "box", size: [0.122, 0.015, 0.122], round: 0.004, at: [0, 0.02, 0.05], color: "#E0603A" },
+      { shape: "capsule", radius: 0.006, length: 0.155, at: [0, 0.154, 0.075], color: "#A9B2B8", turn: [0, 0, 90] },
+      { shape: "box", size: [0.173, 0.021, 0.173], round: 0.006, at: [0, 0.028, 0.075], color: "#E0603A" },
     ],
   },
 } as const satisfies Record<PropName, PartGroup>;
@@ -1681,7 +1685,7 @@ const CHARACTERS = {
     phoneLying: {
       name: "phoneLying",
       pivot: [0, 0, 0],
-      parts: [{ shape: "box", size: [0.07, 0.014, 0.13], round: 0.007, at: [0, 0.007, 0], color: GADGET }],
+      parts: [{ shape: "box", size: [0.11, 0.022, 0.21], round: 0.01, at: [0, 0.011, 0], color: GADGET }],
     } as PartGroup,
     /** His height in metres, standing. A GLB model is scaled to it. */
     height: 1.55,

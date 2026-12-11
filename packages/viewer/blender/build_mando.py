@@ -177,8 +177,9 @@ def build_body(arm):
         ]
         pieces[f"{side}Leg"] = [capsule("shin", 0.082, (s * 0.11, 0.26, 0), (s * 0.11, 0.09, 0), "fur")]
         pieces[f"{side}Foot"] = [rounded_box("slide", (0.15, 0.05, 0.26), (s * 0.11, 0.025, 0.03), "slides", 0.02)]
-    # His phone, in his right claws.
-    phone = rounded_box("Phone", (0.13, 0.014, 0.07), (-0.76, SHOULDER_Y - 0.07, 0.0), "gadget", 0.006)
+    # His phone, in his right claws: bigger than life, so it can be seen from
+    # across the room (the same size as in visuals.ts).
+    phone = rounded_box("Phone", (0.21, 0.022, 0.11), (-0.76, SHOULDER_Y - 0.07, 0.0), "gadget", 0.006)
     pieces["RightHand"].append(phone)
 
     for bone, objs in pieces.items():

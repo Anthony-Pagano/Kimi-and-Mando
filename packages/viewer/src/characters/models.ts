@@ -3,7 +3,7 @@
 // smaller joints. Pieces are kept by name so code can move them.
 
 import { Group, type Object3D } from "three";
-import { degrees, type PartGroup, type Pose, type Visuals } from "../config/visuals";
+import { degrees, type PartGroup, type Visuals } from "../config/visuals";
 import { makePart } from "../scene/shapes";
 
 export interface CharacterModel {
@@ -38,17 +38,3 @@ export const createMando = (visuals: Visuals): CharacterModel =>
 export const createKimi = (visuals: Visuals): CharacterModel =>
   buildCharacter("kimi", visuals.characters.kimi.model, visuals);
 
-/**
- * Holds Mando in a pose. `seat` is the height of what he sits, lies or stands
- * on, above the floor. A quick stand-in: sitting swings his legs forward
- * at the hips and lowers him onto the seat; lying tips him onto his back.
- * Step 6 replaces this with animation clips.
- */
-export function poseMando(mando: CharacterModel, pose: Pose, seat: number, visuals: Visuals): void {
-  const { sitBottom, lieLift } = visuals.characters.mando;
-  const body = mando.pieces.body!;
-  const legs = mando.pieces.legs!;
-  body.position.y = pose === "sit" ? seat - sitBottom : pose === "lie" ? seat + lieLift : seat;
-  body.rotation.x = pose === "lie" ? degrees(-90) : 0;
-  legs.rotation.x = pose === "sit" ? degrees(-90) : 0;
-}

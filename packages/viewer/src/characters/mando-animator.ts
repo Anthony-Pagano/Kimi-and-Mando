@@ -1,0 +1,77 @@
+// Plays Mando's clips and blends from one to the next. three.js's
+// AnimationMixer does the playing; this file only decides how much each
+// clip counts (its weight) as one fades in and the others fade out.
+
+import { AnimationMixer, type AnimationAction, type AnimationClip, type Object3D } from "three";
+import type { ClipName, Visuals } from "../config/visuals";
+
+export interface MandoAnimator {
+  /** Starts blending into this clip (or idle, if the model hasn't got it). Asking again for the one already playing changes nothing. */
+  play(name: ClipName): void;
+  /** Moves the clips and the blend on by `seconds` (call every frame). */
+  update(seconds: number): void;
+  /** The clip he's blending into (or holding). */
+  readonly playing: ClipName | null;
+  /** How much each clip counts right now; they add up to 1. For tests. */
+  weights(): ReadonlyMap<string, number>;
+}
+
+/**
+ * The animator for a model whose pieces the clips' tracks name. Every clip
+ * fading out loses weight at the same pace as the new one gains it, and the
+ * weights are then shared out so they add up to 1: the pose is always a
+ * true mix of clips, never part-way back to his resting pose.
+ */
+export function createMandoAnimator(root: Object3D, clips: readonly AnimationClip[], visuals: Visuals): MandoAnimator {
+  const { blendSeconds } = visuals.characters.mando.clips;
+  const mixer = new AnimationMixer(root);
+  const byName = new Map(clips.map((clip) => [clip.name, clip]));
+  /** Each clip in play, with its weight before sharing out. */
+  const active = new Map<string, { action: AnimationAction; weight: number }>();
+  let playing: ClipName | null = null;
+  let current: string | null = null;
+
+  function share(): void {
+    let total = 0;
+    for (const entry of active.values()) total += entry.weight;
+    for (const entry of active.values()) entry.action.setEffectiveWeight(total > 0 ? entry.weight / total : 0);
+  }
+
+  return {
+    play(name) {
+      if (name === playing) return;
+      playing = name;
+      const clip = byName.get(name) ?? byName.get("idle");
+      if (!clip || clip.name === current) return;
+      current = clip.name;
+      if (!active.has(clip.name)) {
+        const action = mixer.clipAction(clip);
+        action.reset().play();
+        // Nothing playing yet (his first clip): straight in, no blend from nothing.
+        active.set(clip.name, { action, weight: active.size === 0 ? 1 : 0 });
+      }
+      share();
+    },
+    update(seconds) {
+      const step = blendSeconds > 0 ? seconds / blendSeconds : 1;
+      for (const [name, entry] of active) {
+        entry.weight = name === current ? Math.min(1, entry.weight + step) : Math.max(0, entry.weight - step);
+        if (entry.weight === 0) {
+          // Faded out: stop it, so it no longer costs anything.
+          entry.action.stop();
+          active.delete(name);
+        }
+      }
+      share();
+      mixer.update(seconds);
+    },
+    get playing() {
+      return playing;
+    },
+    weights() {
+      const out = new Map<string, number>();
+      for (const [name, entry] of active) out.set(name, entry.action.getEffectiveWeight());
+      return out;
+    },
+  };
+}

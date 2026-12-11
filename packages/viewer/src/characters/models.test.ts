@@ -1,7 +1,7 @@
 import { Box3, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
-import { createKimi, createMando, poseMando } from "./models";
+import { createKimi, createMando } from "./models";
 
 const boundsOf = (object: Object3D): Box3 => {
   object.updateWorldMatrix(true, true);
@@ -42,36 +42,10 @@ describe("placeholder Mando", () => {
     }
   });
 
-  it("has the pieces later steps move: legs, arms, head, phone, and a shoulder for Kimi", () => {
-    for (const name of ["body", "legs", "head", "armLeft", "armRight", "phone", "shoulder"]) {
+  it("has the pieces the clips move: legs (both and each), arms, head, phone, and a shoulder for Kimi", () => {
+    for (const name of ["body", "legs", "legLeft", "legRight", "head", "armLeft", "armRight", "phone", "shoulder"]) {
       expect(mando.pieces[name], name).toBeDefined();
     }
-  });
-
-  it("sits with the seat of his shorts on the seat and his legs forward", () => {
-    const sitting = createMando(VISUALS);
-    poseMando(sitting, "sit", 0.5, VISUALS);
-    const box = boundsOf(sitting.root);
-    // The lowest point is now his legs and slides, just under the seat height.
-    expect(box.min.y).toBeGreaterThan(0.5 - 0.15);
-    expect(boundsOf(sitting.pieces.legs!).max.z).toBeGreaterThan(0.35);
-  });
-
-  it("lies on his back on the surface, head the opposite way to his facing (he tips backwards)", () => {
-    const lying = createMando(VISUALS);
-    poseMando(lying, "lie", 0.5, VISUALS);
-    const box = boundsOf(lying.root);
-    expect(box.min.y).toBeGreaterThan(0.5 - 0.05);
-    expect(box.max.y - box.min.y).toBeLessThan(0.7);
-    expect(boundsOf(lying.pieces.head!).min.z).toBeLessThan(-1.2);
-  });
-
-  it("stands back up", () => {
-    const model = createMando(VISUALS);
-    poseMando(model, "lie", 0.5, VISUALS);
-    poseMando(model, "stand", 0, VISUALS);
-    expect(heightOf(model.root)).toBeGreaterThan(1.45);
-    expect(boundsOf(model.root).min.y).toBeCloseTo(0, 2);
   });
 });
 

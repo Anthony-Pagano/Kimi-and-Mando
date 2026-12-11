@@ -52,7 +52,7 @@ beforeEach(() => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  director = createDirector(createApartment(VISUALS), VISUALS, random);
+  director = createDirector(createApartment(VISUALS), VISUALS, { random });
 });
 
 describe("the director", () => {
@@ -291,13 +291,13 @@ describe("the director", () => {
 
   it("never parks Kimi inside furniture taller than she flies", () => {
     const apartment = createApartment(VISUALS);
-    const wanderer = createDirector(apartment, VISUALS, (() => {
+    const wanderer = createDirector(apartment, VISUALS, { random: (() => {
       let seed = 7;
       return () => {
         seed = (seed * 16807) % 2147483647;
         return seed / 2147483647;
       };
-    })());
+    })() });
     apartment.group.updateMatrixWorld(true);
     const tall = Object.values(apartment.furniture)
       .map((piece) => new Box3().setFromObject(piece))
@@ -419,5 +419,51 @@ describe("the director", () => {
     run(director, 0.5);
     const flying = beats(1.5);
     expect(flying / 1.5).toBeGreaterThan(hovering / 2 + 1);
+  });
+
+  it("plays walk on the way and the spot's clip once he's there", () => {
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    expect(director.mandoClip).toBe("idle");
+    director.apply(update("livingArea", "watchTv"));
+    run(director, 0.5);
+    expect(director.mandoClip).toBe("walk");
+    run(director, 20);
+    expect(director.mandoClip).toBe("sit");
+  });
+
+  it("changes clip where he is when only his action changes", () => {
+    director.apply(update("livingArea", "watchTv"));
+    director.tick(0);
+    const seat = floorPointOf(director);
+    // The couch is also where he scrolls his phone in the living area.
+    director.apply(update("livingArea", "scrollPhone"));
+    run(director, 2);
+    expect(director.mandoClip).toBe("sitPhone");
+    expect(floorPointOf(director)).toEqual(seat);
+    // Talking to Kimi from the couch: he stays seated.
+    director.apply(update("livingArea", "talkToKimi"));
+    run(director, 2);
+    expect(director.mandoClip).toBe("sit");
+    expect(director.mando.pieces.legs!.rotation.x).toBeCloseTo(degrees(-90));
+  });
+
+  it("gets up off the bed smoothly: no jump in height", () => {
+    director.apply(update("bedroom", "sleep"));
+    director.tick(0);
+    const body = director.mando.pieces.body!;
+    const lying = body.position.y;
+    expect(lying).toBeGreaterThan(0.5);
+    director.apply(update("bedroom", null));
+    const { blendSeconds } = VISUALS.characters.mando.clips;
+    const mostPerFrame = lying / (blendSeconds * 30);
+    // From his height before the update: the director moves him in `apply` too.
+    let before = lying;
+    expect(Math.abs(body.position.y - before)).toBeLessThan(mostPerFrame * 1.05);
+    run(director, blendSeconds + 0.2, () => {
+      expect(Math.abs(body.position.y - before)).toBeLessThan(mostPerFrame * 1.05);
+      before = body.position.y;
+    });
+    expect(body.position.y).toBeCloseTo(0);
   });
 });

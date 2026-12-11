@@ -4,6 +4,7 @@
 
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { createDirector } from "./characters/director";
+import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
 import { createMockSource } from "./data/mock-source";
 import { MOCK_DAY } from "./data/mock-script";
@@ -32,7 +33,9 @@ container.appendChild(renderer.domElement);
 const stage = createStage(VISUALS);
 const apartment = createApartment(VISUALS);
 stage.scene.add(apartment.group);
-const director = createDirector(apartment, VISUALS);
+// The real Mando if his model file is there, else the placeholder (the
+// console says which). Everything that moves waits for him.
+const director = createDirector(apartment, VISUALS, { mando: await findMando(VISUALS) });
 stage.scene.add(director.group);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 

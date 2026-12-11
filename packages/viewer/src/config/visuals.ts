@@ -449,13 +449,15 @@ function hibiscus(at: Vec3, leafSide: number): Part[] {
   ];
 }
 
+/** How far his arms splay out from his sides at rest (degrees), so they clear his round belly. The clips start from it. */
+const ARM_SPLAY = 15;
+
 /** One of Mando's arms, hanging from the shoulder: short coral sleeve, long furry arm, three cream claws. */
 function mandoArm(name: string, side: number, held: readonly PartGroup[] = []): PartGroup {
   return {
     name,
     pivot: [side * 0.27, 0.92, 0],
-    // Splayed out a little, so the arm clears his round belly.
-    turn: [0, 0, side * 15],
+    turn: [0, 0, side * ARM_SPLAY],
     parts: [
       { shape: "capsule", radius: 0.085, length: 0.08, at: [0, -0.07, 0], color: MANDO_COLORS.shirt },
       { shape: "capsule", radius: 0.065, length: 0.32, at: [0, -0.25, 0], color: MANDO_COLORS.fur },
@@ -467,14 +469,20 @@ function mandoArm(name: string, side: number, held: readonly PartGroup[] = []): 
   };
 }
 
-/** One of Mando's legs: khaki shorts over the thigh, short furry leg, a teal slide. Measured from the hip. */
-function mandoLeg(side: number): Part[] {
-  const x = side * 0.11;
-  return [
-    { shape: "capsule", radius: 0.11, length: 0.08, at: [x, -0.08, 0], color: MANDO_COLORS.shorts },
-    { shape: "capsule", radius: 0.085, length: 0.2, at: [x, -0.225, 0], color: MANDO_COLORS.fur },
-    { shape: "box", size: [0.15, 0.05, 0.26], round: 0.025, at: [x, -0.425, 0.03], color: MANDO_COLORS.slides },
-  ];
+/**
+ * One of Mando's legs, from its hip joint: khaki shorts over the thigh, short
+ * furry leg, a teal slide. `side` is +1 for his left (+x), −1 for his right.
+ */
+function mandoLeg(name: string, side: number): PartGroup {
+  return {
+    name,
+    pivot: [side * 0.11, 0, 0],
+    parts: [
+      { shape: "capsule", radius: 0.11, length: 0.08, at: [0, -0.08, 0], color: MANDO_COLORS.shorts },
+      { shape: "capsule", radius: 0.085, length: 0.2, at: [0, -0.225, 0], color: MANDO_COLORS.fur },
+      { shape: "box", size: [0.15, 0.05, 0.26], round: 0.025, at: [0, -0.425, 0.03], color: MANDO_COLORS.slides },
+    ],
+  };
 }
 
 /**
@@ -495,10 +503,12 @@ const MANDO_MODEL: PartGroup = {
   ],
   children: [
     {
-      // From the hips down, so sitting can swing the legs forward.
+      // From the hips down, so sitting can swing both legs forward; each leg
+      // also has its own hip joint, so walking can swing them in turn.
       name: "legs",
       pivot: [0, 0.45, 0],
-      parts: [...mandoLeg(-1), ...mandoLeg(1)],
+      parts: [],
+      children: [mandoLeg("legLeft", 1), mandoLeg("legRight", -1)],
     },
     {
       name: "head",
@@ -608,8 +618,115 @@ const KIMI_MODEL: PartGroup = {
   ],
 };
 
-/** How Mando holds himself at a spot. Step 6 replaces these with animation clips. */
+/** How Mando holds himself at a spot: standing, sitting or lying. */
 export type Pose = "stand" | "sit" | "lie";
+
+/** The names of Mando's animation clips (the brief's list), whether stand-ins or from a GLB. */
+export const CLIP_NAMES = ["idle", "walk", "sit", "sitPhone", "sitGaming", "lieDown", "eat", "talk"] as const;
+export type ClipName = (typeof CLIP_NAMES)[number];
+
+/**
+ * A stand-in clip for the placeholder, until real clips exist: how long one
+ * loop takes, and for each piece a list of [seconds, x, y, z] turns in
+ * degrees (the last key should match the first, so the loop is seamless).
+ * Pieces it leaves out stay at their resting angle.
+ */
+export interface StandInClip {
+  readonly seconds: number;
+  readonly keys: Readonly<Record<string, readonly (readonly [seconds: number, x: number, y: number, z: number])[]>>;
+}
+
+/** A piece held still at one angle for a whole loop. */
+const hold = (seconds: number, x: number, y: number, z: number): (readonly [number, number, number, number])[] => [
+  [0, x, y, z],
+  [seconds, x, y, z],
+];
+
+/**
+ * The stand-in clips: simple poses with a little life, made only of joint
+ * turns (no moving about: the director puts him in place and at the right
+ * height). Negative x swings a leg or arm forward; positive x tips the head
+ * down.
+ */
+const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
+  idle: {
+    seconds: 4,
+    keys: {
+      head: [[0, 0, 0, 0], [2, 4, 3, 0], [4, 0, 0, 0]],
+      armLeft: [[0, 0, 0, ARM_SPLAY], [2, 0, 0, ARM_SPLAY + 3], [4, 0, 0, ARM_SPLAY]],
+      armRight: [[0, 0, 0, -ARM_SPLAY], [2, 0, 0, -ARM_SPLAY - 3], [4, 0, 0, -ARM_SPLAY]],
+    },
+  },
+  walk: {
+    // One stride each side, a slow sloth shuffle.
+    seconds: 1.2,
+    keys: {
+      legLeft: [[0, 25, 0, 0], [0.6, -25, 0, 0], [1.2, 25, 0, 0]],
+      legRight: [[0, -25, 0, 0], [0.6, 25, 0, 0], [1.2, -25, 0, 0]],
+      armLeft: [[0, -20, 0, ARM_SPLAY], [0.6, 20, 0, ARM_SPLAY], [1.2, -20, 0, ARM_SPLAY]],
+      armRight: [[0, 20, 0, -ARM_SPLAY], [0.6, -20, 0, -ARM_SPLAY], [1.2, 20, 0, -ARM_SPLAY]],
+      head: [[0, 0, -3, 0], [0.6, 0, 3, 0], [1.2, 0, -3, 0]],
+    },
+  },
+  sit: {
+    seconds: 4,
+    keys: {
+      legs: hold(4, -90, 0, 0),
+      armLeft: hold(4, -30, 0, 10),
+      armRight: hold(4, -30, 0, -10),
+      head: [[0, 0, 0, 0], [2, 3, -4, 0], [4, 0, 0, 0]],
+    },
+  },
+  sitPhone: {
+    // Phone up in his right claws, head down to it, thumb-scrolling.
+    seconds: 2,
+    keys: {
+      legs: hold(2, -90, 0, 0),
+      armLeft: hold(2, -30, 0, 10),
+      armRight: [[0, -95, 0, 30], [1, -100, 0, 32], [2, -95, 0, 30]],
+      head: hold(2, 20, 0, 0),
+    },
+  },
+  sitGaming: {
+    // Both claws out front on a controller, jiggling.
+    seconds: 0.8,
+    keys: {
+      legs: hold(0.8, -90, 0, 0),
+      armLeft: [[0, -65, 0, -28], [0.4, -69, 0, -26], [0.8, -65, 0, -28]],
+      armRight: [[0, -65, 0, 28], [0.4, -61, 0, 26], [0.8, -65, 0, 28]],
+      head: hold(0.8, 6, 0, 0),
+    },
+  },
+  lieDown: {
+    // On his back, arms flopped out, breathing slowly.
+    seconds: 5,
+    keys: {
+      body: hold(5, -90, 0, 0),
+      armLeft: hold(5, 0, 0, 35),
+      armRight: hold(5, 0, 0, -35),
+      head: [[0, 0, 0, 0], [2.5, 0, 6, 0], [5, 0, 0, 0]],
+    },
+  },
+  eat: {
+    // Sitting, right claws to his mouth and back.
+    seconds: 2,
+    keys: {
+      legs: hold(2, -90, 0, 0),
+      armLeft: hold(2, -45, 0, -5),
+      armRight: [[0, -45, 0, 5], [0.8, -125, 0, 25], [1.3, -125, 0, 25], [2, -45, 0, 5]],
+      head: [[0, 0, 0, 0], [0.9, -6, 0, 0], [1.4, 4, 0, 0], [2, 0, 0, 0]],
+    },
+  },
+  talk: {
+    // Standing, nodding along and waving a claw about.
+    seconds: 1.6,
+    keys: {
+      head: [[0, 0, 0, 0], [0.4, -5, 4, 0], [0.8, 3, -2, 0], [1.2, -4, 0, 0], [1.6, 0, 0, 0]],
+      armLeft: hold(1.6, 0, 0, ARM_SPLAY),
+      armRight: [[0, -20, 0, -25], [0.5, -45, 0, -35], [1.1, -30, 0, -20], [1.6, -20, 0, -25]],
+    },
+  },
+};
 
 /**
  * A place Mando goes to do something. `at` is where his feet go (standing),
@@ -673,10 +790,84 @@ const CHARACTERS = {
   maxFrameSeconds: 0.1,
   mando: {
     model: MANDO_MODEL,
+    /** His height in metres, standing. A GLB model is scaled to it. */
+    height: 1.55,
     /** Height of the seat of his shorts above his feet, standing: what rests on a seat when he sits. */
     sitBottom: 0.38,
     /** Half his depth front to back: how far his middle sits above a bed when he lies on his back. */
     lieLift: 0.22,
+    /** His animation clips (step 6). */
+    clips: {
+      /** Seconds to blend from one clip into the next. */
+      blendSeconds: 0.45,
+      /** The pose each clip is made for. */
+      poses: {
+        idle: "stand",
+        walk: "stand",
+        sit: "sit",
+        sitPhone: "sit",
+        sitGaming: "sit",
+        lieDown: "lie",
+        eat: "sit",
+        talk: "stand",
+      } as Readonly<Record<ClipName, Pose>>,
+      /**
+       * The clip for each action. If the clip's pose doesn't fit the spot he's
+       * at (talking to Kimi while on the couch), his pose's basic clip below
+       * plays instead. An action missing here (a new one) plays the basic clip.
+       */
+      forAction: {
+        workShift: "idle",
+        lateNightGrind: "sitGaming",
+        filmContent: "talk",
+        gamingMarathon: "sitGaming",
+        sleep: "lieDown",
+        deepClean: "idle",
+        groceryRun: "idle",
+        eatFromFridge: "eat",
+        cookMeal: "idle",
+        orderTakeout: "sitPhone",
+        shower: "idle",
+        scrollPhone: "sitPhone",
+        watchTv: "sit",
+        nap: "lieDown",
+        postContent: "sitPhone",
+        checkFollowerStats: "sitPhone",
+        doDishes: "idle",
+        talkToKimi: "talk",
+        searchForItem: "idle",
+      } as Readonly<Partial<Record<MandoActionName, ClipName>>>,
+      /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
+      basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
+      /** The placeholder's stand-in clips. */
+      standIns: STAND_IN_CLIPS,
+    },
+    /**
+     * The real model (step 9), if the file exists: it replaces the placeholder.
+     * three.js drops ":", ".", "/" and brackets from node names when it loads
+     * a file, so "mixamorig:Head" is found as "mixamorigHead".
+     */
+    glb: {
+      /** Where the file is served from (packages/viewer/public/...). */
+      path: "/models/mando.glb",
+      /** The clip name inside the file for each of the viewer's clips. */
+      clipNames: {
+        idle: "idle",
+        walk: "walk",
+        sit: "sit",
+        sitPhone: "sitPhone",
+        sitGaming: "sitGaming",
+        lieDown: "lieDown",
+        eat: "eat",
+        talk: "talk",
+      } as Readonly<Record<ClipName, string>>,
+      /** The file's node for each piece the viewer needs: Kimi looks at his head and hovers by his shoulder; the phone shows or hides. */
+      pieces: {
+        head: "mixamorigHead",
+        shoulder: "mixamorigLeftShoulder",
+        phone: "Phone",
+      } as Readonly<Record<"head" | "shoulder" | "phone", string>>,
+    },
   },
   kimi: {
     model: KIMI_MODEL,

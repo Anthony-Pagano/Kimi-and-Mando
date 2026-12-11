@@ -3,13 +3,16 @@
 // it and walks (or flies) them there, a frame at a time. It never decides
 // what they do. Kimi's wandering while he's away is only for show.
 
-import type { WorldState } from "@kimi-mando/shared";
+import type { MandoActionName, WorldState } from "@kimi-mando/shared";
 import { Box3, Group, Vector3, type Object3D } from "three";
-import { degrees, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
 import type { WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import { createKimiAnimator } from "./kimi-motion";
-import { createKimi, createMando, poseMando, type CharacterModel } from "./models";
+import { placeholderMando, type MandoModel } from "./load-mando";
+import { createMandoAnimator } from "./mando-animator";
+import { clipFor, liftFor } from "./mando-clips";
+import { createKimi, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
 import { spotFor, type Target } from "./spots";
 import { facingAlong, facingOf, turnTowards, Walker } from "./walker";
@@ -20,10 +23,19 @@ export interface Director {
   readonly mando: CharacterModel;
   readonly kimi: CharacterModel;
   readonly frontDoor: Object3D;
+  /** The clip Mando is playing (or blending into). */
+  readonly mandoClip: ClipName | null;
   /** Takes in a world update: sets where each of them is heading. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
   tick(seconds: number): void;
+}
+
+export interface DirectorOptions {
+  /** Mando's model and clips (the GLB, once there is one). Default: the placeholder. */
+  readonly mando?: MandoModel;
+  /** Random numbers for Kimi's wandering. Tests pass a fixed sequence. */
+  readonly random?: () => number;
 }
 
 /** Where Kimi is heading: beside Mando, to a spot, or wandering. */
@@ -36,11 +48,13 @@ const gap = new Vector3();
 const offset = new Vector3();
 const mandoHead = new Vector3();
 
-export function createDirector(apartment: Apartment, visuals: Visuals, random: () => number = Math.random): Director {
+export function createDirector(apartment: Apartment, visuals: Visuals, options: DirectorOptions = {}): Director {
   const config = visuals.characters;
   const floor = visuals.apartment.floorThickness;
+  const random = options.random ?? Math.random;
   const grid = createNavGrid(apartment, visuals);
-  const mando = createMando(visuals);
+  const mando = options.mando ?? placeholderMando(visuals);
+  const mandoAnimator = createMandoAnimator(mando.root, mando.clips, visuals);
   const kimi = createKimi(visuals);
   const group = new Group();
   group.name = "characters";
@@ -55,6 +69,26 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
   let settled = false;
   /** His pose right now (standing while he walks). */
   let mandoPose: Pose = "stand";
+  /** What he's doing, from the latest update (null when nothing). */
+  let action: MandoActionName | null = null;
+  // How high his body is lifted (onto a seat, a bed): moving from `liftFrom`
+  // to `liftTo` over the same time as the clips blend, so getting up or
+  // lying down never jumps.
+  let liftFrom = 0;
+  let liftTo = 0;
+  let liftSeconds = 0;
+
+  /** Starts raising (or lowering) his body for a pose at a seat height. */
+  function liftTowards(pose: Pose, seat: number): void {
+    liftFrom = mando.pieces.body!.position.y;
+    liftTo = liftFor(pose, seat, visuals);
+    liftSeconds = 0;
+  }
+
+  /** Plays the clip that goes with his action, his pose and whether he's walking. */
+  function playClip(): void {
+    mandoAnimator.play(clipFor(action, mandoPose, !settled, visuals));
+  }
 
   function settle(): void {
     settled = true;
@@ -64,7 +98,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     }
     const spot = config.spots[target!];
     mandoPose = spot.pose;
-    poseMando(mando, spot.pose, spot.seat ?? 0, visuals);
+    liftTowards(spot.pose, spot.seat ?? 0);
+    playClip();
   }
 
   /** Puts him at a target straight away (the first update). */
@@ -74,6 +109,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     else walker.placeAt(config.spots[next].at, config.spots[next].facing);
     mando.root.visible = true;
     settle();
+    // Already in place: no rising onto the seat.
+    liftFrom = liftTo;
   }
 
   /** Plans his walk to a new target, starting from wherever he is. */
@@ -91,7 +128,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
       if (seat) points.push(seat);
     }
     mandoPose = "stand";
-    poseMando(mando, "stand", 0, visuals);
+    liftTowards("stand", 0);
 
     const spot = next === "away" ? null : config.spots[next];
     const entry = spot ? (spot.from ?? spot.at) : config.walking.outside;
@@ -101,6 +138,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     walker.setRoute(points, spot ? spot.facing : lastLeg);
     target = next;
     settled = false;
+    playClip();
   }
 
   /**
@@ -124,6 +162,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     mando.root.rotation.y = degrees(walker.facing);
     // Settle only once he has turned to face the right way, so he never sits or lies down backwards.
     if (!settled && walker.done) settle();
+    const { blendSeconds } = config.mando.clips;
+    liftSeconds += seconds;
+    const progress = blendSeconds > 0 ? Math.min(1, liftSeconds / blendSeconds) : 1;
+    mando.pieces.body!.position.y = liftFrom + (liftTo - liftFrom) * progress;
+    mandoAnimator.update(seconds);
   }
 
   function swingDoor(seconds: number): void {
@@ -139,7 +182,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
 
   // --- Kimi ----------------------------------------------------------------
   let aim: KimiAim = { kind: "mando" };
-  const animator = createKimiAnimator(kimi, visuals);
+  const kimiAnimator = createKimiAnimator(kimi, visuals);
   /** Seconds since the director started, for timing how long she pays attention. */
   let elapsed = 0;
   /** Who said the last line aloud, and until when she pays attention to it. */
@@ -220,7 +263,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     else if (aim.kind === "mando") wanted = walker.facing;
     kimiFacing = turnTowards(kimiFacing, wanted, turnSpeed * seconds);
     kimi.root.rotation.y = degrees(kimiFacing);
-    animator.update(seconds, {
+    kimiAnimator.update(seconds, {
       speed: seconds > 0 ? step / seconds : 0,
       lookAt: attending ? mandoHead : null,
       speaker: attending ? speaker : null,
@@ -240,6 +283,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     mando,
     kimi,
     frontDoor,
+    get mandoClip() {
+      return mandoAnimator.playing;
+    },
     apply({ state, log }) {
       // A line said aloud (not written or unheard) catches her attention.
       for (const entry of log) {
@@ -249,9 +295,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
         }
       }
       mando.pieces.phone!.visible = state.items.phone === "withMando";
+      action = state.mando.activity?.action ?? null;
       const next = spotFor(state.mando, target, visuals);
       if (target === null) placeAt(next);
       else if (next !== target) walkTo(next);
+      // Same place, new action (he starts talking to Kimi from the couch).
+      else playClip();
       moveMando(0);
 
       const nextAim = aimFor(state);

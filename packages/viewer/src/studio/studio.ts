@@ -68,11 +68,12 @@ function advance(seconds: number): void {
 }
 function view(cam: readonly number[], look: readonly number[]): void {
   stage.camera.position.set(cam[0]!, cam[1]!, cam[2]!);
-  stage.cameraTarget.set(look[0]!, look[1]!, look[2]!);
+  // The orbit controls keep their own copy of the point the camera looks at.
+  orbit.target.set(look[0]!, look[1]!, look[2]!);
   draw();
 }
 const numbers = (name: string): number[] | null => address.get(name)?.split(",").map(Number) ?? null;
-view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? stage.cameraTarget.toArray());
+view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? orbit.target.toArray());
 
 if (still) {
   director.apply({ state: studioState(address), log: [], pace: 0 });

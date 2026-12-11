@@ -7,7 +7,9 @@
 
 import type { ActionRequest, Boosts, KimiHelp, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { ACTION_PLACES, effect } from "./catalogue";
+import { sydneyDate } from "../clock/sydney-time";
 import { actionMinutes, checkAction } from "./check-action";
+import { shiftsToday } from "./shifts";
 
 const MS_PER_MINUTE = 60 * 1000;
 
@@ -47,6 +49,8 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
     mando: {
       ...world.mando,
       location: placeFor(action, world.mando.location),
+      shiftsToday:
+        action === "workShift" ? { date: sydneyDate(world.time), count: shiftsToday(world) + 1 } : world.mando.shiftsToday,
       activity: {
         action,
         startedAt: world.time,

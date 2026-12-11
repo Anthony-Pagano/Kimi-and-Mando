@@ -1,5 +1,5 @@
 import type { WorldState } from "@kimi-mando/shared";
-import { createWorld, startAction } from "@kimi-mando/sim";
+import { createWorld, DIALS, startAction, sydneyDate } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { EMPTY_MEMORY } from "../memory/short-term";
 import { KIMI_PLACEHOLDERS } from "../prompt/prompt-file";
@@ -24,6 +24,14 @@ describe("kimiPromptValues", () => {
     expect(v.mando_location).toBe("bedroom");
     expect(v.mando_activity).toBe("not doing anything right now");
     expect(v.apartment_state).toContain("6 meals");
+  });
+
+  it("knows when the shop has no more shifts for him today", () => {
+    const w = fresh();
+    const done = { ...w, mando: { ...w.mando, shiftsToday: { date: sydneyDate(START), count: 2 } } };
+    expect(DIALS.economy.maxShiftsPerDay).toBe(2);
+    expect(values(done).perception).toContain("He's worked 2 shifts today; the pizza shop has no more for him until tomorrow.");
+    expect(values(fresh()).perception).not.toContain("no more for him");
   });
 
   it("knows where hidden things are, because she hid them", () => {

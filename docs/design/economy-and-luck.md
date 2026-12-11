@@ -2,7 +2,7 @@
 
 ## Economy
 
-Rent is 100 coins a week, and a normal week needs three or four shifts: three cover rent and food only with some luck, four are safe. Mando chooses each week between Kimi's safe path and his own risky dream.
+Rent is 100 coins a week, and a normal week needs three or four shifts: three cover rent and food only with some luck, four are safe. The pizza shop gives at most two shifts a day, so a week left to the last day can't be fully rescued on Sunday. Mando chooses each week between Kimi's safe path and his own risky dream.
 
 - **Kimi's way, steady work:** a shift pays about 30 coins, reliably.
 - **Mando's way, content:** filmed and posted content rarely pays, but occasionally pays big. His dream is itself an "it'll work itself out" bet.

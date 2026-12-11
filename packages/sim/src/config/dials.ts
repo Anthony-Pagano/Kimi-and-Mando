@@ -333,6 +333,8 @@ export const DIALS = {
   economy: {
     /** Taken automatically at rentDue. Anything left over stays with Mando. */
     rentPerWeek: 100,
+    /** The pizza shop gives at most this many shifts in a Sydney day (a lunch and a dinner shift). The late-night grind is a side gig and doesn't count. */
+    maxShiftsPerDay: 2,
   },
 
   // ---------------------------------------------------------------------------

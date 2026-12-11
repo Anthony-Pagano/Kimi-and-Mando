@@ -45,7 +45,7 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 
 | Action | Where | Time | Effects |
 | --- | --- | --- | --- |
-| Work a shift | Away | 4h | +30 coins, energy down a lot, hunger down, boredom up a lot |
+| Work a shift | Away | 4h | +30 coins, energy down a lot, hunger down, boredom up a lot. At most 2 a Sydney day (a lunch and a dinner shift): after that the shop has nothing for him until tomorrow |
 | Late-night grind (side gig) | Bedroom | 2h | +15 coins, energy down heavily, boredom +15 per hour |
 | Film content | Bedroom or living area | 2h | Unlocks posting, energy down, boredom down (he enjoys it) |
 | Gaming marathon | Living area | 3 to 5h | Boredom down a lot, energy down, hunger down |

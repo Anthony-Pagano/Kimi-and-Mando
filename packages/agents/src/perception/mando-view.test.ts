@@ -1,5 +1,5 @@
 import type { WorldState } from "@kimi-mando/shared";
-import { createWorld } from "@kimi-mando/sim";
+import { createWorld, DIALS, sydneyDate } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { EMPTY_MEMORY } from "../memory/short-term";
 import { availableOptions, mandoPromptValues } from "./mando-view";
@@ -8,6 +8,11 @@ import type { Situation } from "./situation";
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const fresh = () => createWorld(START);
 const actions = (w: WorldState) => availableOptions(w).map((o) => o.action);
+/** He's worked as many shifts today as the shop gives. */
+const shiftsDone = (): WorldState => {
+  const w = fresh();
+  return { ...w, mando: { ...w.mando, shiftsToday: { date: sydneyDate(START), count: DIALS.economy.maxShiftsPerDay } } };
+};
 
 describe("availableOptions", () => {
   it("lists only what Mando can do right now", () => {
@@ -18,6 +23,11 @@ describe("availableOptions", () => {
   it("drops gaming when the controller is missing", () => {
     const w = fresh();
     expect(actions({ ...w, items: { ...w.items, controller: "hidden" } })).not.toContain("gamingMarathon");
+  });
+
+  it("drops the shift once the shop has none left today, but keeps the late-night grind", () => {
+    expect(actions(shiftsDone())).not.toContain("workShift");
+    expect(actions(shiftsDone())).toContain("lateNightGrind");
   });
 
   it("gives each option its length range", () => {
@@ -48,6 +58,11 @@ describe("mandoPromptValues", () => {
 
   it("never mentions fortune, luck or points, whatever the fortune", () => {
     expect(allText({ ...fresh(), fortune: 0.1 })).not.toMatch(/fortune|luck|points/i);
+  });
+
+  it("tells him the shop has no more shifts today, only once he's worked them", () => {
+    expect(values(shiftsDone()).perception).toContain("The pizza shop has no more shifts for you today.");
+    expect(values(fresh()).perception).not.toContain("no more shifts");
   });
 
   it("shows why his last choice didn't work", () => {

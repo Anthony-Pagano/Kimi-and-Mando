@@ -2,6 +2,7 @@
 // (docs/design/premise-and-world.md, "Starting values").
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
+import { sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { weeklyPoints } from "../kimi/kimi-catalogue";
 
@@ -16,6 +17,7 @@ export function createWorld(startTime: EpochMs): WorldState {
       location: "bedroom",
       activity: null,
       wokeAt: null,
+      shiftsToday: { date: sydneyDate(startTime), count: 0 },
       belief: start.belief,
       needs: {
         hunger: start.hunger,

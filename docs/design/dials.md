@@ -6,6 +6,7 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | --- | --- | --- |
 | Rent | 100 coins / week | Overall difficulty |
 | Shift pay | 30 coins | Shifts needed per week |
+| Shifts per day | At most 2 (Sydney day) | How much a late panic can rescue; the late-night grind doesn't count |
 | Side gig pay | 15 coins | Value of the late-night grind |
 | Luck baseline weight | 0.1 | How fast the track record changes luck |
 | Typical weekly luck | 10 to 25% of rent | How easy normal weeks are |

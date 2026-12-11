@@ -14,6 +14,7 @@ describe("createWorld", () => {
       location: "bedroom",
       activity: null,
       wokeAt: null,
+      shiftsToday: { date: "2026-12-16", count: 0 },
       belief: DIALS.start.belief,
       needs: {
         hunger: DIALS.start.hunger,

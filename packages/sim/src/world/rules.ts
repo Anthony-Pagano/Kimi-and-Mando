@@ -4,6 +4,7 @@
 
 import type { WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
+import { shiftsToday } from "../actions/shifts";
 import { weeklyPoints } from "../kimi/kimi-catalogue";
 
 /** Actions that take Mando out of the apartment. */
@@ -37,6 +38,9 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
   if (!within(apartment.mess, mess.min, mess.max)) {
     broken("mess in range", `The mess is ${apartment.mess}, outside ${mess.min} to ${mess.max}.`);
   }
+  const shifts = shiftsToday(world);
+  const maxShifts = DIALS.economy.maxShiftsPerDay;
+  if (shifts > maxShifts) broken("shifts per day", `Mando worked ${shifts} shifts today; the shop gives at most ${maxShifts}.`);
   if (!(world.coins >= 0)) broken("coins not negative", `Mando has ${world.coins} coins.`);
 
   const budget = weeklyPoints(world.fortune);

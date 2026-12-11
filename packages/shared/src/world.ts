@@ -91,6 +91,8 @@ export interface MandoState {
   readonly activity: Activity | null;
   /** When he last woke from sleep (not a nap), for morning grogginess. Null before the first sleep. */
   readonly wokeAt: EpochMs | null;
+  /** Pizza shifts started on a Sydney date ("2026-12-16"); the shop gives only so many a day. */
+  readonly shiftsToday: { readonly date: string; readonly count: number };
   readonly needs: Needs;
   /** 0 to 100: how sure he is that "it'll work itself out". */
   readonly belief: number;

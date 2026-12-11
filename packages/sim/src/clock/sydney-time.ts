@@ -92,6 +92,12 @@ export function toSydneyTime(time: EpochMs): SydneyTime {
   };
 }
 
+/** The Sydney calendar date of a moment, like "2026-12-16". It changes at Sydney midnight. */
+export function sydneyDate(time: EpochMs): string {
+  const p = localParts(time);
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+}
+
 /**
  * The moment a Sydney wall-clock time happens.
  *

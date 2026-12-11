@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DIALS } from "../config/dials";
-import { nextRentDue, toSydneyTime } from "./sydney-time";
+import { nextRentDue, sydneyDate, toSydneyTime } from "./sydney-time";
 
 /** Turns an ISO time like "2026-12-20T13:00:00Z" into EpochMs. */
 const utc = (iso: string) => Date.parse(iso);
@@ -68,5 +68,13 @@ describe("safety checks", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe("sydneyDate", () => {
+  it("is the Sydney calendar date, changing at Sydney midnight", () => {
+    expect(sydneyDate(Date.parse("2026-12-15T21:00:00Z"))).toBe("2026-12-16"); // Wed 08:00
+    expect(sydneyDate(Date.parse("2026-12-16T12:59:00Z"))).toBe("2026-12-16"); // Wed 23:59
+    expect(sydneyDate(Date.parse("2026-12-16T13:00:00Z"))).toBe("2026-12-17"); // Thu 00:00
   });
 });

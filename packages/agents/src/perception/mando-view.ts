@@ -4,7 +4,7 @@
 // costs, and never learns an item was hidden: he only notices he can't find it.
 
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
-import { checkAction, DIALS, lengthRange, planFor } from "@kimi-mando/sim";
+import { checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { MandoPlaceholder } from "../prompt/prompt-file";
@@ -82,6 +82,7 @@ function perceptionText(world: WorldState, situation: Situation): string {
     `The apartment is ${describeMess(apartment.mess)}. The fridge has ${meals} meals${prepped}.`,
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `You have ${content.followers} followers and ${content.unpostedVideos} filmed videos not posted yet.`,
+    ...(noShiftsLeftToday(world) ? ["The pizza shop has no more shifts for you today."] : []),
     ...(situation.lastRejection === null ? [] : [`Your last choice didn't work: ${situation.lastRejection}`]),
   ].join("\n");
 }

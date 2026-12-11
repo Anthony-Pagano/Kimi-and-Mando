@@ -5,6 +5,7 @@ import type { ActionRequest, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
 import { effect, lengthRange } from "./catalogue";
+import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
 /** How long a request will take: the chosen minutes, or the fixed length. */
 export function actionMinutes(request: ActionRequest): number {
@@ -45,6 +46,9 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   }
   if ((action === "scrollPhone" || action === "checkFollowerStats") && world.items.phone !== "withMando") {
     return "He doesn't have his phone.";
+  }
+  if (action === "workShift" && noShiftsLeftToday(world)) {
+    return `The pizza shop has no more shifts today: he's already worked ${shiftsToday(world)}.`;
   }
   if (action === "postContent" && world.content.unpostedVideos < 1) return "There's no filmed video to post.";
   if (action === "searchForItem" && hiddenItems(world).length === 0) return "Nothing's missing.";

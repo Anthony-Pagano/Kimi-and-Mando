@@ -1,9 +1,10 @@
 // @kimi-mando/sim: the simulation. Pure functions on the world state, no AI.
 export { checkAction, actionMinutes } from "./actions/check-action";
+export { noShiftsLeftToday, shiftsToday } from "./actions/shifts";
 export { ACTION_PLACES, isBig, lengthRange } from "./actions/catalogue";
 export { finishAction, type StepResult } from "./actions/finish-action";
 export { startAction, type StartResult } from "./actions/start-action";
-export { nextRentDue, toSydneyTime, type SydneyTime } from "./clock/sydney-time";
+export { nextRentDue, sydneyDate, toSydneyTime, type SydneyTime } from "./clock/sydney-time";
 export { DIALS } from "./config/dials";
 export { applyNeedRates } from "./needs/apply-need-rates";
 export { createWorld } from "./world/create-world";

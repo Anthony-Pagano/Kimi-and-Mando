@@ -4,7 +4,7 @@
 // apartment. She never sees his thoughts or feelings: only what he says and does.
 
 import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
-import { checkKimiAction, isTalking, isWriting, kimiCost, kimiMinutes, planFor } from "@kimi-mando/sim";
+import { checkKimiAction, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday } from "@kimi-mando/sim";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
 import { memoryText, mandoActivityText, NO_LONG_TERM_MEMORY, plural, ROOM_NAMES, whenValues } from "./common";
@@ -49,6 +49,7 @@ function perceptionText(world: WorldState, situation: Situation): string {
     ...(situation.heard === null ? [] : [`Mando just said to you: "${situation.heard}"`]),
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `He has ${content.unpostedVideos} filmed videos not posted yet.`,
+    ...(noShiftsLeftToday(world) ? [`He's worked ${shiftsToday(world)} shifts today; the pizza shop has no more for him until tomorrow.`] : []),
     ...(help.note === null ? [] : [`Your note is waiting for him: "${help.note}"`]),
     ...(plan === null ? [] : [`Your plan for him today: "${plan}"`]),
     ...(help.contentIdea === null ? [] : [`Your content idea is waiting for him to film: "${help.contentIdea}"`]),

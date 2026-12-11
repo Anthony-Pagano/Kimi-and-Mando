@@ -1,4 +1,4 @@
-# Mando's model
+# Mando's and Kimi's models
 
 `build_mando.py` makes Mando's model from scratch in Blender and writes it to
 `public/models/mando.glb`, which the viewer loads in place of the placeholder.
@@ -34,3 +34,25 @@ the placeholder in `src/config/visuals.ts`. If you change his size, sitting or
 lying shape, keep `SIT_BOTTOM` here equal to `sitBottom` there, or the test
 will say so. The node names the viewer looks for (bones, `Phone`,
 `faceBored`…) are listed in the config under `characters.mando.glb`.
+
+## Kimi
+
+`build_kimi.py` makes Kimi and writes `public/models/kimi.glb`. She has no
+skeleton and no clips: the viewer moves her in code. The file is a tree of
+joints (`body`, holding `head`, `wingLeft`, `wingRight` and `tail`), each at
+the point it turns about and holding its rounded parts. Her face (eyes and
+cheeks) is painted on one thin shell, `face`. Run it the same way:
+
+```
+blender --background --factory-startup --python build_kimi.py -- ../public/models/kimi.glb
+```
+
+`src/characters/kimi-glb.test.ts` checks the result. Her pivots, resting
+angles and size match the placeholder (`KIMI_MODEL` in `src/config/visuals.ts`);
+keep them matching, and keep `body` and `head` unturned and at full size,
+since her motion sets those outright.
+
+## Shared parts
+
+`toy_shapes.py` holds what both scripts use: the rounded shapes, the colours
+and finish, painting a face picture onto a thin shell, and the export.

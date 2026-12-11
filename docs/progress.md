@@ -122,7 +122,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** viewer step 10 (Kimi's model). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** all ten viewer steps are built; step 10 is in review. Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -193,7 +193,14 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Checked by hand against the scripted server (free, no AI): catching up, bubbles, walking out of the door and back, pause and fast-forward, and the server stopping and coming back.
   - Fixed on the way: frames before the server's first message crashed the director and stopped the drawing for good. Review found that the repo's `data/` ignore rule had hidden the new files from git; the backend narrowed it to `/data/`.
 
-**Next:** step 10, Kimi's model from a Blender script.
+- Step 10, the real Kimi (2026-12-12):
+  - Made by a Blender script too (`packages/viewer/blender/build_kimi.py`). It writes `packages/viewer/public/models/kimi.glb` (0.6 MB), which the viewer now loads instead of the placeholder.
+  - No rig: her motion is already code, so the file is a tree of separate pieces (body, head, both wings, tail) at the placeholder's pivots. She's the same size and shape, so her spots, bubbles, smoke and flame fit.
+  - Adds the art style's details: big shiny eyes with white highlights and pink cheeks painted on a face shell, two round spines on her head, and a curled tail with a round tip.
+  - The parts both scripts use moved into `toy_shapes.py`. Mando's file was rebuilt with them and passed every test.
+  - A test checks the file: pieces, face, size, pivots, resting pose, where her snout is, and that her motion moves her.
+
+**Next:** nothing left in the viewer brief. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**
 
@@ -204,8 +211,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
 - `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger). Mando was instead rigged and animated by a Blender script, with no Mixamo upload, as the author asked ("try do it all yourself first"); see `decisions.md` (Viewer). Update the art style's animation plan if the author agrees. If better clips are wanted later, the skeleton uses Mixamo's names, so Mixamo clips could be added with the author's account.
 - Watching live: `npm run server -- --new --scripted --speed fastForward --step-ms 500` is free (no AI) and good for trying the viewer; then open the viewer with `?live&controls`.
-- **Step 9 (real Mando):** walk clips must be "in place" (no forward drift); real sitting and lying clips lower his hips themselves, so the seat and lying heights get measured for that model and its clips.
-- **Step 10 (real Kimi):** her animator overwrites her body's scale and lean and her head's rotation; a GLB's pieces may carry their own resting rotation or scale, so capture those and animate on top of them.
+- Kimi's motion sets her body's and head's turn and size outright, so a new model of her must rest those unturned and at full size (`kimi-glb.test.ts` checks it).
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.
 
 ## Still open, for later steps

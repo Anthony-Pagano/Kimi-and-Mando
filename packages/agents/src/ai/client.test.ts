@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { MODEL_SETTINGS } from "../config/model";
+import { createOpenRouterClient } from "./client";
+
+const KEY = "sk-test-secret-123";
+const PROMPT = { system: "You are Mando.", user: "## Now" };
+
+/** A stand-in for fetch that records the request and returns a canned response. */
+function fakeFetch(status: number, body: unknown) {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const fn = async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify(body), { status });
+  };
+  return { fn: fn as typeof fetch, calls };
+}
+
+const reply = (content: string) => ({ choices: [{ message: { content } }] });
+
+describe("OpenRouter client", () => {
+  it("sends the model, both messages, JSON mode, reasoning effort and privacy routing", async () => {
+    const { fn, calls } = fakeFetch(200, reply("{}"));
+    await createOpenRouterClient(KEY, fn).complete(PROMPT);
+    const call = calls[0];
+    expect(call?.url).toBe(`${MODEL_SETTINGS.baseUrl}/chat/completions`);
+    const body = JSON.parse(String(call?.init.body));
+    expect(body.model).toBe(MODEL_SETTINGS.model);
+    expect(body.messages).toEqual([
+      { role: "system", content: PROMPT.system },
+      { role: "user", content: PROMPT.user },
+    ]);
+    expect(body.response_format).toEqual({ type: "json_object" });
+    expect(body.reasoning).toEqual({ effort: MODEL_SETTINGS.reasoningEffort });
+    expect(body.provider.zdr).toBe(true);
+    expect(new Headers(call?.init.headers).get("Authorization")).toBe(`Bearer ${KEY}`);
+  });
+
+  it("returns the reply text", async () => {
+    const { fn } = fakeFetch(200, reply('{"thought":"hi"}'));
+    expect(await createOpenRouterClient(KEY, fn).complete(PROMPT)).toBe('{"thought":"hi"}');
+  });
+
+  it("throws on an error status, without leaking the key", async () => {
+    const { fn } = fakeFetch(500, { error: "overloaded" });
+    const error = await createOpenRouterClient(KEY, fn).complete(PROMPT).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(String(error)).toContain("500");
+    expect(String(error)).not.toContain(KEY);
+  });
+
+  it("throws when there's no reply text", async () => {
+    const { fn } = fakeFetch(200, { choices: [] });
+    await expect(createOpenRouterClient(KEY, fn).complete(PROMPT)).rejects.toThrow("AI request failed");
+  });
+});

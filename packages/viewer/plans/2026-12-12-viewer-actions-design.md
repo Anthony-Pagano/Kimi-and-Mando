@@ -81,7 +81,7 @@ B was chosen with the reviewer while the author is away: it's the only one that 
 
 The viewer's `WorldUpdate` gains two optional, viewer-only fields: `pace` (game milliseconds per real millisecond) and `until` (the game time display time may not pass). Each source sets them:
 - **Live:** `pace` is 1 at real time and 0 when paused; in fast-forward it's measured from game time against real time over the last few updates. `until` is the last update's time plus `displayClock.maxAheadMinutes` (config, about two ticks).
-- **Mock:** `pace` is the beat's own action length divided by the beat's real length, so each action fills its beat; `until` is the next beat's time.
+- **Mock:** `pace` is the beat's own action length divided by the beat's real length, so each action fills its beat; `until` is the next beat's time. A beat with no length of its own (Kimi's `wait`, a refused action) keeps the previous pace, so an action of Mando's still running across it doesn't freeze.
 
 **Display time** = the last update's `state.time` + real time since then × `pace`, never past `until`, so it never runs ahead of the world. Routes, phases and timed props all use display time. A page opened in the middle of an action lands at the right stop. If the right stop moves on faster than Mando can walk, he goes straight to the current one.
 
@@ -193,7 +193,7 @@ Her mood particles (smoke and flame) stay on top of all of these.
    - each state-driven prop follows its state field: the phone in each case of section 3, the controller, each piece of help, the plan's Sydney day, the mess thresholds;
    - routes and phases land at the right stop for the display time, including for a page opened mid-action;
    - display time never passes `until`;
-   - in the mock, every action reaches its last stop or phase within its beat;
+   - in the mock, every action reaches its last stop or phase, including routes that run across several beats;
    - the mock's day ends where it started;
    - event pops don't replay from the backlog.
 2. **The blind test (by a fresh reviewer, at the end):**

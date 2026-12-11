@@ -27,7 +27,7 @@ import { mandoPromptValues } from "../perception/mando-view";
 import { buildPrompt } from "../prompt/build-prompt";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, type PromptFile } from "../prompt/prompt-file";
-import { addRuleBreaks, countTurn, emptyStats, freshBreaks, summaryLines, type RunStats } from "./run-summary";
+import { addRuleBreaks, countEvent, countTurn, emptyStats, freshBreaks, summaryLines, type RunStats } from "./run-summary";
 
 /** Start: Wednesday 16 December 2026, 07:00 Sydney time, as in the sim demo. */
 const START = Date.parse("2026-12-15T20:00:00Z");
@@ -38,6 +38,7 @@ const LOGS_DIR = join(REPO_ROOT, "logs");
 /** Each kind of dice gets its own stream from the one seed, so one kind can't shift another. */
 const FIND_DICE_SALT = 0x9e3779b9;
 const KIMI_DICE_SALT = 0x85ebca6b;
+const LUCK_DICE_SALT = 0xc2b2ae35;
 const NOTHING_HAPPENED = { heard: null, talkAllowed: true, lastRejection: null };
 
 function fail(message: string): never {
@@ -146,7 +147,7 @@ async function main(): Promise<void> {
   };
 
   say(`Running Mando and Kimi for ${hours} game hours on ${MODEL_SETTINGS.model} (fast-forward).`);
-  say(`Seed ${seed}: it fixes the world's dice (posting, finding things, Kimi's check-ins), not what the AI says.`);
+  say(`Seed ${seed}: it fixes the world's dice (posting, finding things, Kimi's check-ins, the week's luck), not what the AI says.`);
   say(`Prompts: mando.md ${fingerprint("mando")}, kimi.md ${fingerprint("kimi")}.`);
   say(`Repeat with: npm run live -- --hours ${hours} --seed ${seed}`);
   say(`Log: ${relative(REPO_ROOT, logFile)}`);
@@ -173,13 +174,17 @@ async function main(): Promise<void> {
     random: seededRandom(seed),
     findRandom: seededRandom((seed ^ FIND_DICE_SALT) >>> 0),
     kimiRandom: seededRandom((seed ^ KIMI_DICE_SALT) >>> 0),
+    luckRandom: seededRandom((seed ^ LUCK_DICE_SALT) >>> 0),
     onTick: (w) => checkRules(w),
     onTurn: (who, record, w) => {
       for (const line of turnLines(who, record, w)) say(line);
       stats = countTurn(stats, who, record);
       checkRules(w);
     },
-    onEvent: (event, w) => say(`${time(w)}  · ${eventForLog(event)}`),
+    onEvent: (event, w) => {
+      say(`${time(w)}  · ${eventForLog(event)}`);
+      stats = countEvent(stats, event);
+    },
   });
 
   say("\n===== SUMMARY =====");

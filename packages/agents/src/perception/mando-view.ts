@@ -83,6 +83,7 @@ function perceptionText(world: WorldState, situation: Situation): string {
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `You have ${content.followers} followers and ${content.unpostedVideos} filmed videos not posted yet.`,
     ...(noShiftsLeftToday(world) ? ["The pizza shop has no more shifts for you today."] : []),
+    `Weeks you've made rent: ${world.record.weeksSurvived}. Times evicted: ${world.record.evictions}.`,
     ...(situation.lastRejection === null ? [] : [`Your last choice didn't work: ${situation.lastRejection}`]),
   ].join("\n");
 }

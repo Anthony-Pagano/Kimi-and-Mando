@@ -1,5 +1,5 @@
 import type { WorldState } from "@kimi-mando/shared";
-import { createWorld } from "@kimi-mando/sim";
+import { createWorld, nextRentDue, ruleBreaks } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile } from "../prompt/prompt-file";
@@ -42,6 +42,68 @@ describe("runBoth: dice", () => {
     await runBoth(createWorld(START), { ...prompts, minutes: 30, mandoClient, kimiClient, random: worldDice, kimiRandom: () => 0.5 });
     expect(kimiClient.prompts.length).toBeGreaterThan(0);
   });
+});
+
+describe("runBoth: the weekly cycle", () => {
+  it("luck rolls its own dice, so nothing else can shift it", async () => {
+    const worldDice = () => {
+      throw new Error("luck drew from the world's dice");
+    };
+    const wednesdayNight = { ...createWorld(START), time: Date.parse("2026-12-16T12:45:00Z") }; // Wed 23:45
+    await runBoth(wednesdayNight, {
+      ...prompts,
+      minutes: 30,
+      mandoClient: fakeClient(reply("scrollPhone", 15)),
+      kimiClient: fakeClient(kimiReply("wait")),
+      random: worldDice,
+      kimiRandom: () => 0.5,
+      luckRandom: () => 0.5,
+    });
+  });
+
+  it("he remembers moving out, though he never chose it", async () => {
+    const due = nextRentDue(START);
+    const broke = { ...createWorld(START), time: due - 10 * 60_000, coins: 0 };
+    const result = await runBoth(broke, {
+      ...prompts,
+      minutes: 20,
+      mandoClient: fakeClient(reply("scrollPhone", 5)),
+      kimiClient: fakeClient(kimiReply("wait")),
+    });
+    const remembered = result.mando.memory.actions.map((a) => a.text);
+    expect(remembered.some((t) => t.includes("got evicted"))).toBe(true);
+    expect(remembered).toContain("started movingOut (240 min)");
+  });
+
+  it("three weeks with scripted agents: three rent days, and no rule ever broken", async () => {
+    const mandoPlan = [
+      reply("workShift"),
+      reply("eatFromFridge", 15),
+      reply("eatInstantNoodles"),
+      reply("scrollPhone", 30),
+      reply("filmContent"),
+      reply("postContent"),
+      reply("groceryRun"),
+      reply("sleep", 480),
+    ];
+    const kimiPlan = [kimiReply("talkToMando", "Shift today?"), kimiReply("wait"), kimiReply("prepMeal"), kimiReply("wait")];
+    const breaks: string[] = [];
+    let rentDays = 0;
+    await runBoth(createWorld(START), {
+      ...prompts,
+      minutes: 21 * 24 * 60,
+      mandoClient: scriptedClient((n) => mandoPlan[n % mandoPlan.length] ?? ""),
+      kimiClient: scriptedClient((n) => kimiPlan[n % kimiPlan.length] ?? ""),
+      random: () => 0.5,
+      luckRandom: () => 0.1,
+      onTick: (world) => breaks.push(...ruleBreaks(world).map((b) => b.detail)),
+      onEvent: (event) => {
+        if (event.type === "rentPaid" || event.type === "evicted") rentDays++;
+      },
+    });
+    expect(breaks).toEqual([]);
+    expect(rentDays).toBe(3);
+  }, 60_000);
 });
 
 describe("runBoth: speech", () => {

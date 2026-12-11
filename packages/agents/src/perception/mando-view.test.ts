@@ -65,6 +65,10 @@ describe("mandoPromptValues", () => {
     expect(values(fresh()).perception).not.toContain("no more shifts");
   });
 
+  it("shows the scoreboard", () => {
+    expect(values(fresh()).perception).toContain("Weeks you've made rent: 0. Times evicted: 0.");
+  });
+
   it("shows why his last choice didn't work", () => {
     expect(values(fresh(), "The controller isn't in the living area.").perception).toContain(
       "The controller isn't in the living area.",

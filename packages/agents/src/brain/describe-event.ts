@@ -3,7 +3,7 @@
 // Mando never learns about her points or that she hid something; Kimi never
 // learns whether he worked out she hid it, unless he says so.
 
-import type { KimiActionName, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { KimiActionName, LuckEventName, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { isAsleep } from "@kimi-mando/sim";
 
 /** Kimi's finished actions that Mando notices when he's home and awake. */
@@ -14,6 +14,23 @@ const KIMI_SEEN_DONE: Partial<Record<KimiActionName, string>> = {
   layOutWorkStuff: "Kimi laid out your work clothes",
   makePlan: "Kimi made a plan for you",
   prepareContentIdea: "Kimi came up with a content idea for you",
+};
+
+/**
+ * What just happened to Mando, as he'd tell it ("you") and as Kimi sees it ("he").
+ * Never the word "luck": to them it's just something that happened. `n` is the
+ * number of coins, always positive.
+ */
+const HAPPENED: Readonly<Record<LuckEventName, { readonly you: (n: number) => string; readonly him: (n: number) => string }>> = {
+  findsMoneyInCouch: { you: (n) => `found ${n} coins down the back of the couch`, him: (n) => `found ${n} coins down the back of the couch` },
+  friendPaysBackDebt: { you: (n) => `a mate paid back the ${n} coins he owed you`, him: (n) => `got ${n} coins back from a mate who owed him` },
+  sellsOldItemOnline: { you: (n) => `sold some old stuff online for ${n} coins`, him: (n) => `sold some old stuff online for ${n} coins` },
+  scratchieWin: { you: (n) => `won ${n} coins on a scratchie`, him: (n) => `won ${n} coins on a scratchie` },
+  giftMoneyFromFamily: { you: (n) => `family sent you ${n} coins out of the blue`, him: (n) => `got ${n} coins from his family out of the blue` },
+  taxRefund: { you: (n) => `a tax refund of ${n} coins came through`, him: (n) => `got a tax refund of ${n} coins` },
+  parkingFine: { you: (n) => `got a parking fine: ${n} coins gone`, him: (n) => `got a parking fine: ${n} coins gone` },
+  crackedPhoneScreen: { you: (n) => `cracked your phone screen: ${n} coins to fix it`, him: (n) => `cracked his phone screen: ${n} coins to fix it` },
+  surprisePhoneBill: { you: (n) => `a surprise phone bill took ${n} coins`, him: (n) => `got a surprise phone bill for ${n} coins` },
 };
 
 /** The events about Mando himself, worded without a subject ("started workShift"). */
@@ -36,6 +53,16 @@ function mandoOwn(event: WorldEvent): string | null {
 
 /** The event as Mando experiences it, or null if he doesn't notice it. `world` is the world after it. */
 export function eventForMando(event: WorldEvent, world: WorldState): string | null {
+  switch (event.type) {
+    case "rentPaid":
+      return `rent came out: ${event.rent} coins, you have ${event.coinsLeft} left`;
+    case "evicted":
+      return `you couldn't pay the rent and got evicted: all ${event.coinsTaken} of your coins went as back rent, the fridge is empty, and you lost ${event.followersLost} followers`;
+    case "luckEvent":
+      return HAPPENED[event.name].you(Math.abs(event.coins));
+    case "luckWeekRolled":
+      return null;
+  }
   if (event.type === "itemFound") return event.caughtKimi ? `found the ${event.item}, and worked out Kimi hid it` : `found the ${event.item}`;
   if (event.type === "kimiActionFinished") {
     const seen = world.mando.location !== "away" && !isAsleep(world);
@@ -53,6 +80,14 @@ export function eventForKimi(event: WorldEvent): string | null {
       return `you finished ${event.action}`;
     case "newWeek":
       return `a new week began: you have ${event.points} points`;
+    case "rentPaid":
+      return `rent came out: Mando has ${event.coinsLeft} coins left`;
+    case "evicted":
+      return `Mando couldn't pay the rent and was evicted: all ${event.coinsTaken} of his coins went as back rent, the fridge is empty, and he lost ${event.followersLost} followers`;
+    case "luckEvent":
+      return `Mando ${HAPPENED[event.name].him(Math.abs(event.coins))}`;
+    case "luckWeekRolled":
+      return null;
     case "itemFound":
       return `Mando found the ${event.item}`;
     case "statsChecked":
@@ -73,6 +108,14 @@ export function eventForLog(event: WorldEvent): string {
       return `Kimi finished ${event.action}`;
     case "newWeek":
       return `a new week began: Kimi has ${event.points} points`;
+    case "rentPaid":
+      return `rent paid: ${event.rent} coins taken, ${event.coinsLeft} left`;
+    case "evicted":
+      return `EVICTED: ${event.coinsTaken} coins taken as back rent, ${event.followersLost} followers lost`;
+    case "luckWeekRolled":
+      return `(luck) this is a ${event.week} week`;
+    case "luckEvent":
+      return `(luck) ${event.name}: ${event.coins > 0 ? "+" : ""}${event.coins} coins`;
     case "itemFound":
       return `Mando found the ${event.item} (${event.searching ? "searching" : "by chance"})${event.caughtKimi ? ", and worked out Kimi hid it" : ""}`;
     default:

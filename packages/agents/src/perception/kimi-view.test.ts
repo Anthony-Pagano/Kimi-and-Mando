@@ -46,6 +46,11 @@ describe("kimiPromptValues", () => {
     expect(broke).toContain("- wait (free): say nothing and do nothing for now; you can't afford to speak until your points reset at the rent deadline");
   });
 
+  it("shows the scoreboard", () => {
+    const w = { ...fresh(), record: { weeksSurvived: 3, evictions: 1 } };
+    expect(values(w).perception).toContain("Weeks he's made rent: 3. Times evicted: 1.");
+  });
+
   it("knows where hidden things are, because she hid them", () => {
     expect(values({ ...fresh(), items: { controller: "hidden", phone: "withMando" } }).perception).toContain("you hid it");
   });

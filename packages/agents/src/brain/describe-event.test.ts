@@ -1,4 +1,4 @@
-import type { WorldEvent, WorldState } from "@kimi-mando/shared";
+import { LUCK_EVENTS, type WorldEvent, type WorldState } from "@kimi-mando/shared";
 import { createWorld, startAction } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { eventForKimi, eventForLog, eventForMando } from "./describe-event";
@@ -12,6 +12,49 @@ function away(): WorldState {
   if (!out.ok) throw new Error(out.reason);
   return out.world;
 }
+
+const RENT_PAID: WorldEvent = { type: "rentPaid", at: START, rent: 100, coinsLeft: 30 };
+const EVICTED: WorldEvent = { type: "evicted", at: START, coinsTaken: 70, followersLost: 21 };
+const COUCH: WorldEvent = { type: "luckEvent", at: START, name: "findsMoneyInCouch", coins: 7 };
+const FINE: WorldEvent = { type: "luckEvent", at: START, name: "parkingFine", coins: -10 };
+const DROUGHT: WorldEvent = { type: "luckWeekRolled", at: START, week: "drought" };
+
+describe("the weekly cycle, as each of them meets it", () => {
+  it("Mando hears about rent day in his own words", () => {
+    expect(eventForMando(RENT_PAID, home())).toBe("rent came out: 100 coins, you have 30 left");
+    expect(eventForMando(EVICTED, home())).toBe(
+      "you couldn't pay the rent and got evicted: all 70 of your coins went as back rent, the fridge is empty, and you lost 21 followers",
+    );
+  });
+
+  it("Mando meets luck as things that just happened, never as luck", () => {
+    expect(eventForMando(COUCH, home())).toBe("found 7 coins down the back of the couch");
+    expect(eventForMando(FINE, home())).toBe("got a parking fine: 10 coins gone");
+    expect(eventForMando(DROUGHT, home())).toBeNull();
+    for (const name of LUCK_EVENTS) {
+      const text = eventForMando({ type: "luckEvent", at: START, name, coins: 9 }, home()) ?? "";
+      expect(text).not.toMatch(/luck|fortune/i);
+      expect(text).toContain("9");
+    }
+  });
+
+  it("Kimi hears the same things about him, and never what kind of week it is", () => {
+    expect(eventForKimi(RENT_PAID)).toBe("rent came out: Mando has 30 coins left");
+    expect(eventForKimi(EVICTED)).toBe(
+      "Mando couldn't pay the rent and was evicted: all 70 of his coins went as back rent, the fridge is empty, and he lost 21 followers",
+    );
+    expect(eventForKimi(COUCH)).toBe("Mando found 7 coins down the back of the couch");
+    expect(eventForKimi(DROUGHT)).toBeNull();
+  });
+
+  it("the log names everything plainly", () => {
+    expect(eventForLog(RENT_PAID)).toBe("rent paid: 100 coins taken, 30 left");
+    expect(eventForLog(EVICTED)).toBe("EVICTED: 70 coins taken as back rent, 21 followers lost");
+    expect(eventForLog(DROUGHT)).toBe("(luck) this is a drought week");
+    expect(eventForLog(COUCH)).toBe("(luck) findsMoneyInCouch: +7 coins");
+    expect(eventForLog(FINE)).toBe("(luck) parkingFine: -10 coins");
+  });
+});
 
 describe("eventForMando", () => {
   it("never tells him she hid something", () => {

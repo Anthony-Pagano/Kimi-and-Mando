@@ -3,10 +3,12 @@
 // Both only think while idle: actions can't be interrupted, so a thought during
 // one couldn't lead to anything.
 // - Mando thinks right after an action finishes, when Kimi speaks to him, when
-//   he finds something, when a feeling changes (say he becomes hungry), or on
-//   the 15-minute heartbeat.
+//   he finds something, on rent day, when something happens to him (a windfall
+//   or a bill), when a feeling changes (say he becomes hungry), or on the
+//   15-minute heartbeat.
 // - Kimi thinks when he speaks to her, when her action finishes, when he gets
-//   home, finishes a big action or finds something, when a new week starts, or
+//   home, finishes a big action or finds something, on rent day, when something
+//   happens to him, when a new week starts, or
 //   on her heartbeat: 15 minutes while he can hear her, a slower 30 to 60
 //   minutes while he's out or in a big action, and 2 to 3 hours while he sleeps.
 //   Finishing her own talking doesn't call her again while he's mid-action:
@@ -40,6 +42,8 @@ export function thinkingTrigger(
   if (heardKimi) return "Kimi spoke to you";
   const found = events.find((e) => e.type === "itemFound");
   if (found?.type === "itemFound") return `found the ${found.item}`;
+  if (events.some((e) => e.type === "rentPaid" || e.type === "evicted")) return "rent day";
+  if (events.some((e) => e.type === "luckEvent")) return "something happened";
 
   const was = feelings(before);
   const changed = feelings(after).find((word, i) => word !== was[i]);
@@ -68,7 +72,9 @@ export function kimiTrigger(
     }
     if (event.type === "actionFinished" && isBig(event.action)) return `Mando finished ${event.action}`;
     if (event.type === "itemFound") return `Mando found the ${event.item}`;
+    if (event.type === "rentPaid" || event.type === "evicted") return "rent day";
     if (event.type === "newWeek") return "a new week began";
+    if (event.type === "luckEvent") return "something happened to Mando";
   }
   if (before.mando.location === "away" && after.mando.location !== "away") return "Mando got home";
 

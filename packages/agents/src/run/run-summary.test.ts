@@ -1,7 +1,7 @@
 import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import type { TurnRecord } from "../brain/mando-turn";
-import { addRuleBreaks, countTurn, emptyStats, freshBreaks, summaryLines } from "./run-summary";
+import { addRuleBreaks, countEvent, countTurn, emptyStats, freshBreaks, summaryLines } from "./run-summary";
 
 const START = Date.parse("2026-12-15T20:00:00Z");
 const turn = (action: string, outcome: TurnRecord["outcome"] = "started"): TurnRecord => ({
@@ -61,6 +61,20 @@ describe("summaryLines", () => {
     const hunger = (value: number) => ({ rule: "hunger", detail: `Mando's hunger is ${value}.` });
     expect(freshBreaks(new Set(), [hunger(101)])).toEqual([hunger(101)]);
     expect(freshBreaks(new Set(["hunger"]), [hunger(102)])).toEqual([]);
+  });
+
+  it("reports rent days and what happened to him", () => {
+    expect(summaryLines(emptyStats(), start, end, 1)).toContain("Rent days: none yet.");
+    expect(summaryLines(emptyStats(), start, end, 1)).toContain("Things that happened to him: none.");
+    let stats = emptyStats();
+    stats = countEvent(stats, { type: "rentPaid", at: START, rent: 100, coinsLeft: 7 });
+    stats = countEvent(stats, { type: "evicted", at: START, coinsTaken: 40, followersLost: 20 });
+    stats = countEvent(stats, { type: "luckWeekRolled", at: START, week: "drought" });
+    stats = countEvent(stats, { type: "luckEvent", at: START, name: "findsMoneyInCouch", coins: 7 });
+    stats = countEvent(stats, { type: "luckEvent", at: START, name: "parkingFine", coins: -10 });
+    const lines = summaryLines(stats, start, end, 1);
+    expect(lines).toContain("Rent days: 1 paid, 1 evicted. Weeks rolled: drought.");
+    expect(lines).toContain("Things that happened to him: findsMoneyInCouch +7, parkingFine -10.");
   });
 
   it("real time never reads 60 seconds", () => {

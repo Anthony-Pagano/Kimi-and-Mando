@@ -38,6 +38,10 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   movingOut: ["livingArea"],
 };
 
+/** Actions that happen to Mando, never chosen by him (moving out after an eviction). */
+export const FORCED_ACTIONS: readonly MandoActionName[] = ["movingOut"];
+export const isForced = (action: MandoActionName): boolean => FORCED_ACTIONS.includes(action);
+
 /** The one-off effects an action can have (see the key list in dials.ts). */
 export type EffectKey = "hunger" | "energy" | "cleanliness" | "boredom" | "mess" | "coins" | "fridgeMeals";
 

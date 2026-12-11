@@ -52,6 +52,7 @@ function perceptionText(world: WorldState, situation: Situation): string {
     ...(situation.heard === null ? [] : [`Mando just said to you: "${situation.heard}"`]),
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `He has ${content.unpostedVideos} filmed videos not posted yet.`,
+    `Weeks he's made rent: ${world.record.weeksSurvived}. Times evicted: ${world.record.evictions}.`,
     noShiftsLeftToday(world)
       ? `He's worked ${plural(shiftsToday(world), "shift")} today; the pizza shop has no more for him until tomorrow.`
       : `He's worked ${plural(shiftsToday(world), "shift")} today; the pizza shop gives him at most ${DIALS.economy.maxShiftsPerDay} a day.`,

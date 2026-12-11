@@ -10,7 +10,7 @@ Every `npm run live` saves everything it prints here, as well as on screen.
 - **Body:** every turn and every world event, in game time (Sydney). Any broken world rule shows up as a `!! RULE BROKEN:` line.
 - **Summary:** money, followers, Kimi's points, shifts and videos, AI calls, rules broken, and how long the run took.
 
-**The seed** fixes the world's dice: posting results, finding hidden things, and when Kimi checks in. The AI's replies still vary, so a repeated run won't match exactly.
+**The seed** fixes the world's dice: posting results, finding hidden things, when Kimi checks in, and each week's luck. The AI's replies still vary, so a repeated run won't match exactly.
 
 **The prompt fingerprint** is the first 8 characters of the file's SHA-256 hash. If two logs show different fingerprints, the prompt changed between them.
 

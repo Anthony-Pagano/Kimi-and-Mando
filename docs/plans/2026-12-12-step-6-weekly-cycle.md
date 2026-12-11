@@ -92,7 +92,7 @@
 - [x] Commit "Roll each week's luck".
 
 ### Task 4: The agents see the week
-- [ ] Tests (agents):
+- [x] Tests (agents):
   - **Mando's memory and perception:**
     - rent taken ("rent came out: 100 coins, you have N left");
     - evicted ("you were evicted: …");
@@ -103,10 +103,10 @@
   - **The privacy test** still passes, with luck events in the run.
   - **runBoth** passes a `luck` dice stream.
   - **A 3-week scripted run with no AI** (fake clients: he works when told, Kimi waits and talks) breaks no rules and has 3 rent days.
-- [ ] `npm run live`:
+- [x] `npm run live`:
   - takes the luck stream from the seed;
   - the summary adds rent days, survived or evicted, and the luck events.
-- [ ] Commit "Show the weekly cycle to both agents and in the log".
+- [x] Commit "Show the weekly cycle to both agents and in the log".
 
 ### Task 5: Live check, docs, review
 - [ ] A live 2-week run: read the rent day, and the eviction if there is one.

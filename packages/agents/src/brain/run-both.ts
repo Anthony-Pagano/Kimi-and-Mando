@@ -12,7 +12,7 @@
 // later tick, so there's never a loop within one tick.
 
 import type { WorldEvent, WorldState } from "@kimi-mando/shared";
-import { DIALS, tick } from "@kimi-mando/sim";
+import { DIALS, isForced, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { rememberAction, type ShortTermMemory } from "../memory/short-term";
@@ -39,6 +39,8 @@ export interface RunOptions {
   readonly findRandom?: () => number;
   /** Dice for Kimi's check-in times; `random` if not given. Kept apart so her turns can't shift the world's luck. */
   readonly kimiRandom?: () => number;
+  /** Dice for the week's luck; `random` if not given. */
+  readonly luckRandom?: () => number;
   readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState) => void;
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
   /** After each tick, before anyone's turn. */
@@ -61,6 +63,7 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
   const random = options.random ?? Math.random;
   const findRandom = options.findRandom ?? random;
   const kimiRandom = options.kimiRandom ?? random;
+  const luckRandom = options.luckRandom ?? random;
   const cap = DIALS.thinking.conversationCap;
 
   let world = start;
@@ -130,13 +133,15 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
   const ticks = Math.floor(options.minutes / DIALS.time.tickMinutes);
   for (let i = 0; i < ticks; i++) {
     const before = world;
-    const step = tick(world, random, findRandom);
+    const step = tick(world, random, findRandom, luckRandom);
     world = step.world;
     onTick?.(world, step.events);
     for (const event of step.events) {
       onEvent?.(event, world);
       // Each remembers what they noticed. Starts are remembered by the turn that made them.
-      if (event.type !== "actionStarted") mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
+      // His own chosen starts are remembered by his turn; a forced one (moving out) is remembered here.
+      const ownStart = event.type === "actionStarted" && !isForced(event.action);
+      if (!ownStart) mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
       if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
     }
 

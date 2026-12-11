@@ -4,7 +4,7 @@
 import type { ActionRequest, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
-import { effect, lengthRange } from "./catalogue";
+import { effect, isForced, lengthRange } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
 /** How long a request will take: the chosen minutes, or the fixed length. */
@@ -15,7 +15,7 @@ export function actionMinutes(request: ActionRequest): number {
 /** `null` if Mando can do this now; otherwise the reason he can't. */
 export function checkAction(world: WorldState, request: ActionRequest): string | null {
   const { action, minutes } = request;
-  if (action === "movingOut") return "Moving out isn't something he chooses: it happens after an eviction.";
+  if (isForced(action)) return "Moving out isn't something he chooses: it happens after an eviction.";
 
   // Actions can't be interrupted.
   const current = world.mando.activity;

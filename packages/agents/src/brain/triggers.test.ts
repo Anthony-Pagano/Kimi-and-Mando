@@ -42,6 +42,21 @@ describe("thinkingTrigger", () => {
   });
 });
 
+describe("triggers: the weekly cycle", () => {
+  const couch = [{ type: "luckEvent" as const, at: START, name: "findsMoneyInCouch" as const, coins: 7 }];
+  const rent = [{ type: "rentPaid" as const, at: START, rent: 100, coinsLeft: 30 }];
+
+  it("something happening to him makes both of them think, if they're free", () => {
+    expect(thinkingTrigger(world(), world(), couch, START)).toBe("something happened");
+    expect(kimiTrigger(world(), world(), couch, { ...NEW_KIMI_MIND, lastThoughtAt: START }, false)).toBe("something happened to Mando");
+  });
+
+  it("rent day makes both of them think, if they're free", () => {
+    expect(thinkingTrigger(world(), world(), rent, START)).toBe("rent day");
+    expect(kimiTrigger(world(), world(), rent, { ...NEW_KIMI_MIND, lastThoughtAt: START }, false)).toBe("rent day");
+  });
+});
+
 describe("thinkingTrigger: hearing Kimi", () => {
   it("he thinks when Kimi speaks to him while he's idle", () => {
     expect(thinkingTrigger(world(), world({ minutesLater: 5 }), [], START, true)).toBe("Kimi spoke to you");

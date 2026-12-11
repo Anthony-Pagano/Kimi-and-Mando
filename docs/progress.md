@@ -2,26 +2,15 @@
 
 ## While you were away (autonomous run, brief: `plans/autonomous-run.md`)
 
-- **Done:** step 5, reviewed and merged into `main` (the shift limit and your early-week line, tested over three game weeks). Step 6 (weekly cycle) is in progress.
-- **The reviewer decided** (all in `decisions.md`, marked provisional):
-  - step 5 is done;
-  - a shift counts for the day it starts;
-  - the shop has no opening hours;
-  - Mando learns about the shift limit only when he reaches it, while Kimi always sees it;
-  - an action ending exactly at the rent deadline pays before rent is taken;
-  - Kimi still can't speak at 0 points.
-- **Prompt suggestions waiting:** 3, in `prompt-suggestions.md`:
-  - Kimi keeps trying to talk while waiting;
-  - moods for the viewer;
-  - whether early-week shifts should be rarer.
-- **Spent on live runs:** $0.45 of $3 (the key's usage was $1.42 at the start, now $1.87).
+In progress: this section is rewritten when the run ends.
+
+- **Done and merged into `main`:** step 5 (fast-forward) and step 6 (weekly cycle). Step 7 (memory and relationships) is reviewed and waiting for its live run to finish; step 8 (the world server) is reviewed and fixed.
+- **Prompt suggestions waiting:** 4, in `prompt-suggestions.md`.
 - **Stuck on:** nothing.
 
 ## Current step
 
-**Step 6: Weekly cycle.** Branch `step-6-weekly-cycle`, plan `plans/2026-12-12-step-6-weekly-cycle.md`. Step 5 (fast-forward) is done and merged, which finishes the first prototype milestone (roadmap steps 1 to 5).
-
-**Agreed next (backend first, then the frontend):** the weekly cycle (rent collection, the harsh eviction, the food floor, weekly luck, fortune and belief), then memory and relationships (long-term memory, weekly reflections, lies), then the world server (`packages/server`: real time, saving, live updates). After that, the 3D viewer.
+**Step 7: Memory and relationships.** Branch `step-7-memory`, plan `plans/2026-12-12-step-7-memory.md`. Then step 8, the world server (branch `step-8-world-server`).
 
 ## Done
 
@@ -75,6 +64,15 @@
   - **Fewer wasted calls:** while Mando sleeps, Kimi checks in every 2 to 3 hours instead of every 30 to 60 minutes. Her own finished talking action no longer calls her again while he's busy. Her `wait` option says it's silent.
   - Unused dials removed (`observeMando`, `thinkOrReflect`, `prepMeal.fridgeMeals`).
 
+- Step 6, weekly cycle (2026-12-12):
+  - **Rent day:** at 12am Monday (Sydney) the rent is taken, or they're evicted: what coins there are go as back rent, followers drop, and they move to a new apartment. Fortune, belief and Kimi's weekly points follow the result.
+  - **Weekly luck:** each week rolls a kind (typical, lucky, drought…) and luck events land through it, never more than the luck cap in a week.
+  - **Instant noodles** when the fridge is empty and he can't afford groceries.
+  - **Both agents see the week:** the exact time until rent (never rounded up), coins against rent, and for Kimi the shift limit.
+  - **The viewer protocol** (`design/server-protocol.md`) with recorded samples, the feed that builds its messages, and an optional `mood` in each reply.
+  - **Rules held** over two simulated years for each of 5 seeds with no AI: 520 rent days, all at 00:00 Sydney.
+  - **A live two-week run** (`logs/2026-12-12-001355-317h-seed707.log`, 1099 AI calls, no failed calls, no rules broken): both rent days were evictions (43 and 28 coins taken). He worked 12 shifts in two weeks, and ordered takeout a lot. Kimi ran out of points on the Friday of week 1, so she was silent all that Sunday.
+
 ## Next
 
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
@@ -82,7 +80,8 @@
 3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Done; live runs work.
 4. ~~**Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.~~ Done.
 5. ~~**Fast-forward:** run a whole simulated day in a few minutes and read the log.~~ Done.
-6. **Weekly cycle** (now), then **memory and relationships**, then the **world server**.
+6. ~~**Weekly cycle:** rent, eviction, weekly luck, fortune and belief.~~ Done.
+7. **Memory and relationships** (now), then the **world server**.
 
 ## Setup questions: answered (2026-12-11)
 
@@ -157,7 +156,6 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 ## Still open, for later steps
 
 - **Wants:** the list of things Mando can buy, their costs and effects (in `open-questions.md`).
-- **Rent isn't taken yet:** the deadline resets Kimi's points, but nothing collects the rent or evicts. Needed before a whole-week run.
 - **Lies and long-term memory:** being caught hiding something goes into Mando's short-term memory only. Uncovered lies and big events wait for the memory step.
 
 ## Notes from the last session

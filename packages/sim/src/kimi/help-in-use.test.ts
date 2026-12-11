@@ -7,6 +7,7 @@ import { seq } from "../test-helpers/seq";
 import { createWorld } from "../world/create-world";
 import { runTicks, tick } from "../world/tick";
 import { planFor, readNote } from "./help";
+import { startKimiAction } from "./kimi-actions";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const TICK = DIALS.time.tickMinutes;
@@ -60,6 +61,19 @@ describe("other help", () => {
     const ate = doAction(prepped, { action: "eatFromFridge" }).world;
     expect(ate.mando.needs.hunger - plain.mando.needs.hunger).toBeCloseTo(60 - 35);
     expect(ate.apartment.fridge).toEqual({ meals: 5, preppedMeals: 0 });
+  });
+
+  it("the fridge never shows more prepped meals than meals", () => {
+    // He eats the last meal while she's prepping it: her prep finds nothing left.
+    const oneMeal = { ...fresh(), apartment: { ...fresh().apartment, fridge: { meals: 1, preppedMeals: 0 } } };
+    const prepping = startKimiAction(oneMeal, { action: "prepMeal", words: "" });
+    if (!prepping.ok) throw new Error(prepping.reason);
+    const eaten = doAction(prepping.world, { action: "eatFromFridge" }).world;
+    const afterPrep = runTicks(eaten, (30 - 15) / TICK).world;
+    expect(afterPrep.apartment.fridge).toEqual({ meals: 0, preppedMeals: 0 });
+    // Cooking the only meal, which happens to be prepped, uses up the prepped one.
+    const onlyPrepped = { ...fresh(), apartment: { ...fresh().apartment, fridge: { meals: 1, preppedMeals: 1 } } };
+    expect(doAction(onlyPrepped, { action: "cookMeal" }).world.apartment.fridge).toEqual({ meals: 0, preppedMeals: 0 });
   });
 
   it("starting a shift or a late-night grind uses up the laid-out work clothes", () => {

@@ -82,6 +82,14 @@ describe("runBoth: points", () => {
 });
 
 describe("runBoth: calls", () => {
+  it("a failing AI waits for the heartbeat even when someone has just spoken to them", async () => {
+    const mandoClient = fakeClient(reply("talkToKimi", undefined, "Hm.", "Hey Kimi."), reply("scrollPhone", 30));
+    const kimiClient = fakeClient(new Error("AI request failed: 429"));
+    await runBoth(createWorld(START), { ...prompts, minutes: 60, mandoClient, kimiClient });
+    // Her first try, then one per 15-minute heartbeat, not one every 5-minute tick.
+    expect(kimiClient.prompts.length).toBeLessThanOrEqual(6);
+  });
+
   it("while Mando sleeps, neither calls the AI every tick", async () => {
     const mandoClient = fakeClient(reply("sleep", 480));
     const kimiClient = fakeClient(kimiReply("wait"));

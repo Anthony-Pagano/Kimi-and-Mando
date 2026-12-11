@@ -78,6 +78,14 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 - Full-day live runs: with the first prompt he took a shift unprompted, so the author made his prompt say he never works on his own. The rerun (33 calls) had no shifts: he scrolled, filmed and posted three videos, and ended on 47 coins. Two of 33 replies were rejected (an unknown action with `minutes: 0`, and a reply missing `thought`). He corrected himself the next turn. The log doesn't keep the raw reply, so the exact text is unknown.
 - Content rebalance: posts pay about 2 coins and filming costs 25 energy. With the numbers alone he still filmed 5 videos in a day, quoting "filming doesn't feel like work" from his prompt. The author approved changing that line to "the fun kind of work, but it takes it out of you". The next run had 2 videos on Wednesday, then gaming and sleep, and 1 on Thursday morning. No shifts; he ended on 35 coins. The author then asked for him to be excited to film while still being drained by it. The line became "the best part of your day … buzzing … the next idea can wait till tomorrow". The next run had one video a day, pitched with real enthusiasm, and no shifts. One reply was rejected for `minutes: 0` on a fixed-length action; this is the second time a model has written 0 for "not applicable". With the author's OK, `minutes: 0` now counts as not given, like `null`.
 - **Before the first live run:** copy `.env.example` to `.env` and add an OpenRouter key. `npm run live -- --show-prompt mando` shows exactly what he'll receive. Not verified yet: whether a zero-data-retention host serves DeepSeek V4.1 Flash. If none does, every turn logs "AI request failed".
+- Step 4 was reviewed by a fresh reviewer: no critical problems. Fixed:
+  - The fridge could show more prepped meals than meals (he ate or cooked the meal she was prepping).
+  - A failed AI call with speech waiting retried every tick instead of waiting for the heartbeat.
+- From the step 4 review, left for later:
+  - **Kimi's monologues:** while he's in a long small action (TV), her finished talking actions re-trigger her, so she can say 6 lines he can't answer for 30 minutes. That burns points and calls.
+  - **Kimi's memory fills up:** her 10 action slots fill with his routine ("started", "finished", what he said), so she forgets her own earlier attempts.
+  - **Dials out of step with the code:** `observeMando`, `thinkOrReflect` and `prepMeal.fridgeMeals` are no longer used.
+  - **At 0 points, Kimi can't answer him:** talking costs a point and waiting must be silent.
 - Small things left for later (decide when they matter):
   - Each action uses two of the 10 memory slots (started and finished), so he remembers about 5 actions. Is "about 10 actions" meant as 10 lines or 10 actions?
   - No length cap on thoughts and speech; a runaway model could make prompts very long.

@@ -63,6 +63,13 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
   /** What each has been told and hasn't had a turn to react to yet. */
   let mandoHeard: string | null = null;
   let kimiHeard: string | null = null;
+  /**
+   * Whether each one's last AI call failed. Then what they were told waits for
+   * their heartbeat instead of retrying every tick (a rate-limited API would
+   * otherwise be called every 5 game minutes).
+   */
+  let mandoFailed = false;
+  let kimiFailed = false;
 
   /** Counts a line of speech, or resets the count when someone actually does something. */
   const updateConversation = (talking: boolean, spoken: string | null) => {
@@ -75,7 +82,8 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
     world = result.world;
     mando = result.mind;
     turns++;
-    if (result.record.outcome !== "failed") mandoHeard = null;
+    mandoFailed = result.record.outcome === "failed";
+    if (!mandoFailed) mandoHeard = null;
     if (result.record.outcome === "started") {
       updateConversation(result.talking, result.spoken);
       // Kimi sees him start something: her view of the action, never his thought.
@@ -97,7 +105,8 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
     world = result.world;
     kimi = result.mind;
     turns++;
-    if (result.record.outcome !== "failed") kimiHeard = null;
+    kimiFailed = result.record.outcome === "failed";
+    if (!kimiFailed) kimiHeard = null;
     if (result.record.outcome === "started") updateConversation(result.talking, result.spoken);
     if (result.spoken !== null) {
       mandoHeard = result.spoken;
@@ -121,9 +130,9 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
       if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
     }
 
-    const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null);
+    const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
     if (mandoReason !== null) await mandoTakesTurn(mandoReason);
-    const kimiReason = kimiTrigger(before, world, step.events, kimi, kimiHeard !== null);
+    const kimiReason = kimiTrigger(before, world, step.events, kimi, kimiHeard !== null && !kimiFailed);
     if (kimiReason !== null) await kimiTakesTurn(kimiReason);
   }
 

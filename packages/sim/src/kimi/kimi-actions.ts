@@ -108,9 +108,13 @@ export function finishKimiAction(world: WorldState): StepResult {
         return { ...done, help: { ...help, cameraSetUp: true } };
       case "layOutWorkStuff":
         return { ...done, help: { ...help, workStuffLaidOut: true } };
-      case "prepMeal":
+      case "prepMeal": {
         // One of the fridge's meals becomes a prepped one; the meal count stays the same.
-        return { ...done, apartment: { ...apartment, fridge: { ...apartment.fridge, preppedMeals: apartment.fridge.preppedMeals + 1 } } };
+        // If he ate the last unprepped meal while she was prepping, there's nothing left to prep.
+        const { meals, preppedMeals } = apartment.fridge;
+        if (meals - preppedMeals < 1) return done;
+        return { ...done, apartment: { ...apartment, fridge: { meals, preppedMeals: preppedMeals + 1 } } };
+      }
       case "tidyApartment": {
         const mess = clamp(apartment.mess + DIALS.kimiActions.tidyApartment.mess, messRules.min, messRules.max);
         return { ...done, apartment: { ...apartment, mess } };

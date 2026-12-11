@@ -59,7 +59,9 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
       ...world.apartment,
       fridge: {
         meals: fridge.meals + mealsUsed,
-        preppedMeals: fridge.preppedMeals - (boosts.preppedMeal ? 1 : 0),
+        // Prepped meals are some of the fridge's meals, so there can't be more of them than meals
+        // (cooking the only meal left uses it up even if it was prepped).
+        preppedMeals: Math.min(fridge.preppedMeals - (boosts.preppedMeal ? 1 : 0), fridge.meals + mealsUsed),
       },
     },
   };

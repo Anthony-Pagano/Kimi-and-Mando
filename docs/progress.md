@@ -232,12 +232,20 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Kimi stays to the right of his head on screen. Bubbles stay inside the window. He walks round open doors.
   - What he holds is bigger, and the steam, bubbles, "Z"s, laptop and ring light are tuned from the new camera.
   - Tests check what the audience sees (`src/characters/staging.test.ts`): the whole home in the window, his face, nothing in front of him, Kimi clear of furniture, the doors, and a way to every spot.
-  - Known: in the kitchen, talking, the TV hides his legs. Kimi's own desk spot is behind the ring light. Many poses still look alike until his new clips.
-  - Open: one full test run had one failure whose name wasn't kept, and it hasn't come back in the many runs since. Separately, the longest tests pass the 30 s limit if several full runs share the machine.
+  - Known: Kimi's own desk spot is behind the ring light.
+  - Open: one full test run had one failure whose name wasn't kept, and it came back once in part two (again without its name; nine full runs since passed). Probably one of the longest tests running out of time on a busy machine, but not proven. Separately, the longest tests pass the 30 s limit if several full runs share the machine.
 
 - After the layout's review (2026-12-12): the whole home fits a window of any shape; the page opens faster (it gets the lights ready by drawing one dot instead of whole pictures); long thoughts stay clear of their cloud's round edge.
 
-**Next:** round 2, part two: Mando's new clips (sections B and C of the Mando spec). Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
+- Looks, round 2, part two: Mando's clips (2026-12-12, waiting for review). Spec: `plans/2026-12-12-viewer-looks-mando.md`, sections B and C.
+  - New movements, so each action is told apart: he stirs, scrubs, lathers up, mops, carries boxes (on the way to the door too), eats with a fork or chopsticks, games, types, films at the desk or with his phone held out, and searches.
+  - Three phone poses (slumped scrolling, phone up and "sent!", peering at the numbers), the phone's edge shining in a colour for each.
+  - Asleep: eyes shut whatever his mood, slow breathing, and a blanket for a night's sleep but not for a nap.
+  - His legs hang in front of every seat, and the TV no longer hides them when he talks in the kitchen.
+  - Tests measure the real model: the spatula's blade in the pan, the sponge on the plate, the mop on the floor, the fork at his mouth, claws on the keys, his legs under the blanket.
+  - Known: talking while standing still uses the old, small clip. His breathing is hard to see without the blanket.
+
+**Next:** a review of those clips. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**
 

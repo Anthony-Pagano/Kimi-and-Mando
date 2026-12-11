@@ -41,9 +41,10 @@ const floorPointOf = (director: Director): [number, number] => [
   director.mando.root.position.z,
 ];
 const kimiPosition = (director: Director): Vector3 => director.kimi.root.position.clone();
-const shoulderOf = (director: Director): Vector3 => {
+/** The middle of his head, in the room. */
+const headOf = (director: Director): Vector3 => {
   director.mando.root.updateMatrixWorld(true);
-  return director.mando.pieces.shoulder!.getWorldPosition(new Vector3());
+  return director.mando.pieces.head!.localToWorld(new Vector3(0, VISUALS.characters.mando.headMiddle, 0));
 };
 
 let director: Director;
@@ -70,10 +71,31 @@ describe("the director", () => {
     expect(director.mando.root.visible).toBe(true);
   });
 
-  it("puts Kimi straight beside his shoulder on the first update", () => {
-    director.apply(update("livingArea", null));
-    director.tick(0);
-    expect(kimiPosition(director).distanceTo(shoulderOf(director))).toBeLessThan(0.6);
+  it("puts Kimi to the right of his head as the audience sees it, whatever he does and whichever way he faces", () => {
+    const places: [MandoLocation, MandoActionName | null][] = [
+      ["livingArea", null],
+      ["livingArea", "gamingMarathon"],
+      ["livingArea", "nap"],
+      ["kitchen", "cookMeal"],
+      ["kitchen", "eatInstantNoodles"],
+      ["bedroom", "filmContent"],
+      ["bedroom", "sleep"],
+      ["bathroom", "shower"],
+      ["bathroom", "scrollPhone"],
+    ];
+    const { position, target } = VISUALS.camera;
+    // Across the screen to the right, on the floor plan: a quarter turn from the way the camera looks.
+    const across = new Vector3(position[2] - target[2], 0, target[0] - position[0]).normalize();
+    for (const [room, action] of places) {
+      const fresh = createDirector(createApartment(VISUALS), VISUALS);
+      fresh.apply(update(room, action));
+      fresh.tick(0);
+      run(fresh, 1);
+      const gap = kimiPosition(fresh).sub(headOf(fresh));
+      const beside = new Vector3(gap.x, 0, gap.z);
+      expect(Math.abs(beside.length() - 0.6), `${action}: how far`).toBeLessThan(0.02);
+      expect(beside.angleTo(across), `${action}: to the right`).toBeLessThan(degrees(5));
+    }
   });
 
   it("walks him to a new spot, standing on the way, and settles him there", () => {
@@ -138,17 +160,16 @@ describe("the director", () => {
     director.apply(update("bedroom", "sleep"));
     director.tick(0);
     run(director, 2);
-    const shoulder = shoulderOf(director);
-    // Her feet are clear above his shoulder.
-    expect(kimiPosition(director).y - shoulder.y).toBeGreaterThan(0.25);
+    // Her feet are above the middle of his head.
+    expect(kimiPosition(director).y - headOf(director).y).toBeGreaterThan(0.1);
   });
 
-  it("keeps Kimi at his shoulder as he moves", () => {
+  it("keeps Kimi beside his head as he moves", () => {
     director.apply(update("livingArea", null));
     director.tick(0);
     director.apply(update("kitchen", "cookMeal"));
     run(director, 25);
-    expect(kimiPosition(director).distanceTo(shoulderOf(director))).toBeLessThan(0.5);
+    expect(kimiPosition(director).distanceTo(headOf(director))).toBeLessThan(0.7);
   });
 
   it("lets Kimi wander the apartment like a pet while he's away, at flying height", () => {

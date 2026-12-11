@@ -1102,12 +1102,6 @@ const MANDO_MODEL: PartGroup = {
         parts: [{ shape: "box", size: [0.07, 0.13, 0.014], round: 0.007, at: [0, 0, 0], color: GADGET }],
       },
     ]),
-    {
-      // A marker, no parts: the point Kimi hovers beside (his left shoulder, on the camera's side).
-      name: "shoulder",
-      pivot: [0.3, 1, 0],
-      parts: [],
-    },
     // A marker in front of his belly at hand height: what he carries in both arms (a box, the controller).
     { name: "gripFront", pivot: [0, 0.78, 0.32], parts: [] },
   ],
@@ -1667,6 +1661,8 @@ const CHARACTERS = {
     height: 1.55,
     /** Height of the seat of his shorts above his feet, standing: what rests on a seat when he sits. */
     sitBottom: 0.38,
+    /** How far the middle of his head is above his neck, where the head turns, in metres. */
+    headMiddle: 0.24,
     /** Half his depth front to back: how far his middle sits above a bed when he lies on his back. */
     lieLift: 0.22,
     /** His animation clips (step 6). */
@@ -1711,17 +1707,15 @@ const CHARACTERS = {
         eat: "eat",
         talk: "talk",
       } as Readonly<Record<ClipName, string>>,
-      /** The file's node for each piece the viewer needs: Kimi looks at his head and hovers by his shoulder; the phone shows or hides. */
+      /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it; the phone shows or hides. */
       pieces: {
         head: "mixamorigHead",
-        // The upper-arm bone starts at the real shoulder joint (the "Shoulder" bone is the collarbone, by his neck).
-        shoulder: "mixamorigLeftArm",
         phone: "Phone",
         // Where what he holds hangs: in each hand's claws, and in front of him.
         gripRight: "gripRight",
         gripLeft: "gripLeft",
         gripFront: "gripFront",
-      } as Readonly<Record<"head" | "shoulder" | "phone" | "gripRight" | "gripLeft" | "gripFront", string>>,
+      } as Readonly<Record<"head" | "phone" | "gripRight" | "gripLeft" | "gripFront", string>>,
       /**
        * The file's node for each mood's face: a thin shell over the front of
        * his head wearing that mood's painted picture. Only the current one
@@ -1760,15 +1754,19 @@ const CHARACTERS = {
     /** Her moods as particles from her snout (art-style.md): smoke when frustrated, a tiny flame when fed up, nothing when calm. */
     moodEffects: { calm: null, frustrated: "kimiSmoke", "fed up": "kimiFlame" } as Readonly<Record<KimiMoodName, EffectName | null>>,
     /**
-     * Where she hovers beside his shoulder, by his pose: out to his left, up and
-     * forward of it, in metres (turned with him; "up" stays up). Higher when he lies
-     * down, so she floats above him instead of sitting on him.
+     * Where she hovers beside Mando, measured from the middle of his head, in
+     * metres. Always the same way across the room, whichever way he faces:
+     * to the right as the audience's camera starts out seeing it, so she's
+     * never in front of his face or behind him. It doesn't follow the camera
+     * when someone drags it, or she'd slide about.
      */
-    shoulderOffset: {
-      stand: vec3(0.28, 0.05, 0.05),
-      sit: vec3(0.28, 0.05, 0.05),
-      lie: vec3(0.3, 0.35, 0),
-    } as Readonly<Record<Pose, Vec3>>,
+    beside: {
+      /** How far away (nearer than 0.5 and he'd knock her with his hands), and which way on the floor plan. */
+      distance: 0.6,
+      direction: vec3(0.81, 0, -0.59),
+      /** Her feet above the middle of his head (negative: below), by his pose. Lying down, his head is low and the bed is under her. */
+      up: { stand: -0.2, sit: -0.2, lie: 0.15 } as Readonly<Record<Pose, number>>,
+    },
     /** Height above the floor she flies at when not beside him (above the 1 m inside walls). */
     flyHeight: 1.25,
     /** Degrees per second she turns. */

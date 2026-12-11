@@ -31,7 +31,7 @@ function withGlb(changes: Partial<Visuals["characters"]["mando"]["glb"]>): Visua
       ...VISUALS.characters,
       mando: {
         ...mando,
-        glb: { ...mando.glb, pieces: { head: "head", shoulder: "shoulder", phone: "phone", gripRight: "gripRight", gripLeft: "gripLeft", gripFront: "gripFront" }, ...changes },
+        glb: { ...mando.glb, pieces: { head: "head", phone: "phone", gripRight: "gripRight", gripLeft: "gripLeft", gripFront: "gripFront" }, ...changes },
       },
     },
   };
@@ -61,7 +61,7 @@ describe("loading Mando from a GLB file", () => {
 
   it("finds his pieces by the configured names, and a body to lift", async () => {
     const mando = await loadMando(glb, withGlb({}));
-    for (const piece of ["body", "head", "shoulder", "phone"]) expect(mando.pieces[piece], piece).toBeDefined();
+    for (const piece of ["body", "head", "phone"]) expect(mando.pieces[piece], piece).toBeDefined();
     expect(mando.pieces.body!.name).toBe("lift");
   });
 
@@ -112,14 +112,14 @@ describe("loading Mando from a GLB file", () => {
   });
 
   it("refuses a file without a piece the viewer needs, naming it", async () => {
-    await expect(loadMando(glb, withGlb({ pieces: { head: "head", shoulder: "mixamorigLeftArm", phone: "phone", gripRight: "gripRight", gripLeft: "gripLeft", gripFront: "gripFront" } }))).rejects.toThrow(
-      /mixamorigLeftArm/,
+    await expect(loadMando(glb, withGlb({ pieces: { head: "head", phone: "hisPhone", gripRight: "gripRight", gripLeft: "gripLeft", gripFront: "gripFront" } }))).rejects.toThrow(
+      /hisPhone/,
     );
   });
 });
 
 describe("the director with a loaded Mando", () => {
-  it("seats him on the couch and keeps Kimi by his shoulder", async () => {
+  it("seats him on the couch and keeps Kimi beside his head", async () => {
     const visuals = withGlb({});
     const mando = await loadMando(glb, visuals);
     const director = createDirector(createApartment(visuals), visuals, { mando });
@@ -133,8 +133,8 @@ describe("the director with a loaded Mando", () => {
     expect(director.mandoClip).toBe("sit");
     expect(mando.pieces.body!.position.y).toBeCloseTo(liftFor("sit", couch.seat!, visuals));
     mando.root.updateMatrixWorld(true);
-    const shoulder = mando.pieces.shoulder!.getWorldPosition(new Vector3());
-    expect(director.kimi.root.position.distanceTo(shoulder)).toBeLessThan(0.8);
+    const head = mando.pieces.head!.getWorldPosition(new Vector3());
+    expect(director.kimi.root.position.distanceTo(head)).toBeLessThan(0.8);
   });
 });
 

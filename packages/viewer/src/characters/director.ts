@@ -58,7 +58,6 @@ export interface DirectorOptions {
 /** Where Kimi is heading: beside Mando, to a spot, or wandering. */
 type KimiAim = { readonly kind: "mando" } | { readonly kind: "spot"; readonly at: FloorPoint } | { readonly kind: "wander" };
 
-const UP = new Vector3(0, 1, 0);
 // Scratch vectors reused every frame, so moving Kimi creates no garbage.
 const goal = new Vector3();
 const gap = new Vector3();
@@ -337,8 +336,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     if (aim.kind === "mando") {
       // His pieces' world positions are only current after this; the renderer does the same each frame.
       mando.root.updateMatrixWorld(true);
-      offset.set(...config.kimi.shoulderOffset[mandoPose]).applyAxisAngle(UP, degrees(walker.facing));
-      return mando.pieces.shoulder!.getWorldPosition(goal).add(offset);
+      mando.pieces.head!.localToWorld(goal.set(0, config.mando.headMiddle, 0));
+      const { distance, direction, up } = config.kimi.beside;
+      goal.addScaledVector(offset.set(...direction).normalize(), distance);
+      goal.y += up[mandoPose];
+      return goal;
     }
     if (aim.kind === "spot") return goal.set(aim.at[0], floor + config.kimi.flyHeight, aim.at[1]);
     wanderPoint ??= pickWanderPoint();

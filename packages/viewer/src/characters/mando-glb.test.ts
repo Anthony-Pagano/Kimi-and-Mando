@@ -62,7 +62,7 @@ beforeAll(async () => {
 
 describe("the Blender Mando file", () => {
   it("loads with every piece, clip and mood face the viewer uses", () => {
-    for (const piece of ["head", "shoulder", "phone"]) expect(model.pieces[piece], piece).toBeDefined();
+    for (const piece of ["head", "phone"]) expect(model.pieces[piece], piece).toBeDefined();
     expect(model.clips.map((clip) => clip.name).sort()).toEqual([...CLIP_NAMES].sort());
     for (const mood of MANDO_MOODS) expect(model.pieces[faceName(mood)], mood).toBeDefined();
   });
@@ -114,6 +114,15 @@ describe("the Blender Mando file", () => {
         const handle = controller.clone().add(new Vector3(x, 0, 0));
         expect(placeOf(model.pieces[`grip${side}`]!).distanceTo(handle), `${side} at ${seconds} s`).toBeLessThan(0.05);
       }
+    }
+  });
+
+  it("has the middle of his head where Kimi's place is measured from, lying down too", () => {
+    for (const clip of ["idle", "sit", "lieDown"] as const) {
+      pose(model, clip, 0);
+      const middle = boxOf(model, (bone) => bone === "Head").getCenter(new Vector3());
+      const marked = model.pieces.head!.localToWorld(new Vector3(0, VISUALS.characters.mando.headMiddle, 0));
+      expect(marked.distanceTo(middle), clip).toBeLessThan(0.06);
     }
   });
 

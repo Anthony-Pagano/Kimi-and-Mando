@@ -836,6 +836,9 @@ const CHARACTERS = {
         doDishes: "idle",
         talkToKimi: "talk",
         searchForItem: "idle",
+        eatInstantNoodles: "eat",
+        // Forced at an eviction; he stands in the living area until they wake up somewhere new.
+        movingOut: "idle",
       } as Readonly<Partial<Record<MandoActionName, ClipName>>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -971,6 +974,7 @@ const CHARACTERS = {
     watchTv: { livingArea: "couch" },
     shower: { bathroom: "shower" },
     eatFromFridge: { kitchen: "kitchenStool" },
+    eatInstantNoodles: { kitchen: "kitchenStool" },
     cookMeal: { kitchen: "stove" },
     doDishes: { kitchen: "sink" },
   } as Readonly<Partial<Record<MandoActionName, Readonly<Partial<Record<Room, SpotName>>>>>>,

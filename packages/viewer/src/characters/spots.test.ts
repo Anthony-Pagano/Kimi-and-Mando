@@ -28,6 +28,8 @@ const WHERE: Record<MandoActionName, readonly Room[] | "away"> = {
   doDishes: ["kitchen"],
   talkToKimi: ROOMS,
   searchForItem: ROOMS,
+  eatInstantNoodles: ["kitchen"],
+  movingOut: ["livingArea"],
 };
 
 /** Mando in a room doing an action: the mock's starting Mando, so new shared fields don't break this. */

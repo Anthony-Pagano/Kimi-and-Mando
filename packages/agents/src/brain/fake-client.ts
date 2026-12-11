@@ -23,7 +23,7 @@ export function fakeClient(...replies: (string | Error)[]): FakeClient {
   };
 }
 
-/** A valid reply as JSON text. */
-export function reply(action: { action: string; minutes?: number } | null, thought = "Hmm.", speech = ""): string {
-  return JSON.stringify({ thought, speech, action });
+/** A valid reply as JSON text, in the shape prompts/mando.md asks for. */
+export function reply(action: string, minutes?: number, thought = "Hmm.", speech = ""): string {
+  return JSON.stringify({ thought, speech, action, ...(minutes === undefined ? {} : { minutes }) });
 }

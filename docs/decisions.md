@@ -6,7 +6,10 @@ Newest first. Each entry: the decision and why. Details live in the design files
 | --- | --- | --- |
 | 2026-12-11 | OpenRouter, model `deepseek/deepseek-v4.1-flash`, routed only to zero-data-retention hosts that don't train on prompts, excluding DeepSeek's own API, and only hosts that support JSON mode | One key for many models; privacy enforced on every request, as the design asks |
 | 2026-12-11 | Mando thinks only while idle; any finished action triggers thinking, as do feeling changes and the 15-minute heartbeat | Actions can't be interrupted, so thinking during one is wasted money; deciding right after finishing keeps him from idling |
-| 2026-12-11 | The JSON response format lives in code; identity text lives in `prompts/` | The format is the contract the validator checks, not character writing |
+| 2026-12-11 | `prompts/mando.md` is the whole prompt: a stable part (system message) above a `<!-- CHANGING PART -->` line and a template below it whose `{{placeholders}}` code fills each turn. HTML comments are never sent. An unknown placeholder stops the run with the list of known ones | The author controls the wording and order of everything Mando reads, including the answer format; code supplies only the facts |
+| 2026-12-11 | Mando's answer is flat: `thought`, `speech`, `action` (one action name) and `minutes` (only for actions whose length he chooses; `null` counts as not given) | The shape the author's prompt asks for. Models often write `null` for "not applicable", which shouldn't fail a turn |
+| 2026-12-11 | Mando always picks an action; there's no "do nothing" | The author's prompt asks for exactly one action. Short idle actions (scrolling, TV, a nap) cover waiting |
+| 2026-12-11 | The list of possible actions is in the changing part of the prompt | It changes with the situation (no phone, nothing filmed), which is where the author's template puts it |
 | 2026-12-11 | Feeling words ("hungry", "restless") are in code (`feelings.ts`) for now | Plain, factual, in one table; the author can move them into `prompts/` later |
 | 2026-12-11 | Needs are shown as words by default, with a setting for numbers or both | The design says feelings; the open question stays testable |
 | 2026-12-11 | A hidden item appears to Mando as "you can't find it" | He mustn't learn from his own prompt that Kimi hid it |

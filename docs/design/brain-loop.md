@@ -54,5 +54,6 @@ The agents run on DeepSeek V4.1 Flash, hosted by a provider outside China with z
 - **Why another host:** the same open-weight model with clearer data handling. This matters once visitors' messages reach the agents.
 - **Price:** about $0.20 per million input tokens and $0.60 per million output tokens, roughly $2 a month at the estimated usage.
 - **Swappable:** the provider and model are one setting in code, so switching is a one-line change.
-- **Prompt order:** stable parts (identity, rules, action list) first and changing parts (state, memories) last, so caching helps where the provider supports it.
+- **Prompt order:** stable parts (identity, rules, answer format) first and changing parts (state, memories, the actions possible right now) last, so caching helps where the provider supports it.
+- **Prompt file:** `prompts/mando.md` holds the whole prompt. Above the `<!-- CHANGING PART -->` line is sent as written (the system message); below it is a template whose `{{placeholders}}` code fills in each turn (the user message). Placeholders: `day`, `time`, `rent`, `time_until_rent`, `money`, `needs_as_feelings`, `location`, `current_activity`, `perception`, `recent_memories`, `long_term_memories`, `available_actions`.
 - **Reasoning effort:** start low and raise it only if decisions are poor, since reasoning tokens are billed as output.

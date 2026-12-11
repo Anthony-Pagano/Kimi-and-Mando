@@ -6,17 +6,23 @@
 import { z } from "zod";
 import { MANDO_ACTIONS } from "./world";
 
-/** `{ action, minutes? }`: an action Mando knows, and a positive whole number of minutes if given. */
-export const actionRequestSchema = z.object({
-  action: z.enum(MANDO_ACTIONS),
-  minutes: z.number().int().positive().optional(),
-});
-
-/** Mando's reply: a private thought, what he says out loud ("" for nothing), and an action or null. */
+/**
+ * Mando's reply, in the shape prompts/mando.md asks for: a private thought,
+ * what he says out loud ("" for nothing), one action he can do, and, for
+ * actions whose length he chooses, how many minutes. `minutes: null` counts
+ * as not given (models often write null for "not applicable").
+ */
 export const mandoResponseSchema = z.object({
   thought: z.string().min(1),
   speech: z.string(),
-  action: actionRequestSchema.nullable(),
+  action: z.enum(MANDO_ACTIONS),
+  minutes: z
+    .number()
+    .int()
+    .positive()
+    .nullable()
+    .optional()
+    .transform((minutes) => minutes ?? undefined),
 });
 
 export type MandoResponse = z.infer<typeof mandoResponseSchema>;

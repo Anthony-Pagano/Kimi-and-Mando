@@ -1,5 +1,5 @@
-// One thinking turn for Mando: show him his situation, get { thought, speech,
-// action }, check it, and apply the action. See docs/design/brain-loop.md.
+// One thinking turn for Mando: fill his prompt template with his situation, get
+// { thought, speech, action, minutes }, check it, and apply the action. See docs/design/brain-loop.md.
 // Bad replies and impossible actions are rejected with a reason he sees next
 // time; nothing is quietly fixed. A failing AI call never crashes the run.
 
@@ -8,8 +8,9 @@ import { startAction } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { EMPTY_MEMORY, rememberAction, rememberThought, type ShortTermMemory } from "../memory/short-term";
-import { describeMandoView } from "../perception/mando-view";
+import { mandoPromptValues } from "../perception/mando-view";
 import { buildMandoPrompt } from "../prompt/build-prompt";
+import type { PromptFile } from "../prompt/prompt-file";
 import { parseMandoResponse } from "../response/parse-response";
 import { describeEvent } from "./describe-event";
 
@@ -30,7 +31,7 @@ export interface TurnRecord {
   readonly thought: string | null;
   readonly speech: string | null;
   readonly action: ActionRequest | null;
-  readonly outcome: "started" | "idle" | "rejected" | "invalid" | "failed";
+  readonly outcome: "started" | "rejected" | "invalid" | "failed";
   readonly reason: string | null;
 }
 
@@ -44,13 +45,13 @@ export async function mandoTurn(
   world: WorldState,
   mind: MandoMind,
   client: ChatClient,
-  identity: string,
+  promptFile: PromptFile,
   trigger: string,
   display: NeedsDisplay = AGENT_SETTINGS.needsDisplay,
 ): Promise<TurnResult> {
   const at = world.time;
   const empty = { at, trigger, thought: null, speech: null, action: null };
-  const prompt = buildMandoPrompt(identity, describeMandoView(world, mind.memory, mind.lastRejection, display));
+  const prompt = buildMandoPrompt(promptFile, mandoPromptValues(world, mind.memory, mind.lastRejection, display));
 
   let text: string;
   try {
@@ -69,14 +70,14 @@ export async function mandoTurn(
     };
   }
 
-  const { thought, speech, action } = parsed.response;
+  const { thought, speech } = parsed.response;
+  const action: ActionRequest =
+    parsed.response.minutes === undefined
+      ? { action: parsed.response.action }
+      : { action: parsed.response.action, minutes: parsed.response.minutes };
   let memory = rememberThought(mind.memory, { at, text: thought });
   if (speech !== "") memory = rememberAction(memory, { at, text: `said "${speech}"` });
   const said = { at, trigger, thought, speech, action };
-
-  if (action === null) {
-    return { world, mind: { memory, lastThoughtAt: at, lastRejection: null }, record: { ...said, outcome: "idle", reason: null } };
-  }
 
   const started = startAction(world, action);
   if (!started.ok) {

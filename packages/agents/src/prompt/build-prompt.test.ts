@@ -4,14 +4,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildMandoPrompt } from "./build-prompt";
 import { loadPrompt } from "./load-prompt";
-import { RESPONSE_FORMAT } from "./response-format";
+import { parsePromptFile } from "./prompt-file";
 
 describe("buildMandoPrompt", () => {
-  it("puts the stable parts in the system message and the view in the user message", () => {
-    const prompt = buildMandoPrompt("You are Mando.", "## Now\nIt's late.");
-    expect(prompt.system.startsWith("You are Mando.")).toBe(true);
-    expect(prompt.system).toContain(RESPONSE_FORMAT);
-    expect(prompt.user).toBe("## Now\nIt's late.");
+  it("uses the stable part as the system message and fills the changing part", () => {
+    const file = parsePromptFile("You are Mando.\n<!-- CHANGING PART -->\nYou have {{money}} coins.");
+    const prompt = buildMandoPrompt(file, { money: "30" });
+    expect(prompt.system).toBe("You are Mando.");
+    expect(prompt.user).toBe("You have 30 coins.");
   });
 });
 

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseMandoResponse } from "./parse-response";
 
-const valid = JSON.stringify({ thought: "Ugh, Wednesday.", speech: "", action: { action: "shower" } });
+const valid = JSON.stringify({ thought: "Ugh, Wednesday.", speech: "", action: "shower" });
 
 describe("parseMandoResponse", () => {
   it("accepts a valid reply, with or without a code fence", () => {
-    expect(parseMandoResponse(valid)).toMatchObject({ ok: true, response: { action: { action: "shower" } } });
+    expect(parseMandoResponse(valid)).toMatchObject({ ok: true, response: { action: "shower" } });
     expect(parseMandoResponse("```json\n" + valid + "\n```").ok).toBe(true);
   });
 
@@ -13,8 +13,8 @@ describe("parseMandoResponse", () => {
     const bad = [
       "Sure! I'll shower.",
       "[]",
-      JSON.stringify({ thought: "hm", speech: "", action: { action: "fly" } }),
-      JSON.stringify({ thought: "hm", speech: "", action: { action: "sleep", minutes: "480" } }),
+      JSON.stringify({ thought: "hm", speech: "", action: "fly" }),
+      JSON.stringify({ thought: "hm", speech: "", action: "sleep", minutes: "480" }),
     ];
     for (const text of bad) {
       const result = parseMandoResponse(text);

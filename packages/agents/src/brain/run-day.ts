@@ -8,6 +8,7 @@ import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { rememberAction } from "../memory/short-term";
 import { describeEvent } from "./describe-event";
+import type { PromptFile } from "../prompt/prompt-file";
 import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
 import { thinkingTrigger } from "./triggers";
 
@@ -15,8 +16,8 @@ export interface RunOptions {
   /** How many game minutes to run. */
   readonly minutes: number;
   readonly client: ChatClient;
-  /** The author's identity text (prompts/mando.md). */
-  readonly identity: string;
+  /** The author's prompt template (prompts/mando.md), already parsed. */
+  readonly prompt: PromptFile;
   readonly display?: NeedsDisplay;
   readonly random?: () => number;
   readonly onTurn?: (record: TurnRecord, world: WorldState) => void;
@@ -27,7 +28,7 @@ export async function runMando(
   start: WorldState,
   options: RunOptions,
 ): Promise<{ readonly world: WorldState; readonly mind: MandoMind; readonly turns: number }> {
-  const { client, identity, onTurn, onEvent } = options;
+  const { client, prompt, onTurn, onEvent } = options;
   const display = options.display ?? AGENT_SETTINGS.needsDisplay;
   const random = options.random ?? Math.random;
   let world = start;
@@ -35,7 +36,7 @@ export async function runMando(
   let turns = 0;
 
   const takeTurn = async (trigger: string) => {
-    const result = await mandoTurn(world, mind, client, identity, trigger, display);
+    const result = await mandoTurn(world, mind, client, prompt, trigger, display);
     world = result.world;
     mind = result.mind;
     turns++;

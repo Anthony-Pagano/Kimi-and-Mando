@@ -1,14 +1,14 @@
-// Putting a prompt together. Stable parts go first, in the system message (the
-// author's identity text, then the response format), so providers can cache
-// them. The changing view goes in the user message (brain-loop.md, "Prompt order").
+// Putting a prompt together from the author's template. The stable part is the
+// system message (cached by providers); the filled-in changing part is the user
+// message (brain-loop.md, "Prompt order").
 
-import { RESPONSE_FORMAT } from "./response-format";
+import { fillTemplate, type PromptFile, type PromptValues } from "./prompt-file";
 
 export interface Prompt {
   readonly system: string;
   readonly user: string;
 }
 
-export function buildMandoPrompt(identity: string, view: string): Prompt {
-  return { system: `${identity.trim()}\n\n${RESPONSE_FORMAT}`, user: view };
+export function buildMandoPrompt(file: PromptFile, values: PromptValues): Prompt {
+  return { system: file.system, user: fillTemplate(file.userTemplate, values) };
 }

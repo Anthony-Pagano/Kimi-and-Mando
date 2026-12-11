@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Follow `docs/workflow.md` for branches, commits and review.
 
+> **Changed after this plan:** once the author wrote `prompts/mando.md`, the prompt became the author's template. `response-format.ts` and `describeMandoView` were replaced by `prompt/prompt-file.ts` (split at `<!-- CHANGING PART -->`, fill `{{placeholders}}`) and `mandoPromptValues`. The answer is now flat (`action` is a name, `minutes` beside it), and there's no "do nothing". See `docs/decisions.md`.
+
 **Goal:** Mando as an AI agent. When something worth reacting to happens, he gets a prompt (his state as feelings, what's around him, what he can do, what he recently did and thought) and returns `{ thought, speech, action }`. The response is validated, then the action is applied. Everything is printed.
 
 **Architecture:**

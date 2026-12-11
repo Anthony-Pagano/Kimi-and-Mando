@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 3: One agent.** Built on branch `step-3-one-agent` (plan: `plans/2026-12-11-step-3-one-agent.md`). Waiting for the author's review, `prompts/mando.md`, and an OpenRouter key for the first live run.
+**Step 3: One agent.** Built on branch `step-3-one-agent` (plan: `plans/2026-12-11-step-3-one-agent.md`). Waiting for the author's review, the author's commit of `prompts/mando.md`, and an OpenRouter key for the first live run.
 
 ## Done
 
@@ -29,7 +29,7 @@
 - Step 3, one agent (2026-12-11):
   - Mando's view of the world as prompt text: feelings as words, surroundings, memory, and only the actions possible now. Never shows luck, fortune, points, or that an item was hidden.
   - Short-term memory (last 10 actions, 50 thoughts).
-  - Prompt = the author's `prompts/mando.md` + the JSON response format (system), and his view (user).
+  - The prompt is the author's `prompts/mando.md`: the part above `<!-- CHANGING PART -->` is sent as written; code fills the `{{placeholders}}` below it each turn.
   - Every reply is validated with Zod; bad replies and impossible actions become a reason he sees next turn.
   - OpenRouter client for DeepSeek V4.1 Flash, zero data retention only.
   - Brain loop: thinks only when idle, after an action finishes, when a feeling changes, or every 15 minutes.
@@ -39,7 +39,7 @@
 
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
 2. ~~**Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.~~ Done.
-3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Built; first live run waits for `prompts/mando.md` and a key.
+3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Built; first live run waits for an OpenRouter key.
 4. **Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.
 5. **Fast-forward:** run a whole simulated day in a few minutes and read the log.
 
@@ -56,7 +56,8 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 - Step 3 was reviewed by a fresh reviewer: no critical problems. Fixed: the API key could leak into the log through a malformed-key error; an unusual reply shape could crash the run; options now say lengths go in steps of 5; OpenRouter must use hosts that honour JSON mode.
 - **Cost to watch:** about 100 AI calls a game day when Mando idles, as designed. If he chains many 5-minute actions it can reach about 290, because every finished action triggers a turn.
-- **Before the first live run:** write `prompts/mando.md`, copy `.env.example` to `.env` and add an OpenRouter key. `npm run mando -- --show-prompt` shows exactly what he'll receive. Not verified yet: whether a zero-data-retention host serves DeepSeek V4.1 Flash. If none does, every turn logs "AI request failed".
+- `prompts/mando.md` is in place (added at the author's request, with one approved line for `minutes`). The code was changed to fill its placeholders and accept its answer shape; it's not committed, since the author commits prompts.
+- **Before the first live run:** copy `.env.example` to `.env` and add an OpenRouter key. `npm run mando -- --show-prompt` shows exactly what he'll receive. Not verified yet: whether a zero-data-retention host serves DeepSeek V4.1 Flash. If none does, every turn logs "AI request failed".
 - Small things left for later (decide when they matter):
   - Each action uses two of the 10 memory slots (started and finished), so he remembers about 5 actions. Is "about 10 actions" meant as 10 lines or 10 actions?
   - No length cap on thoughts and speech; a runaway model could make prompts very long.

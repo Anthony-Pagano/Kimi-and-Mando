@@ -339,7 +339,7 @@ export const MOCK_DAY: readonly Beat[] = [
     mood: "guilty",
     speech: "Has anyone seen my phone? Anyone?",
     onFinish: [{ type: "itemFound", item: "phone", searching: true, caughtKimi: false }],
-    realSeconds: 40,
+    realSeconds: 54,
     // Back in his hand, and he's turned the place over looking.
     set: { atFinish: { items: { phone: "withMando" }, apartment: { mess: 24 } } },
   },
@@ -450,7 +450,7 @@ export const MOCK_DAY: readonly Beat[] = [
     speech: "",
   },
   {
-    // A round of every room, ending where it started.
+    // A round of every room: long enough to see him at work in each, not just walking.
     at: "15:00",
     who: "mando",
     action: "deepClean",
@@ -459,7 +459,7 @@ export const MOCK_DAY: readonly Beat[] = [
     thought: "Camera's ready and the place looks like a crime scene. Can't film in this.",
     mood: "bored",
     speech: "Fine. FINE. Cleaning montage.",
-    realSeconds: 40,
+    realSeconds: 64,
     set: { atFinish: { apartment: { mess: 6 } } },
   },
   {
@@ -578,7 +578,7 @@ export const MOCK_DAY: readonly Beat[] = [
     mood: "smug",
     speech: "Kimi. Where's the controller.",
     onFinish: [{ type: "itemFound", item: "controller", searching: true, caughtKimi: true }],
-    realSeconds: 40,
+    realSeconds: 54,
     set: { atFinish: { items: { controller: "livingArea" }, apartment: { mess: 20 } } },
   },
   {

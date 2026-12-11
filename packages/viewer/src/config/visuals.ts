@@ -1571,7 +1571,8 @@ const MANDO_LOOKS = {
   nap: { where: { spots: { bedroom: "bed", livingArea: "couchLie" } }, clip: "lieDown", effects: ["napZs"] },
   deepClean: {
     where: {
-      route: [{ spot: "cleanBedroom" }, { spot: "cleanBathroom" }, { spot: "cleanKitchen" }, { spot: "cleanLiving" }],
+      // In the order that keeps the walks short: only the kitchen to the bedroom is far.
+      route: [{ spot: "cleanLiving" }, { spot: "cleanKitchen" }, { spot: "cleanBedroom" }, { spot: "cleanBathroom" }],
     },
     clip: "idle",
     holds: [left("sprayBottle"), right("cloth")],

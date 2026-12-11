@@ -607,17 +607,17 @@ describe("the director, as an action goes on", () => {
     // Four hours of cleaning, an hour of game time each real second, held at 1.5 hours in: the second stop.
     director.apply(timed("livingArea", "deepClean", 4, 0, { pace: HOUR / 1000, until: start.time + 1.5 * HOUR }));
     director.tick(0);
-    expect(at(director, "cleanBedroom")).toBe(true);
+    expect(at(director, "cleanLiving")).toBe(true);
     run(director, 1.2);
     expect(director.mandoClip).toBe("walk");
     run(director, 30);
-    expect(at(director, "cleanBathroom")).toBe(true);
+    expect(at(director, "cleanKitchen")).toBe(true);
   });
 
   it("starts a page opened in the middle of a round at the stop for that time", () => {
     director.apply(timed("livingArea", "deepClean", 4, 2.5));
     director.tick(0);
-    expect(at(director, "cleanKitchen")).toBe(true);
+    expect(at(director, "cleanBedroom")).toBe(true);
   });
 
   it("holds what the action's part needs once settled: the takeout box when the food comes", () => {

@@ -6,7 +6,9 @@
 import type { EpochMs } from "@kimi-mando/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VISUALS } from "../config/visuals";
+import { createDirector } from "../characters/director";
 import { fractionDone } from "../characters/look-now";
+import { createApartment } from "../scene/apartment";
 import { createDisplayClock } from "./display-clock";
 import type { WorldUpdate } from "./feed";
 import { MOCK_DAY } from "./mock-script";
@@ -65,5 +67,46 @@ describe("the made-up day", () => {
       expect(fraction, action).toBeGreaterThan(starts + SEEN);
     }
     expect(checked.sort()).toEqual(["deepClean", "orderTakeout", "searchForItem", "searchForItem"]);
+  });
+
+  it("gives him time to settle at every stop and every spot, not just walk between them", () => {
+    const source = createMockSource({
+      script: MOCK_DAY,
+      firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
+      beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
+    });
+    const director = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+    let shown: WorldUpdate | null = null;
+    source.subscribe((update) => {
+      shown = update;
+      director.apply(update);
+    });
+    source.start();
+    const { spots, mando } = VISUALS.characters;
+    /** Seconds settled, by action (and when it began) and spot. */
+    const settled = new Map<string, number>();
+    const step = 1 / 10;
+    const daySeconds = MOCK_DAY.reduce((sum, beat) => sum + (beat.realSeconds ?? VISUALS.mock.secondsPerBeat), 0);
+    for (let time = 0; time < daySeconds; time += step) {
+      vi.advanceTimersByTime(step * 1000);
+      director.tick(step);
+      const activity = shown!.state.mando.activity;
+      if (!activity) continue;
+      const look = mando.looks[activity.action];
+      if (typeof look.where !== "object" || director.mandoClip === "walk") continue;
+      const stops = "route" in look.where ? look.where.route.map((stop) => stop.spot) : Object.values(look.where.spots);
+      const { x, z } = director.mando.root.position;
+      for (const stop of stops) {
+        const key = `${activity.action} ${stop} ${activity.startedAt}`;
+        if (Math.hypot(x - spots[stop].at[0], z - spots[stop].at[1]) < 0.05) settled.set(key, (settled.get(key) ?? 0) + step);
+        // A stop he never reaches counts too, as no time at all.
+        else if ("route" in look.where) settled.set(key, settled.get(key) ?? 0);
+      }
+    }
+    source.stop();
+    const tooShort = [...settled].filter(([, seconds]) => seconds < 5).map(([key, seconds]) => `${key}: ${seconds.toFixed(1)} s`);
+    expect(tooShort).toEqual([]);
+    // Four stops of the clean and three for each search, at least.
+    expect(settled.size).toBeGreaterThan(10);
   });
 });

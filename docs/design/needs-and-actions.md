@@ -10,19 +10,19 @@ All needs run from 0 to 100. Hunger, energy and cleanliness are 100 when fully s
 | --- | --- | --- | --- | --- |
 | Hunger | −10 per hour | −4 per hour | Eat from fridge +35, cook or takeout +60 | Hungry below 40, starving below 15 |
 | Cleanliness | −4 per hour | −1 per hour | Shift −20, deep clean −15, shower resets to 100 | Wants a shower below 40 |
-| Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −15, deep clean −15, gaming −10, grocery run −5, nap +15 | Tired below 30, exhausted below 15 |
+| Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −25, deep clean −15, gaming −10, grocery run −5, nap +15 | Tired below 30, exhausted below 15 |
 | Boredom | +12 per hour when idle | Resets to about 45 on waking | Per hour: shift +15, deep clean +20, gaming −25, TV −20, scrolling −15, filming −10. Dishes and cooking +5 once | Restless above 50, resists work above 75, unbearable above 90 |
 
 **How a typical day plays out:**
 
 - **Hunger:** he needs a meal about every 5 hours. Dinner at 7pm leaves him around 58 at 11pm, and he wakes around 26, hungry.
 - **Cleanliness:** after a morning shower he's around 36 by bedtime and 28 by morning, so one shower a day. Shift days may need a second.
-- **Energy:** mostly driven by actions. A day with a shift and filming ends around 30, and 8 hours of sleep refills it.
+- **Energy:** mostly driven by actions. A day with a shift and filming ends around 20 (tired), and 8 hours of sleep refills it. Filming is fun but draining: two videos cost more energy than a shift, so a video or two a day is his natural limit.
 - **Boredom:** he wakes around 45, already reaching for his phone, and hits restless within about 30 idle minutes, which is why he's lazy. A 4-hour shift adds 60, so he comes home desperate for fun: the rebound. A 3-hour gaming session brings him back to about 25.
 
 **How effects combine:**
 
-- Action effects are added on top of the normal hourly rates. A shift costs 30 energy on top of −1.5 an hour awake, which is how a day with a shift and filming ends around 30.
+- Action effects are added on top of the normal hourly rates. A shift costs 30 energy on top of −1.5 an hour awake, which is how a day with a shift and filming ends around 20.
 - Hunger keeps dropping at its normal rate during shifts and gaming; that's the "hunger down" in the action table.
 - An action's own boredom rate replaces the idle +12 an hour while he does it. Small actions without one (eating, showering, talking) count as idle. Sleep, naps and grocery runs hold boredom steady.
 - Asleep rates apply during sleep and naps. A nap gives a flat +15 energy instead of the per-hour sleep gain, and doesn't reset boredom.
@@ -84,7 +84,7 @@ Posting is separate from filming, so Mando can film something and never post it.
 | Leave a note | 1 | 5m | Only when he's away; appears in his prompt when he gets back |
 | Make a plan | 2 | 30m | Her plan appears in his prompt for that day |
 | Prepare a content idea | 2 | 30m | The idea appears in his prompt; if he films it, the viral chance rises from 5% to 8% |
-| Set up the camera | 2 | 15m | His next filming session costs 8 energy instead of 15 and lowers boredom 15 per hour instead of 10 |
+| Set up the camera | 2 | 15m | His next filming session costs 12 energy instead of 25 and lowers boredom 15 per hour instead of 10 |
 | Lay out work stuff | 2 | 15m | A line in his prompt: his work clothes are laid out by the door |
 | Prep a meal ⚠️ | 2 | 30m | Turns one fridge meal into a prepped meal worth +60 hunger, no cooking needed (enabling: frees time he might waste) |
 | Tidy the apartment ⚠️ | 2 | 1h | Mess −30 (enabling: removes his chores) |

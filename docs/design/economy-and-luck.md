@@ -2,7 +2,7 @@
 
 ## Economy
 
-Rent is 100 coins a week, and a normal week needs about three shifts. Mando chooses each week between Kimi's safe path and his own risky dream.
+Rent is 100 coins a week, and a normal week needs three or four shifts: three cover rent and food only with some luck, four are safe. Mando chooses each week between Kimi's safe path and his own risky dream.
 
 - **Kimi's way, steady work:** a shift pays about 30 coins, reliably.
 - **Mando's way, content:** filmed and posted content rarely pays, but occasionally pays big. His dream is itself an "it'll work itself out" bet.
@@ -14,13 +14,13 @@ Each posted video rolls once:
 
 | Outcome | Chance | Coins | Followers |
 | --- | --- | --- | --- |
-| Flop | 70% | 0 to 3 | +0 to 10 |
-| Decent | 25% | 5 to 15 | +10 to 50 |
-| Viral | 5% (8% with Kimi's content idea) | 40 to 60 | +200 to 500 |
+| Flop | 75% (72% with Kimi's content idea) | 0 to 1 | +0 to 10 |
+| Decent | 22% | 2 to 6 | +10 to 50 |
+| Viral | 3% (6% with Kimi's content idea) | 20 to 35 | +200 to 500 |
 
-With Kimi's content idea the extra 3% comes out of flops, which drop to 67%.
+With Kimi's content idea the extra 3% comes out of flops.
 
-A post earns about 6 coins on average, so filming pays roughly 3 coins an hour against 7.5 for a shift. The rare viral hit keeps Mando's dream alive. Content earnings come from his own action, so they don't count toward the weekly luck cap.
+A post earns about 2 coins on average, so filming pays roughly 1 coin an hour against 7.5 for a shift: it's the dream, not an income. The rare viral hit keeps that dream alive. A test keeps filming below a fifth of a shift's hourly pay. Content earnings come from his own action, so they don't count toward the weekly luck cap.
 
 Both agents can see the follower count, and it moves Mando's mood when he checks his stats: fewer than 10 new followers since his last check feels flat, 50 or more feels like a surge. Whether followers should raise payouts over time is a later decision.
 

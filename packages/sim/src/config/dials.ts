@@ -166,7 +166,8 @@ export const DIALS = {
     filmContent: {
       big: true,
       minutes: 120,
-      energy: -15,
+      /** Fun but draining: two videos cost more energy than a shift. */
+      energy: -25,
       boredomPerHour: -10,
     },
     gamingMarathon: {
@@ -294,8 +295,8 @@ export const DIALS = {
     setUpCamera: {
       cost: 2,
       minutes: 15,
-      /** Mando's next filming session costs this much energy instead of 15. */
-      filmingEnergy: -8,
+      /** Mando's next filming session costs this much energy instead of 25. */
+      filmingEnergy: -12,
       /** ...and lowers boredom this much per hour instead of 10. */
       filmingBoredomPerHour: -15,
     },
@@ -345,22 +346,22 @@ export const DIALS = {
   // ---------------------------------------------------------------------------
   contentPayouts: {
     flop: {
-      chance: 0.7,
+      chance: 0.75,
       /** With Kimi's idea, the extra viral chance comes out of flops. */
-      chanceWithKimiIdea: 0.67,
-      coins: { min: 0, max: 3 },
+      chanceWithKimiIdea: 0.72,
+      coins: { min: 0, max: 1 },
       followers: { min: 0, max: 10 },
     },
     decent: {
-      chance: 0.25,
-      chanceWithKimiIdea: 0.25,
-      coins: { min: 5, max: 15 },
+      chance: 0.22,
+      chanceWithKimiIdea: 0.22,
+      coins: { min: 2, max: 6 },
       followers: { min: 10, max: 50 },
     },
     viral: {
-      chance: 0.05,
-      chanceWithKimiIdea: 0.08,
-      coins: { min: 40, max: 60 },
+      chance: 0.03,
+      chanceWithKimiIdea: 0.06,
+      coins: { min: 20, max: 35 },
       followers: { min: 200, max: 500 },
     },
   },

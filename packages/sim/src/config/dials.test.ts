@@ -13,6 +13,22 @@ describe("dials", () => {
     ).toBeCloseTo(1);
   });
 
+  it("filming earns under a fifth of a shift's pay per hour, on average", () => {
+    // Content is the dream, not the income: only shifts pay the rent.
+    const average = (r: { min: number; max: number }) => (r.min + r.max) / 2;
+    const { flop, decent, viral } = DIALS.contentPayouts;
+    const perPost = [flop, decent, viral].reduce((sum, o) => sum + o.chance * average(o.coins), 0);
+    const { filmContent, workShift } = DIALS.mandoActions;
+    const filmingPerHour = perPost / (filmContent.minutes / 60);
+    const shiftPerHour = workShift.coins / (workShift.minutes / 60);
+    expect(filmingPerHour).toBeLessThan(shiftPerHour / 5);
+  });
+
+  it("two videos in a day cost more energy than a shift", () => {
+    const { filmContent, workShift } = DIALS.mandoActions;
+    expect(2 * -filmContent.energy).toBeGreaterThan(-workShift.energy);
+  });
+
   it("weekly luck cap stays below rent even at the best fortune", () => {
     // The core rule: luck alone can never pay the rent.
     const { base, perFortune } = DIALS.luck.weeklyCap;

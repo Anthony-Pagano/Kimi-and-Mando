@@ -1,0 +1,131 @@
+// Running Mando and Kimi together through game time: tick the world, and when
+// something worth reacting to happens, give each of them a turn. The same loop
+// serves fast-forward now and real time later; only the waiting between ticks
+// will differ.
+//
+// This loop is the "world server" between the agents (brain-loop.md): it
+// passes speech from one to the other and saves each thought only in its
+// thinker's memory. Thoughts never cross over.
+//
+// Each tick: the world moves, then Mando takes a turn if he should, then Kimi,
+// so she can react to what he just did or said. What she says reaches him on a
+// later tick, so there's never a loop within one tick.
+
+import type { WorldEvent, WorldState } from "@kimi-mando/shared";
+import { DIALS, tick } from "@kimi-mando/sim";
+import type { ChatClient } from "../ai/client";
+import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
+import { rememberAction, type ShortTermMemory } from "../memory/short-term";
+import type { PromptFile } from "../prompt/prompt-file";
+import { eventForKimi, eventForMando } from "./describe-event";
+import { kimiTurn, NEW_KIMI_MIND, type KimiMind } from "./kimi-turn";
+import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
+import { kimiTrigger, thinkingTrigger } from "./triggers";
+
+export type Agent = "mando" | "kimi";
+
+export interface RunOptions {
+  /** How many game minutes to run. */
+  readonly minutes: number;
+  readonly mandoClient: ChatClient;
+  readonly kimiClient: ChatClient;
+  /** The author's prompt templates (prompts/mando.md and prompts/kimi.md), already parsed. */
+  readonly mandoPrompt: PromptFile;
+  readonly kimiPrompt: PromptFile;
+  readonly display?: NeedsDisplay;
+  readonly random?: () => number;
+  readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState) => void;
+  readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
+}
+
+export interface RunResult {
+  readonly world: WorldState;
+  readonly mando: MandoMind;
+  readonly kimi: KimiMind;
+  readonly turns: number;
+}
+
+const remember = (memory: ShortTermMemory, at: number, text: string | null) =>
+  text === null ? memory : rememberAction(memory, { at, text });
+
+export async function runBoth(start: WorldState, options: RunOptions): Promise<RunResult> {
+  const { mandoClient, kimiClient, mandoPrompt, kimiPrompt, onTurn, onEvent } = options;
+  const display = options.display ?? AGENT_SETTINGS.needsDisplay;
+  const random = options.random ?? Math.random;
+  const cap = DIALS.thinking.conversationCap;
+
+  let world = start;
+  let mando = NEW_MIND;
+  let kimi = NEW_KIMI_MIND;
+  let turns = 0;
+  /** Lines of speech in a row; any action that isn't talking resets it. */
+  let linesInARow = 0;
+  /** What each has been told and hasn't had a turn to react to yet. */
+  let mandoHeard: string | null = null;
+  let kimiHeard: string | null = null;
+
+  /** Counts a line of speech, or resets the count when someone actually does something. */
+  const updateConversation = (talking: boolean, spoken: string | null) => {
+    if (!talking) linesInARow = 0;
+    else if (spoken !== null) linesInARow++;
+  };
+
+  const mandoTakesTurn = async (trigger: string) => {
+    const result = await mandoTurn(world, mando, mandoClient, mandoPrompt, trigger, { heard: mandoHeard, talkAllowed: linesInARow < cap }, display);
+    world = result.world;
+    mando = result.mind;
+    turns++;
+    if (result.record.outcome !== "failed") mandoHeard = null;
+    if (result.record.outcome === "started") {
+      updateConversation(result.talking, result.spoken);
+      // Kimi sees him start something: her view of the action, never his thought.
+      const activity = world.mando.activity;
+      if (activity !== null) {
+        const minutes = (activity.endsAt - activity.startedAt) / 60_000;
+        kimi = { ...kimi, memory: remember(kimi.memory, world.time, eventForKimi({ type: "actionStarted", at: world.time, action: activity.action, minutes })) };
+      }
+    }
+    if (result.spoken !== null) {
+      kimiHeard = result.spoken;
+      kimi = { ...kimi, memory: remember(kimi.memory, world.time, `Mando said "${result.spoken}"`) };
+    }
+    onTurn?.("mando", result.record, world);
+  };
+
+  const kimiTakesTurn = async (trigger: string) => {
+    const result = await kimiTurn(world, kimi, kimiClient, kimiPrompt, trigger, { heard: kimiHeard, talkAllowed: linesInARow < cap }, random);
+    world = result.world;
+    kimi = result.mind;
+    turns++;
+    if (result.record.outcome !== "failed") kimiHeard = null;
+    if (result.record.outcome === "started") updateConversation(result.talking, result.spoken);
+    if (result.spoken !== null) {
+      mandoHeard = result.spoken;
+      mando = { ...mando, memory: remember(mando.memory, world.time, `Kimi said "${result.spoken}"`) };
+    }
+    onTurn?.("kimi", result.record, world);
+  };
+
+  await mandoTakesTurn("the day begins");
+  await kimiTakesTurn("the day begins");
+
+  const ticks = Math.floor(options.minutes / DIALS.time.tickMinutes);
+  for (let i = 0; i < ticks; i++) {
+    const before = world;
+    const step = tick(world, random);
+    world = step.world;
+    for (const event of step.events) {
+      onEvent?.(event, world);
+      // Each remembers what they noticed. Starts are remembered by the turn that made them.
+      if (event.type !== "actionStarted") mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
+      if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
+    }
+
+    const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null);
+    if (mandoReason !== null) await mandoTakesTurn(mandoReason);
+    const kimiReason = kimiTrigger(before, world, step.events, kimi, kimiHeard !== null);
+    if (kimiReason !== null) await kimiTakesTurn(kimiReason);
+  }
+
+  return { world, mando, kimi, turns };
+}

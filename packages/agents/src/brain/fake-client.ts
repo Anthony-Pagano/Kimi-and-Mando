@@ -32,3 +32,15 @@ export function reply(action: string, minutes?: number, thought = "Hmm.", speech
 export function kimiReply(action: string, speech = "", thought = "Hmm."): string {
   return JSON.stringify({ thought, speech, action });
 }
+
+/** A ChatClient whose reply is worked out from the call number (0, 1, 2...). Records every prompt. */
+export function scriptedClient(replyFor: (call: number) => string): FakeClient {
+  const prompts: Prompt[] = [];
+  return {
+    prompts,
+    async complete(prompt) {
+      prompts.push(prompt);
+      return replyFor(prompts.length - 1);
+    },
+  };
+}

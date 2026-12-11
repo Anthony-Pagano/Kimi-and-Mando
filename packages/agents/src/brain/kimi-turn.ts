@@ -61,7 +61,7 @@ export async function kimiTurn(
     text = await client.complete(prompt);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return { world, mind: { ...mind, ...base }, record: { ...empty, outcome: "failed", reason }, spoken: null };
+    return { world, mind: { ...mind, ...base }, record: { ...empty, outcome: "failed", reason }, spoken: null, talking: false };
   }
 
   const parsed = parseKimiResponse(text);
@@ -71,6 +71,7 @@ export async function kimiTurn(
       mind: { ...mind, ...base, lastRejection: parsed.reason },
       record: { ...empty, outcome: "invalid", reason: parsed.reason },
       spoken: null,
+      talking: false,
     };
   }
 
@@ -88,6 +89,7 @@ export async function kimiTurn(
       mind: { ...base, memory, lastRejection: reason },
       record: { ...said, outcome: "rejected", reason: started.reason },
       spoken: null,
+      talking: false,
     };
   }
 
@@ -99,6 +101,7 @@ export async function kimiTurn(
     mind: { ...base, memory, lastRejection: null },
     record: { ...said, outcome: "started", reason: null },
     spoken,
+    talking: action === "wait" || isTalking(action),
   };
 }
 

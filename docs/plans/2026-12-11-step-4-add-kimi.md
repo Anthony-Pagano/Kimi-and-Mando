@@ -286,15 +286,15 @@ export function kimiTrigger(before, after, events, mind: KimiMind, mandoSpoke: b
 export interface RunOptions { minutes; mandoClient: ChatClient; kimiClient: ChatClient; mandoPrompt: PromptFile; kimiPrompt: PromptFile; random?; display?; onTurn?(who: "mando"|"kimi", record, world); onEvent?(event, world) }
 export function runBoth(start: WorldState, options: RunOptions): Promise<{ world; mando: MandoMind; kimi: KimiMind; turns: number }>;
 ```
-- [ ] Tests:
+- [x] Tests:
   - **Privacy:** both agents run for 12 game hours with fake clients whose thoughts are unique markers. No Kimi prompt contains a Mando marker and no Mando prompt contains a Kimi marker. Mando's prompts never match `/points|hidden|fortune|luck/i`.
   - **Speech:** his speech reaches her next prompt; her `talkToMando` speech reaches his.
   - **Cap:** six lines of back-and-forth talk, then talking actions are gone from both option lists until someone acts.
   - **Points:** they never go below 0 over the run.
-- [ ] Implement:
+- [x] Implement:
   - `npm run live` with `--hours N` and `--show-prompt mando|kimi`.
   - The log shows each agent's thoughts, speech and actions, and her points.
-- [ ] Check, commit "Run Mando and Kimi together".
+- [x] Check, commit "Run Mando and Kimi together".
 
 ### Task 8: Docs, live run, review
 

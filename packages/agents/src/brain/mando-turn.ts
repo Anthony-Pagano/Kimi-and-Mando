@@ -50,6 +50,8 @@ export interface TurnResult<Mind> {
   readonly record: TurnRecord;
   /** What the other agent hears from this turn, or null. */
   readonly spoken: string | null;
+  /** The turn's action went ahead and was only talk (or waiting): it keeps a conversation going rather than ending it. */
+  readonly talking: boolean;
 }
 
 export async function mandoTurn(
@@ -71,7 +73,7 @@ export async function mandoTurn(
     text = await client.complete(prompt);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return { world, mind: { ...mind, lastThoughtAt: at }, record: { ...empty, outcome: "failed", reason }, spoken: null };
+    return { world, mind: { ...mind, lastThoughtAt: at }, record: { ...empty, outcome: "failed", reason }, spoken: null, talking: false };
   }
 
   // He's seen her note now (it was in his prompt), so it moves into his memory.
@@ -87,6 +89,7 @@ export async function mandoTurn(
       mind: { memory, lastThoughtAt: at, lastRejection: parsed.reason },
       record: { ...empty, outcome: "invalid", reason: parsed.reason },
       spoken: null,
+      talking: false,
     };
   }
 
@@ -107,6 +110,7 @@ export async function mandoTurn(
       mind: { memory, lastThoughtAt: at, lastRejection: reason },
       record: { ...said, outcome: "rejected", reason: started.reason },
       spoken: null,
+      talking: false,
     };
   }
 
@@ -117,6 +121,7 @@ export async function mandoTurn(
     mind: { memory, lastThoughtAt: at, lastRejection: null },
     record: { ...said, outcome: "started", reason: null },
     spoken: speech === "" ? null : speech,
+    talking: action.action === "talkToKimi",
   };
 }
 

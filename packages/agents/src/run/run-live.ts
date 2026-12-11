@@ -1,8 +1,9 @@
-// Run Mando as an AI agent and print everything: `npm run mando`.
+// Run Mando and Kimi as AI agents and print everything: `npm run live`.
 //
-//   npm run mando                      a 24-hour game day in fast-forward (needs a key and prompts/mando.md)
-//   npm run mando -- --hours 6         a shorter run
-//   npm run mando -- --show-prompt     print the prompt he'd get right now, filled in from prompts/mando.md, and stop (no key needed)
+//   npm run live                          a 24-hour game day in fast-forward (needs a key in .env)
+//   npm run live -- --hours 6             a shorter run
+//   npm run live -- --show-prompt mando   print the prompt Mando would get right now, and stop (no key needed)
+//   npm run live -- --show-prompt kimi    the same for Kimi
 //
 // The key comes from OPENROUTER_API_KEY, or a .env file at the repo root (see .env.example).
 
@@ -13,19 +14,21 @@ import { createWorld, toSydneyTime } from "@kimi-mando/sim";
 import { createOpenRouterClient } from "../ai/client";
 import { eventForLog } from "../brain/describe-event";
 import type { TurnRecord } from "../brain/mando-turn";
-import { runMando } from "../brain/run-day";
+import { runBoth, type Agent } from "../brain/run-both";
 import { MODEL_SETTINGS } from "../config/model";
 import { AGENT_SETTINGS } from "../config/settings";
 import { EMPTY_MEMORY } from "../memory/short-term";
+import { kimiPromptValues } from "../perception/kimi-view";
 import { mandoPromptValues } from "../perception/mando-view";
-import { buildMandoPrompt } from "../prompt/build-prompt";
+import { buildPrompt } from "../prompt/build-prompt";
 import { loadPrompt } from "../prompt/load-prompt";
-import { parsePromptFile, type PromptFile } from "../prompt/prompt-file";
+import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, type PromptFile } from "../prompt/prompt-file";
 
 /** Start: Wednesday 16 December 2026, 07:00 Sydney time, as in the sim demo. */
 const START = Date.parse("2026-12-15T20:00:00Z");
 const DEFAULT_HOURS = 24;
 const ENV_FILE = fileURLToPath(new URL("../../../../.env", import.meta.url));
+const NOTHING_HAPPENED = { heard: null, talkAllowed: true, lastRejection: null };
 
 function fail(message: string): never {
   console.error(message);
@@ -40,10 +43,10 @@ function hoursArgument(args: readonly string[]): number {
   return hours;
 }
 
-/** Reads and checks prompts/mando.md, or stops with a message saying what to fix. */
-function mandoPromptFile(): PromptFile {
+/** Reads and checks an agent's prompt file, or stops with a message saying what to fix. */
+function promptFile(who: Agent): PromptFile {
   try {
-    return parsePromptFile(loadPrompt("mando"));
+    return parsePromptFile(loadPrompt(who), who === "mando" ? MANDO_PLACEHOLDERS : KIMI_PLACEHOLDERS);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
@@ -51,17 +54,18 @@ function mandoPromptFile(): PromptFile {
 
 const time = (world: WorldState) => toSydneyTime(world.time).label;
 
-function printTurn(record: TurnRecord): void {
-  console.log(`\n${toSydneyTime(record.at).label}  [${record.trigger}]`);
+function printTurn(who: Agent, record: TurnRecord, world: WorldState): void {
+  const name = who === "mando" ? "MANDO" : `KIMI (${world.kimi.points} points left)`;
+  console.log(`\n${toSydneyTime(record.at).label}  ${name}  [${record.trigger}]`);
   if (record.thought !== null) console.log(`  (thinks) ${record.thought}`);
   if (record.speech) console.log(`  says: "${record.speech}"`);
-  const action = record.action === null ? "nothing" : `${record.action.action}${record.action.minutes ? ` ${record.action.minutes} min` : ""}`;
+  const chosen = record.action === null ? "nothing" : `${record.action.action}${record.action.minutes ? ` ${record.action.minutes} min` : ""}`;
   switch (record.outcome) {
     case "started":
-      console.log(`  does: ${action}`);
+      console.log(`  does: ${chosen}`);
       break;
     case "rejected":
-      console.log(`  tries: ${action}, but can't: ${record.reason}`);
+      console.log(`  tries: ${chosen}, but can't: ${record.reason}`);
       break;
     case "invalid":
       console.log(`  (reply rejected) ${record.reason}`);
@@ -76,9 +80,13 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const world = createWorld(START);
 
-  if (args.includes("--show-prompt")) {
-    const values = mandoPromptValues(world, EMPTY_MEMORY, { heard: null, talkAllowed: true, lastRejection: null }, AGENT_SETTINGS.needsDisplay);
-    const prompt = buildMandoPrompt(mandoPromptFile(), values);
+  const showIndex = args.indexOf("--show-prompt");
+  if (showIndex !== -1) {
+    const who: Agent = args[showIndex + 1] === "kimi" ? "kimi" : "mando";
+    const prompt =
+      who === "mando"
+        ? buildPrompt(promptFile("mando"), mandoPromptValues(world, EMPTY_MEMORY, NOTHING_HAPPENED, AGENT_SETTINGS.needsDisplay))
+        : buildPrompt(promptFile("kimi"), kimiPromptValues(world, EMPTY_MEMORY, NOTHING_HAPPENED));
     console.log("===== SYSTEM MESSAGE (stable: cached) =====\n");
     console.log(prompt.system);
     console.log("\n===== USER MESSAGE (changes every turn) =====\n");
@@ -92,21 +100,24 @@ async function main(): Promise<void> {
     fail(`No API key. Copy .env.example to .env and set ${MODEL_SETTINGS.apiKeyEnv}, or set it in your shell.`);
   }
 
-  const prompt = mandoPromptFile();
-
+  const mandoPrompt = promptFile("mando");
+  const kimiPrompt = promptFile("kimi");
   const hours = hoursArgument(args);
-  console.log(`Running Mando for ${hours} game hours on ${MODEL_SETTINGS.model} (fast-forward).`);
-  const result = await runMando(world, {
+  const client = createOpenRouterClient(apiKey);
+  console.log(`Running Mando and Kimi for ${hours} game hours on ${MODEL_SETTINGS.model} (fast-forward).`);
+  const result = await runBoth(world, {
     minutes: hours * 60,
-    client: createOpenRouterClient(apiKey),
-    prompt,
-    onTurn: (record) => printTurn(record),
+    mandoClient: client,
+    kimiClient: client,
+    mandoPrompt,
+    kimiPrompt,
+    onTurn: printTurn,
     onEvent: (event, w) => console.log(`${time(w)}  · ${eventForLog(event)}`),
   });
 
   const end = result.world;
   console.log(
-    `\nDone: ${result.turns} AI calls. Coins ${end.coins}, followers ${end.content.followers}, fridge ${end.apartment.fridge.meals}.`,
+    `\nDone: ${result.turns} AI calls. Coins ${end.coins}, followers ${end.content.followers}, fridge ${end.apartment.fridge.meals}, Kimi's points ${end.kimi.points}.`,
   );
 }
 

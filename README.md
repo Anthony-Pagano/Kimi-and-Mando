@@ -26,8 +26,10 @@ npm test            # run every package's tests (Vitest)
 npm run typecheck   # check types in every package (TypeScript)
 npm run test:watch  # re-run tests as files change
 npm run day         # print a scripted day of Mando's actions (no AI)
-npm run mando -- --show-prompt   # print the prompt Mando would get, no key needed
-npm run mando       # run Mando as an AI agent for a game day (needs .env and prompts/mando.md)
+npm run live -- --show-prompt mando   # print the prompt Mando would get, no key needed
+npm run live -- --show-prompt kimi    # the same for Kimi
+npm run live        # run Mando and Kimi as AI agents for a game day (needs a key in .env)
+npm run live -- --hours 6             # a shorter run
 ```
 
 Tests sit next to the code they test, named `*.test.ts`.

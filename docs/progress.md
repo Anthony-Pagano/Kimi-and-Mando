@@ -91,7 +91,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** viewer step 8 (moods). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** viewer step 9 (the real Mando, from Blender). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -139,11 +139,19 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Every update goes through the history first; only new entries pop up bubbles or catch Kimi's attention, so a re-sent update never replays old lines. The AIs' words are only ever shown as plain text.
   - Review: bubbles could cover the open panel and catch its clicks; fixed. Entries are now recognised by who and when, any outcome but "started" reads as not happening, and only a left click picks.
 
-**Next:** step 8, moods: Mando's face (bored, smug, guilty, excited) and Kimi's smoke (frustrated) and flame (fed up).
+- Step 8, moods (2026-12-12):
+  - Each character shows the mood on their latest turn (the world's lists); a turn without one keeps the last. Before any: bored and calm.
+  - Mando has four faces: bored (droopy half-shut eyes), smug (a smirk, eyes to one side), guilty (eyes sideways, a wobbly mouth, a sweat drop) and excited (big sparkly eyes, an open smile). On the placeholder they're rounded parts; only the current one shows.
+  - Kimi puffs lilac-grey smoke from her snout when frustrated and a tiny orange and yellow flame when fed up. The puffs rise, drift, swell or shrink and fade, and stay in the room as she flies on, so she leaves a trail. Calm shows nothing.
+  - The prompts don't ask for moods yet, so only the mock day shows them for now. At the default camera distance they're small; they read when you zoom in.
+  - Review: two numbers were outside the config; the face test couldn't catch a part sunk inside his head; the particles relied on their parent staying put. All fixed, with tests.
+
+**Next:** step 9, the real Mando from a Blender script (Mixamo-named skeleton, hand-keyed clips, painted mood faces).
 
 **Open (viewer):**
 
-- Moods (Mando's expressions, Kimi's smoke and flame): the backend will add an optional `mood` to the agents' replies, but the agents only fill it once the author's prompts ask for it (the backend session is drafting a suggestion for the author). Until then the mock drives them.
+- Moods: the world's replies have an optional `mood` (on main since the backend's step 6), but the agents only fill it once the author's prompts ask for it. Until then only the mock shows moods.
+- Using the world's mood lists made the viewer import `@kimi-mando/shared` at run time, which brings Zod and the schemas into the page (about 24 KB more, gzipped). Marking `shared` as free of side effects (`"sideEffects": false` in its package.json) would let the build drop them; that's the backend's package, so it's been suggested to them.
 - The scoreboard in `design/viewer.md` (weeks survived, evictions) isn't in the viewer brief's steps; the backend's step 6 adds `record { weeksSurvived, evictions }` to the world, so it can be shown once that's on main.
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.

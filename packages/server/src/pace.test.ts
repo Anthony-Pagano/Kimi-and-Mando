@@ -2,7 +2,7 @@ import { fakeClient, loadPromptSet } from "@kimi-mando/agents";
 import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { newGame, openGame, type Update } from "./game";
-import { nextStepDelay, runGame } from "./pace";
+import { howFarFromRealTime, nextStepDelay, runGame } from "./pace";
 
 const T = Date.parse("2026-12-15T21:00:00Z");
 const MIN = 60_000;
@@ -21,6 +21,15 @@ describe("nextStepDelay", () => {
     expect(nextStepDelay({ worldTime: T, begun: true }, "realTime", T + 2 * MIN)).toBe(3 * MIN);
     expect(nextStepDelay({ worldTime: T, begun: true }, "realTime", T + 5 * MIN)).toBe(0);
     expect(nextStepDelay({ worldTime: T, begun: true }, "realTime", T + 3 * 60 * MIN)).toBe(0);
+  });
+});
+
+describe("howFarFromRealTime", () => {
+  it("says how far a real-time game is behind (it will catch up) or ahead (it will wait); nothing when it's on time or not in real time", () => {
+    expect(howFarFromRealTime(T, "realTime", T + 3 * 60 * MIN)).toBe("3 hours behind real time: catching up (every missed tick, with the AI).");
+    expect(howFarFromRealTime(T + 2 * 24 * 60 * MIN, "realTime", T)).toBe("2 days ahead of real time: waiting for the clock to catch up.");
+    expect(howFarFromRealTime(T, "realTime", T + 4 * MIN)).toBeNull();
+    expect(howFarFromRealTime(T, "fastForward", T + 3 * 60 * MIN)).toBeNull();
   });
 });
 

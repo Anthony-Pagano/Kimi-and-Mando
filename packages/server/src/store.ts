@@ -5,7 +5,7 @@
 // A save is written to a temporary file and then renamed over the old one. A
 // rename is all-or-nothing, so a crash mid-save leaves the last good save.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { DiceStates, RunState } from "@kimi-mando/agents";
 import { SPEEDS, type LogEntry, type Speed } from "@kimi-mando/shared";
@@ -26,6 +26,8 @@ export interface GameStore {
   /** The saved game, or null if there isn't one yet. Throws if the save can't be used. */
   load(): SavedGame | null;
   save(game: SavedGame): void;
+  /** Saves a new game, first keeping the old save (if any) as one backup, replacing any older backup. */
+  startOver(game: SavedGame): void;
 }
 
 const START_AGAIN = "Start a new game with --new (the old save is replaced).";
@@ -51,6 +53,12 @@ function check(data: unknown, path: string): SavedGame {
 }
 
 export function fileStore(path: string): GameStore {
+  const save = (game: SavedGame) => {
+    mkdirSync(dirname(path), { recursive: true });
+    const temporary = `${path}.tmp`;
+    writeFileSync(temporary, JSON.stringify(game));
+    renameSync(temporary, path);
+  };
   return {
     load() {
       if (!existsSync(path)) return null;
@@ -62,11 +70,10 @@ export function fileStore(path: string): GameStore {
       }
       return check(data, path);
     },
-    save(game) {
-      mkdirSync(dirname(path), { recursive: true });
-      const temporary = `${path}.tmp`;
-      writeFileSync(temporary, JSON.stringify(game));
-      renameSync(temporary, path);
+    save,
+    startOver(game) {
+      if (existsSync(path)) copyFileSync(path, `${path}.bak`);
+      save(game);
     },
   };
 }

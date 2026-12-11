@@ -19,6 +19,23 @@ export function nextStepDelay(at: { worldTime: number; begun: boolean }, speed: 
   return Math.max(0, at.worldTime + TICK_MS - now);
 }
 
+/** A gap in words: minutes under an hour, hours under two days, otherwise days (rounded down). */
+function gapInWords(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 60) return `${minutes} minutes`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours} hour${hours === 1 ? "" : "s"}`;
+  return `${Math.floor(hours / 24)} days`;
+}
+
+/** For the console at startup: how far a real-time game is behind the clock (it catches up) or ahead of it (it waits). Null if it's on time or not in real time. */
+export function howFarFromRealTime(worldTime: number, speed: Speed, now: number): string | null {
+  if (speed !== "realTime") return null;
+  if (now - worldTime > TICK_MS) return `${gapInWords(now - worldTime)} behind real time: catching up (every missed tick, with the AI).`;
+  if (worldTime - now >= TICK_MS) return `${gapInWords(worldTime - now)} ahead of real time: waiting for the clock to catch up.`;
+  return null;
+}
+
 export interface LoopDeps {
   now(): number;
   sleep(ms: number): Promise<void>;

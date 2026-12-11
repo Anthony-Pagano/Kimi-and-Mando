@@ -52,6 +52,17 @@ describe("fileStore", () => {
     expect(() => fileStore(path).load()).toThrow(/damaged/);
   });
 
+  it("starting over keeps the old save once, as game.json.bak", () => {
+    const path = join(folder(), "game.json");
+    const store = fileStore(path);
+    store.startOver(game); // nothing to keep yet
+    expect(existsSync(`${path}.bak`)).toBe(false);
+    store.save({ ...game, speed: "paused" });
+    store.startOver(game);
+    expect(JSON.parse(readFileSync(`${path}.bak`, "utf8")).speed).toBe("paused");
+    expect(store.load()).toEqual(game);
+  });
+
   it("never holds the API key", () => {
     const path = join(folder(), "game.json");
     fileStore(path).save(game);

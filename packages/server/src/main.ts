@@ -13,7 +13,7 @@ import type { LogEntry } from "@kimi-mando/shared";
 import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
-import { runGame } from "./pace";
+import { howFarFromRealTime, runGame } from "./pace";
 import { scriptedAgents } from "./scripted";
 import { SERVER_SETTINGS } from "./settings";
 import { fileStore } from "./store";
@@ -94,11 +94,13 @@ async function main() {
     fail(`Couldn't listen for viewers on port ${args.port} (${error instanceof Error ? error.message : String(error)}). Is the server already running? Use --port to pick another.`);
   }
   if (fresh) {
-    store.save(game.saved());
-    console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}.`);
+    store.startOver(game.saved());
+    console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}. (Any old save is kept as ${SERVER_SETTINGS.savePath}.bak.)`);
   } else {
     console.log(`Carrying on the saved game at ${toSydneyTime(game.world().time).label} Sydney time.`);
   }
+  const gap = howFarFromRealTime(game.world().time, game.speed(), Date.now());
+  if (gap !== null) console.log(gap);
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
   console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 

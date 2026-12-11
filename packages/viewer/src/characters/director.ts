@@ -183,8 +183,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   /**
    * Works out how he should look at the shown time, and acts on it: walks
-   * to a new spot (the next stop of a round), plays the clip, shows what he
-   * holds (once he's there) and where the phone and controller are.
+   * to a new spot (the next stop of a round), plays the clip, and shows what
+   * he holds and where the phone and controller are (changing once he's there).
    */
   function refresh(): void {
     if (world === null) return;
@@ -193,9 +193,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     else if (now.target !== target) walkTo(now.target);
     else playClip();
     held.show(settled ? now.holds : []);
-    // His phone stays in his claws as he walks; the action's things appear once he's there.
-    mando.pieces.phone!.visible = now.phone === "hand";
-    roomProps.show({ phoneRest: now.phoneRest, controllerOnTable: now.controller === "table" });
+    // Things change place once he's there: on his way to lie down the phone
+    // is still in his claws, and on his way to play the controller still on
+    // the table.
+    const carried = now.phone === "hand" || (!settled && now.phone === "rest");
+    mando.pieces.phone!.visible = carried;
+    roomProps.show({
+      phoneRest: carried ? null : now.phoneRest,
+      controllerOnTable: now.controller === "table" || (!settled && now.controller === "hands"),
+    });
   }
 
   /** Puts on what the room does for what they're doing now: the furniture's reactions and the particles. */

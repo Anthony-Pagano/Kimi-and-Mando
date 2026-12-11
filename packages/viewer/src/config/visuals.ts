@@ -1347,7 +1347,8 @@ const SPOTS = {
   searchKitchen: { room: "kitchen", at: [4.2, -2.3], facing: 180, pose: "stand" },
   searchLiving: { room: "livingArea", at: [3.4, 2], facing: 0, pose: "stand" },
   packBedroom: { room: "bedroom", at: [-3.3, -0.4], facing: 180, pose: "stand" },
-  boxPile: { room: "livingArea", at: [4.4, 2.9], facing: 90, pose: "stand" },
+  // Near the front door, but far enough that it stays shut: open, it would hide him from the audience.
+  boxPile: { room: "livingArea", at: [4.2, 1.95], facing: 60, pose: "stand" },
 } satisfies Record<string, Spot>;
 
 /** The name of one of Mando's spots. */
@@ -1544,8 +1545,10 @@ const PROPS = {
 /** Where the phone and controller lie when nobody holds them: [x, y, z] (y above the floor) and a turn in degrees. */
 const PROP_SPOTS = {
   coffeeTable: { at: [2.1, 0.48, 1.35], turn: [0, 20, 0] },
-  nightstand: { at: [-3, 0.51, -3.55], turn: [0, -15, 0] },
-  couchArm: { at: [3.35, 0.62, 2.9], turn: [0, 80, 0] },
+  // Beside the lamp, not under it.
+  nightstand: { at: [-2.87, 0.5, -3.51], turn: [0, -8, 0] },
+  // Along the top of the arm by his head.
+  couchArm: { at: [3.45, 0.725, 2.85], turn: [0, 8, 0] },
 } as const satisfies Record<"coffeeTable" | PhoneRest, { readonly at: Vec3; readonly turn: Vec3 }>;
 
 const right = (prop: PropName): PropHold => ({ prop, hand: "right" });

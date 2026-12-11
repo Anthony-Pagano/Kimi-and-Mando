@@ -645,6 +645,45 @@ describe("the director, as an action goes on", () => {
     expect(roomProp(director, "controllerOnTable")).toBe(true);
   });
 
+  it("picks things up only once he's there: nothing in his hands on the way", () => {
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    director.apply(timed("kitchen", "eatFromFridge", 1, 0.2));
+    let walked = 0;
+    for (let frame = 0; frame < 600 && !at(director, "kitchenStool"); frame++) {
+      director.tick(1 / 30);
+      expect(visibleProps(director)).toEqual([]);
+      walked += 1;
+    }
+    expect(walked).toBeGreaterThan(30);
+    run(director, 2);
+    expect(visibleProps(director)).toEqual(["foodPlate@gripRight"]);
+  });
+
+  it("leaves the controller on the table until he sits down to play", () => {
+    director.apply(update("kitchen", null));
+    director.tick(0);
+    director.apply(timed("livingArea", "gamingMarathon", 3, 1));
+    run(director, 1);
+    expect(director.mandoClip).toBe("walk");
+    expect(roomProp(director, "controllerOnTable")).toBe(true);
+    run(director, 15);
+    expect(roomProp(director, "controllerOnTable")).toBe(false);
+    expect(visibleProps(director)).toEqual(["controller@gripFront"]);
+  });
+
+  it("carries his phone to bed, and puts it down when he lies down", () => {
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    director.apply(timed("bedroom", "sleep", 8, 1));
+    run(director, 1);
+    expect(director.mando.pieces.phone!.visible).toBe(true);
+    expect(roomProp(director, "phoneOnNightstand")).toBe(false);
+    run(director, 25);
+    expect(director.mando.pieces.phone!.visible).toBe(false);
+    expect(roomProp(director, "phoneOnNightstand")).toBe(true);
+  });
+
   // --- The room answering him ---
   /** How brightly the TV's screen glows. */
   const tvGlow = (): number => {

@@ -1,11 +1,12 @@
 // The spots against the built apartment: each seat really is on its
 // furniture, at the right height, and he faces the thing he uses.
 
-import { Raycaster, Vector3 } from "three";
+import { Box3, Mesh, Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
 import { createNavGrid } from "./nav-grid";
+import { createRoomProps } from "./props";
 
 const apartment = createApartment(VISUALS);
 apartment.group.updateMatrixWorld(true);
@@ -60,5 +61,45 @@ describe("spots on their furniture", () => {
   it("sits him on the couch with its back behind him and the floor in front", () => {
     expect(surfaceAt(ahead("couch", -0.35))).toBeGreaterThan(spots.couch.seat! + 0.2);
     expect(grid.isFree(ahead("couch", 0.75))).toBe(true);
+  });
+
+  it("never puts the front door between him and the audience's camera, open or shut", () => {
+    const { openAngle, openDistance } = VISUALS.characters.frontDoor;
+    const door = createApartment(VISUALS).furniture.frontDoor!;
+    const camera = new Vector3(...VISUALS.camera.position);
+    for (const [name, spot] of Object.entries(spots)) {
+      const near = Math.hypot(spot.at[0] - door.position.x, spot.at[1] - door.position.z) < openDistance;
+      door.rotation.y = degrees(near ? openAngle : 0);
+      door.updateMatrixWorld(true);
+      // His middle and his head.
+      for (const height of [0.8, 1.3]) {
+        const from = new Vector3(spot.at[0], floor + height, spot.at[1]);
+        const ray = new Raycaster(from, camera.clone().sub(from).normalize());
+        expect(ray.intersectObject(door, true), `${name} at ${height} m`).toEqual([]);
+      }
+    }
+  });
+});
+
+describe("where the phone and controller lie", () => {
+  it("rests each on top of something, clear of everything else on it", () => {
+    const room = createRoomProps(VISUALS);
+    room.group.updateMatrixWorld(true);
+    for (const thing of room.group.children) {
+      const box = new Box3().setFromObject(thing);
+      const middle = box.getCenter(new Vector3());
+      const under = floor + surfaceAt([middle.x, middle.z]);
+      expect(Math.abs(box.min.y - under), `${thing.name} on its surface`).toBeLessThan(0.02);
+      // A hair smaller, so resting on something doesn't count as cutting into it.
+      const inside = box.clone().expandByScalar(-0.005);
+      for (const piece of furniture) {
+        piece.traverse((part) => {
+          if (!(part instanceof Mesh)) return;
+          const partBox = new Box3().setFromObject(part);
+          // What it lies on may curve up beside it; anything standing higher must be clear of it.
+          if (partBox.max.y > middle.y + 0.03) expect(inside.intersectsBox(partBox), `${thing.name} and ${piece.name}`).toBe(false);
+        });
+      }
+    }
   });
 });

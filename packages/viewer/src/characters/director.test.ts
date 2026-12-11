@@ -506,7 +506,7 @@ describe("the director", () => {
     });
     const faceShown = (): string[] =>
       ["faceBored", "faceSmug", "faceGuilty", "faceExcited"].filter((name) => director.mando.pieces[name]!.visible);
-    const smoke = (): number => director.group.getObjectByName("kimiParticles")!.children.filter((child) => child.visible).length;
+    const smoke = (): number => director.group.getObjectByName("kimiSmoke")!.children.filter((child) => child.visible).length;
 
     director.apply(update("livingArea", "watchTv"));
     director.tick(0);

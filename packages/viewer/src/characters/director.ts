@@ -9,10 +9,10 @@ import { degrees, type ClipName, type FloorPoint, type Pose, type Visuals } from
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
+import { createParticles } from "../scene/particles";
 import { createReactions } from "../scene/reactions";
 import { createKimiAnimator } from "./kimi-motion";
 import { placeholderMando, type MandoModel } from "./load-mando";
-import { createKimiParticles } from "./kimi-particles";
 import { createMandoAnimator } from "./mando-animator";
 import { createMandoFace } from "./mando-face";
 import { DEFAULT_MOODS, nextMoods, type Moods } from "./moods";
@@ -227,13 +227,18 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   // --- Moods ---------------------------------------------------------------
   // His face and her smoke or flame. Only new turns come in (see follow-world.ts).
   const face = createMandoFace(mando);
-  const particles = createKimiParticles(kimi, visuals, random);
+  const particles = createParticles(
+    ({ of, name }) => (of === "furniture" ? apartment.furniture[name] : of === "mando" ? mando.pieces[name] : kimi.pieces[name])!,
+    visuals,
+    random,
+  );
   group.add(particles.group);
   let moods = DEFAULT_MOODS;
 
   function feel(next: Moods): void {
     if (next.mando !== moods.mando) face.show(next.mando);
-    if (next.kimi !== moods.kimi) particles.setMood(next.kimi);
+    const effect = config.kimi.moodEffects[next.kimi];
+    particles.show(effect ? [effect] : []);
     moods = next;
   }
 

@@ -598,6 +598,215 @@ const FURNITURE: readonly FurnitureSpec[] = [
   },
 ];
 
+/** The particle effects (what each looks like is in `EFFECTS`). */
+export const EFFECT_NAMES = [
+  "kimiSmoke",
+  "kimiFlame",
+  "cookSteam",
+  "dishBubbles",
+  "showerWater",
+  "showerSteam",
+  "noodleSteam",
+  "sleepZs",
+  "napZs",
+] as const;
+export type EffectName = (typeof EFFECT_NAMES)[number];
+
+/** The shapes a particle can have. */
+export type ParticleShapeName = "ball" | "drop" | "zed";
+
+/**
+ * A particle's shape, about 1 from its middle to its edge (an effect's
+ * `size` scales it). `facesCamera`: a flat shape that always turns to the
+ * camera, so it can be read from anywhere.
+ */
+export interface ParticleShape {
+  readonly parts: readonly Part[];
+  readonly facesCamera?: boolean;
+}
+
+const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
+  ball: { parts: [{ shape: "sphere", radius: 1, at: [0, 0, 0], color: "#FFFFFF" }] },
+  // A falling drop, drawn long by its speed.
+  drop: { parts: [{ shape: "capsule", radius: 0.14, length: 1.7, at: [0, 0, 0], color: "#FFFFFF" }] },
+  zed: {
+    facesCamera: true,
+    parts: [
+      { shape: "capsule", radius: 0.2, length: 1.2, at: [0, 0.78, 0], turn: [0, 0, 90], color: "#FFFFFF" },
+      { shape: "capsule", radius: 0.2, length: 1.95, at: [0, 0, 0], turn: [0, 0, -38], color: "#FFFFFF" },
+      { shape: "capsule", radius: 0.2, length: 1.2, at: [0, -0.78, 0], turn: [0, 0, 90], color: "#FFFFFF" },
+    ],
+  },
+};
+
+/**
+ * What an effect comes from: a piece of furniture, or one of a character's
+ * pieces, by `name`. `at` is measured from it and turns with it; `above` is
+ * metres straight up on top of that, whichever way it's turned.
+ */
+export interface EffectSource {
+  readonly of: "furniture" | "mando" | "kimi";
+  readonly name: string;
+  readonly at: Vec3;
+  readonly above?: number;
+}
+
+/**
+ * One kind of particle. Sizes are radii in metres, speeds in metres per
+ * second, times in seconds.
+ */
+export interface EffectSpec {
+  readonly shape: ParticleShapeName;
+  readonly from: EffectSource;
+  /** How far to each side of there one may start: along x, up and down, and along z. */
+  readonly spread: Vec3;
+  /** Each particle takes one of these. */
+  readonly colors: readonly string[];
+  /** One comes out every this many seconds, and lasts `life`. */
+  readonly every: number;
+  readonly life: number;
+  /** Which way and how fast they all go, and the fastest each may wander off sideways. */
+  readonly velocity: Vec3;
+  readonly drift: number;
+  /** Size when it appears, and when it's gone. */
+  readonly size: readonly [from: number, to: number];
+  /** How solid it is when it appears, and when it's gone (1 = solid, 0 = can't be seen). */
+  readonly opacity: readonly [from: number, to: number];
+  /** Glow (0 = none, 1 = its full colour), so it shows in shadow too. */
+  readonly glow: number;
+}
+
+/** Just in front of Kimi's snout, in her head's frame. */
+const SNOUT: EffectSource = { of: "kimi", name: "head", at: [0, 0.07, 0.13] };
+
+const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
+  // Kimi frustrated: lilac-grey puffs (art-style.md).
+  kimiSmoke: {
+    shape: "ball",
+    from: SNOUT,
+    spread: [0, 0, 0],
+    colors: ["#D6D0E3"],
+    every: 0.4,
+    life: 1.8,
+    velocity: [0, 0.22, 0],
+    drift: 0.05,
+    size: [0.014, 0.042],
+    opacity: [0.7, 0],
+    glow: 0.25,
+  },
+  // Kimi fed up: a tiny orange and yellow flame, shrinking as it rises.
+  kimiFlame: {
+    shape: "ball",
+    from: SNOUT,
+    spread: [0, 0, 0],
+    colors: ["#FF8A3D", "#FFD45C"],
+    every: 0.05,
+    life: 0.4,
+    velocity: [0, 0.16, 0],
+    drift: 0.015,
+    size: [0.02, 0.005],
+    opacity: [0.95, 0],
+    glow: 1,
+  },
+  // Grey steam off the pan, rising past his head: he cooks with his back to the audience.
+  cookSteam: {
+    shape: "ball",
+    from: { of: "furniture", name: "stove", at: [0.2, 1.1, 0.13] },
+    spread: [0.06, 0.02, 0.05],
+    colors: ["#F1EEEC", "#DEDADA"],
+    every: 0.14,
+    life: 2.4,
+    velocity: [0, 0.5, 0.03],
+    drift: 0.08,
+    size: [0.05, 0.17],
+    opacity: [0.7, 0],
+    glow: 0.35,
+  },
+  // Pastel soap bubbles floating up from the sink: no steam here, so it can't be taken for cooking.
+  dishBubbles: {
+    shape: "ball",
+    from: { of: "furniture", name: "sink", at: [0, 1.04, 0.02] },
+    spread: [0.28, 0.02, 0.1],
+    colors: ["#BFE3F2", "#F7C6D9", "#D9CCF5", "#FFFFFF"],
+    every: 0.16,
+    life: 2.8,
+    velocity: [0, 0.36, 0.02],
+    drift: 0.12,
+    size: [0.03, 0.065],
+    opacity: [0.85, 0.5],
+    glow: 0.45,
+  },
+  // Water falling from the shower head onto him.
+  showerWater: {
+    shape: "drop",
+    from: { of: "furniture", name: "shower", at: [0, 2, 0] },
+    spread: [0.2, 0.04, 0.2],
+    colors: ["#BFE3F2", "#9BD3F0", "#FFFFFF"],
+    every: 0.012,
+    life: 0.72,
+    velocity: [0, -2.6, 0],
+    drift: 0.12,
+    size: [0.09, 0.09],
+    opacity: [0.85, 0.7],
+    glow: 0.5,
+  },
+  showerSteam: {
+    shape: "ball",
+    from: { of: "furniture", name: "shower", at: [0.1, 0.5, 0.1] },
+    spread: [0.45, 0.3, 0.45],
+    colors: ["#FFFFFF", "#EEF6F9"],
+    every: 0.22,
+    life: 3.2,
+    velocity: [0, 0.4, 0],
+    drift: 0.08,
+    size: [0.08, 0.26],
+    opacity: [0.35, 0],
+    glow: 0.4,
+  },
+  // A wisp off the noodle cup in his left hand.
+  noodleSteam: {
+    shape: "ball",
+    from: { of: "mando", name: "gripLeft", at: [0, 0.08, 0.03] },
+    spread: [0.02, 0, 0.02],
+    colors: ["#FFFFFF", "#F1EEEC"],
+    every: 0.22,
+    life: 1.6,
+    velocity: [0, 0.3, 0],
+    drift: 0.04,
+    size: [0.02, 0.07],
+    opacity: [0.75, 0],
+    glow: 0.4,
+  },
+  // Big slow "Z"s drifting up from his pillow.
+  sleepZs: {
+    shape: "zed",
+    from: { of: "mando", name: "head", at: [0, 0, 0], above: 0.4 },
+    spread: [0.03, 0, 0.03],
+    colors: ["#7B5CCB"],
+    every: 1.1,
+    life: 3.6,
+    velocity: [0.14, 0.3, 0.06],
+    drift: 0.03,
+    size: [0.05, 0.16],
+    opacity: [1, 0.2],
+    glow: 0.5,
+  },
+  // A nap: fewer and smaller.
+  napZs: {
+    shape: "zed",
+    from: { of: "mando", name: "head", at: [0, 0, 0], above: 0.35 },
+    spread: [0.03, 0, 0.03],
+    colors: ["#7B5CCB"],
+    every: 2,
+    life: 3.2,
+    velocity: [0.12, 0.26, 0.05],
+    drift: 0.03,
+    size: [0.04, 0.1],
+    opacity: [1, 0.2],
+    glow: 0.5,
+  },
+};
+
 /** The moving pictures a screen can show. */
 export const PICTURE_NAMES = ["show", "game"] as const;
 export type PictureName = (typeof PICTURE_NAMES)[number];
@@ -1528,45 +1737,8 @@ const CHARACTERS = {
       // Her motion (kimi-motion.ts) reads these exact names, so all five must be here.
       pieces: ["body", "head", "wingLeft", "wingRight", "tail"] as readonly string[],
     },
-    /**
-     * Her moods as particles from her snout (art-style.md): lilac-grey smoke
-     * puffs when frustrated, a tiny orange and yellow flame when fed up.
-     * Calm shows nothing. Sizes are radii in metres, speeds in metres per
-     * second, times in seconds.
-     */
-    moods: {
-      /** The most particles out at once (made once, reused). */
-      pool: 48,
-      /** Segments around and down each ball: few, as they're tiny. */
-      segments: [10, 8] as readonly [number, number],
-      /** Where they come from, in her head's frame: just in front of her snout. */
-      snout: [0, 0.07, 0.13] as Vec3,
-      smoke: {
-        colors: ["#D6D0E3"] as readonly string[],
-        /** One puff every this many seconds. */
-        every: 0.4,
-        life: 1.8,
-        /** How fast they float up, and the fastest they drift sideways. */
-        rise: 0.22,
-        drift: 0.05,
-        /** Radius when it appears, and when it has faded away. */
-        size: [0.014, 0.042] as readonly [number, number],
-        opacity: 0.7,
-        /** Glow (0 = none, 1 = its full colour): a little, so the lilac shows in shadow. */
-        glow: 0.25,
-      },
-      flame: {
-        colors: ["#FF8A3D", "#FFD45C"] as readonly string[],
-        every: 0.05,
-        life: 0.4,
-        rise: 0.16,
-        drift: 0.015,
-        // Flames shrink as they rise.
-        size: [0.02, 0.005] as readonly [number, number],
-        opacity: 0.95,
-        glow: 1,
-      },
-    },
+    /** Her moods as particles from her snout (art-style.md): smoke when frustrated, a tiny flame when fed up, nothing when calm. */
+    moodEffects: { calm: null, frustrated: "kimiSmoke", "fed up": "kimiFlame" } as Readonly<Record<KimiMoodName, EffectName | null>>,
     /**
      * Where she hovers beside his shoulder, by his pose: out to his left, up and
      * forward of it, in metres (turned with him; "up" stays up). Higher when he lies
@@ -1794,6 +1966,11 @@ export const VISUALS = {
       round: 0.06,
     },
   },
+
+  /** Particles: what each effect lets out, the shapes they can have, and how finely those are drawn. */
+  effects: EFFECTS,
+  particleShapes: PARTICLE_SHAPES,
+  particleDetail: { curveSegments: 14, rimSegments: 4 },
 
   /** The moving pictures on the TV. */
   pictures: {

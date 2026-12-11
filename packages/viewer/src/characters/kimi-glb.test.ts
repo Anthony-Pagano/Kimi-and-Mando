@@ -77,7 +77,7 @@ describe("the Blender Kimi file", () => {
   it("has her snout where her smoke and flame come from", () => {
     // The snout point (head frame) is just in front of the snout: the nearest of her surface is close by.
     kimi.root.updateMatrixWorld(true);
-    const snout = kimi.pieces.head!.localToWorld(new Vector3(...VISUALS.characters.kimi.moods.snout));
+    const snout = kimi.pieces.head!.localToWorld(new Vector3(...VISUALS.effects.kimiSmoke.from.at));
     let nearest = Infinity;
     kimi.pieces.head!.traverse((part: Object3D) => {
       if (!(part instanceof Mesh) || part.name.startsWith("face")) return;

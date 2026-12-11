@@ -2,19 +2,19 @@
 // the placeholder uses until real ones exist. Both kinds are ordinary
 // three.js animation clips, so the same player blends either.
 
-import type { MandoActionName } from "@kimi-mando/shared";
 import { AnimationClip, Euler, Quaternion, QuaternionKeyframeTrack } from "three";
 import { CLIP_NAMES, degrees, type ClipName, type Pose, type Visuals } from "../config/visuals";
 
 /**
- * The clip for Mando right now. Walking always plays `walk`. Otherwise his
- * action's clip, unless that clip is made for another pose than the spot
- * he's at (talking to Kimi from the couch): then his pose's basic clip.
+ * The clip for Mando right now. Walking plays `walkClip` (usually walk).
+ * Otherwise the look's clip (`wanted`; null for none), unless that clip is
+ * made for another pose than the spot he's at (talking to Kimi from the
+ * couch): then his pose's basic clip.
  */
-export function clipFor(action: MandoActionName | null, pose: Pose, walking: boolean, visuals: Visuals): ClipName {
+export function clipFor(wanted: ClipName | null, pose: Pose, walking: boolean, walkClip: ClipName, visuals: Visuals): ClipName {
   const clips = visuals.characters.mando.clips;
-  if (walking) return "walk";
-  const wanted = (action && clips.forAction[action]) ?? clips.basic[pose];
+  if (walking) return walkClip;
+  if (wanted === null) return clips.basic[pose];
   return clips.poses[wanted] === pose ? wanted : clips.basic[pose];
 }
 

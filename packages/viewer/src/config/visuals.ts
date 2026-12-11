@@ -839,7 +839,8 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
  * his head towards −z: his head points the opposite way to his facing.
  * `seat` is the height of what he sits, lies or stands on (a shower tray),
  * above the room's floor. `from` is where he stands before settling in, for
- * spots inside furniture (a test checks it's clear).
+ * spots inside furniture (a test checks it's clear). `phoneRest`: where his
+ * phone lies while he lies here (one of `propSpots`).
  */
 export interface Spot {
   readonly room: Room;
@@ -848,12 +849,16 @@ export interface Spot {
   readonly pose: Pose;
   readonly seat?: number;
   readonly from?: FloorPoint;
+  readonly phoneRest?: PhoneRest;
 }
+
+/** Where his phone lies while he lies down: on the nightstand, or the couch's arm. */
+export type PhoneRest = "nightstand" | "couchArm";
 
 const SPOTS = {
   // Bedroom
   bedroomIdle: { room: "bedroom", at: [-2.7, -0.6], facing: 45, pose: "stand" },
-  bed: { room: "bedroom", at: [-4.2, -1.95], facing: 0, pose: "lie", seat: 0.52, from: [-4.2, -1.3] },
+  bed: { room: "bedroom", at: [-4.2, -1.95], facing: 0, pose: "lie", seat: 0.52, from: [-4.2, -1.3], phoneRest: "nightstand" },
   bedEdge: { room: "bedroom", at: [-3.6, -2.6], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -2.6] },
   deskStool: { room: "bedroom", at: [-2.25, -2.4], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -1.75] },
   // Bathroom
@@ -868,8 +873,18 @@ const SPOTS = {
   // Living area
   livingIdle: { room: "livingArea", at: [3.9, 0.9], facing: 45, pose: "stand" },
   couch: { room: "livingArea", at: [2.3, 2.85], facing: 180, pose: "sit", seat: 0.57, from: [2.3, 2.05] },
-  couchLie: { room: "livingArea", at: [1.55, 2.85], facing: -90, pose: "lie", seat: 0.57, from: [1.55, 2.05] },
+  couchLie: { room: "livingArea", at: [1.55, 2.85], facing: -90, pose: "lie", seat: 0.57, from: [1.55, 2.05], phoneRest: "couchArm" },
   livingFilm: { room: "livingArea", at: [1, 0.5], facing: 45, pose: "stand" },
+  // Stops on his rounds: cleaning every room, searching for something, carrying boxes out.
+  cleanBedroom: { room: "bedroom", at: [-3.9, -0.9], facing: 180, pose: "stand" },
+  cleanBathroom: { room: "bathroom", at: [-3.2, 2.1], facing: 180, pose: "stand" },
+  cleanKitchen: { room: "kitchen", at: [1.9, -2.6], facing: 180, pose: "stand" },
+  cleanLiving: { room: "livingArea", at: [2.3, 0.7], facing: 0, pose: "stand" },
+  searchBedroom: { room: "bedroom", at: [-2, -1.3], facing: 180, pose: "stand" },
+  searchKitchen: { room: "kitchen", at: [4.2, -2.3], facing: 180, pose: "stand" },
+  searchLiving: { room: "livingArea", at: [3.4, 2], facing: 0, pose: "stand" },
+  packBedroom: { room: "bedroom", at: [-3.3, -0.4], facing: 180, pose: "stand" },
+  boxPile: { room: "livingArea", at: [4.4, 2.9], facing: 90, pose: "stand" },
 } satisfies Record<string, Spot>;
 
 /** The name of one of Mando's spots. */
@@ -888,11 +903,170 @@ const KIMI_SPOTS = {
 /** The name of one of Kimi's spots. */
 export type KimiSpotName = keyof typeof KIMI_SPOTS;
 
+/** The things Mando can hold while he does something (their shapes are in `PROPS`). */
+export const PROP_NAMES = [
+  "controller",
+  "spatula",
+  "plate",
+  "sponge",
+  "sprayBottle",
+  "cloth",
+  "box",
+  "foodPlate",
+  "preppedBox",
+  "noodleCup",
+  "chopsticks",
+  "takeoutBox",
+] as const;
+export type PropName = (typeof PROP_NAMES)[number];
+
+/** Something he holds, and where: in his right or left claws, or in front of him in both arms. */
+export interface PropHold {
+  readonly prop: PropName;
+  readonly hand: "right" | "left" | "front";
+}
+
+/** What can change within a look: the clip, what he holds, whether he's using his phone. */
+export interface LookChange {
+  readonly clip?: ClipName;
+  readonly holds?: readonly PropHold[];
+  /** He's using his phone, so it's in his hand (if he has it). */
+  readonly holdsPhone?: boolean;
+}
+
+/** A part of an action, from `from` (0 = its start, 1 = its end) until the next part. */
+export interface LookPhase extends LookChange {
+  readonly from: number;
+}
+
+/** One stop on a round of the home, and what he does there (default: the look's clip). */
+export interface RouteStop {
+  readonly spot: SpotName;
+  readonly clip?: ClipName;
+}
+
+/**
+ * How one of Mando's actions looks.
+ * - `where`: the spot for each room (a room not listed: its idle spot);
+ *   "phoneSpot", the room's phone spot; "stay", where he already is; or a
+ *   `route` of stops he works through in turn, an equal share of the action
+ *   at each, which may take him round other rooms.
+ * - `clip`: what he plays there (default: his pose's basic clip); `walkClip`:
+ *   what he plays walking during it (default: walk).
+ * - `inRoom`: changes in one room (filming at the desk or with his phone).
+ * - `preppedMeal`: changes when he's eating a meal Kimi prepped.
+ * - `phases`: changes for later parts of the action.
+ */
+export interface MandoLook extends LookChange {
+  readonly where:
+    | { readonly spots: Readonly<Partial<Record<Room, SpotName>>> }
+    | "phoneSpot"
+    | "stay"
+    | { readonly route: readonly RouteStop[] };
+  readonly walkClip?: ClipName;
+  readonly inRoom?: Readonly<Partial<Record<Room, LookChange>>>;
+  readonly preppedMeal?: LookChange;
+  readonly phases?: readonly LookPhase[];
+}
+
+/** How one of Kimi's actions looks: where she goes (a spot, beside Mando, or wandering the rooms). */
+export interface KimiLook {
+  readonly where: KimiSpotName | "mando" | "wander";
+}
+
+const right = (prop: PropName): PropHold => ({ prop, hand: "right" });
+const left = (prop: PropName): PropHold => ({ prop, hand: "left" });
+const front = (prop: PropName): PropHold => ({ prop, hand: "front" });
+
+/**
+ * How each of Mando's actions looks (packages/viewer/plans/2026-12-12-viewer-actions-design.md,
+ * section 3). Away actions have no look at home: he's out of the apartment.
+ */
+const MANDO_LOOKS = {
+  workShift: { where: { spots: {} } },
+  groceryRun: { where: { spots: {} } },
+  lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "sitGaming" },
+  filmContent: {
+    where: { spots: { bedroom: "deskStool", livingArea: "livingFilm" } },
+    clip: "talk",
+    // In the living area he films himself, phone held up.
+    inRoom: { livingArea: { holdsPhone: true } },
+  },
+  gamingMarathon: { where: { spots: { livingArea: "couch" } }, clip: "sitGaming", holds: [front("controller")] },
+  sleep: { where: { spots: { bedroom: "bed" } }, clip: "lieDown" },
+  nap: { where: { spots: { bedroom: "bed", livingArea: "couchLie" } }, clip: "lieDown" },
+  deepClean: {
+    where: {
+      route: [{ spot: "cleanBedroom" }, { spot: "cleanBathroom" }, { spot: "cleanKitchen" }, { spot: "cleanLiving" }],
+    },
+    clip: "idle",
+    holds: [left("sprayBottle"), right("cloth")],
+  },
+  searchForItem: {
+    where: { route: [{ spot: "searchBedroom" }, { spot: "searchKitchen" }, { spot: "searchLiving" }] },
+    clip: "idle",
+  },
+  movingOut: {
+    where: { route: [{ spot: "packBedroom" }, { spot: "boxPile" }, { spot: "packBedroom" }, { spot: "boxPile" }] },
+    clip: "idle",
+    holds: [front("box")],
+  },
+  eatFromFridge: {
+    where: { spots: { kitchen: "kitchenStool" } },
+    clip: "eat",
+    holds: [right("foodPlate")],
+    preppedMeal: { holds: [right("preppedBox")] },
+  },
+  eatInstantNoodles: { where: { spots: { kitchen: "kitchenStool" } }, clip: "eat", holds: [left("noodleCup"), right("chopsticks")] },
+  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "idle", holds: [right("spatula")] },
+  doDishes: { where: { spots: { kitchen: "sink" } }, clip: "idle", holds: [left("plate"), right("sponge")] },
+  shower: { where: { spots: { bathroom: "shower" } }, clip: "idle" },
+  orderTakeout: {
+    where: "phoneSpot",
+    // Ordering on his phone, then eating it when it comes.
+    phases: [
+      { from: 0, clip: "sitPhone", holdsPhone: true },
+      { from: 2 / 3, clip: "eat", holds: [right("takeoutBox")] },
+    ],
+  },
+  scrollPhone: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
+  postContent: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
+  checkFollowerStats: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
+  watchTv: { where: { spots: { livingArea: "couch" } }, clip: "sit" },
+  talkToKimi: { where: "stay", clip: "talk", holdsPhone: true },
+} as const satisfies Record<MandoActionName, MandoLook>;
+
+/** Where Kimi goes for each of her actions. With no action she's beside Mando, or wandering while he's away. */
+const KIMI_LOOKS = {
+  wait: { where: "mando" },
+  talkToMando: { where: "mando" },
+  encourageOrPraise: { where: "mando" },
+  guiltTrip: { where: "mando" },
+  bringUpPastFailures: { where: "mando" },
+  hidePhone: { where: "mando" },
+  leaveNote: { where: "kitchenTable" },
+  makePlan: { where: "desk" },
+  prepareContentIdea: { where: "desk" },
+  setUpCamera: { where: "camera" },
+  layOutWorkStuff: { where: "byFrontDoor" },
+  prepMeal: { where: "fridge" },
+  tidyApartment: { where: "wander" },
+  hideController: { where: "couchCushions" },
+} as const satisfies Record<KimiActionName, KimiLook>;
+
 const CHARACTERS = {
   /** The longest step of time one frame may take, in seconds, so a paused tab doesn't make them jump. */
   maxFrameSeconds: 0.1,
+  /**
+   * How far through an action the shown look may get, as a share of it:
+   * just short of the end, so a look stays at its last part until the world
+   * says the action is over, and never ends by itself.
+   */
+  actionProgressCap: 0.999,
   mando: {
     model: MANDO_MODEL,
+    /** How each of his actions looks: where, what he plays, what he holds. */
+    looks: MANDO_LOOKS as Readonly<Record<MandoActionName, MandoLook>>,
     /** His height in metres, standing. A GLB model is scaled to it. */
     height: 1.55,
     /** Height of the seat of his shorts above his feet, standing: what rests on a seat when he sits. */
@@ -914,35 +1088,6 @@ const CHARACTERS = {
         eat: "sit",
         talk: "stand",
       } as Readonly<Record<ClipName, Pose>>,
-      /**
-       * The clip for each action. If the clip's pose doesn't fit the spot he's
-       * at (talking to Kimi while on the couch), his pose's basic clip below
-       * plays instead. An action missing here (a new one) plays the basic clip.
-       */
-      forAction: {
-        workShift: "idle",
-        lateNightGrind: "sitGaming",
-        filmContent: "talk",
-        gamingMarathon: "sitGaming",
-        sleep: "lieDown",
-        deepClean: "idle",
-        groceryRun: "idle",
-        eatFromFridge: "eat",
-        cookMeal: "idle",
-        orderTakeout: "sitPhone",
-        shower: "idle",
-        scrollPhone: "sitPhone",
-        watchTv: "sit",
-        nap: "lieDown",
-        postContent: "sitPhone",
-        checkFollowerStats: "sitPhone",
-        doDishes: "idle",
-        talkToKimi: "talk",
-        searchForItem: "idle",
-        eatInstantNoodles: "eat",
-        // Forced at an eviction; he stands in the living area until they wake up somewhere new.
-        movingOut: "idle",
-      } as Readonly<Partial<Record<MandoActionName, ClipName>>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
       /** The placeholder's stand-in clips. */
@@ -992,6 +1137,8 @@ const CHARACTERS = {
   },
   kimi: {
     model: KIMI_MODEL,
+    /** Where she goes for each of her actions. */
+    looks: KIMI_LOOKS as Readonly<Record<KimiActionName, KimiLook>>,
     /**
      * Her real model, made in Blender (packages/viewer/blender/build_kimi.py).
      * If the file isn't there or won't load, the placeholder above is used.
@@ -1135,24 +1282,6 @@ const CHARACTERS = {
     swingSpeed: 220,
   },
   spots: SPOTS as Readonly<Record<SpotName, Spot>>,
-  /** Where each action happens, by room. Actions not listed use the room's spots below. */
-  actionSpots: {
-    sleep: { bedroom: "bed" },
-    nap: { bedroom: "bed", livingArea: "couchLie" },
-    lateNightGrind: { bedroom: "deskStool" },
-    filmContent: { bedroom: "deskStool", livingArea: "livingFilm" },
-    gamingMarathon: { livingArea: "couch" },
-    watchTv: { livingArea: "couch" },
-    shower: { bathroom: "shower" },
-    eatFromFridge: { kitchen: "kitchenStool" },
-    eatInstantNoodles: { kitchen: "kitchenStool" },
-    cookMeal: { kitchen: "stove" },
-    doDishes: { kitchen: "sink" },
-  } as Readonly<Partial<Record<MandoActionName, Readonly<Partial<Record<Room, SpotName>>>>>>,
-  /** Phone actions he can do anywhere: he settles at the room's phone spot. */
-  phoneActions: ["scrollPhone", "orderTakeout", "postContent", "checkFollowerStats"] as readonly MandoActionName[],
-  /** Talking to Kimi: he stays where he is. */
-  stayActions: ["talkToKimi"] as readonly MandoActionName[],
   /** Each room's spot for idling (and anything else) and for phone actions. */
   roomSpots: {
     bedroom: { idle: "bedroomIdle", phone: "bedEdge" },
@@ -1161,27 +1290,6 @@ const CHARACTERS = {
     livingArea: { idle: "livingIdle", phone: "couch" },
   } as Readonly<Record<Room, { readonly idle: SpotName; readonly phone: SpotName }>>,
   kimiSpots: KIMI_SPOTS as Readonly<Record<KimiSpotName, { readonly room: Room; readonly at: FloorPoint }>>,
-  /**
-   * Where Kimi goes for each action: one of `kimiSpots`, "mando" (beside his
-   * shoulder; wandering if he's away) or "wander" (around the apartment).
-   * With no action she's beside him, or wandering while he's away.
-   */
-  kimiActionSpots: {
-    talkToMando: "mando",
-    encourageOrPraise: "mando",
-    guiltTrip: "mando",
-    bringUpPastFailures: "mando",
-    hidePhone: "mando",
-    leaveNote: "kitchenTable",
-    makePlan: "desk",
-    prepareContentIdea: "desk",
-    setUpCamera: "camera",
-    layOutWorkStuff: "byFrontDoor",
-    prepMeal: "fridge",
-    tidyApartment: "wander",
-    hideController: "couchCushions",
-    wait: "mando",
-  } as Readonly<Partial<Record<KimiActionName, KimiSpotName | "mando" | "wander">>>,
 };
 
 export const VISUALS = {

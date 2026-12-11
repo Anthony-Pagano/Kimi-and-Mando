@@ -1,0 +1,211 @@
+import { MANDO_ACTIONS, type MandoActionName, type MandoState, type Room, type WorldState } from "@kimi-mando/shared";
+import { describe, expect, it } from "vitest";
+import { VISUALS, type SpotName } from "../config/visuals";
+import { mockStartState } from "../data/mock-script";
+import { fractionDone, mandoNow, type Target } from "./look-now";
+
+const { spots, roomSpots } = VISUALS.characters;
+const ROOMS: readonly Room[] = ["livingArea", "bedroom", "bathroom", "kitchen"];
+
+/** Where each action can happen, from the tables in docs/design/needs-and-actions.md. */
+const WHERE: Record<MandoActionName, readonly Room[] | "away"> = {
+  workShift: "away",
+  groceryRun: "away",
+  lateNightGrind: ["bedroom"],
+  filmContent: ["bedroom", "livingArea"],
+  gamingMarathon: ["livingArea"],
+  sleep: ["bedroom"],
+  deepClean: ROOMS,
+  eatFromFridge: ["kitchen"],
+  cookMeal: ["kitchen"],
+  orderTakeout: ROOMS,
+  shower: ["bathroom"],
+  scrollPhone: ROOMS,
+  watchTv: ["livingArea"],
+  nap: ["bedroom", "livingArea"],
+  postContent: ROOMS,
+  checkFollowerStats: ROOMS,
+  doDishes: ["kitchen"],
+  talkToKimi: ROOMS,
+  searchForItem: ROOMS,
+  eatInstantNoodles: ["kitchen"],
+  movingOut: ["livingArea"],
+};
+
+/** Mando in a room doing an action: the mock's starting Mando, so new shared fields don't break this. */
+const WORLD = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+const START = WORLD.mando;
+const HOUR = 3_600_000;
+function mando(location: MandoState["location"], action: MandoActionName | null): MandoState {
+  return { ...START, location, activity: action === null ? null : { action, startedAt: 0, endsAt: HOUR } };
+}
+const ITEMS: WorldState["items"] = { phone: "withMando", controller: "livingArea" };
+
+/** Where he goes, from the look, at the start of the action. */
+const spotFor = (state: MandoState, current: Target | null): Target => mandoNow(state, ITEMS, 0, current, VISUALS).target;
+
+/** The actions whose look takes him round the home, outside the room the world names. */
+const ROUTES = new Set<MandoActionName>(["deepClean", "searchForItem", "movingOut"]);
+
+describe("where he goes for an action", () => {
+  it("covers every action in the design", () => {
+    expect(Object.keys(WHERE).sort()).toEqual([...MANDO_ACTIONS].sort());
+  });
+
+  it("sends him away for away actions", () => {
+    for (const action of MANDO_ACTIONS) {
+      if (WHERE[action] === "away") expect(spotFor(mando("away", action), null)).toBe("away");
+    }
+  });
+
+  it("puts every action, in every room the design allows, at a spot in that room", () => {
+    for (const action of MANDO_ACTIONS) {
+      const rooms = WHERE[action];
+      if (rooms === "away" || ROUTES.has(action)) continue;
+      for (const room of rooms) {
+        const spot = spotFor(mando(room, action), null);
+        expect(spot, `${action} in ${room}`).not.toBe("away");
+        expect(spots[spot as SpotName].room, `${action} in ${room}`).toBe(room);
+      }
+    }
+  });
+
+  it("uses the furniture for each action: bed to sleep, couch for TV, stove to cook", () => {
+    expect(spotFor(mando("bedroom", "sleep"), null)).toBe("bed");
+    expect(spotFor(mando("livingArea", "watchTv"), null)).toBe("couch");
+    expect(spotFor(mando("livingArea", "gamingMarathon"), null)).toBe("couch");
+    expect(spotFor(mando("kitchen", "cookMeal"), null)).toBe("stove");
+    expect(spotFor(mando("kitchen", "doDishes"), null)).toBe("sink");
+    expect(spotFor(mando("bathroom", "shower"), null)).toBe("shower");
+    expect(spotFor(mando("bedroom", "filmContent"), null)).toBe("deskStool");
+  });
+
+  it("uses the room's phone spot for phone actions, and its idle spot when idle", () => {
+    for (const room of ROOMS) {
+      expect(spotFor(mando(room, "scrollPhone"), null)).toBe(roomSpots[room].phone);
+      expect(spotFor(mando(room, null), null)).toBe(roomSpots[room].idle);
+    }
+  });
+
+  it("keeps him where he is to talk, if that's in the same room", () => {
+    expect(spotFor(mando("livingArea", "talkToKimi"), "couch")).toBe("couch");
+    expect(spotFor(mando("kitchen", "talkToKimi"), "couch")).toBe("kitchenIdle");
+    expect(spotFor(mando("kitchen", "talkToKimi"), null)).toBe("kitchenIdle");
+    expect(spotFor(mando("kitchen", "talkToKimi"), "away")).toBe("kitchenIdle");
+  });
+
+  it("falls back to the room's idle spot for an action in an unexpected room", () => {
+    expect(spotFor(mando("bathroom", "cookMeal"), null)).toBe("bathroomIdle");
+  });
+});
+
+describe("the spots in the config", () => {
+  it("sit inside their rooms, with where he steps in from", () => {
+    for (const [name, spot] of Object.entries(spots)) {
+      const { x, z } = VISUALS.apartment.rooms[spot.room];
+      for (const [px, pz] of [spot.at, spot.from ?? spot.at]) {
+        expect(px, name).toBeGreaterThan(x[0]);
+        expect(px, name).toBeLessThan(x[1]);
+        expect(pz, name).toBeGreaterThan(z[0]);
+        expect(pz, name).toBeLessThan(z[1]);
+      }
+    }
+  });
+
+  it("give a seat height for sitting and lying", () => {
+    for (const [name, spot] of Object.entries(spots)) {
+      if (spot.pose !== "stand") expect(spot.seat, name).toBeGreaterThan(0);
+    }
+  });
+
+});
+
+describe("what he does as the action goes on", () => {
+  const at = (action: MandoActionName, room: MandoState["location"], fraction: number, items = ITEMS) =>
+    mandoNow(mando(room, action), items, fraction * HOUR, null, VISUALS);
+
+  it("works out how far through an action the time is, held just short of the end", () => {
+    const activity = { startedAt: 1000, endsAt: 3000 };
+    const cap = VISUALS.characters.actionProgressCap;
+    expect(fractionDone(activity, 1000, cap)).toBe(0);
+    expect(fractionDone(activity, 2000, cap)).toBe(0.5);
+    expect(fractionDone(activity, 500, cap)).toBe(0);
+    // Past the end, before the update that ends it: still the last part, never finished by itself.
+    expect(fractionDone(activity, 9000, cap)).toBe(VISUALS.characters.actionProgressCap);
+  });
+
+  it("goes from stop to stop on a route as the time moves", () => {
+    expect(at("deepClean", "livingArea", 0.1).target).toBe("cleanBedroom");
+    expect(at("deepClean", "livingArea", 0.3).target).toBe("cleanBathroom");
+    expect(at("deepClean", "livingArea", 0.6).target).toBe("cleanKitchen");
+    expect(at("deepClean", "livingArea", 0.9).target).toBe("cleanLiving");
+  });
+
+  it("stays at the last stop once the time is past the end", () => {
+    expect(at("deepClean", "livingArea", 3).target).toBe("cleanLiving");
+  });
+
+  it("starts at the first stop when there's no time yet", () => {
+    expect(mandoNow(mando("livingArea", "deepClean"), ITEMS, null, null, VISUALS).target).toBe("cleanBedroom");
+  });
+
+  it("changes clip and what he holds with the action's phases", () => {
+    const ordering = at("orderTakeout", "livingArea", 0.5);
+    expect(ordering).toMatchObject({ target: "couch", clip: "sitPhone", holds: [], phone: "hand" });
+    const eating = at("orderTakeout", "livingArea", 0.8);
+    expect(eating).toMatchObject({ target: "couch", clip: "eat", phone: "none" });
+    expect(eating.holds.map((hold) => hold.prop)).toEqual(["takeoutBox"]);
+  });
+
+  it("holds a prepped meal's box instead of a plate when he eats one", () => {
+    const state = mando("kitchen", "eatFromFridge");
+    const prepped = { ...state, activity: { ...state.activity!, boosts: { preppedMeal: true } } };
+    expect(mandoNow(state, ITEMS, 0, null, VISUALS).holds.map((hold) => hold.prop)).toEqual(["foodPlate"]);
+    expect(mandoNow(prepped, ITEMS, 0, null, VISUALS).holds.map((hold) => hold.prop)).toEqual(["preppedBox"]);
+  });
+
+  it("films at the desk without his phone, and holds it up to film in the living area", () => {
+    expect(at("filmContent", "bedroom", 0.5).phone).toBe("none");
+    expect(at("filmContent", "livingArea", 0.5).phone).toBe("hand");
+  });
+});
+
+describe("where his phone and the controller are", () => {
+  const now = (action: MandoActionName | null, room: MandoState["location"], items = ITEMS) =>
+    mandoNow(mando(room, action), items, 0, null, VISUALS);
+
+  it("has the phone in his hand with nothing to do, or for an action that uses it", () => {
+    expect(now(null, "kitchen").phone).toBe("hand");
+    expect(now("scrollPhone", "kitchen").phone).toBe("hand");
+    expect(now("talkToKimi", "kitchen").phone).toBe("hand");
+  });
+
+  it("puts the phone away for an action that doesn't use it", () => {
+    for (const action of ["cookMeal", "doDishes", "watchTv", "lateNightGrind", "searchForItem", "gamingMarathon"] as const) {
+      const room = action === "lateNightGrind" ? "bedroom" : action === "watchTv" || action === "gamingMarathon" ? "livingArea" : "kitchen";
+      expect(now(action, room).phone, action).toBe("none");
+    }
+  });
+
+  it("rests the phone by him while he lies down", () => {
+    expect(now("sleep", "bedroom")).toMatchObject({ phone: "rest", phoneRest: "nightstand" });
+    expect(now("nap", "livingArea")).toMatchObject({ phone: "rest", phoneRest: "couchArm" });
+  });
+
+  it("shows a hidden phone nowhere, even for an action that would use it", () => {
+    const hidden = { ...ITEMS, phone: "hidden" as const };
+    expect(now("scrollPhone", "kitchen", hidden).phone).toBe("none");
+    expect(now("sleep", "bedroom", hidden).phone).toBe("none");
+  });
+
+  it("puts the controller in his hands to game, on the table otherwise, and nowhere when hidden", () => {
+    expect(now("gamingMarathon", "livingArea").controller).toBe("hands");
+    expect(now("watchTv", "livingArea").controller).toBe("table");
+    expect(now(null, "kitchen", { ...ITEMS, controller: "hidden" }).controller).toBe("none");
+  });
+
+  it("is away with nothing to show when he's out", () => {
+    expect(now("workShift", "away")).toMatchObject({ target: "away", holds: [] });
+  });
+});
+

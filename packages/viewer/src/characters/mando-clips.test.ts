@@ -1,4 +1,4 @@
-import { MANDO_ACTIONS } from "@kimi-mando/shared";
+import type { MandoActionName } from "@kimi-mando/shared";
 import { Box3, Quaternion, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { CLIP_NAMES, degrees, VISUALS, type ClipName, type Pose } from "../config/visuals";
@@ -8,14 +8,11 @@ import { buildStandInClips, clipFor, liftFor } from "./mando-clips";
 
 const clips = VISUALS.characters.mando.clips;
 
-describe("the clip table", () => {
-  it("names only real actions and real clips", () => {
-    for (const [action, clip] of Object.entries(clips.forAction)) {
-      expect(MANDO_ACTIONS, action).toContain(action);
-      expect(CLIP_NAMES, `${action} → ${clip}`).toContain(clip);
-    }
-  });
+/** What he plays settled into a pose, for an action's look (null: no action). */
+const played = (action: MandoActionName | null, pose: Pose): ClipName =>
+  clipFor(action ? (VISUALS.characters.mando.looks[action].clip ?? null) : null, pose, false, "walk", VISUALS);
 
+describe("the clip table", () => {
   it("gives each pose a basic clip made for that pose", () => {
     for (const pose of ["stand", "sit", "lie"] as const) {
       expect(clips.poses[clips.basic[pose]]).toBe(pose);
@@ -25,7 +22,6 @@ describe("the clip table", () => {
   it.each<[string | null, Pose, ClipName]>([
     ["watchTv", "sit", "sit"],
     ["scrollPhone", "sit", "sitPhone"],
-    ["orderTakeout", "sit", "sitPhone"],
     ["gamingMarathon", "sit", "sitGaming"],
     ["lateNightGrind", "sit", "sitGaming"],
     ["sleep", "lie", "lieDown"],
@@ -37,25 +33,29 @@ describe("the clip table", () => {
     [null, "sit", "sit"],
     [null, "lie", "lieDown"],
   ])("plays %s %s as %s", (action, pose, clip) => {
-    expect(clipFor(action as never, pose, false, VISUALS)).toBe(clip);
+    expect(played(action as MandoActionName | null, pose)).toBe(clip);
   });
 
   it("falls back to the pose's basic clip when the action's clip is made for another pose", () => {
     // Talking to Kimi from the couch: he stays seated.
-    expect(clipFor("talkToKimi", "sit", false, VISUALS)).toBe("sit");
+    expect(played("talkToKimi", "sit")).toBe("sit");
     // Scrolling while standing somewhere: no sitting in mid-air.
-    expect(clipFor("scrollPhone", "stand", false, VISUALS)).toBe("idle");
+    expect(played("scrollPhone", "stand")).toBe("idle");
     // Watching TV lying on the couch.
-    expect(clipFor("watchTv", "lie", false, VISUALS)).toBe("lieDown");
+    expect(played("watchTv", "lie")).toBe("lieDown");
   });
 
   it("walks whatever he's doing", () => {
-    expect(clipFor("sleep", "stand", true, VISUALS)).toBe("walk");
-    expect(clipFor(null, "stand", true, VISUALS)).toBe("walk");
+    expect(clipFor("lieDown", "stand", true, "walk", VISUALS)).toBe("walk");
+    expect(clipFor(null, "stand", true, "walk", VISUALS)).toBe("walk");
   });
 
-  it("plays the basic clip for an action it doesn't know yet", () => {
-    expect(clipFor("someNewAction" as never, "sit", false, VISUALS)).toBe("sit");
+  it("walks with the action's own walking clip when it has one", () => {
+    expect(clipFor("idle", "stand", true, "talk", VISUALS)).toBe("talk");
+  });
+
+  it("plays the pose's basic clip when the look names none", () => {
+    expect(clipFor(null, "sit", false, "walk", VISUALS)).toBe("sit");
   });
 });
 

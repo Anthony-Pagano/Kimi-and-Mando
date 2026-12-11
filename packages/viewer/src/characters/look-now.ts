@@ -1,0 +1,116 @@
+// What to show of Mando right now: where he should be, what he plays, what
+// he holds, and where his phone and the controller are. It reads only the
+// world's state, the look table in the config and the shown time, so the
+// same state and time always give the same answer. It decides nothing about
+// the world: the world says his room and action; this picks how that looks.
+
+import type { EpochMs, MandoState, WorldState } from "@kimi-mando/shared";
+import type { ClipName, LookChange, MandoLook, PhoneRest, PropHold, SpotName, Visuals } from "../config/visuals";
+
+/** Where Mando should be: a spot, or out of the apartment. */
+export type Target = SpotName | "away";
+
+/** What to show of him now. */
+export interface MandoNow {
+  readonly target: Target;
+  /** What he plays once settled there; null for his pose's basic clip. */
+  readonly clip: ClipName | null;
+  /** What he plays walking. */
+  readonly walkClip: ClipName;
+  readonly holds: readonly PropHold[];
+  /** His phone: in his hand, lying by him (at `phoneRest`), or not shown (in his pocket, or hidden by Kimi). */
+  readonly phone: "hand" | "rest" | "none";
+  readonly phoneRest: PhoneRest | null;
+  /** The controller: in his hands, on the coffee table, or not shown (hidden by Kimi). */
+  readonly controller: "hands" | "table" | "none";
+}
+
+/**
+ * How far through an action `time` is: 0 at its start, held just short of 1
+ * (the config's `actionProgressCap`), so the look stays at its last part
+ * until the world says the action is over.
+ */
+export function fractionDone(activity: { readonly startedAt: EpochMs; readonly endsAt: EpochMs }, time: EpochMs, cap: number): number {
+  const length = activity.endsAt - activity.startedAt;
+  const done = length > 0 ? (time - activity.startedAt) / length : 0;
+  return Math.max(0, Math.min(cap, done));
+}
+
+/**
+ * What to show of Mando, for his state, the items, the shown game time
+ * (null before there is one: the start of his action) and where he is now
+ * (null before the first update; talking keeps him there).
+ */
+export function mandoNow(
+  mando: MandoState,
+  items: WorldState["items"],
+  time: EpochMs | null,
+  current: Target | null,
+  visuals: Visuals,
+): MandoNow {
+  const config = visuals.characters;
+  const activity = mando.activity;
+  const look: MandoLook | null = activity ? config.mando.looks[activity.action] : null;
+  const fraction = activity && time !== null ? fractionDone(activity, time, config.actionProgressCap) : 0;
+  const target = targetFor(mando, look, fraction, current, visuals);
+
+  // The look, with each change that applies laid over it in turn.
+  const room = mando.location === "away" ? null : mando.location;
+  const phase = look?.phases?.filter((each) => each.from <= fraction).at(-1);
+  const changes: (LookChange | undefined)[] = [
+    look ?? undefined,
+    room ? look?.inRoom?.[room] : undefined,
+    activity?.boosts?.preppedMeal ? look?.preppedMeal : undefined,
+    phase,
+  ];
+  let clip: ClipName | null = null;
+  let holds: readonly PropHold[] = [];
+  let holdsPhone = look === null;
+  for (const change of changes) {
+    if (!change) continue;
+    if (change.clip !== undefined) clip = change.clip;
+    // A phase that names its own clip is a new part of the action: it says what's held afresh.
+    if (change.holds !== undefined || change === phase) holds = change.holds ?? [];
+    if (change.holdsPhone !== undefined || change === phase) holdsPhone = change.holdsPhone ?? false;
+  }
+  const stop = look && typeof look.where === "object" && "route" in look.where ? routeStop(look.where.route, fraction) : null;
+  if (stop?.clip !== undefined) clip = stop.clip;
+
+  const spot = target === "away" ? null : config.spots[target];
+  const lying = spot?.pose === "lie";
+  let phone: MandoNow["phone"] = "none";
+  if (items.phone === "withMando" && target !== "away") {
+    if (lying) phone = "rest";
+    else if (holdsPhone) phone = "hand";
+  }
+  return {
+    target,
+    clip,
+    walkClip: look?.walkClip ?? "walk",
+    holds: target === "away" ? [] : holds,
+    phone,
+    phoneRest: phone === "rest" ? (spot?.phoneRest ?? null) : null,
+    controller: items.controller === "hidden" ? "none" : holds.some((hold) => hold.prop === "controller") ? "hands" : "table",
+  };
+}
+
+/** The stop on a route for how far through the action he is: an equal share each. */
+function routeStop<T>(route: readonly T[], fraction: number): T | null {
+  return route[Math.min(route.length - 1, Math.floor(fraction * route.length))] ?? null;
+}
+
+/** Where he should be for his state and look. */
+function targetFor(mando: MandoState, look: MandoLook | null, fraction: number, current: Target | null, visuals: Visuals): Target {
+  const { spots, roomSpots } = visuals.characters;
+  const room = mando.location;
+  if (room === "away") return "away";
+  const idle = roomSpots[room].idle;
+  if (look === null) return idle;
+  const where = look.where;
+  if (where === "stay") {
+    return current !== null && current !== "away" && spots[current].room === room ? current : idle;
+  }
+  if (where === "phoneSpot") return roomSpots[room].phone;
+  if ("route" in where) return routeStop(where.route, fraction)?.spot ?? idle;
+  return where.spots[room] ?? idle;
+}

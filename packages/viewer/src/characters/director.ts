@@ -3,7 +3,7 @@
 // it and walks (or flies) them there, a frame at a time. It never decides
 // what they do. Kimi's wandering while he's away is only for show.
 
-import type { MandoActionName, WorldState } from "@kimi-mando/shared";
+import type { WorldState } from "@kimi-mando/shared";
 import { Box3, Group, Vector3, type Object3D } from "three";
 import { degrees, type ClipName, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
 import type { LogEntry, WorldUpdate } from "../data/feed";
@@ -17,7 +17,7 @@ import { DEFAULT_MOODS, nextMoods, type Moods } from "./moods";
 import { clipFor, liftFor } from "./mando-clips";
 import { createKimi, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
-import { spotFor, type Target } from "./spots";
+import { mandoNow, type MandoNow, type Target } from "./look-now";
 import { facingAlong, facingOf, turnTowards, Walker } from "./walker";
 
 export interface Director {
@@ -82,8 +82,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let settled = false;
   /** His pose right now (standing while he walks). */
   let mandoPose: Pose = "stand";
-  /** What he's doing, from the latest update (null when nothing). */
-  let action: MandoActionName | null = null;
+  /** How he should look now: where, what he plays, what he holds (from the latest update). */
+  let now: MandoNow | null = null;
   // How high his body is lifted (onto a seat, a bed): moving from `liftFrom`
   // to `liftTo` over the same time as the clips blend, so getting up or
   // lying down never jumps.
@@ -100,7 +100,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   /** Plays the clip that goes with his action, his pose and whether he's walking. */
   function playClip(): void {
-    mandoAnimator.play(clipFor(action, mandoPose, !settled, visuals));
+    mandoAnimator.play(clipFor(now?.clip ?? null, mandoPose, !settled, now?.walkClip ?? "walk", visuals));
   }
 
   function settle(): void {
@@ -230,7 +230,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   function aimFor(state: WorldState): KimiAim {
     const action = state.kimi.activity?.action;
     // An action with no entry in the table (a new one) keeps her with Mando.
-    const where = (action === undefined ? undefined : config.kimiActionSpots[action]) ?? "mando";
+    const where = (action === undefined ? undefined : config.kimi.looks[action]?.where) ?? "mando";
     if (where === "wander") return { kind: "wander" };
     if (where === "mando") return state.mando.location === "away" ? { kind: "wander" } : { kind: "mando" };
     return { kind: "spot", at: config.kimiSpots[where].at };
@@ -331,8 +331,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       }
       feel(nextMoods(moods, log));
       mando.pieces.phone!.visible = state.items.phone === "withMando";
-      action = state.mando.activity?.action ?? null;
-      const next = spotFor(state.mando, target, visuals);
+      now = mandoNow(state.mando, state.items, state.time, target, visuals);
+      const next = now.target;
       if (target === null) placeAt(next);
       else if (next !== target) walkTo(next);
       // Same place, new action (he starts talking to Kimi from the couch).

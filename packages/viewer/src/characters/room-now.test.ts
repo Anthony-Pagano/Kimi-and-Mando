@@ -90,6 +90,30 @@ describe("the ring light", () => {
   });
 });
 
+describe("the fridge", () => {
+  const fridge = VISUALS.apartment.furniture.find((each) => each.name === "fridge")!.at;
+  const near: FloorPoint = [fridge[0], fridge[1] + VISUALS.characters.fridge.openDistance - 0.1];
+  const far: FloorPoint = [fridge[0], fridge[1] + VISUALS.characters.fridge.openDistance + 0.1];
+  const open = (now: RoomNow): boolean => (now.reactions.fridgeOpen ?? 0) > 0;
+
+  it("opens for Mando when he eats from it or cooks, only while he's near, even on his way", () => {
+    for (const action of ["eatFromFridge", "cookMeal"] as const) {
+      expect(open(ask("kitchen", action, { mandoAt: near, settled: false })), action).toBe(true);
+      expect(open(ask("kitchen", action, { mandoAt: far })), action).toBe(false);
+    }
+  });
+
+  it("opens for Kimi when she preps a meal, only while she's near", () => {
+    expect(open(ask("away", "workShift", { mandoAt: null, kimi: "prepMeal", kimiAt: near }))).toBe(true);
+    expect(open(ask("away", "workShift", { mandoAt: null, kimi: "prepMeal", kimiAt: far }))).toBe(false);
+  });
+
+  it("stays shut for anyone near it who doesn't need it", () => {
+    expect(open(ask("kitchen", "doDishes", { mandoAt: near, kimiAt: near }))).toBe(false);
+    expect(open(ask("kitchen", null, { mandoAt: near, kimi: "talkToMando", kimiAt: near }))).toBe(false);
+  });
+});
+
 describe("Kimi's mood", () => {
   it("smokes or flames beside whatever else is on", () => {
     const world: WorldState = { ...START, mando: { ...START.mando, location: "kitchen", activity: { action: "cookMeal", startedAt: 0, endsAt: HOUR } } };

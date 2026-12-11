@@ -368,6 +368,8 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "eatFromFridge",
     minutes: 15,
     room: "kitchen",
+    // Longer than usual: he goes by the fridge first.
+    realSeconds: 30,
     thought: "Cold leftovers. The breakfast of champions who are running late.",
     mood: "bored",
     speech: "",
@@ -505,6 +507,8 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "cookMeal",
     minutes: 30,
     room: "kitchen",
+    // Longer than usual: he goes by the fridge first.
+    realSeconds: 30,
     thought: "Two followers. That's two people. That's basically a crowd.",
     mood: "excited",
     speech: "",

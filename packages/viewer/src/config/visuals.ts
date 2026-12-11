@@ -1332,6 +1332,8 @@ const SPOTS = {
   kitchenIdle: { room: "kitchen", at: [0.2, -2.3], facing: 45, pose: "stand" },
   stove: { room: "kitchen", at: [1, -3.05], facing: 180, pose: "stand", from: [1, -2.6] },
   sink: { room: "kitchen", at: [2.8, -3.05], facing: 180, pose: "stand", from: [2.8, -2.8] },
+  // Before the fridge, just outside the sweep of its door.
+  fridge: { room: "kitchen", at: [4.8, -2.2], facing: 180, pose: "stand" },
   kitchenStool: { room: "kitchen", at: [2.85, -2], facing: 90, pose: "sit", seat: 0.54, from: [2.15, -2] },
   // Living area
   livingIdle: { room: "livingArea", at: [3.9, 0.9], facing: 45, pose: "stand" },
@@ -1358,7 +1360,7 @@ export type SpotName = keyof typeof SPOTS;
 const KIMI_SPOTS = {
   camera: { room: "bedroom", at: [-1.75, -1.85] },
   desk: { room: "bedroom", at: [-1.6, -2.95] },
-  fridge: { room: "kitchen", at: [4.6, -2.85] },
+  fridge: { room: "kitchen", at: [4.85, -2.2] },
   kitchenTable: { room: "kitchen", at: [3.9, -2.05] },
   byFrontDoor: { room: "livingArea", at: [4.9, 2.1] },
   couchCushions: { room: "livingArea", at: [3.1, 2.6] },
@@ -1424,6 +1426,9 @@ export interface RouteStop {
  * - `inRoom`: changes in one room (filming at the desk or with his phone).
  * - `preppedMeal`: changes when he's eating a meal Kimi prepped.
  * - `phases`: changes for later parts of the action.
+ * - `via`: a spot he stops at for a moment on his way there, when he starts
+ *   the action (the fridge, to get the food).
+ * - `usesFridge`: the fridge opens for him while he's near it.
  */
 export interface MandoLook extends LookChange {
   readonly where:
@@ -1435,11 +1440,14 @@ export interface MandoLook extends LookChange {
   readonly inRoom?: Readonly<Partial<Record<Room, LookChange>>>;
   readonly preppedMeal?: LookChange;
   readonly phases?: readonly LookPhase[];
+  readonly via?: SpotName;
+  readonly usesFridge?: boolean;
 }
 
-/** How one of Kimi's actions looks: where she goes (a spot, beside Mando, or wandering the rooms). */
+/** How one of Kimi's actions looks: where she goes (a spot, beside Mando, or wandering the rooms), and whether the fridge opens for her there. */
 export interface KimiLook {
   readonly where: KimiSpotName | "mando" | "wander";
+  readonly usesFridge?: boolean;
 }
 
 /**
@@ -1594,9 +1602,11 @@ const MANDO_LOOKS = {
     clip: "eat",
     holds: [right("foodPlate")],
     preppedMeal: { holds: [right("preppedBox")] },
+    via: "fridge",
+    usesFridge: true,
   },
   eatInstantNoodles: { where: { spots: { kitchen: "kitchenStool" } }, clip: "eat", holds: [left("noodleCup"), right("chopsticks")], effects: ["noodleSteam"] },
-  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "idle", holds: [right("spatula")], room: ["stoveOn"], effects: ["cookSteam"] },
+  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "idle", holds: [right("spatula")], room: ["stoveOn"], effects: ["cookSteam"], via: "fridge", usesFridge: true },
   doDishes: { where: { spots: { kitchen: "sink" } }, clip: "idle", holds: [left("plate"), right("sponge")], room: ["sinkOn", "cleanPlates"], effects: ["dishBubbles"] },
   shower: { where: { spots: { bathroom: "shower" } }, clip: "idle", effects: ["showerWater", "showerSteam"] },
   orderTakeout: {
@@ -1627,7 +1637,7 @@ const KIMI_LOOKS = {
   prepareContentIdea: { where: "desk" },
   setUpCamera: { where: "camera" },
   layOutWorkStuff: { where: "byFrontDoor" },
-  prepMeal: { where: "fridge" },
+  prepMeal: { where: "fridge", usesFridge: true },
   tidyApartment: { where: "wander" },
   hideController: { where: "couchCushions" },
 } as const satisfies Record<KimiActionName, KimiLook>;
@@ -1824,6 +1834,13 @@ const CHARACTERS = {
     walkThrough: ["rug", "frontDoor"],
     /** Where he goes when he leaves (outside the front door), and comes back from. */
     outside: [6.4, 2.6] as FloorPoint,
+  },
+  /** The fridge opens as someone who needs it comes near. */
+  fridge: {
+    /** How near, from its middle, in metres. */
+    openDistance: 1.6,
+    /** How long Mando stands at it on his way to eat or cook, in seconds. */
+    lingerSeconds: 1.2,
   },
   /** The front door swings open as Mando comes near. */
   frontDoor: {

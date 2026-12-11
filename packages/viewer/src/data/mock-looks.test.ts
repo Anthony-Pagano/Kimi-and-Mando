@@ -93,14 +93,16 @@ describe("the made-up day", () => {
       const activity = shown!.state.mando.activity;
       if (!activity) continue;
       const look = mando.looks[activity.action];
-      if (typeof look.where !== "object" || director.mandoClip === "walk") continue;
-      const stops = "route" in look.where ? look.where.route.map((stop) => stop.spot) : Object.values(look.where.spots);
+      if (typeof look.where !== "object") continue;
+      const { location } = shown!.state.mando;
+      const only = "spots" in look.where && location !== "away" ? look.where.spots[location] : undefined;
+      const stops = "route" in look.where ? look.where.route.map((stop) => stop.spot) : only ? [only] : [];
       const { x, z } = director.mando.root.position;
       for (const stop of stops) {
         const key = `${activity.action} ${stop} ${activity.startedAt}`;
-        if (Math.hypot(x - spots[stop].at[0], z - spots[stop].at[1]) < 0.05) settled.set(key, (settled.get(key) ?? 0) + step);
+        const there = director.mandoClip !== "walk" && Math.hypot(x - spots[stop].at[0], z - spots[stop].at[1]) < 0.05;
         // A stop he never reaches counts too, as no time at all.
-        else if ("route" in look.where) settled.set(key, settled.get(key) ?? 0);
+        settled.set(key, (settled.get(key) ?? 0) + (there ? step : 0));
       }
     }
     source.stop();

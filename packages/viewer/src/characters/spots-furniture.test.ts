@@ -5,6 +5,7 @@ import { Box3, Mesh, Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
+import { distanceToLeg } from "./director";
 import { createNavGrid } from "./nav-grid";
 import { createRoomProps } from "./props";
 
@@ -61,6 +62,24 @@ describe("spots on their furniture", () => {
   it("sits him on the couch with its back behind him and the floor in front", () => {
     expect(surfaceAt(ahead("couch", -0.35))).toBeGreaterThan(spots.couch.seat! + 0.2);
     expect(grid.isFree(ahead("couch", 0.75))).toBe(true);
+  });
+
+  it("keeps Mando and Kimi out of the fridge door's way as it swings", () => {
+    const rooms = createApartment(VISUALS);
+    const door = rooms.pieces["fridge.door"]!;
+    const spec = VISUALS.apartment.furniture.find((each) => each.name === "fridge")!.pieces!.find((each) => each.name === "door")!;
+    const reach = VISUALS.characters.walking.bodyRadius;
+    const stands = [spots.fridge.at, VISUALS.characters.kimiSpots.fridge.at];
+    for (let share = 0; share <= 1.001; share += 0.1) {
+      door.rotation.y = degrees(spec.openAngle!) * share;
+      rooms.group.updateMatrixWorld(true);
+      // The door's leaf as a line on the floor, from its hinge to its far edge.
+      const hinge = door.localToWorld(new Vector3(0, 0, 0.05));
+      const edge = door.localToWorld(new Vector3(0.85, 0, 0.05));
+      for (const point of stands) {
+        expect(distanceToLeg(point, [hinge.x, hinge.z], [edge.x, edge.z]), `door ${share.toFixed(1)} open`).toBeGreaterThan(reach);
+      }
+    }
   });
 
   it("never puts the front door between him and the audience's camera, open or shut", () => {

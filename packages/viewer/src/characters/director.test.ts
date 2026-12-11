@@ -684,6 +684,66 @@ describe("the director, as an action goes on", () => {
     expect(roomProp(director, "phoneOnNightstand")).toBe(true);
   });
 
+  // --- The trip to the fridge ---
+  const doorAngle = (): number => Math.abs(apartment.pieces["fridge.door"]!.rotation.y);
+
+  it("goes by the fridge on his way to eat: it opens for him, and shuts again once he's at the table", () => {
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    director.apply(timed("kitchen", "eatFromFridge", 1, 0.1));
+    let [reached, widest] = [false, 0];
+    run(director, 25, () => {
+      if (at(director, "fridge")) reached = true;
+      widest = Math.max(widest, doorAngle());
+    });
+    expect(reached).toBe(true);
+    expect(widest).toBeGreaterThan(degrees(80));
+    expect(at(director, "kitchenStool")).toBe(true);
+    expect(doorAngle()).toBe(0);
+  });
+
+  it("stands at the fridge for a moment, not walking on the spot", () => {
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    director.apply(timed("kitchen", "eatFromFridge", 1, 0.1));
+    let still = 0;
+    run(director, 25, () => {
+      if (at(director, "fridge") && director.mandoClip === "idle") still += 1 / 30;
+    });
+    expect(still).toBeGreaterThan(VISUALS.characters.fridge.lingerSeconds - 0.2);
+    expect(still).toBeLessThan(VISUALS.characters.fridge.lingerSeconds + 0.2);
+  });
+
+  it("goes to the fridge even if he's already on the stool when he starts to eat", () => {
+    director.apply(update("kitchen", "scrollPhone"));
+    director.tick(0);
+    expect(at(director, "kitchenStool")).toBe(true);
+    director.apply(timed("kitchen", "eatFromFridge", 1, 0));
+    let reached = false;
+    run(director, 20, () => {
+      if (at(director, "fridge")) reached = true;
+    });
+    expect(reached).toBe(true);
+    expect(at(director, "kitchenStool")).toBe(true);
+  });
+
+  it("makes no trip when the page opens in the middle of his meal", () => {
+    director.apply(timed("kitchen", "eatFromFridge", 1, 0.5));
+    director.tick(0);
+    expect(at(director, "kitchenStool")).toBe(true);
+    run(director, 5, () => expect(at(director, "kitchenStool")).toBe(true));
+  });
+
+  it("drops the trip when his plans change on the way", () => {
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    director.apply(timed("kitchen", "eatFromFridge", 1, 0.1));
+    run(director, 1);
+    director.apply(update("livingArea", "watchTv"));
+    run(director, 20, () => expect(at(director, "fridge")).toBe(false));
+    expect(at(director, "couch")).toBe(true);
+  });
+
   // --- The room answering him ---
   /** How brightly the TV's screen glows. */
   const tvGlow = (): number => {

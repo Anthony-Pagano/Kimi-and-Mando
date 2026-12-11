@@ -26,6 +26,10 @@ export interface MandoNow {
   /** What the furniture does for his action, and the particles it lets out (shown once he's there: see room-now.ts). */
   readonly room: readonly ReactionName[];
   readonly effects: readonly EffectName[];
+  /** A spot to stop at on his way, when he starts this action; null for none. */
+  readonly via: SpotName | null;
+  /** The fridge opens for him while he's near it. */
+  readonly usesFridge: boolean;
   /** How far through his action he is, from 0 to (just short of) 1. */
   readonly done: number;
 }
@@ -102,6 +106,8 @@ export function mandoNow(
     controller: items.controller === "hidden" ? "none" : holds.some((hold) => hold.prop === "controller") ? "hands" : "table",
     room: reactions,
     effects,
+    via: look?.via ?? null,
+    usesFridge: look?.usesFridge ?? false,
     done: fraction,
   };
 }

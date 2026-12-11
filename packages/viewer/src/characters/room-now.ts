@@ -32,7 +32,23 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
     for (const name of mando.room) reactions[name] = visuals.reactions[name].growing ? mando.done : 1;
     effects.push(...mando.effects);
   }
+  if (fridgeWanted(world, mando, where, visuals)) reactions.fridgeOpen = 1;
   const mood = visuals.characters.kimi.moodEffects[kimiMood];
   if (mood) effects.push(mood);
   return { reactions, effects };
+}
+
+/**
+ * Whether someone who needs the fridge is near it: Mando getting food, or
+ * Kimi prepping a meal. The one thing that doesn't wait for him to settle:
+ * he only passes by.
+ */
+function fridgeWanted(world: WorldState, mando: MandoNow, where: Whereabouts, visuals: Visuals): boolean {
+  const fridge = visuals.apartment.furniture.find((piece) => piece.name === "fridge");
+  if (!fridge) return false;
+  const near = (at: FloorPoint | null): boolean =>
+    at !== null && Math.hypot(at[0] - fridge.at[0], at[1] - fridge.at[1]) < visuals.characters.fridge.openDistance;
+  const kimi = world.kimi.activity;
+  const kimiUsesIt = kimi !== null && (visuals.characters.kimi.looks[kimi.action]?.usesFridge ?? false);
+  return (mando.usesFridge && near(where.mando)) || (kimiUsesIt && near(where.kimi));
 }

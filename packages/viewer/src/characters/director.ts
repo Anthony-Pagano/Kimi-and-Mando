@@ -5,7 +5,7 @@
 
 import type { WorldState } from "@kimi-mando/shared";
 import { Box3, Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type FloorPoint, type Pose, type SpotName, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
@@ -84,6 +84,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let target: Target | null = null;
   /** True once he's reached `target`, turned to its facing and settled into its pose. */
   let settled = false;
+  /**
+   * A stop on the way to `target` (the fridge, before he eats): where, and
+   * the seconds he still stands there once he arrives. Null once it's done.
+   */
+  let errand: { readonly spot: SpotName; left: number } | null = null;
+  /** The action he was last seen at, and since when, to notice a new one. */
+  let lastAction = "none";
   /** His pose right now (standing while he walks). */
   let mandoPose: Pose = "stand";
   /** How he should look now: where, what he plays, what he holds. */
@@ -110,9 +117,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     liftSeconds = 0;
   }
 
+  /** Whether he's standing at his stop on the way. */
+  const standing = (): boolean => errand !== null && walker.done;
+
   /** Plays the clip that goes with his action, his pose and whether he's walking. */
   function playClip(): void {
-    mandoAnimator.play(clipFor(now?.clip ?? null, mandoPose, !settled, now?.walkClip ?? "walk", visuals));
+    mandoAnimator.play(clipFor(now?.clip ?? null, mandoPose, !settled && !standing(), now?.walkClip ?? "walk", visuals));
   }
 
   function settle(): void {
@@ -130,6 +140,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** Puts him at a target straight away (the first update). */
   function placeAt(next: Target): void {
     target = next;
+    errand = null;
     if (next === "away") walker.placeAt(config.walking.outside, 0);
     else walker.placeAt(config.spots[next].at, config.spots[next].facing);
     mando.root.visible = true;
@@ -138,8 +149,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     liftFrom = liftTo;
   }
 
-  /** Plans his walk to a new target, starting from wherever he is. */
-  function walkTo(next: Target): void {
+  /** Plans his walk to a new target, starting from wherever he is, by way of `via` if there's one. */
+  function walkTo(next: Target, via: SpotName | null): void {
     let points: FloorPoint[] = [walker.position];
     if (!mando.root.visible) {
       // Coming home: he appears outside the front door.
@@ -155,13 +166,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     mandoPose = "stand";
     liftTowards("stand", 0);
 
-    const spot = next === "away" ? null : config.spots[next];
+    const leg = via ?? next;
+    const spot = leg === "away" ? null : config.spots[leg];
     const entry = spot ? (spot.from ?? spot.at) : config.walking.outside;
     points.push(...grid.route(points.at(-1)!, entry).slice(1));
     if (spot?.from) points.push(spot.at);
     const lastLeg = points.length > 1 ? facingOf(points.at(-2)!, points.at(-1)!) : walker.facing;
     walker.setRoute(points, spot ? spot.facing : lastLeg);
     target = next;
+    errand = via ? { spot: via, left: config.fridge.lingerSeconds } : null;
     settled = false;
     playClip();
   }
@@ -189,8 +202,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   function refresh(): void {
     if (world === null) return;
     now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), target, visuals);
+    const { activity } = world.mando;
+    const action = activity ? `${activity.action} ${activity.startedAt}` : "none";
+    // Only an action he starts in front of us takes him by its stop on the way: a page opened in the middle finds him there.
+    const via = action !== lastAction ? now.via : null;
+    lastAction = action;
     if (target === null) placeAt(now.target);
-    else if (now.target !== target) walkTo(now.target);
+    else if (now.target !== target || via) walkTo(now.target, via);
     else playClip();
     held.show(settled ? now.holds : []);
     // Things change place once he's there: on his way to lie down the phone
@@ -227,7 +245,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     mando.root.position.set(walker.position[0], floor, walker.position[1]);
     mando.root.rotation.y = degrees(walker.facing);
     // Settle only once he has turned to face the right way, so he never sits or lies down backwards.
-    if (!settled && walker.done) settle();
+    if (!settled && walker.done) {
+      if (errand === null) settle();
+      else {
+        errand.left -= seconds;
+        if (errand.left <= 0) walkTo(target, null);
+      }
+    }
     const { blendSeconds } = config.mando.clips;
     liftSeconds += seconds;
     const progress = blendSeconds > 0 ? Math.min(1, liftSeconds / blendSeconds) : 1;

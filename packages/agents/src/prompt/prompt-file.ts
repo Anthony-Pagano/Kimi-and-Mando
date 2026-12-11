@@ -1,4 +1,4 @@
-// Reading the author's prompt template (prompts/mando.md).
+// Reading the author's prompt templates (prompts/mando.md, prompts/kimi.md).
 //
 // The file has two parts, split by a "<!-- CHANGING PART ... -->" comment:
 // - above it, the stable part: sent unchanged every time as the system
@@ -7,8 +7,8 @@
 //   each turn and it's sent as the user message.
 // HTML comments are notes for the author and are never sent to the model.
 
-/** Every placeholder the code knows how to fill. */
-export const PLACEHOLDERS = [
+/** Every placeholder the code fills in Mando's prompt. */
+export const MANDO_PLACEHOLDERS = [
   "day",
   "time",
   "rent",
@@ -23,8 +23,27 @@ export const PLACEHOLDERS = [
   "available_actions",
 ] as const;
 
-export type Placeholder = (typeof PLACEHOLDERS)[number];
-export type PromptValues = Readonly<Partial<Record<Placeholder, string>>>;
+/** Every placeholder the code fills in Kimi's prompt. */
+export const KIMI_PLACEHOLDERS = [
+  "day",
+  "time",
+  "rent",
+  "time_until_rent",
+  "mando_money",
+  "follower_count",
+  "points_left",
+  "mando_location",
+  "mando_activity",
+  "perception",
+  "apartment_state",
+  "recent_memories",
+  "long_term_memories",
+  "available_actions_with_costs",
+] as const;
+
+export type MandoPlaceholder = (typeof MANDO_PLACEHOLDERS)[number];
+export type KimiPlaceholder = (typeof KIMI_PLACEHOLDERS)[number];
+export type PromptValues = Readonly<Record<string, string>>;
 
 export interface PromptFile {
   readonly system: string;
@@ -35,11 +54,13 @@ const MARKER = "<!-- CHANGING PART";
 const COMMENT = /<!--[\s\S]*?-->/g;
 const PLACEHOLDER = /\{\{(\w+)\}\}/g;
 
-const isKnown = (name: string): name is Placeholder => (PLACEHOLDERS as readonly string[]).includes(name);
 const placeholdersIn = (text: string) => [...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? "");
 
-/** Splits the file and checks its placeholders, with errors that say how to fix the file. */
-export function parsePromptFile(text: string): PromptFile {
+/**
+ * Splits the file and checks its placeholders against the ones the code fills
+ * for this agent, with errors that say how to fix the file.
+ */
+export function parsePromptFile(text: string, known: readonly string[] = MANDO_PLACEHOLDERS): PromptFile {
   const at = text.indexOf(MARKER);
   if (at === -1) {
     throw new Error(
@@ -49,11 +70,11 @@ export function parsePromptFile(text: string): PromptFile {
   const system = text.slice(0, at).replace(COMMENT, "").trim();
   const userTemplate = text.slice(at).replace(COMMENT, "").trim();
 
-  const unknown = [...new Set(placeholdersIn(text).filter((name) => !isKnown(name)))];
+  const unknown = [...new Set(placeholdersIn(text).filter((name) => !known.includes(name)))];
   if (unknown.length > 0) {
     throw new Error(
       `Unknown placeholders in the prompt file: ${unknown.map((n) => `{{${n}}}`).join(", ")}. ` +
-        `Known ones: ${PLACEHOLDERS.map((n) => `{{${n}}}`).join(", ")}.`,
+        `Known ones: ${known.map((n) => `{{${n}}}`).join(", ")}.`,
     );
   }
   if (placeholdersIn(system).length > 0) {
@@ -65,7 +86,7 @@ export function parsePromptFile(text: string): PromptFile {
 /** Replaces each {{placeholder}} with its value. */
 export function fillTemplate(template: string, values: PromptValues): string {
   return template.replace(PLACEHOLDER, (whole, name: string) => {
-    const value = isKnown(name) ? values[name] : undefined;
+    const value = values[name];
     if (value === undefined) throw new Error(`No value for ${whole}`);
     return value;
   });

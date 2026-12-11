@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMandoResponse } from "./parse-response";
+import { parseKimiResponse, parseMandoResponse } from "./parse-response";
 
 const valid = JSON.stringify({ thought: "Ugh, Wednesday.", speech: "", action: "shower" });
 
@@ -21,5 +21,15 @@ describe("parseMandoResponse", () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.reason.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("parseKimiResponse", () => {
+  it("accepts her shape and rejects an action that isn't hers, with a reason", () => {
+    const hers = JSON.stringify({ thought: "Patience.", speech: "Morning!", action: "talkToMando" });
+    expect(parseKimiResponse(hers)).toMatchObject({ ok: true, response: { action: "talkToMando" } });
+    const notHers = parseKimiResponse(JSON.stringify({ thought: "hm", speech: "", action: "workShift" }));
+    expect(notHers.ok).toBe(false);
+    if (!notHers.ok) expect(notHers.reason).toMatch(/action/);
   });
 });

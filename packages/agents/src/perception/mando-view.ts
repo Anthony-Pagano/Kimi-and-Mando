@@ -7,7 +7,7 @@ import { MANDO_ACTIONS, type ItemLocation, type MandoActionName, type MandoLocat
 import { checkAction, DIALS, lengthRange, nextRentDue, toSydneyTime } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
 import type { MemoryEntry, ShortTermMemory } from "../memory/short-term";
-import type { Placeholder } from "../prompt/prompt-file";
+import type { MandoPlaceholder } from "../prompt/prompt-file";
 import { describeConfidence, describeMess, describeNeeds, isGroggy } from "./feelings";
 
 /** An action Mando can do now, with how long it can last. */
@@ -101,7 +101,7 @@ export function mandoPromptValues(
   memory: ShortTermMemory,
   lastRejection: string | null,
   display: NeedsDisplay,
-): Readonly<Record<Placeholder, string>> {
+): Readonly<Record<MandoPlaceholder, string>> {
   const now = toSydneyTime(world.time);
   return {
     day: now.label.split(" ").slice(0, 3).join(" "),

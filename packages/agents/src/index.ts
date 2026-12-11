@@ -11,5 +11,5 @@ export { describeConfidence, describeMess, describeNeeds, isGroggy } from "./per
 export { availableOptions, mandoPromptValues } from "./perception/mando-view";
 export { buildMandoPrompt, type Prompt } from "./prompt/build-prompt";
 export { loadPrompt } from "./prompt/load-prompt";
-export { fillTemplate, parsePromptFile, PLACEHOLDERS, type Placeholder, type PromptFile } from "./prompt/prompt-file";
-export { parseMandoResponse } from "./response/parse-response";
+export { fillTemplate, KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, type KimiPlaceholder, type MandoPlaceholder, type PromptFile } from "./prompt/prompt-file";
+export { parseKimiResponse, parseMandoResponse } from "./response/parse-response";

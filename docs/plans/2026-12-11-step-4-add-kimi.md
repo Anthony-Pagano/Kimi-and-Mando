@@ -208,11 +208,11 @@ export function parsePromptFile(text: string, known?: readonly string[]): Prompt
 export function loadPrompt(name: "mando" | "kimi", dir?: string): string;
 export function parseKimiResponse(text: string): KimiParseResult;
 ```
-- [ ] Tests:
+- [x] Tests:
   - Kimi's real `prompts/kimi.md` parses with `KIMI_PLACEHOLDERS`, and Mando's with his.
   - `{{points_left}}` is unknown to Mando's list.
   - `parseKimiResponse` accepts her shape and rejects an unknown action with a reason.
-- [ ] Implement, check, commit "Read Kimi's prompt and check her replies".
+- [x] Implement, check, commit "Read Kimi's prompt and check her replies".
 
 ### Task 5: What each of them sees
 

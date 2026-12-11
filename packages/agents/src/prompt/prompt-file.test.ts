@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fillTemplate, parsePromptFile } from "./prompt-file";
+import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, fillTemplate, parsePromptFile } from "./prompt-file";
+import { loadPrompt } from "./load-prompt";
 
 const FILE = `<!-- STABLE PART: cached -->
 
@@ -22,6 +23,17 @@ describe("parsePromptFile", () => {
 
   it("rejects placeholders the code doesn't know, naming them", () => {
     expect(() => parsePromptFile(`${FILE} {{mood}} {{dya}}`)).toThrow(/mood.*dya/);
+  });
+});
+
+describe("the author's real prompt files", () => {
+  it("Mando's and Kimi's each use only their own placeholders", () => {
+    expect(() => parsePromptFile(loadPrompt("mando"), MANDO_PLACEHOLDERS)).not.toThrow();
+    expect(() => parsePromptFile(loadPrompt("kimi"), KIMI_PLACEHOLDERS)).not.toThrow();
+  });
+
+  it("an agent's prompt can't use the other's placeholders", () => {
+    expect(() => parsePromptFile(loadPrompt("kimi"), MANDO_PLACEHOLDERS)).toThrow(/points_left/);
   });
 });
 

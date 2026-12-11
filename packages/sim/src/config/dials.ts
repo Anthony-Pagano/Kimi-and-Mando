@@ -13,6 +13,8 @@
 //
 // Thresholds are strict, exactly as the docs word them: "hungryBelow: 40" means
 // hunger < 40, and "restlessAbove: 50" means boredom > 50.
+// The viewer's stats panel keeps a copy of the need thresholds (it can't import
+// sim): change them in packages/viewer/src/config/visuals.ts too.
 //
 // `as const` makes every value read-only, so code can't change a dial by accident.
 

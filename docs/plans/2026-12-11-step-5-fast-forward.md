@@ -90,12 +90,12 @@ This meets the roadmap's "done when": one day's log reads as entertaining, and n
 
 **Files:** Modify `dials.ts` (+ `dials.test.ts` if needed), `brain/triggers.ts` (+ test), `brain/kimi-turn.ts` (draws the right check length), `perception/kimi-view.ts` (+ test), `docs/design/dials.md`, `docs/design/brain-loop.md`.
 
-- [ ] Tests:
+- [x] Tests:
   - **While he's asleep, Kimi's check comes 120 to 180 minutes after her last thought.** `kimiTurn` draws it from `kimiAsleepCheckMinutes` when he's asleep, in whole ticks.
   - **`kimiTrigger` doesn't fire for her own finished `talkToMando`** while he's in the middle of watching TV. It still fires on her heartbeat and on his speech.
   - **Her `wait` line** reads "- wait (free): say nothing and do nothing for now".
   - **The removed dials are gone**, and nothing reads them (typecheck).
-- [ ] Implement, check, commit "Cut Kimi's wasted calls and clarify waiting".
+- [x] Implement, check, commit "Cut Kimi's wasted calls and clarify waiting".
 
 ### Task 3: Saved logs, seeds and the run summary
 

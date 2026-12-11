@@ -40,7 +40,7 @@ describe("kimiPromptValues", () => {
     const list = values(fresh()).available_actions_with_costs;
     expect(list).toContain("- talkToMando (1 point, 5 minutes)");
     expect(list).toContain("- hideController (4 points, 5 minutes)");
-    expect(list).toContain("- wait (free)");
+    expect(list).toContain("- wait (free): say nothing and do nothing for now");
     expect(list).toContain("- makePlan (2 points, 30 minutes): your speech is written down as the plan");
   });
 });

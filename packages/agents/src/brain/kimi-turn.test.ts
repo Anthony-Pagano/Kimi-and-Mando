@@ -66,6 +66,12 @@ describe("kimiTurn", () => {
     expect((await turn(0.5)).mind.nextAloneCheckMinutes % 5).toBe(0);
   });
 
+  it("also draws her check-in for while he sleeps: 120 to 180 minutes", async () => {
+    const turn = (r: number) => kimiTurn(createWorld(START), NEW_KIMI_MIND, fakeClient(kimiReply("wait")), PROMPT, "heartbeat", OPEN, () => r);
+    expect((await turn(0)).mind.nextAsleepCheckMinutes).toBe(120);
+    expect((await turn(0.9999)).mind.nextAsleepCheckMinutes).toBe(180);
+  });
+
   it("survives the AI failing", async () => {
     const w = createWorld(START);
     const { world, record } = await kimiTurn(w, NEW_KIMI_MIND, fakeClient(new Error("AI request failed: 500")), PROMPT, "heartbeat", OPEN, half);

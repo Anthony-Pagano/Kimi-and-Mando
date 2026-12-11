@@ -7,11 +7,13 @@
 //   the 15-minute heartbeat.
 // - Kimi thinks when he speaks to her, when her action finishes, when he gets
 //   home, finishes a big action or finds something, when a new week starts, or
-//   on her heartbeat: 15 minutes while he can hear her, and a slower 30 to 60
-//   minutes while he can't (out, asleep, or in a big action).
+//   on her heartbeat: 15 minutes while he can hear her, a slower 30 to 60
+//   minutes while he's out or in a big action, and 2 to 3 hours while he sleeps.
+//   Finishing her own talking doesn't call her again while he's mid-action:
+//   he can't answer until he's done, and she'd only talk over him.
 
 import type { EpochMs, WorldEvent, WorldState } from "@kimi-mando/shared";
-import { DIALS, isBig, mandoCanHear } from "@kimi-mando/sim";
+import { DIALS, isAsleep, isBig, isTalking, mandoCanHear } from "@kimi-mando/sim";
 import { describeConfidence, describeMess, describeNeeds } from "../perception/feelings";
 import type { KimiMind } from "./kimi-turn";
 
@@ -60,7 +62,10 @@ export function kimiTrigger(
   if (mandoSpoke) return "Mando spoke to you";
 
   for (const event of events) {
-    if (event.type === "kimiActionFinished") return `you finished ${event.action}`;
+    if (event.type === "kimiActionFinished") {
+      const heCanAnswer = after.mando.activity === null;
+      if (!isTalking(event.action) || heCanAnswer) return `you finished ${event.action}`;
+    }
     if (event.type === "actionFinished" && isBig(event.action)) return `Mando finished ${event.action}`;
     if (event.type === "itemFound") return `Mando found the ${event.item}`;
     if (event.type === "newWeek") return "a new week began";
@@ -69,7 +74,9 @@ export function kimiTrigger(
 
   if (mind.lastThoughtAt === null) return "heartbeat";
   const canHear = mandoCanHear(after);
-  const minutes = canHear ? DIALS.thinking.heartbeatMinutes : mind.nextAloneCheckMinutes;
+  const asleep = isAsleep(after);
+  const minutes = canHear ? DIALS.thinking.heartbeatMinutes : asleep ? mind.nextAsleepCheckMinutes : mind.nextAloneCheckMinutes;
   if (after.time - mind.lastThoughtAt < minutes * MS_PER_MINUTE) return null;
-  return canHear ? "heartbeat" : "checking in while Mando can't hear you";
+  if (canHear) return "heartbeat";
+  return asleep ? "checking in while Mando is asleep" : "checking in while Mando can't hear you";
 }

@@ -29,7 +29,7 @@ export function kimiOptions(world: WorldState, talkAllowed: boolean): readonly K
 
 function optionLine(action: KimiActionName): string {
   const cost = kimiCost(action);
-  if (cost === 0) return `- ${action} (free)`;
+  if (cost === 0) return `- ${action} (free): say nothing and do nothing for now`;
   const writtenAs = WRITTEN_AS[action];
   const hint = writtenAs === undefined ? "" : `: your speech is written down as the ${writtenAs}, not said aloud`;
   return `- ${action} (${plural(cost, "point")}, ${kimiMinutes(action)} minutes)${hint}`;

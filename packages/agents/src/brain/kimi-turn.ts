@@ -20,8 +20,10 @@ import { QUIET, type Hearing, type TurnResult } from "./mando-turn";
 export interface KimiMind {
   readonly memory: ShortTermMemory;
   readonly lastThoughtAt: EpochMs | null;
-  /** Minutes until her next check while Mando can't hear her, drawn after each turn (30 to 60). */
+  /** Minutes until her next check while Mando is out or busy, drawn after each turn (30 to 60). */
   readonly nextAloneCheckMinutes: number;
+  /** Minutes until her next check while Mando sleeps, drawn after each turn (120 to 180). */
+  readonly nextAsleepCheckMinutes: number;
   /** Why her last choice didn't work, shown in her next prompt. */
   readonly lastRejection: string | null;
 }
@@ -30,12 +32,12 @@ export const NEW_KIMI_MIND: KimiMind = {
   memory: EMPTY_MEMORY,
   lastThoughtAt: null,
   nextAloneCheckMinutes: DIALS.thinking.kimiAloneCheckMinutes.min,
+  nextAsleepCheckMinutes: DIALS.thinking.kimiAsleepCheckMinutes.min,
   lastRejection: null,
 };
 
-/** 30 to 60 minutes, in whole ticks. */
-function drawAloneCheck(random: () => number): number {
-  const { min, max } = DIALS.thinking.kimiAloneCheckMinutes;
+/** A number of minutes within the range, in whole ticks. */
+function drawCheck({ min, max }: { readonly min: number; readonly max: number }, random: () => number): number {
   const tick = DIALS.time.tickMinutes;
   const steps = Math.floor((max - min) / tick);
   return min + Math.min(steps, Math.floor(random() * (steps + 1))) * tick;
@@ -53,8 +55,11 @@ export async function kimiTurn(
   const at = world.time;
   const empty = { at, trigger, thought: null, speech: null, action: null };
   const prompt = buildPrompt(promptFile, kimiPromptValues(world, mind.memory, { ...hearing, lastRejection: mind.lastRejection }));
-  const nextAloneCheckMinutes = drawAloneCheck(random);
-  const base = { lastThoughtAt: at, nextAloneCheckMinutes };
+  const base = {
+    lastThoughtAt: at,
+    nextAloneCheckMinutes: drawCheck(DIALS.thinking.kimiAloneCheckMinutes, random),
+    nextAsleepCheckMinutes: drawCheck(DIALS.thinking.kimiAsleepCheckMinutes, random),
+  };
 
   let text: string;
   try {

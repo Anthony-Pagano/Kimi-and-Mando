@@ -18,7 +18,8 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Mando's persuadability | 1.5 − fortune (0.9× at start) | Recovery strength (must outweigh lost points) |
 | Short-term memory | About 10 actions, 50 thoughts | What they remember right now |
 | Heartbeat | Every 15 minutes | Cost vs responsiveness |
-| Kimi's check while alone | Every 30 to 60 minutes | Cost while Mando is out |
+| Kimi's check while alone | Every 30 to 60 minutes | Cost while Mando is out or busy |
+| Kimi's check while he sleeps | Every 2 to 3 hours | Cost overnight |
 | Conversation cap | 6 lines of speech | Prevents ping-pong loops |
 | Need decay rates | See the Needs section | How fast hunger, energy, cleanliness and boredom change |
 | Clock tick | 5 game minutes | Smallest step of time |

@@ -77,11 +77,28 @@ describe("kimiTrigger", () => {
     expect(kimiTrigger(out.world, later(createWorld(START), 240), [], mind(START + 240 * MINUTE), false)).toBe("Mando got home");
   });
 
-  it("heartbeat: every 15 minutes while he can hear her, her slower check while he can't", () => {
+  it("heartbeat: every 15 minutes while he can hear her, her slower check while he's out or busy", () => {
     expect(kimiTrigger(world(), world({ minutesLater: 15 }), [], mind(START), false)).toBe("heartbeat");
     expect(kimiTrigger(world(), world({ minutesLater: 10 }), [], mind(START), false)).toBeNull();
+    const gaming = (m: number) => world({ activity: "gamingMarathon", minutesLater: m });
+    expect(kimiTrigger(gaming(0), gaming(30), [], mind(START, 45), false)).toBeNull();
+    expect(kimiTrigger(gaming(0), gaming(45), [], mind(START, 45), false)).toBe("checking in while Mando can't hear you");
+  });
+
+  it("while he's asleep she checks in far less: her drawn 2 to 3 hours", () => {
     const asleep = (m: number) => world({ activity: "sleep", minutesLater: m });
-    expect(kimiTrigger(asleep(0), asleep(30), [], mind(START, 45), false)).toBeNull();
-    expect(kimiTrigger(asleep(0), asleep(45), [], mind(START, 45), false)).toBe("checking in while Mando can't hear you");
+    const sleepyMind = { ...mind(START, 45), nextAsleepCheckMinutes: 150 };
+    expect(kimiTrigger(asleep(0), asleep(60), [], sleepyMind, false)).toBeNull();
+    expect(kimiTrigger(asleep(0), asleep(150), [], sleepyMind, false)).toBe("checking in while Mando is asleep");
+  });
+
+  it("finishing her own talk doesn't call her again while he's mid-action and can't answer yet", () => {
+    const tv = (m: number) => world({ activity: "watchTv", minutesLater: m });
+    const talked = [{ type: "kimiActionFinished" as const, at: tv(5).time, action: "talkToMando" as const, words: "Hey." }];
+    expect(kimiTrigger(tv(0), tv(5), talked, mind(START), false)).toBeNull();
+    // Other finished actions still count, and so does his reply.
+    const tidied = [{ type: "kimiActionFinished" as const, at: tv(5).time, action: "tidyApartment" as const, words: "" }];
+    expect(kimiTrigger(tv(0), tv(5), tidied, mind(START), false)).toBe("you finished tidyApartment");
+    expect(kimiTrigger(tv(0), tv(5), talked, mind(START), true)).toBe("Mando spoke to you");
   });
 });

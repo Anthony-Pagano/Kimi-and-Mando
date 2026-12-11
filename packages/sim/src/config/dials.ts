@@ -280,8 +280,6 @@ export const DIALS = {
   // cost = points. minutes: 0 = instant. "Wait" has no fixed duration.
   // ---------------------------------------------------------------------------
   kimiActions: {
-    observeMando: { cost: 0, minutes: 0 },
-    thinkOrReflect: { cost: 0, minutes: 0 },
     wait: { cost: 0 },
     talkToMando: { cost: 1, minutes: 5 },
     encourageOrPraise: { cost: 1, minutes: 5 },
@@ -304,8 +302,6 @@ export const DIALS = {
     prepMeal: {
       cost: 2,
       minutes: 30,
-      /** Turns one fridge meal into a prepped meal. */
-      fridgeMeals: -1,
       /** Eating the prepped meal (as "eat from fridge") gives this much hunger instead of 35. */
       mealHunger: 60,
     },
@@ -507,6 +503,8 @@ export const DIALS = {
     heartbeatMinutes: 15,
     /** Kimi's slower check while Mando is away. */
     kimiAloneCheckMinutes: { min: 30, max: 60 },
+    /** Kimi's much slower check while Mando sleeps: nothing changes until he wakes. */
+    kimiAsleepCheckMinutes: { min: 120, max: 180 },
     /** At most this many lines of speech in a row (either agent's) before someone has to act. */
     conversationCap: 6,
   },

@@ -568,7 +568,8 @@ function mandoArm(name: string, side: number, held: readonly PartGroup[] = []): 
         (clawX): Part => ({ shape: "capsule", radius: 0.014, length: 0.04, at: [clawX, -0.49, 0.02], color: MANDO_COLORS.claws }),
       ),
     ],
-    children: held,
+    // A marker at his claws, turned back so it lines up with his body at rest: what he holds hangs here.
+    children: [{ name: side > 0 ? "gripLeft" : "gripRight", pivot: [0, -0.5, 0.03], turn: [0, 0, -side * ARM_SPLAY], parts: [] }, ...held],
   };
 }
 
@@ -647,6 +648,8 @@ const MANDO_MODEL: PartGroup = {
       pivot: [0.3, 1, 0],
       parts: [],
     },
+    // A marker in front of his belly at hand height: what he carries in both arms (a box, the controller).
+    { name: "gripFront", pivot: [0, 0.78, 0.32], parts: [] },
   ],
 };
 
@@ -974,6 +977,113 @@ export interface KimiLook {
   readonly where: KimiSpotName | "mando" | "wander";
 }
 
+/**
+ * The shapes of the things he holds, each around the point it's held by (the
+ * grip: x to his left, y up, z forward, as he stands at rest).
+ */
+const PROPS = {
+  controller: {
+    name: "controller",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [0.17, 0.035, 0.09], round: 0.02, at: [0, 0, 0], color: GADGET },
+      { shape: "sphere", radius: 0.035, stretch: [1, 0.7, 1.3], at: [-0.07, -0.01, -0.02], color: GADGET },
+      { shape: "sphere", radius: 0.035, stretch: [1, 0.7, 1.3], at: [0.07, -0.01, -0.02], color: GADGET },
+      { shape: "sphere", radius: 0.012, at: [0.035, 0.02, 0.01], color: "#E0603A" },
+    ],
+  },
+  spatula: {
+    name: "spatula",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "capsule", radius: 0.012, length: 0.18, at: [0, 0.06, 0], color: WOOD.mid },
+      { shape: "box", size: [0.07, 0.012, 0.09], round: 0.006, at: [0, 0.17, 0.03], color: "#A9B2B8" },
+    ],
+  },
+  plate: {
+    name: "plate",
+    pivot: [0, 0, 0],
+    parts: [{ shape: "sphere", radius: 0.1, stretch: [1, 0.12, 1], at: [0, 0.02, 0.06], color: "#FFF6E8" }],
+  },
+  sponge: {
+    name: "sponge",
+    pivot: [0, 0, 0],
+    parts: [{ shape: "box", size: [0.08, 0.04, 0.05], round: 0.014, at: [0, 0.01, 0.03], color: "#F2C14E" }],
+  },
+  sprayBottle: {
+    name: "sprayBottle",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "capsule", radius: 0.035, length: 0.1, at: [0, 0.05, 0], color: "#7FB3AE" },
+      { shape: "box", size: [0.03, 0.04, 0.05], round: 0.01, at: [0, 0.13, 0.015], color: "#FFF6E8" },
+    ],
+  },
+  cloth: {
+    name: "cloth",
+    pivot: [0, 0, 0],
+    parts: [{ shape: "box", size: [0.1, 0.025, 0.08], round: 0.012, at: [0, 0, 0.04], color: "#9CC7E0" }],
+  },
+  box: {
+    name: "box",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [0.45, 0.32, 0.36], round: 0.03, at: [0, 0, 0.12], color: "#C9A27A" },
+      { shape: "box", size: [0.06, 0.322, 0.362], round: 0.005, at: [0, 0, 0.12], color: "#B88F6B" },
+    ],
+  },
+  foodPlate: {
+    name: "foodPlate",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "sphere", radius: 0.1, stretch: [1, 0.12, 1], at: [0, 0.02, 0.06], color: "#FFF6E8" },
+      { shape: "sphere", radius: 0.04, stretch: [1.2, 0.6, 1], at: [-0.02, 0.04, 0.05], color: "#E9A93A" },
+      { shape: "sphere", radius: 0.03, at: [0.035, 0.04, 0.08], color: "#4FA37A" },
+    ],
+  },
+  preppedBox: {
+    name: "preppedBox",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [0.16, 0.06, 0.11], round: 0.02, at: [0, 0.02, 0.05], color: "#FFF6E8" },
+      // Kimi's blue lid: she made it.
+      { shape: "box", size: [0.165, 0.02, 0.115], round: 0.008, at: [0, 0.06, 0.05], color: "#5C7FE8" },
+    ],
+  },
+  noodleCup: {
+    name: "noodleCup",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "cylinder", radius: 0.045, height: 0.09, at: [0, 0.03, 0.03], color: "#FFF6E8" },
+      { shape: "cylinder", radius: 0.047, height: 0.025, at: [0, 0.05, 0.03], color: "#E0603A" },
+    ],
+  },
+  chopsticks: {
+    name: "chopsticks",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "capsule", radius: 0.005, length: 0.2, at: [-0.008, 0.07, 0.02], color: WOOD.light, turn: [20, 0, 0] },
+      { shape: "capsule", radius: 0.005, length: 0.2, at: [0.008, 0.07, 0.02], color: WOOD.light, turn: [25, 0, 0] },
+    ],
+  },
+  takeoutBox: {
+    name: "takeoutBox",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [0.12, 0.1, 0.12], round: 0.015, at: [0, 0.04, 0.05], color: "#FFFFFF" },
+      // The wire handle over the top.
+      { shape: "capsule", radius: 0.004, length: 0.11, at: [0, 0.11, 0.05], color: "#A9B2B8", turn: [0, 0, 90] },
+      { shape: "box", size: [0.122, 0.015, 0.122], round: 0.004, at: [0, 0.02, 0.05], color: "#E0603A" },
+    ],
+  },
+} as const satisfies Record<PropName, PartGroup>;
+
+/** Where the phone and controller lie when nobody holds them: [x, y, z] (y above the floor) and a turn in degrees. */
+const PROP_SPOTS = {
+  coffeeTable: { at: [2.1, 0.48, 1.35], turn: [0, 20, 0] },
+  nightstand: { at: [-3, 0.51, -3.55], turn: [0, -15, 0] },
+  couchArm: { at: [3.35, 0.62, 2.9], turn: [0, 80, 0] },
+} as const satisfies Record<"coffeeTable" | PhoneRest, { readonly at: Vec3; readonly turn: Vec3 }>;
+
 const right = (prop: PropName): PropHold => ({ prop, hand: "right" });
 const left = (prop: PropName): PropHold => ({ prop, hand: "left" });
 const front = (prop: PropName): PropHold => ({ prop, hand: "front" });
@@ -1067,6 +1177,12 @@ const CHARACTERS = {
     model: MANDO_MODEL,
     /** How each of his actions looks: where, what he plays, what he holds. */
     looks: MANDO_LOOKS as Readonly<Record<MandoActionName, MandoLook>>,
+    /** His phone lying flat, for when it rests by him while he lies down. */
+    phoneLying: {
+      name: "phoneLying",
+      pivot: [0, 0, 0],
+      parts: [{ shape: "box", size: [0.07, 0.014, 0.13], round: 0.007, at: [0, 0.007, 0], color: GADGET }],
+    } as PartGroup,
     /** His height in metres, standing. A GLB model is scaled to it. */
     height: 1.55,
     /** Height of the seat of his shorts above his feet, standing: what rests on a seat when he sits. */
@@ -1121,7 +1237,11 @@ const CHARACTERS = {
         // The upper-arm bone starts at the real shoulder joint (the "Shoulder" bone is the collarbone, by his neck).
         shoulder: "mixamorigLeftArm",
         phone: "Phone",
-      } as Readonly<Record<"head" | "shoulder" | "phone", string>>,
+        // Where what he holds hangs: in each hand's claws, and in front of him.
+        gripRight: "gripRight",
+        gripLeft: "gripLeft",
+        gripFront: "gripFront",
+      } as Readonly<Record<"head" | "shoulder" | "phone" | "gripRight" | "gripLeft" | "gripFront", string>>,
       /**
        * The file's node for each mood's face: a thin shell over the front of
        * his head wearing that mood's painted picture. Only the current one
@@ -1415,6 +1535,10 @@ export const VISUALS = {
   },
 
   characters: CHARACTERS,
+  /** The things Mando holds while he does something (spatula, controller, box…). */
+  props: PROPS as Readonly<Record<PropName, PartGroup>>,
+  /** Where the phone and controller lie when nobody holds them. */
+  propSpots: PROP_SPOTS as Readonly<Record<"coffeeTable" | PhoneRest, { readonly at: Vec3; readonly turn: Vec3 }>>,
 
   /**
    * Speech and thought bubbles over the characters' heads (step 7). Sizes in

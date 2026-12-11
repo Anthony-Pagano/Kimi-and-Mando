@@ -13,7 +13,8 @@ export interface CharacterModel {
   readonly pieces: Readonly<Record<string, Object3D>>;
 }
 
-function buildGroup(spec: PartGroup, pieces: Record<string, Object3D>, visuals: Visuals): Group {
+/** Builds a part group (and its smaller ones) as three.js groups, keeping each by name in `pieces`. */
+export function buildGroup(spec: PartGroup, pieces: Record<string, Object3D>, visuals: Visuals): Group {
   const group = new Group();
   group.name = spec.name;
   group.position.set(...spec.pivot);

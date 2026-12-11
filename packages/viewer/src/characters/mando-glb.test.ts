@@ -3,11 +3,12 @@
 // his faces, and that sitting and lying put him where the seat and bed
 // heights expect.
 
-import { AnimationMixer, Box3, Mesh, Vector3, type Material, type Object3D } from "three";
+import { AnimationMixer, Box3, Mesh, Quaternion, Vector3, type Material, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { CLIP_NAMES, faceName, MANDO_MOODS, VISUALS, type ClipName } from "../config/visuals";
+import { CLIP_NAMES, degrees, faceName, MANDO_MOODS, VISUALS, type ClipName } from "../config/visuals";
 import { createMandoFace } from "./mando-face";
 import { loadMando, type MandoModel } from "./load-mando";
+import { GRIPS } from "./props";
 
 const fs = (await import("node:fs" as string)) as { readFileSync(path: URL): Uint8Array };
 const mando = VISUALS.characters.mando;
@@ -64,6 +65,17 @@ describe("the Blender Mando file", () => {
     for (const piece of ["head", "shoulder", "phone"]) expect(model.pieces[piece], piece).toBeDefined();
     expect(model.clips.map((clip) => clip.name).sort()).toEqual([...CLIP_NAMES].sort());
     for (const mood of MANDO_MOODS) expect(model.pieces[faceName(mood)], mood).toBeDefined();
+  });
+
+  it("has grips in both hands and in front of him, lined up with his body at rest", () => {
+    // At rest (no clip playing), each grip's axes are his body's: a prop made upright and facing forward is held that way.
+    model.root.updateMatrixWorld(true);
+    const body = model.root.getWorldQuaternion(new Quaternion());
+    for (const grip of GRIPS) {
+      const piece = model.pieces[grip];
+      expect(piece, grip).toBeDefined();
+      expect(piece!.getWorldQuaternion(new Quaternion()).angleTo(body), grip).toBeLessThan(degrees(5));
+    }
   });
 
   it("was made at his height, so the loader doesn't scale him", () => {

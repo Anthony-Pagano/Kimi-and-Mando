@@ -31,7 +31,7 @@ function withGlb(changes: Partial<Visuals["characters"]["mando"]["glb"]>): Visua
       ...VISUALS.characters,
       mando: {
         ...mando,
-        glb: { ...mando.glb, pieces: { head: "head", shoulder: "shoulder", phone: "phone" }, ...changes },
+        glb: { ...mando.glb, pieces: { head: "head", shoulder: "shoulder", phone: "phone", gripRight: "gripRight", gripLeft: "gripLeft", gripFront: "gripFront" }, ...changes },
       },
     },
   };
@@ -112,7 +112,7 @@ describe("loading Mando from a GLB file", () => {
   });
 
   it("refuses a file without a piece the viewer needs, naming it", async () => {
-    await expect(loadMando(glb, withGlb({ pieces: { head: "head", shoulder: "mixamorigLeftArm", phone: "phone" } }))).rejects.toThrow(
+    await expect(loadMando(glb, withGlb({ pieces: { head: "head", shoulder: "mixamorigLeftArm", phone: "phone", gripRight: "gripRight", gripLeft: "gripLeft", gripFront: "gripFront" } }))).rejects.toThrow(
       /mixamorigLeftArm/,
     );
   });

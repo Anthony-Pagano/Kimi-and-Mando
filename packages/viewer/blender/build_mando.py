@@ -185,7 +185,28 @@ def build_body(arm):
         for obj in objs:
             obj.name = f"{bone}_{obj.name}" if obj.name != "Phone" else "Phone"
             pin(obj, arm, bone)
+    add_grips(arm)
     return pieces
+
+
+# Where the viewer hangs what he holds: in each hand's claws, and in front of
+# his belly at hand height (a box, the controller). Each is an empty lined up
+# with his body at rest (x to his left, y up, z forward), so a prop made
+# upright and facing forward is held that way. The placeholder has the same
+# three, by the same names.
+GRIPS = {
+    "gripRight": ("RightHand", (-0.78, SHOULDER_Y - 0.04, 0.03)),
+    "gripLeft": ("LeftHand", (0.78, SHOULDER_Y - 0.04, 0.03)),
+    "gripFront": ("Spine", (0.0, 0.78, 0.32)),
+}
+
+
+def add_grips(arm):
+    for name, (bone, at) in GRIPS.items():
+        grip = bpy.data.objects.new(name, None)
+        bpy.context.collection.objects.link(grip)
+        grip.location = B(*at)
+        pin(grip, arm, bone)
 
 
 # --- Faces ----------------------------------------------------------------------

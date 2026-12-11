@@ -563,3 +563,82 @@ describe("the director", () => {
     expect(() => run(waiting, 1)).not.toThrow();
   });
 });
+
+describe("the director, as an action goes on", () => {
+  const HOUR = 3_600_000;
+  /** Mando doing `action` from the start state's time for `hours`, shown `doneHours` in, with the display clock's pace and limit. */
+  function timed(
+    location: MandoLocation,
+    action: MandoActionName,
+    hours: number,
+    doneHours: number,
+    clock: { pace?: number; until?: number } = {},
+    change: Partial<WorldState> = {},
+  ): WorldUpdate {
+    return {
+      state: {
+        ...start,
+        ...change,
+        time: start.time + doneHours * HOUR,
+        mando: { ...start.mando, location, activity: { action, startedAt: start.time, endsAt: start.time + hours * HOUR } },
+      },
+      log: [],
+      ...clock,
+    };
+  }
+  const at = (director: Director, spot: SpotName): boolean => {
+    const [x, z] = floorPointOf(director);
+    return Math.hypot(x - spots[spot].at[0], z - spots[spot].at[1]) < 0.05;
+  };
+  const visibleProps = (director: Director): string[] => {
+    const seen: string[] = [];
+    director.mando.root.traverse((each) => {
+      if (each.name.startsWith("prop:") && each.visible) seen.push(`${each.name.slice(5)}@${each.parent!.name}`);
+    });
+    return seen;
+  };
+  const roomProp = (director: Director, name: string): boolean => director.group.getObjectByName(name)!.visible;
+
+  it("walks from stop to stop as the shown time moves", () => {
+    // Four hours of cleaning, an hour of game time each real second, held at 1.5 hours in: the second stop.
+    director.apply(timed("livingArea", "deepClean", 4, 0, { pace: HOUR / 1000, until: start.time + 1.5 * HOUR }));
+    director.tick(0);
+    expect(at(director, "cleanBedroom")).toBe(true);
+    run(director, 1.2);
+    expect(director.mandoClip).toBe("walk");
+    run(director, 30);
+    expect(at(director, "cleanBathroom")).toBe(true);
+  });
+
+  it("starts a page opened in the middle of a round at the stop for that time", () => {
+    director.apply(timed("livingArea", "deepClean", 4, 2.5));
+    director.tick(0);
+    expect(at(director, "cleanKitchen")).toBe(true);
+  });
+
+  it("holds what the action's part needs once settled: the takeout box when the food comes", () => {
+    director.apply(timed("livingArea", "orderTakeout", 0.5, 0.4));
+    director.tick(0);
+    expect(visibleProps(director)).toEqual(["takeoutBox@gripRight"]);
+    expect(director.mando.pieces.phone!.visible).toBe(false);
+  });
+
+  it("rests his phone on the nightstand while he sleeps", () => {
+    director.apply(timed("bedroom", "sleep", 8, 1));
+    director.tick(0);
+    expect(director.mando.pieces.phone!.visible).toBe(false);
+    expect(roomProp(director, "phoneOnNightstand")).toBe(true);
+  });
+
+  it("has the controller in his hands while gaming, and on the table once he stops", () => {
+    director.apply(timed("livingArea", "gamingMarathon", 3, 1));
+    director.tick(0);
+    expect(visibleProps(director)).toEqual(["controller@gripFront"]);
+    expect(roomProp(director, "controllerOnTable")).toBe(false);
+    director.apply(update("livingArea", null));
+    director.tick(0);
+    expect(visibleProps(director)).toEqual([]);
+    expect(roomProp(director, "controllerOnTable")).toBe(true);
+  });
+});
+

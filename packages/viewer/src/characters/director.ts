@@ -6,6 +6,7 @@
 import type { WorldState } from "@kimi-mando/shared";
 import { Box3, Group, Vector3, type Object3D } from "three";
 import { degrees, type ClipName, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
+import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import { createKimiAnimator } from "./kimi-motion";
@@ -18,6 +19,7 @@ import { clipFor, liftFor } from "./mando-clips";
 import { createKimi, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
 import { mandoNow, type MandoNow, type Target } from "./look-now";
+import { createHeldProps, createRoomProps } from "./props";
 import { facingAlong, facingOf, turnTowards, Walker } from "./walker";
 
 export interface Director {
@@ -82,8 +84,14 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let settled = false;
   /** His pose right now (standing while he walks). */
   let mandoPose: Pose = "stand";
-  /** How he should look now: where, what he plays, what he holds (from the latest update). */
+  /** How he should look now: where, what he plays, what he holds. */
   let now: MandoNow | null = null;
+  /** The latest world, and the game time to show (it runs on between updates). */
+  let world: WorldState | null = null;
+  const clock = createDisplayClock();
+  const held = createHeldProps(mando, visuals);
+  const roomProps = createRoomProps(visuals);
+  group.add(roomProps.group);
   // How high his body is lifted (onto a seat, a bed): moving from `liftFrom`
   // to `liftTo` over the same time as the clips blend, so getting up or
   // lying down never jumps.
@@ -167,6 +175,23 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       if (distance < bestDistance) [best, bestDistance] = [spot.from, distance];
     }
     return best;
+  }
+
+  /**
+   * Works out how he should look at the shown time, and acts on it: walks
+   * to a new spot (the next stop of a round), plays the clip, shows what he
+   * holds (once he's there) and where the phone and controller are.
+   */
+  function refresh(): void {
+    if (world === null) return;
+    now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), target, visuals);
+    if (target === null) placeAt(now.target);
+    else if (now.target !== target) walkTo(now.target);
+    else playClip();
+    held.show(settled ? now.holds : []);
+    // His phone stays in his claws as he walks; the action's things appear once he's there.
+    mando.pieces.phone!.visible = now.phone === "hand";
+    roomProps.show({ phoneRest: now.phoneRest, controllerOnTable: now.controller === "table" });
   }
 
   function moveMando(seconds: number): void {
@@ -321,7 +346,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     catchUp(entries) {
       feel(nextMoods(DEFAULT_MOODS, entries));
     },
-    apply({ state, log }) {
+    apply(update) {
+      const { state, log } = update;
       // A line said aloud (not written or unheard) catches her attention.
       for (const entry of log) {
         if (entry.kind === "mind" && entry.mind.words === "aloud") {
@@ -330,13 +356,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
         }
       }
       feel(nextMoods(moods, log));
-      mando.pieces.phone!.visible = state.items.phone === "withMando";
-      now = mandoNow(state.mando, state.items, state.time, target, visuals);
-      const next = now.target;
-      if (target === null) placeAt(next);
-      else if (next !== target) walkTo(next);
-      // Same place, new action (he starts talking to Kimi from the couch).
-      else playClip();
+      world = state;
+      clock.receive(update, elapsed * 1000);
+      // A new spot, or the same place with a new action (he starts talking to Kimi from the couch).
+      refresh();
       moveMando(0);
 
       const nextAim = aimFor(state);
@@ -351,6 +374,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     },
     tick(seconds) {
       elapsed += seconds;
+      refresh();
       moveMando(seconds);
       swingDoor(seconds);
       if (kimiPlaced) moveKimi(seconds);

@@ -2,7 +2,8 @@
 // lets the viewer orbit the camera with the mouse, keeps the picture sized to
 // the window, and redraws every frame. Everything visual comes from VISUALS.
 
-import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "three";
+import { Clock, NeutralToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "three";
+import { createDirector } from "./characters/director";
 import { VISUALS } from "./config/visuals";
 import { createMockSource } from "./data/mock-source";
 import { MOCK_DAY } from "./data/mock-script";
@@ -29,7 +30,10 @@ renderer.outputColorSpace = SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
 const stage = createStage(VISUALS);
-stage.scene.add(createApartment(VISUALS).group);
+const apartment = createApartment(VISUALS);
+stage.scene.add(apartment.group);
+const director = createDirector(apartment, VISUALS);
+stage.scene.add(director.group);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 
 function fitToWindow(): void {
@@ -43,7 +47,11 @@ function fitToWindow(): void {
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
 
+const clock = new Clock();
 renderer.setAnimationLoop(() => {
+  // Time since the last frame, capped so a long pause (a hidden tab) doesn't
+  // make the characters jump.
+  director.tick(Math.min(clock.getDelta(), VISUALS.characters.maxFrameSeconds));
   // Damping only works if the controls are updated every frame.
   controls.update();
   renderer.render(stage.scene, stage.camera);
@@ -56,9 +64,10 @@ const source = createMockSource({
   firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
   beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
 });
-// Nothing draws the updates yet (characters and bubbles come in later steps),
-// so log them to the browser console to show the feed is flowing.
+// The characters follow every update. The console log shows the feed too,
+// until bubbles and history show it on screen.
 source.subscribe((update) => {
+  director.apply(update);
   console.info("world update", update);
 });
 source.start();

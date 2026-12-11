@@ -6,7 +6,7 @@
 // are in degrees where written as `turn` or `fov`, and in radians elsewhere
 // (converted with `degrees(…)`). Positions are [x, y, z] with y pointing up.
 
-import type { Room } from "@kimi-mando/shared";
+import type { KimiActionName, MandoActionName, Room } from "@kimi-mando/shared";
 
 /** A position or direction: [x, y, z], with y pointing up. */
 export type Vec3 = readonly [x: number, y: number, z: number];
@@ -279,9 +279,10 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
   {
+    // Out from the counter, leaving a walkway to the sink.
     name: "kitchenTable",
     room: "kitchen",
-    at: [3.5, -2.2],
+    at: [3.6, -2],
     parts: [
       { shape: "cylinder", radius: 0.45, height: 0.06, at: [0, 0.75, 0], color: WOOD.light },
       { shape: "cylinder", radius: 0.06, height: 0.72, at: [0, 0.36, 0], color: WOOD.mid },
@@ -403,6 +404,364 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
 ];
+
+// --- Characters -------------------------------------------------------------
+
+/**
+ * A movable piece of a character: parts around a pivot (a joint), turned
+ * `turn` degrees around x, y and z, with smaller pieces hanging off it.
+ * `pivot` is measured from the parent's pivot (or the character's feet); the
+ * parts are measured from this pivot. Code finds pieces by `name` to move them
+ * (Kimi's wings, Mando's legs when he sits).
+ */
+export interface PartGroup {
+  readonly name: string;
+  readonly pivot: Vec3;
+  readonly turn?: Vec3;
+  readonly parts: readonly Part[];
+  readonly children?: readonly PartGroup[];
+}
+
+/** Mando's palette (art-style.md). */
+const MANDO_COLORS = {
+  fur: "#8A7766",
+  tuft: "#7A6757",
+  face: "#EADFCB",
+  eyePatches: "#4B3A2F",
+  nose: "#3A2C24",
+  shirt: "#F28C5B",
+  flower: "#FFE3D3",
+  flowerCentre: "#F2C14E",
+  leaf: "#4FA37A",
+  shorts: "#D9C7A0",
+  slides: "#3E8E9B",
+  claws: "#EADFCB",
+  eyeWhite: "#FFF8EE",
+};
+
+/** A hibiscus on his shirt: a pale flower, a yellow centre and a leaf, flat against the shirt at `at`. */
+function hibiscus(at: Vec3, leafSide: number): Part[] {
+  const [x, y, z] = at;
+  return [
+    { shape: "sphere", radius: 0.05, stretch: [1, 1, 0.35], at, color: MANDO_COLORS.flower },
+    { shape: "sphere", radius: 0.018, at: [x, y, z + 0.015], color: MANDO_COLORS.flowerCentre },
+    { shape: "sphere", radius: 0.04, stretch: [1.4, 0.6, 0.3], at: [x + leafSide * 0.06, y - 0.06, z - 0.01], color: MANDO_COLORS.leaf },
+  ];
+}
+
+/** One of Mando's arms, hanging from the shoulder: short coral sleeve, long furry arm, three cream claws. */
+function mandoArm(name: string, side: number, held: readonly PartGroup[] = []): PartGroup {
+  return {
+    name,
+    pivot: [side * 0.27, 0.92, 0],
+    // Splayed out a little, so the arm clears his round belly.
+    turn: [0, 0, side * 15],
+    parts: [
+      { shape: "capsule", radius: 0.085, length: 0.08, at: [0, -0.07, 0], color: MANDO_COLORS.shirt },
+      { shape: "capsule", radius: 0.065, length: 0.32, at: [0, -0.25, 0], color: MANDO_COLORS.fur },
+      ...[-0.025, 0, 0.025].map(
+        (clawX): Part => ({ shape: "capsule", radius: 0.014, length: 0.04, at: [clawX, -0.49, 0.02], color: MANDO_COLORS.claws }),
+      ),
+    ],
+    children: held,
+  };
+}
+
+/** One of Mando's legs: khaki shorts over the thigh, short furry leg, a teal slide. Measured from the hip. */
+function mandoLeg(side: number): Part[] {
+  const x = side * 0.11;
+  return [
+    { shape: "capsule", radius: 0.11, length: 0.08, at: [x, -0.08, 0], color: MANDO_COLORS.shorts },
+    { shape: "capsule", radius: 0.085, length: 0.2, at: [x, -0.225, 0], color: MANDO_COLORS.fur },
+    { shape: "box", size: [0.15, 0.05, 0.26], round: 0.025, at: [x, -0.425, 0.03], color: MANDO_COLORS.slides },
+  ];
+}
+
+/**
+ * Placeholder Mando: a sloth of about 1.55 m with a big head (a third of his
+ * height, art-style.md's head to body of about 1:2), in his coral Hawaiian
+ * shirt, khaki shorts and teal slides, phone in his claws. Feet at the
+ * origin, facing +z. Step 9 replaces this with the Blender model.
+ */
+const MANDO_MODEL: PartGroup = {
+  name: "body",
+  pivot: [0, 0, 0],
+  parts: [
+    // Hips in shorts, then the round shirted belly.
+    { shape: "sphere", radius: 0.22, stretch: [1, 0.55, 0.85], at: [0, 0.5, 0], color: MANDO_COLORS.shorts },
+    { shape: "sphere", radius: 0.26, stretch: [1, 1.15, 0.85], at: [0, 0.72, 0], color: MANDO_COLORS.shirt },
+    ...hibiscus([0.1, 0.8, 0.2], 1),
+    ...hibiscus([-0.12, 0.6, 0.18], 1),
+  ],
+  children: [
+    {
+      // From the hips down, so sitting can swing the legs forward.
+      name: "legs",
+      pivot: [0, 0.45, 0],
+      parts: [...mandoLeg(-1), ...mandoLeg(1)],
+    },
+    {
+      name: "head",
+      pivot: [0, 1, 0],
+      parts: [
+        { shape: "sphere", radius: 0.25, at: [0, 0.24, 0], color: MANDO_COLORS.fur },
+        // Cream face mask, dark droopy eye patches, sleepy eyes, big nose.
+        { shape: "sphere", radius: 0.19, stretch: [1.05, 0.85, 0.5], at: [0, 0.21, 0.15], color: MANDO_COLORS.face },
+        { shape: "sphere", radius: 0.065, stretch: [1.3, 0.8, 0.4], at: [-0.075, 0.24, 0.235], color: MANDO_COLORS.eyePatches },
+        { shape: "sphere", radius: 0.065, stretch: [1.3, 0.8, 0.4], at: [0.075, 0.24, 0.235], color: MANDO_COLORS.eyePatches },
+        { shape: "sphere", radius: 0.024, stretch: [1, 0.6, 0.5], at: [-0.075, 0.245, 0.258], color: MANDO_COLORS.eyeWhite },
+        { shape: "sphere", radius: 0.024, stretch: [1, 0.6, 0.5], at: [0.075, 0.245, 0.258], color: MANDO_COLORS.eyeWhite },
+        { shape: "sphere", radius: 0.04, stretch: [1.3, 0.9, 0.8], at: [0, 0.17, 0.27], color: MANDO_COLORS.nose },
+        // The scruffy tuft on top.
+        { shape: "sphere", radius: 0.06, at: [0, 0.48, 0], color: MANDO_COLORS.tuft },
+        { shape: "sphere", radius: 0.05, at: [-0.06, 0.465, 0.03], color: MANDO_COLORS.tuft },
+        { shape: "sphere", radius: 0.05, at: [0.06, 0.465, 0.03], color: MANDO_COLORS.tuft },
+      ],
+    },
+    mandoArm("armLeft", -1),
+    mandoArm("armRight", 1, [
+      {
+        // His phone, in his right claws, so it moves with his arm. Shown only while he has it (the state's `items.phone`).
+        name: "phone",
+        pivot: [0, -0.5, 0.06],
+        parts: [{ shape: "box", size: [0.07, 0.13, 0.014], round: 0.007, at: [0, 0, 0], color: GADGET }],
+      },
+    ]),
+    {
+      // A marker, no parts: the point Kimi hovers beside.
+      name: "shoulder",
+      pivot: [0.3, 1, 0],
+      parts: [],
+    },
+  ],
+};
+
+/** Kimi's palette (art-style.md). */
+const KIMI_COLORS = {
+  body: "#5C7FE8",
+  belly: "#C9B8F5",
+  snout: "#7E9BF0",
+  wings: "#8B6BDA",
+  wingsInner: "#B29CEB",
+  horns: "#7B5CCB",
+  cheeks: "#F4A6C6",
+  eyes: "#2A2440",
+};
+
+/** One of Kimi's wings, from where it joins her back: purple outside, lilac inside. */
+function kimiWing(name: string, side: number): PartGroup {
+  return {
+    name,
+    pivot: [side * 0.06, 0.2, -0.06],
+    turn: [0, side * -30, side * 20],
+    parts: [
+      { shape: "sphere", radius: 0.09, stretch: [1, 0.6, 0.15], at: [side * 0.08, 0.03, 0], color: KIMI_COLORS.wings },
+      { shape: "sphere", radius: 0.065, stretch: [1, 0.55, 0.15], at: [side * 0.075, 0.03, 0.01], color: KIMI_COLORS.wingsInner },
+    ],
+  };
+}
+
+/**
+ * Placeholder Kimi: a tiny round dragon, about three quarters the height of
+ * Mando's head. Her wings, tail and head are separate pieces so code can
+ * animate them (step 5). Her origin is under her feet, facing +z.
+ */
+const KIMI_MODEL: PartGroup = {
+  name: "body",
+  pivot: [0, 0, 0],
+  parts: [
+    { shape: "sphere", radius: 0.1, stretch: [1, 1.15, 0.95], at: [0, 0.13, 0], color: KIMI_COLORS.body },
+    { shape: "sphere", radius: 0.075, stretch: [0.9, 1.1, 0.5], at: [0, 0.12, 0.06], color: KIMI_COLORS.belly },
+    // Little arms and feet.
+    { shape: "sphere", radius: 0.025, at: [-0.09, 0.14, 0.05], color: KIMI_COLORS.body },
+    { shape: "sphere", radius: 0.025, at: [0.09, 0.14, 0.05], color: KIMI_COLORS.body },
+    { shape: "sphere", radius: 0.03, stretch: [1, 0.7, 1.2], at: [-0.05, 0.021, 0.03], color: KIMI_COLORS.body },
+    { shape: "sphere", radius: 0.03, stretch: [1, 0.7, 1.2], at: [0.05, 0.021, 0.03], color: KIMI_COLORS.body },
+  ],
+  children: [
+    {
+      name: "head",
+      pivot: [0, 0.22, 0],
+      parts: [
+        { shape: "sphere", radius: 0.085, at: [0, 0.08, 0], color: KIMI_COLORS.body },
+        { shape: "sphere", radius: 0.05, stretch: [1.1, 0.8, 0.9], at: [0, 0.055, 0.075], color: KIMI_COLORS.snout },
+        { shape: "sphere", radius: 0.014, at: [-0.04, 0.1, 0.072], color: KIMI_COLORS.eyes },
+        { shape: "sphere", radius: 0.014, at: [0.04, 0.1, 0.072], color: KIMI_COLORS.eyes },
+        { shape: "sphere", radius: 0.02, stretch: [1, 0.6, 0.4], at: [-0.062, 0.06, 0.06], color: KIMI_COLORS.cheeks },
+        { shape: "sphere", radius: 0.02, stretch: [1, 0.6, 0.4], at: [0.062, 0.06, 0.06], color: KIMI_COLORS.cheeks },
+        { shape: "capsule", radius: 0.014, length: 0.04, at: [-0.035, 0.165, -0.02], turn: [-20, 0, 15], color: KIMI_COLORS.horns },
+        { shape: "capsule", radius: 0.014, length: 0.04, at: [0.035, 0.165, -0.02], turn: [-20, 0, -15], color: KIMI_COLORS.horns },
+      ],
+    },
+    kimiWing("wingLeft", -1),
+    kimiWing("wingRight", 1),
+    {
+      name: "tail",
+      pivot: [0, 0.07, -0.08],
+      parts: [
+        { shape: "capsule", radius: 0.025, length: 0.1, at: [0, -0.01, -0.06], turn: [-70, 0, 0], color: KIMI_COLORS.body },
+        { shape: "sphere", radius: 0.03, stretch: [1, 0.7, 1.3], at: [0, -0.02, -0.14], color: KIMI_COLORS.wings },
+      ],
+    },
+  ],
+};
+
+/** How Mando holds himself at a spot. Step 6 replaces these with animation clips. */
+export type Pose = "stand" | "sit" | "lie";
+
+/**
+ * A place Mando goes to do something. `at` is where his feet go (standing),
+ * his hips (sitting) or his feet (lying, head pointing the way he faces
+ * before lying back). `facing` is degrees around the upright axis: 0 faces
+ * +z (towards the default camera), 90 faces +x. `seat` is the height of what
+ * he sits or lies on, above the room's floor. `from` is where he stands
+ * before settling in, for spots inside furniture (a test checks it's clear).
+ */
+export interface Spot {
+  readonly room: Room;
+  readonly at: FloorPoint;
+  readonly facing: number;
+  readonly pose: Pose;
+  readonly seat?: number;
+  readonly from?: FloorPoint;
+}
+
+const SPOTS = {
+  // Bedroom
+  bedroomIdle: { room: "bedroom", at: [-2.7, -0.6], facing: 45, pose: "stand" },
+  bed: { room: "bedroom", at: [-4.2, -1.95], facing: 0, pose: "lie", seat: 0.52, from: [-4.2, -1.3] },
+  bedEdge: { room: "bedroom", at: [-3.6, -2.6], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -2.6] },
+  deskStool: { room: "bedroom", at: [-2.25, -2.4], facing: 90, pose: "sit", seat: 0.52, from: [-2.95, -1.75] },
+  // Bathroom
+  bathroomIdle: { room: "bathroom", at: [-2.6, 2.9], facing: 45, pose: "stand" },
+  shower: { room: "bathroom", at: [-4.85, 1.65], facing: 90, pose: "stand", from: [-3.85, 2.6] },
+  toilet: { room: "bathroom", at: [-5, 3.3], facing: 90, pose: "sit", seat: 0.44, from: [-4.3, 3.3] },
+  // Kitchen
+  kitchenIdle: { room: "kitchen", at: [0.2, -2.3], facing: 45, pose: "stand" },
+  stove: { room: "kitchen", at: [1, -3.05], facing: 180, pose: "stand", from: [1, -2.6] },
+  sink: { room: "kitchen", at: [2.8, -3.05], facing: 180, pose: "stand", from: [2.8, -2.8] },
+  kitchenStool: { room: "kitchen", at: [2.85, -2], facing: 90, pose: "sit", seat: 0.54, from: [2.15, -2] },
+  // Living area
+  livingIdle: { room: "livingArea", at: [3.9, 0.9], facing: 45, pose: "stand" },
+  couch: { room: "livingArea", at: [2.3, 2.85], facing: 180, pose: "sit", seat: 0.57, from: [2.3, 2.05] },
+  couchLie: { room: "livingArea", at: [1.55, 2.85], facing: -90, pose: "lie", seat: 0.57, from: [1.55, 2.05] },
+  livingFilm: { room: "livingArea", at: [1, 0.5], facing: 45, pose: "stand" },
+} satisfies Record<string, Spot>;
+
+/** The name of one of Mando's spots. */
+export type SpotName = keyof typeof SPOTS;
+
+const CHARACTERS = {
+  /** The longest step of time one frame may take, in seconds, so a paused tab doesn't make them jump. */
+  maxFrameSeconds: 0.1,
+  mando: {
+    model: MANDO_MODEL,
+    /** Height of the seat of his shorts above his feet, standing: what rests on a seat when he sits. */
+    sitBottom: 0.38,
+    /** Half his depth front to back: how far his middle sits above a bed when he lies on his back. */
+    lieLift: 0.22,
+  },
+  kimi: {
+    model: KIMI_MODEL,
+    /** Where she hovers beside his shoulder: right, up and forward of it, in metres. */
+    shoulderOffset: vec3(0.28, 0.05, 0.05),
+    /** Height above the floor she flies at when not beside him (above the 1 m inside walls). */
+    flyHeight: 1.25,
+    /** Degrees per second she turns. */
+    turnSpeed: 360,
+    /** She counts as there when this close, in metres. */
+    arriveDistance: 0.05,
+    /** Top flying speed, metres per second. She slows as she arrives. */
+    speed: 1.6,
+    /** How quickly she closes the gap: the share of the remaining distance per second, before the top speed caps it. */
+    catchUp: 3,
+    /** While wandering: how long she lingers at each spot, from and to, in seconds. */
+    wanderPause: [2, 6] as const,
+    /** While wandering: how far she keeps from a room's edges, in metres. */
+    wanderMargin: 0.6,
+  },
+  /** Mando's walk. He's a sloth: slow. */
+  walking: {
+    /** Metres per second. */
+    speed: 0.8,
+    /** Degrees per second he turns. */
+    turnSpeed: 240,
+    /** How close he keeps the middle of his body to furniture and walls, in metres. */
+    bodyRadius: 0.2,
+    /** Size of the squares the floor is cut into to find a way around furniture, in metres. */
+    gridCell: 0.1,
+    /** How far beyond the apartment the walking grid reaches, in metres (enough to step outside). */
+    gridMargin: 0.6,
+    /** Furniture he can walk over or through: the rug is flat; the front door swings open. */
+    walkThrough: ["rug", "frontDoor"],
+    /** Where he goes when he leaves (outside the front door), and comes back from. */
+    outside: [6.4, 2.6] as FloorPoint,
+  },
+  /** The front door swings open as Mando comes near. */
+  frontDoor: {
+    /** How far it opens, in degrees (inwards, towards the room). */
+    openAngle: 95,
+    /** It opens when he's this close to the doorway, in metres. */
+    openDistance: 1.4,
+    /** Degrees per second it swings. */
+    swingSpeed: 220,
+  },
+  spots: SPOTS as Readonly<Record<SpotName, Spot>>,
+  /** Where each action happens, by room. Actions not listed use the room's spots below. */
+  actionSpots: {
+    sleep: { bedroom: "bed" },
+    nap: { bedroom: "bed", livingArea: "couchLie" },
+    lateNightGrind: { bedroom: "deskStool" },
+    filmContent: { bedroom: "deskStool", livingArea: "livingFilm" },
+    gamingMarathon: { livingArea: "couch" },
+    watchTv: { livingArea: "couch" },
+    shower: { bathroom: "shower" },
+    eatFromFridge: { kitchen: "kitchenStool" },
+    cookMeal: { kitchen: "stove" },
+    doDishes: { kitchen: "sink" },
+  } as Readonly<Partial<Record<MandoActionName, Readonly<Partial<Record<Room, SpotName>>>>>>,
+  /** Phone actions he can do anywhere: he settles at the room's phone spot. */
+  phoneActions: ["scrollPhone", "orderTakeout", "postContent", "checkFollowerStats"] as readonly MandoActionName[],
+  /** Talking to Kimi: he stays where he is. */
+  stayActions: ["talkToKimi"] as readonly MandoActionName[],
+  /** Each room's spot for idling (and anything else) and for phone actions. */
+  roomSpots: {
+    bedroom: { idle: "bedroomIdle", phone: "bedEdge" },
+    bathroom: { idle: "bathroomIdle", phone: "toilet" },
+    kitchen: { idle: "kitchenIdle", phone: "kitchenStool" },
+    livingArea: { idle: "livingIdle", phone: "couch" },
+  } as Readonly<Record<Room, { readonly idle: SpotName; readonly phone: SpotName }>>,
+  /** Where Kimi flies for her actions: a point on the floor plan (she flies at `flyHeight`). */
+  kimiSpots: {
+    camera: { room: "bedroom", at: [-1.75, -1.85] },
+    desk: { room: "bedroom", at: [-1.6, -2.95] },
+    fridge: { room: "kitchen", at: [4.6, -2.85] },
+    kitchenTable: { room: "kitchen", at: [3.9, -2.05] },
+    byFrontDoor: { room: "livingArea", at: [4.9, 2.1] },
+    couchCushions: { room: "livingArea", at: [3.1, 2.6] },
+  } as Readonly<Record<string, { readonly room: Room; readonly at: FloorPoint }>>,
+  /**
+   * Where Kimi goes for each action: one of `kimiSpots`, "mando" (beside his
+   * shoulder; wandering if he's away) or "wander" (around the apartment).
+   * With no action she's beside him, or wandering while he's away.
+   */
+  kimiActionSpots: {
+    talkToMando: "mando",
+    encourageOrPraise: "mando",
+    guiltTrip: "mando",
+    bringUpPastFailures: "mando",
+    hidePhone: "mando",
+    leaveNote: "kitchenTable",
+    makePlan: "desk",
+    prepareContentIdea: "desk",
+    setUpCamera: "camera",
+    layOutWorkStuff: "byFrontDoor",
+    prepMeal: "fridge",
+    tidyApartment: "wander",
+    hideController: "couchCushions",
+    wait: "mando",
+  } as Readonly<Record<KimiActionName, string>>,
+};
 
 export const VISUALS = {
   /** The colour behind everything: a warm cream, like a toy-box backdrop. */
@@ -526,12 +885,14 @@ export const VISUALS = {
     },
   },
 
+  characters: CHARACTERS,
+
   /** Playback of the mock day (src/data/mock-script.ts), until the real server exists. */
   mock: {
     /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */
     firstMidnight: "2026-12-09T00:00:00+11:00",
-    /** Real seconds between beats of the script. */
-    secondsPerBeat: 4,
+    /** Real seconds between beats of the script: long enough for Mando to walk to his spot. */
+    secondsPerBeat: 10,
   },
 };
 

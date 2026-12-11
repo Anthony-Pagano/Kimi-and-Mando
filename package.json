@@ -5,7 +5,8 @@
   "workspaces": [
     "packages/shared",
     "packages/sim",
-    "packages/agents"
+    "packages/agents",
+    "packages/viewer"
   ],
   "engines": {
     "node": ">=22.12"

@@ -91,3 +91,11 @@ describe("createFeed: reflections", () => {
     expect(feed.hello(world).backlog).toEqual([entry]);
   });
 });
+
+describe("createFeed: after a restart", () => {
+  it("starts from the history it's given, so a viewer still gets the last game day", () => {
+    const world = createWorld(START);
+    const history = [{ kind: "event" as const, event: { type: "newWeek" as const, at: START, points: 50 } }];
+    expect(createFeed("paused", history).hello(world).backlog).toEqual(history);
+  });
+});

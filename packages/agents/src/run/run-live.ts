@@ -14,7 +14,7 @@ import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { WorldState } from "@kimi-mando/shared";
-import { createWorld, ruleBreaks, seededRandom, toSydneyTime } from "@kimi-mando/sim";
+import { createWorld, ruleBreaks, toSydneyTime } from "@kimi-mando/sim";
 import { createOpenRouterClient } from "../ai/client";
 import { eventForLog } from "../brain/describe-event";
 import type { TurnRecord } from "../brain/mando-turn";
@@ -29,6 +29,7 @@ import { mandoPromptValues } from "../perception/mando-view";
 import { buildPrompt } from "../prompt/build-prompt";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, REFLECTION_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
+import { diceFromSeed, diceOptions } from "./dice";
 import { addRuleBreaks, countEvent, countReflection, countTurn, emptyStats, freshBreaks, summaryLines, type RunStats } from "./run-summary";
 
 /** Start: Wednesday 16 December 2026, 07:00 Sydney time, as in the sim demo. */
@@ -37,10 +38,6 @@ const DEFAULT_HOURS = 24;
 const ENV_FILE = fileURLToPath(new URL("../../../../.env", import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const LOGS_DIR = join(REPO_ROOT, "logs");
-/** Each kind of dice gets its own stream from the one seed, so one kind can't shift another. */
-const FIND_DICE_SALT = 0x9e3779b9;
-const KIMI_DICE_SALT = 0x85ebca6b;
-const LUCK_DICE_SALT = 0xc2b2ae35;
 const NOTHING_HAPPENED = { heard: null, talkAllowed: true, lastRejection: null };
 
 function fail(message: string): never {
@@ -195,10 +192,7 @@ async function main(): Promise<void> {
     kimiPrompt,
     mandoReflectionPrompt,
     kimiReflectionPrompt,
-    random: seededRandom(seed),
-    findRandom: seededRandom((seed ^ FIND_DICE_SALT) >>> 0),
-    kimiRandom: seededRandom((seed ^ KIMI_DICE_SALT) >>> 0),
-    luckRandom: seededRandom((seed ^ LUCK_DICE_SALT) >>> 0),
+    ...diceOptions(diceFromSeed(seed)),
     onTick: (w) => checkRules(w),
     onTurn: (who, record, w) => {
       for (const line of turnLines(who, record, w)) say(line);

@@ -58,11 +58,12 @@ function entryTime(entry: LogEntry): number {
   return entry.reflection.at;
 }
 
-export function createFeed(initialSpeed: Speed) {
+/** A feed starting at `initialSpeed`, with `history` (the last game day) carried over from before a restart. */
+export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntry[] = []) {
   let speed = initialSpeed;
   let current: { state: WorldState; log: LogEntry[] } | null = null;
   let done: Update[] = [];
-  let history: LogEntry[] = [];
+  let history: LogEntry[] = [...initialHistory];
 
   const close = (): Update | null => {
     if (current === null) return null;
@@ -114,6 +115,10 @@ export function createFeed(initialSpeed: Speed) {
     },
     setSpeed(next: Speed): void {
       speed = next;
+    },
+    /** The last game day of history, for saving. */
+    history(): readonly LogEntry[] {
+      return [...history];
     },
   };
 }

@@ -36,6 +36,8 @@ export interface RunOptions {
   readonly random?: () => number;
   readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState) => void;
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
+  /** After each tick, before anyone's turn. */
+  readonly onTick?: (world: WorldState, events: readonly WorldEvent[]) => void;
 }
 
 export interface RunResult {
@@ -49,7 +51,7 @@ const remember = (memory: ShortTermMemory, at: number, text: string | null) =>
   text === null ? memory : rememberAction(memory, { at, text });
 
 export async function runBoth(start: WorldState, options: RunOptions): Promise<RunResult> {
-  const { mandoClient, kimiClient, mandoPrompt, kimiPrompt, onTurn, onEvent } = options;
+  const { mandoClient, kimiClient, mandoPrompt, kimiPrompt, onTurn, onEvent, onTick } = options;
   const display = options.display ?? AGENT_SETTINGS.needsDisplay;
   const random = options.random ?? Math.random;
   const cap = DIALS.thinking.conversationCap;
@@ -123,6 +125,7 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
     const before = world;
     const step = tick(world, random);
     world = step.world;
+    onTick?.(world, step.events);
     for (const event of step.events) {
       onEvent?.(event, world);
       // Each remembers what they noticed. Starts are remembered by the turn that made them.

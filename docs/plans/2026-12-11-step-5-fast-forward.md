@@ -108,7 +108,7 @@ export function emptyStats(): RunStats;
 export function countTurn(stats: RunStats, who: Agent, record: TurnRecord): RunStats;
 export function summaryLines(stats: RunStats, start: WorldState, end: WorldState, realSeconds: number): string[];
 ```
-- [ ] Tests:
+- [x] Tests:
   - **`countTurn`** counts outcomes per agent, and the actions that went ahead.
   - **`summaryLines`** reports:
     - coins, followers and Kimi's points from start to end;
@@ -116,12 +116,12 @@ export function summaryLines(stats: RunStats, start: WorldState, end: WorldState
     - AI calls per agent, and the rejected, invalid and failed counts;
     - "Rules broken: none", or each break.
   - **`runBoth` calls `onTick`** once per tick with that tick's world and events.
-- [ ] Implement `npm run live`:
+- [x] Implement `npm run live`:
   - takes `--seed N` (otherwise it picks one and prints it);
   - writes everything it prints to `logs/…log` as well;
   - checks `ruleBreaks` after every tick and turn, printing any break straight away;
   - ends with the summary, including real time taken.
-- [ ] Check, commit "Save each run's log with its seed and a summary".
+- [x] Check, commit "Save each run's log with its seed and a summary".
 
 ### Task 4: A day in fast-forward, docs, review
 

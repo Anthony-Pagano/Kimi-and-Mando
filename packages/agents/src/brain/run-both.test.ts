@@ -106,3 +106,17 @@ describe("runBoth: calls", () => {
     expect(kimiClient.prompts.length).toBeLessThanOrEqual(5);
   });
 });
+
+describe("runBoth: onTick", () => {
+  it("is called once per tick with that tick's world", async () => {
+    const times: number[] = [];
+    await runBoth(createWorld(START), {
+      ...prompts,
+      minutes: 30,
+      mandoClient: fakeClient(reply("sleep", 480)),
+      kimiClient: fakeClient(kimiReply("wait")),
+      onTick: (world) => times.push(world.time),
+    });
+    expect(times).toEqual([1, 2, 3, 4, 5, 6].map((n) => START + n * 5 * 60_000));
+  });
+});

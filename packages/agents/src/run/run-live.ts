@@ -2,15 +2,19 @@
 //
 //   npm run live                          a 24-hour game day in fast-forward (needs a key in .env)
 //   npm run live -- --hours 6             a shorter run
+//   npm run live -- --seed 1234           repeat the world's dice from an earlier run (the AI replies still vary)
 //   npm run live -- --show-prompt mando   print the prompt Mando would get right now, and stop (no key needed)
 //   npm run live -- --show-prompt kimi    the same for Kimi
 //
 // The key comes from OPENROUTER_API_KEY, or a .env file at the repo root (see .env.example).
+// Everything printed during a run is also saved to logs/, named by date, hours and seed.
 
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { WorldState } from "@kimi-mando/shared";
-import { createWorld, toSydneyTime } from "@kimi-mando/sim";
+import { createWorld, ruleBreaks, seededRandom, toSydneyTime } from "@kimi-mando/sim";
 import { createOpenRouterClient } from "../ai/client";
 import { eventForLog } from "../brain/describe-event";
 import type { TurnRecord } from "../brain/mando-turn";
@@ -23,11 +27,13 @@ import { mandoPromptValues } from "../perception/mando-view";
 import { buildPrompt } from "../prompt/build-prompt";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, type PromptFile } from "../prompt/prompt-file";
+import { addRuleBreaks, countTurn, emptyStats, summaryLines, type RunStats } from "./run-summary";
 
 /** Start: Wednesday 16 December 2026, 07:00 Sydney time, as in the sim demo. */
 const START = Date.parse("2026-12-15T20:00:00Z");
 const DEFAULT_HOURS = 24;
 const ENV_FILE = fileURLToPath(new URL("../../../../.env", import.meta.url));
+const LOGS_DIR = fileURLToPath(new URL("../../../../logs", import.meta.url));
 const NOTHING_HAPPENED = { heard: null, talkAllowed: true, lastRejection: null };
 
 function fail(message: string): never {
@@ -43,6 +49,15 @@ function hoursArgument(args: readonly string[]): number {
   return hours;
 }
 
+/** The seed for the world's dice: the one given, or a new one picked now (and printed, so the run can be repeated). */
+function seedArgument(args: readonly string[]): number {
+  const index = args.indexOf("--seed");
+  if (index === -1) return Math.floor(Math.random() * 2 ** 31);
+  const seed = Number(args[index + 1]);
+  if (!Number.isSafeInteger(seed) || seed < 0) fail("--seed needs a whole number, like --seed 1234");
+  return seed;
+}
+
 /** Reads and checks an agent's prompt file, or stops with a message saying what to fix. */
 function promptFile(who: Agent): PromptFile {
   try {
@@ -52,28 +67,40 @@ function promptFile(who: Agent): PromptFile {
   }
 }
 
+/** A short fingerprint of a prompt file, so a log says exactly which version of the prompt it ran with. */
+const fingerprint = (who: Agent) => createHash("sha256").update(loadPrompt(who)).digest("hex").slice(0, 8);
+
+/** logs/2026-12-11-143005-24h-seed1234.log, stamped with the real (local) time the run started. */
+function logPath(hours: number, seed: number): string {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
+  return join(LOGS_DIR, `${stamp}-${hours}h-seed${seed}.log`);
+}
+
 const time = (world: WorldState) => toSydneyTime(world.time).label;
 
-function printTurn(who: Agent, record: TurnRecord, world: WorldState): void {
+function turnLines(who: Agent, record: TurnRecord, world: WorldState): string[] {
   const name = who === "mando" ? "MANDO" : `KIMI (${world.kimi.points} points left)`;
-  console.log(`\n${toSydneyTime(record.at).label}  ${name}  [${record.trigger}]`);
-  if (record.thought !== null) console.log(`  (thinks) ${record.thought}`);
-  if (record.speech) console.log(`  says: "${record.speech}"`);
+  const lines = [`\n${toSydneyTime(record.at).label}  ${name}  [${record.trigger}]`];
+  if (record.thought !== null) lines.push(`  (thinks) ${record.thought}`);
+  if (record.speech) lines.push(`  says: "${record.speech}"`);
   const chosen = record.action === null ? "nothing" : `${record.action.action}${record.action.minutes ? ` ${record.action.minutes} min` : ""}`;
   switch (record.outcome) {
     case "started":
-      console.log(`  does: ${chosen}`);
+      lines.push(`  does: ${chosen}`);
       break;
     case "rejected":
-      console.log(`  tries: ${chosen}, but can't: ${record.reason}`);
+      lines.push(`  tries: ${chosen}, but can't: ${record.reason}`);
       break;
     case "invalid":
-      console.log(`  (reply rejected) ${record.reason}`);
+      lines.push(`  (reply rejected) ${record.reason}`);
       break;
     case "failed":
-      console.log(`  (AI call failed) ${record.reason}`);
+      lines.push(`  (AI call failed) ${record.reason}`);
       break;
   }
+  return lines;
 }
 
 async function main(): Promise<void> {
@@ -103,22 +130,54 @@ async function main(): Promise<void> {
   const mandoPrompt = promptFile("mando");
   const kimiPrompt = promptFile("kimi");
   const hours = hoursArgument(args);
+  const seed = seedArgument(args);
   const client = createOpenRouterClient(apiKey);
-  console.log(`Running Mando and Kimi for ${hours} game hours on ${MODEL_SETTINGS.model} (fast-forward).`);
+
+  mkdirSync(LOGS_DIR, { recursive: true });
+  const logFile = logPath(hours, seed);
+  /** Prints a line and saves it to the log. */
+  const say = (line: string) => {
+    console.log(line);
+    appendFileSync(logFile, `${line}\n`);
+  };
+
+  say(`Running Mando and Kimi for ${hours} game hours on ${MODEL_SETTINGS.model} (fast-forward).`);
+  say(`Seed ${seed}: it fixes the world's dice (posting, finding things, Kimi's check-ins), not what the AI says.`);
+  say(`Prompts: mando.md ${fingerprint("mando")}, kimi.md ${fingerprint("kimi")}.`);
+  say(`Repeat with: npm run live -- --hours ${hours} --seed ${seed}`);
+  say(`Log: ${logFile}`);
+
+  // Rule checks run after every tick and every turn. A break is printed (and counted) when it
+  // first appears, not again on every check while it lasts.
+  let stats: RunStats = emptyStats();
+  let broken = new Set<string>();
+  const checkRules = (w: WorldState) => {
+    const now = ruleBreaks(w);
+    const fresh = now.filter((rule) => !broken.has(rule));
+    for (const rule of fresh) say(`${time(w)}  !! RULE BROKEN: ${rule}`);
+    stats = addRuleBreaks(stats, fresh);
+    broken = new Set(now);
+  };
+
+  const startedAt = Date.now();
   const result = await runBoth(world, {
     minutes: hours * 60,
     mandoClient: client,
     kimiClient: client,
     mandoPrompt,
     kimiPrompt,
-    onTurn: printTurn,
-    onEvent: (event, w) => console.log(`${time(w)}  · ${eventForLog(event)}`),
+    random: seededRandom(seed),
+    onTick: (w) => checkRules(w),
+    onTurn: (who, record, w) => {
+      for (const line of turnLines(who, record, w)) say(line);
+      stats = countTurn(stats, who, record);
+      checkRules(w);
+    },
+    onEvent: (event, w) => say(`${time(w)}  · ${eventForLog(event)}`),
   });
 
-  const end = result.world;
-  console.log(
-    `\nDone: ${result.turns} AI calls. Coins ${end.coins}, followers ${end.content.followers}, fridge ${end.apartment.fridge.meals}, Kimi's points ${end.kimi.points}.`,
-  );
+  say("\n===== SUMMARY =====");
+  for (const line of summaryLines(stats, world, result.world, (Date.now() - startedAt) / 1000)) say(line);
 }
 
 await main();

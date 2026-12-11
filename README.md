@@ -15,6 +15,7 @@ An npm workspaces monorepo in TypeScript:
 | `packages/shared` | Types used everywhere |
 | `packages/sim` | The simulation. Every tunable number is in `src/config/dials.ts` |
 | `packages/agents` | The AI agents |
+| `logs/` | Saved live runs (not code) |
 
 ## Running
 
@@ -30,6 +31,9 @@ npm run live -- --show-prompt mando   # print the prompt Mando would get, no key
 npm run live -- --show-prompt kimi    # the same for Kimi
 npm run live        # run Mando and Kimi as AI agents for a game day (needs a key in .env)
 npm run live -- --hours 6             # a shorter run
+npm run live -- --seed 1234           # repeat an earlier run's dice (the AI's replies still vary)
 ```
+
+Each live run is also saved to [`logs/`](logs/README.md), ending with a summary.
 
 Tests sit next to the code they test, named `*.test.ts`.

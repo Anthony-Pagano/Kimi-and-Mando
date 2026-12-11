@@ -1,0 +1,53 @@
+import { createWorld } from "@kimi-mando/sim";
+import { describe, expect, it } from "vitest";
+import type { TurnRecord } from "../brain/mando-turn";
+import { addRuleBreaks, countTurn, emptyStats, summaryLines } from "./run-summary";
+
+const START = Date.parse("2026-12-15T20:00:00Z");
+const turn = (action: string, outcome: TurnRecord["outcome"] = "started"): TurnRecord => ({
+  at: START,
+  trigger: "heartbeat",
+  thought: "Hm.",
+  speech: "",
+  action: { action },
+  outcome,
+  reason: null,
+});
+
+describe("countTurn", () => {
+  it("counts outcomes per agent, and the actions that went ahead", () => {
+    let stats = emptyStats();
+    stats = countTurn(stats, "mando", turn("workShift"));
+    stats = countTurn(stats, "mando", turn("gamingMarathon", "rejected"));
+    stats = countTurn(stats, "kimi", turn("wait"));
+    stats = countTurn(stats, "kimi", turn("wait"));
+    expect(stats.turns.mando).toEqual({ started: 1, rejected: 1, invalid: 0, failed: 0 });
+    expect(stats.mandoActions).toEqual({ workShift: 1 });
+    expect(stats.kimiActions).toEqual({ wait: 2 });
+  });
+});
+
+describe("summaryLines", () => {
+  const start = createWorld(START);
+  const end = { ...start, coins: 61, content: { ...start.content, followers: 113 }, kimi: { points: 39, activity: null } };
+
+  it("reports money, followers, points, work, videos and calls", () => {
+    let stats = emptyStats();
+    for (const action of ["workShift", "filmContent", "filmContent", "postContent"]) stats = countTurn(stats, "mando", turn(action));
+    stats = countTurn(stats, "mando", turn("", "invalid"));
+    stats = countTurn(stats, "kimi", turn("talkToMando"));
+    stats = countTurn(stats, "kimi", turn("", "failed"));
+    const text = summaryLines(stats, start, end, 372).join("\n");
+    expect(text).toContain("Coins: 30 → 61. Followers: 100 → 113. Kimi's points: 50 → 39.");
+    expect(text).toContain("Mando worked 1 shift and 0 late-night grinds, filmed 2 videos and posted 1.");
+    expect(text).toContain("AI calls: 7 (Mando 5, Kimi 2). Rejected actions: 0. Invalid replies: 1. Failed calls: 1.");
+    expect(text).toContain("Kimi did: talkToMando 1");
+    expect(text).toContain("Rules broken: none.");
+    expect(text).toContain("Real time: 6m 12s.");
+  });
+
+  it("lists every rule break", () => {
+    const stats = addRuleBreaks(emptyStats(), ["Kimi has -1 points."]);
+    expect(summaryLines(stats, start, end, 1)).toContain("Rules broken: 1. Kimi has -1 points.");
+  });
+});

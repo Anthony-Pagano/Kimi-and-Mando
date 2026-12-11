@@ -68,25 +68,37 @@ async function main() {
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
+  const fresh = saved === null;
+  let seed = 0;
   if (saved === null) {
     const now = Math.floor(Date.now() / TICK_MS) * TICK_MS;
-    const seed = args.seed ?? Math.floor(Math.random() * 2 ** 31);
+    seed = args.seed ?? Math.floor(Math.random() * 2 ** 31);
     saved = newGame(createWorld(now), seed, args.speed ?? "realTime");
-    store.save(saved);
-    console.log(`New game at ${toSydneyTime(now).label} Sydney time, seed ${seed}.`);
-  } else {
-    console.log(`Carrying on the saved game at ${toSydneyTime(saved.run.world.time).label} Sydney time.`);
   }
 
   const game = openGame(saved, agents);
   if (args.speed !== null) game.setSpeed(args.speed);
-  const viewers = await startViewerServer({ port: args.port, hello: game.hello,
-    // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
-    onSetSpeed: (speed) => {
-      const update = game.setSpeed(speed);
-      if (update !== null) viewers.broadcast(update);
-    },
-  });
+  // The port is taken before a new game is saved, so a failed start (port in use) never replaces the old save.
+  let viewers: Awaited<ReturnType<typeof startViewerServer>>;
+  try {
+    viewers = await startViewerServer({
+      port: args.port,
+      hello: game.hello,
+      // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
+      onSetSpeed: (speed) => {
+        const update = game.setSpeed(speed);
+        if (update !== null) viewers.broadcast(update);
+      },
+    });
+  } catch (error) {
+    fail(`Couldn't listen for viewers on port ${args.port} (${error instanceof Error ? error.message : String(error)}). Is the server already running? Use --port to pick another.`);
+  }
+  if (fresh) {
+    store.save(game.saved());
+    console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}.`);
+  } else {
+    console.log(`Carrying on the saved game at ${toSydneyTime(game.world().time).label} Sydney time.`);
+  }
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
   console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 

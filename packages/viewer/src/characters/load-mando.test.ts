@@ -96,6 +96,15 @@ describe("loading Mando from a GLB file", () => {
     expect([...animator.weights().keys()]).toEqual(["idle"]);
   });
 
+  it("finds his mood faces, and says which are missing (his face then stays as it is)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const visuals = withGlb({ faces: { ...VISUALS.characters.mando.glb.faces, smug: "noSuchFace" } });
+    const mando = await loadMando(glb, visuals);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("noSuchFace"));
+    expect(mando.pieces.faceSmug).toBeUndefined();
+    for (const name of ["faceBored", "faceGuilty", "faceExcited"]) expect(mando.pieces[name], name).toBeDefined();
+  });
+
   it("refuses a file without an idle clip: everything falls back to it", async () => {
     const visuals = withGlb({ clipNames: { ...VISUALS.characters.mando.glb.clipNames, idle: "noIdleHere" } });
     vi.spyOn(console, "warn").mockImplementation(() => {});

@@ -48,8 +48,13 @@ COLORS = {
 
 MOODS = ["bored", "smug", "guilty", "excited"]
 
-# How smooth the round pieces are (subdivision levels): soft, like vinyl.
-SMOOTH_LEVELS = 2
+# How finely round pieces are made: segments around, and rings from pole to
+# pole. Enough that, smooth-shaded, they read as soft vinyl.
+SPHERE_SEGMENTS, SPHERE_RINGS = 32, 16
+# Segments in a rounded box's bevelled edges.
+BEVEL_SEGMENTS = 4
+# Matte, like the viewer's materials: light spreads evenly, no shiny highlights.
+ROUGHNESS = 0.85
 # Face pictures: pixels across (square).
 FACE_PIXELS = 512
 
@@ -87,7 +92,7 @@ def material(name):
     mat.use_nodes = True
     shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     shader.inputs["Base Color"].default_value = rgba(COLORS[name])
-    shader.inputs["Roughness"].default_value = 0.85
+    shader.inputs["Roughness"].default_value = ROUGHNESS
     _materials[name] = mat
     return mat
 
@@ -101,7 +106,7 @@ def finish(obj, color, smooth=True):
 
 def sphere(name, radius, at, color, stretch=(1, 1, 1)):
     """A round piece: a sphere, stretched along the viewer's x, y, z."""
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=radius, location=B(*at))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=SPHERE_SEGMENTS, ring_count=SPHERE_RINGS, radius=radius, location=B(*at))
     obj = bpy.context.object
     obj.name = name
     obj.scale = (stretch[0], stretch[2], stretch[1])
@@ -113,7 +118,7 @@ def capsule(name, radius, start, end, color):
     pulled apart at its middle, so it's a single smooth surface."""
     a, b = B(*start), B(*end)
     axis = b - a
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=radius, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=SPHERE_SEGMENTS, ring_count=SPHERE_RINGS, radius=radius, location=(0, 0, 0))
     obj = bpy.context.object
     obj.name = name
     half = axis.length / 2
@@ -137,7 +142,7 @@ def rounded_box(name, size, at, color, bevel):
     bpy.ops.object.transform_apply(scale=True)
     mod = obj.modifiers.new("round", "BEVEL")
     mod.width = bevel
-    mod.segments = 4
+    mod.segments = BEVEL_SEGMENTS
     return finish(obj, color)
 
 
@@ -160,7 +165,7 @@ for side, s in (("Left", 1), ("Right", -1)):
         (f"{side}Arm", f"{side}Shoulder", (s * 0.27, SHOULDER_Y, 0), (s * 0.49, SHOULDER_Y, 0)),
         (f"{side}ForeArm", f"{side}Arm", (s * 0.49, SHOULDER_Y, 0), (s * 0.69, SHOULDER_Y, 0)),
         (f"{side}Hand", f"{side}ForeArm", (s * 0.69, SHOULDER_Y, 0), (s * 0.79, SHOULDER_Y, 0)),
-        (f"{side}UpLeg", "Hips", (s * 0.11, 0.45, 0), (s * 0.11, 0.26, 0)),
+        (f"{side}UpLeg", "Hips", (s * 0.11, HIP_Y, 0), (s * 0.11, 0.26, 0)),
         (f"{side}Leg", f"{side}UpLeg", (s * 0.11, 0.26, 0), (s * 0.11, 0.06, 0)),
         (f"{side}Foot", f"{side}Leg", (s * 0.11, 0.06, 0), (s * 0.11, 0.02, 0.09)),
         (f"{side}ToeBase", f"{side}Foot", (s * 0.11, 0.02, 0.09), (s * 0.11, 0.02, 0.16)),
@@ -177,8 +182,10 @@ def build_skeleton():
     for name, parent, head, tail in BONES:
         bone = data.edit_bones.new(PREFIX + name)
         bone.head, bone.tail = B(*head), B(*tail)
-        # Every bone's "up" points forward or up, so the rest frames are tidy.
-        bone.align_roll(B(0, 0, 1) if name in ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head") or "Leg" in name else B(0, 1, 0))
+        # Every bone's "up" points forward (the spine, neck, head and legs) or
+        # up (the arms), so the rest frames are tidy.
+        upright = name in ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head") or "Leg" in name
+        bone.align_roll(B(0, 0, 1) if upright else B(0, 1, 0))
         if parent:
             bone.parent = data.edit_bones[PREFIX + parent]
             bone.use_connect = False
@@ -197,7 +204,9 @@ def pin(obj, arm, bone):
 
 
 # --- The body -----------------------------------------------------------------
+# The shorts' legs: how thick they are decides how low they reach when he sits.
 SHORTS_LEG_RADIUS = 0.11
+
 def hibiscus(at, leaf_side):
     x, y, z = at
     return [
@@ -222,7 +231,8 @@ def build_body(arm):
         sphere("head", 0.25, (0, 1.24, 0), "fur"),
         sphere("mask", 0.19, (0, 1.21, 0.15), "face", (1.05, 0.85, 0.5)),
         sphere("nose", 0.04, (0, 1.17, 0.27), "nose", (1.3, 0.9, 0.8)),
-        sphere("tuft", 0.06, (0, 1.48, 0), "tuft"),
+        # The top tuft's top is the top of him: 1.55 m, his height in visuals.ts.
+        sphere("tuft", 0.06, (0, 1.49, 0), "tuft"),
         sphere("tuft", 0.05, (-0.06, 1.465, 0.03), "tuft"),
         sphere("tuft", 0.05, (0.06, 1.465, 0.03), "tuft"),
     ]
@@ -235,7 +245,10 @@ def build_body(arm):
         pieces[f"{side}ForeArm"] = [capsule("foreArm", 0.062, (s * 0.49, y, 0), (s * 0.68, y, 0), "fur")]
         pieces[f"{side}Hand"] = [
             sphere("paw", 0.062, (s * 0.71, y, 0), "fur", (1.1, 0.8, 1)),
-            *[capsule("claw", 0.014, (s * 0.75, y - 0.01, dz), (s * 0.81, y - 0.02, dz), "claws") for dz in (-0.025, 0, 0.025)],
+            *[
+                capsule("claw", 0.014, (s * 0.75, y - 0.01, dz), (s * 0.81, y - 0.02, dz), "claws")
+                for dz in (-0.025, 0, 0.025)
+            ],
         ]
         pieces[f"{side}UpLeg"] = [
             capsule("shortsLeg", SHORTS_LEG_RADIUS, (s * 0.11, 0.42, 0), (s * 0.11, 0.33, 0), "shorts"),
@@ -263,7 +276,9 @@ FACE_SPAN = 0.42
 
 
 def paint_face(mood):
-    """The picture for a mood, as rows of RGBA (straight alpha, linear colour), bottom row first."""
+    """The picture for a mood, as rows of RGBA, bottom row first. Colours are
+    sRGB (the palette's hex values as they are, which is how a PNG stores
+    them) with straight alpha: a colour isn't darkened by its own transparency."""
     n = FACE_PIXELS
     step = FACE_SPAN / n
     xs = FACE_CENTRE[0] - FACE_SPAN / 2 + (np.arange(n) + 0.5) * step
@@ -275,9 +290,14 @@ def paint_face(mood):
     def put(coverage, color):
         h = COLORS[color].lstrip("#")
         c = np.array([int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)], dtype=np.float32)
+        # Paints `color` over what's there, `coverage` thick (1 inside a
+        # shape, fading to 0 across its soft edge): the usual "over" blend.
         a = np.clip(coverage, 0, 1)[..., None]
-        img[..., :3] = img[..., :3] * (1 - a) + c[:3] * a
-        img[..., 3:] = img[..., 3:] * (1 - a) + a
+        below = img[..., 3:]
+        out = a + below * (1 - a)
+        mixed = c * a + img[..., :3] * below * (1 - a)
+        img[..., :3] = np.divide(mixed, out, out=np.zeros_like(mixed), where=out > 0)
+        img[..., 3:] = out
 
     def ellipse(cx, cy, rx, ry, color, angle=0.0, below=None):
         """A filled ellipse; with `below`, only the part under that height (a D shape)."""
@@ -356,10 +376,14 @@ MASK_CENTRE, MASK_RADII = (0.0, 1.21, 0.15), (0.19 * 1.05, 0.19 * 0.85, 0.19 * 0
 SHELL_GAP = 0.003
 # Squares across the face shell: enough to follow his round head smoothly.
 SHELL_GRID = 64
+# The shell covers only the front of his head: where it reaches more than
+# this far forward of the head's middle (it faces the viewer there).
+FRONT_ONLY = 0.1
 
 
 def front_of_head(x, y):
-    """How far forward his head reaches at (x, y): the fur ball or the mask, whichever sticks out more. None off his head."""
+    """How far forward his head reaches at (x, y): the fur ball or the mask,
+    whichever sticks out more. None off his head."""
     best = None
     hx, hy, hz = HEAD_CENTRE
     inside = HEAD_RADIUS**2 - (x - hx) ** 2 - (y - hy) ** 2
@@ -388,7 +412,7 @@ def face_decal(mood, arm):
             x, y = left + FACE_SPAN * i / SHELL_GRID, bottom + FACE_SPAN * j / SHELL_GRID
             z = front_of_head(x, y)
             # Only the front of his head: where it faces the viewer.
-            if z is not None and z > HEAD_CENTRE[2] + 0.1:
+            if z is not None and z > HEAD_CENTRE[2] + FRONT_ONLY:
                 grid[i, j] = bm.verts.new(B(x, y, z + SHELL_GAP))
     for i in range(SHELL_GRID):
         for j in range(SHELL_GRID):
@@ -412,7 +436,7 @@ def face_decal(mood, arm):
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
-    shader.inputs["Roughness"].default_value = 0.85
+    shader.inputs["Roughness"].default_value = ROUGHNESS
     tex = nodes.new("ShaderNodeTexImage")
     tex.image = face_image(mood)
     mat.node_tree.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
@@ -585,13 +609,13 @@ def build_clips(arm):
                 in_blender = C @ turn @ C.transposed()
                 local = rest.inverted() @ in_blender @ rest
                 pb.rotation_quaternion = local.to_quaternion()
-                pb.keyframe_insert("rotation_quaternion", frame=1 + t * FPS)
+                pb.keyframe_insert("rotation_quaternion", frame=t * FPS)
         if clip in HIPS_MOVES:
             # Moved for the whole loop (a bone's location is in its own rest frame).
             hips = bones[PREFIX + "Hips"]
             hips.location = hips.bone.matrix_local.to_3x3().normalized().inverted() @ B(*HIPS_MOVES[clip])
             for t in (0, seconds):
-                hips.keyframe_insert("location", frame=1 + t * FPS)
+                hips.keyframe_insert("location", frame=t * FPS)
         # Smooth in and out of each key.
         for curve in action_curves(action):
             for point in curve.keyframe_points:

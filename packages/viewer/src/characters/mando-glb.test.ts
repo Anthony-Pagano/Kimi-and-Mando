@@ -3,7 +3,7 @@
 // his faces, and that sitting and lying put him where the seat and bed
 // heights expect.
 
-import { AnimationMixer, Box3, Mesh, Vector3, type Object3D } from "three";
+import { AnimationMixer, Box3, Mesh, Vector3, type Material, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { CLIP_NAMES, faceName, MANDO_MOODS, VISUALS, type ClipName } from "../config/visuals";
 import { createMandoFace } from "./mando-face";
@@ -50,10 +50,13 @@ beforeAll(async () => {
   // images), which three reports and carries on from. Shapes are all that's measured.
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  // three reaches for the browser's `self` before trying to decode a picture.
-  (globalThis as Record<string, unknown>).self ??= globalThis;
-  model = await loadMando(fileBytes(), VISUALS);
-  vi.restoreAllMocks();
+  try {
+    // three reaches for the browser's `self` before trying to decode a picture.
+    (globalThis as Record<string, unknown>).self ??= globalThis;
+    model = await loadMando(fileBytes(), VISUALS);
+  } finally {
+    vi.restoreAllMocks();
+  }
 });
 
 describe("the Blender Mando file", () => {
@@ -63,20 +66,43 @@ describe("the Blender Mando file", () => {
     for (const mood of MANDO_MOODS) expect(model.pieces[faceName(mood)], mood).toBeDefined();
   });
 
-  it("was made at his height, so the loader hardly scales him", () => {
+  it("was made at his height, so the loader doesn't scale him", () => {
     const fileModel = model.pieces.body!.children[0]!;
-    expect(fileModel.scale.x).toBeGreaterThan(0.97);
-    expect(fileModel.scale.x).toBeLessThan(1.03);
+    expect(fileModel.scale.x).toBeCloseTo(1, 3);
   });
 
   it("faces forward (+z): his face is in front of his head", () => {
     pose(model, "idle", 0);
     const head = model.pieces.head!.getWorldPosition(new Vector3());
-    const face = boxOf(model, () => true);
+    const body = boxOf(model, () => true);
     model.pieces.faceBored!.updateMatrixWorld(true);
     const faceBox = new Box3().setFromObject(model.pieces.faceBored!);
     expect(faceBox.max.z).toBeGreaterThan(head.z + 0.15);
-    expect(face.min.y).toBeCloseTo(0, 2);
+    // Standing on the floor.
+    expect(body.min.y).toBeCloseTo(0, 2);
+  });
+
+  it("has see-through face shells, so only the painted face shows over his head", () => {
+    for (const mood of MANDO_MOODS) {
+      model.pieces[faceName(mood)]!.traverse((part) => {
+        if (part instanceof Mesh && part.name.startsWith("face")) expect((part.material as Material).transparent, mood).toBe(true);
+      });
+    }
+  });
+
+  it("loops every clip without a jump: each track ends where it starts", () => {
+    for (const clip of model.clips) {
+      for (const track of clip.tracks) {
+        const size = track.getValueSize();
+        const first = Array.from(track.values.slice(0, size));
+        const last = Array.from(track.values.slice(-size));
+        // A turn and its opposite sign are the same turn.
+        const same = first.every((value, index) => Math.abs(value - last[index]!) < 1e-4) || first.every((value, index) => Math.abs(value + last[index]!) < 1e-4);
+        expect(same, `${clip.name} ${track.name}`).toBe(true);
+      }
+      // The loop is as long as its keys: no hold at the start.
+      expect(clip.tracks[0]!.times[0], clip.name).toBeCloseTo(0, 5);
+    }
   });
 
   it("shows one face at a time, starting bored", () => {

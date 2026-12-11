@@ -15,7 +15,7 @@ The viewer loads it in place of the placeholder. Built only with free tools (Ble
   - Run headless: `blender --background --factory-startup --python build_mando.py -- <out.glb>`.
   - It builds the model, skeleton, clips and faces from scratch, so the GLB can be rebuilt and changed by editing code, not by hand-editing a .blend.
   - The measurements and colours come from the same numbers as the placeholder (written into the script, with a comment pointing at visuals.ts), so the viewer's seat and bed heights fit both.
-- **Shape:** soft, rounded pieces (smoothed spheres and capsules, subdivided) like a vinyl toy, each pinned whole to one bone. That means no stretchy skin weights to get wrong, and the joints are round ball joints, which suits the toy style.
+- **Shape:** soft, rounded pieces (smooth-shaded spheres, capsules and rounded boxes) like a vinyl toy, each pinned whole to one bone. That means no stretchy skin weights to get wrong, and the joints are round ball joints, which suits the toy style.
   - Upper and lower arms and legs are separate pieces, so elbows and knees bend.
 - **Skeleton:** Mixamo's bone names (`mixamorig:Hips`, `Spine`, `Spine1`, `Spine2`, `Neck`, `Head`, `LeftShoulder`, `LeftArm`, `LeftForeArm`, `LeftHand`, `LeftUpLeg`, `LeftLeg`, `LeftFoot`, `LeftToeBase`, and the same on the right).
   - Modelled in a T-pose, Mixamo's rest pose, so clips from Mixamo or Quaternius could be used later.
@@ -43,4 +43,4 @@ The viewer loads it in place of the placeholder. Built only with free tools (Ble
 - [x] Loader: faces as pieces.
 - [x] Test of the real file: height, feet on the floor, every piece and clip found, four faces, sitting puts the seat of his shorts at `sitBottom`, lying puts his back at `lieLift`.
 - [x] Screenshots: every clip and every face in the viewer.
-- [x] Hook up: checks, review, merge.
+- [ ] Hook up: checks, review, merge.

@@ -1,5 +1,5 @@
 // Flies Kimi to where her action is and has her do it there: beside Mando,
-// at one of her spots, or wandering the rooms while he's away. It works
+// at one of her spots, on her rounds cleaning, or wandering the rooms while he's away. It works
 // through the parts of her action as the shown time passes (kimi-now.ts),
 // but never skips ahead: the next part waits until she's got to this one's
 // place. It decides nothing about the world.
@@ -97,6 +97,32 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     return point;
   }
 
+  // --- Her rounds, cleaning ----------------------------------------------------
+  const { rounds } = config;
+  /** Which of the places she's at, or heading for. */
+  let place = 0;
+
+  /** Whether Mando is at one of the places. */
+  function nextTo(index: number, { mando }: KimiView): boolean {
+    const [x, z] = rounds.places[index]!;
+    return mando.home && Math.hypot(x - mando.head.x, z - mando.head.z) <= rounds.clearOfMando;
+  }
+
+  /** The next place on her rounds after this one, leaving out any Mando is standing at. */
+  function nextPlace(view: KimiView): number {
+    for (let step = 1; step <= rounds.places.length; step++) {
+      const index = (place + step) % rounds.places.length;
+      if (!nextTo(index, view)) return index;
+    }
+    return place;
+  }
+
+  /** The place nearest to where she is: her rounds start there. */
+  function nearestPlace(): number {
+    const distances = rounds.places.map(([x, z]) => Math.hypot(x - position.x, z - position.z));
+    return distances.indexOf(Math.min(...distances));
+  }
+
   // Scratch vectors reused every frame, so moving her creates no garbage.
   const goal = new Vector3();
   const gap = new Vector3();
@@ -115,6 +141,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     } else if (at === "wander") {
       wanderPoint ??= pickWanderPoint();
       goal.copy(wanderPoint);
+    } else if (at === "rounds") {
+      const [x, z] = rounds.places[place]!;
+      goal.set(x, floor + rounds.up, z);
     } else {
       const spot = visuals.characters.kimiSpots[at];
       goal.set(spot.at[0], floor + (spot.up ?? config.flyHeight), spot.at[1]);
@@ -149,7 +178,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     // Working at a spot she keeps facing her work, even as she hops about it.
     const working = there && stage.hops !== undefined;
     if (!working && Math.hypot(dx, dz) > config.arriveDistance) return facingAlong(dx, dz);
-    if (there && at !== "mando" && at !== "wander") {
+    if (there && at !== "mando" && at !== "wander" && at !== "rounds") {
       const spot = visuals.characters.kimiSpots[at];
       if (spot.towards) return facingAlong(spot.towards[0] - position.x, spot.towards[1] - position.z);
       if (spot.facing !== undefined) return spot.facing;
@@ -192,6 +221,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         action = key;
         part = 0;
         there = false;
+        place = nearestPlace();
+        if (nextTo(place, view)) place = nextPlace(view);
       }
       if (!placed) {
         // The page has just been opened: she's at the part the time says, and has been for a while.
@@ -226,7 +257,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       // With him away, there's nobody to do it to.
       const acting = there && at === stage.at;
       const gesture = at !== stage.at ? "none" : acting ? stage.gesture : (stage.flying ?? "none");
-      effects = acting ? (stage.effects ?? []) : [];
+      // On her rounds it's only the scrubbing that lets anything out, not the look at it after.
+      effects = acting && !(at === "rounds" && seconds > rounds.scrubs) ? (stage.effects ?? []) : [];
       const letGo = there && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
       taken = stage.takes ?? null;
       // What she took is back with him if he has started using it.
@@ -242,6 +274,10 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         gesture: { name: gesture, seconds },
       });
 
+      if (at === "rounds" && there && seconds > rounds.stays) {
+        place = nextPlace(view);
+        there = false;
+      }
       if (at === "wander" && goal.distanceTo(position) < config.arriveDistance) {
         wanderWait -= frame;
         if (wanderWait <= 0) {

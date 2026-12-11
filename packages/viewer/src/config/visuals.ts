@@ -683,6 +683,7 @@ export const EFFECT_NAMES = [
   "kimiFlame",
   "hearts",
   "gloomCloud",
+  "sparkles",
   "cookSteam",
   "dishBubbles",
   "showerWater",
@@ -695,7 +696,7 @@ export const EFFECT_NAMES = [
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
 /** The shapes a particle can have. */
-export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "cloud";
+export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "cloud" | "sparkle";
 
 /**
  * A particle's shape, about 1 from its middle to its edge (an effect's
@@ -714,6 +715,14 @@ const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
   heart: {
     facesCamera: true,
     parts: [1, -1].map((side) => ({ shape: "capsule", radius: 0.46, length: 0.72, at: [side * 0.3, 0.08, 0], turn: [0, 0, side * -42], color: "#FFFFFF" })),
+  },
+  // A soft four-pointed twinkle: two crossed pills, the upright one longer.
+  sparkle: {
+    facesCamera: true,
+    parts: [
+      { shape: "capsule", radius: 0.2, length: 1.6, at: [0, 0, 0], color: "#FFFFFF" },
+      { shape: "capsule", radius: 0.2, length: 1, at: [0, 0, 0], turn: [0, 0, 90], color: "#FFFFFF" },
+    ],
   },
   // A round toy cloud, wider than it's tall.
   cloud: {
@@ -833,6 +842,20 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     size: [0.14, 0.14],
     opacity: [1, 1],
     glow: 0.15,
+  },
+  // Kimi scrubbing the floor: white and gold twinkles popping up round her.
+  sparkles: {
+    shape: "sparkle",
+    from: { of: "kimi", name: "body", at: [0, -0.05, 0.1] },
+    spread: [0.28, 0.05, 0.28],
+    colors: ["#FFFFFF", "#FFD23F", "#FFF3C4"],
+    every: 0.13,
+    life: 0.9,
+    velocity: [0, 0.35, 0],
+    drift: 0.2,
+    size: [0.075, 0.03],
+    opacity: [1, 0.6],
+    glow: 0.8,
   },
   // Grey steam off the pan's far side, blowing away from him, so his stirring hand and his face stay clear of it.
   cookSteam: {
@@ -1594,7 +1617,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -1711,6 +1734,20 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   },
   // Leaning back, head on one side, pleased with it.
   admire: { pose: { pitch: -10, headTilt: 24, wingLift: 28 }, moves: [{ part: "headTilt", by: -44, shape: "hold", lasts: 1.6, every: 3.4, after: 1.6 }] },
+  // Dashing to the next place to clean: stretched out along her flight.
+  dash: { pose: { pitch: 30, stretch: 0.35 } },
+  // Bent over the floor, scrubbing in small fast circles; then up, for a look at how clean it is, before she goes on (see `rounds`).
+  scrub: {
+    pose: { pitch: 34, nod: 6 },
+    bob: 0.2,
+    moves: [
+      { part: "side", by: 0.13, shape: "swing", lasts: 1.5, times: 4 },
+      { part: "forward", by: 0.2, shape: "loop", lasts: 1.5, times: 4 },
+      { part: "up", by: 0.14, shape: "hold", lasts: 0.9, after: 1.5 },
+      { part: "pitch", by: -36, shape: "hold", lasts: 0.9, after: 1.5 },
+      { part: "headTilt", by: 20, shape: "hold", lasts: 0.9, after: 1.5 },
+    ],
+  },
   // Reaching in for something, or putting it in.
   reach: { pose: { pitch: 10 }, moves: [{ part: "forward", by: 0.22, shape: "loop", lasts: 1, every: 2.2 }, { part: "pitch", by: 22, shape: "loop", lasts: 1, every: 2.2 }] },
   // Over what she's about to hide: a look left, a look right.
@@ -1841,7 +1878,8 @@ export interface MandoLook extends LookChange {
  * One part of one of Kimi's actions, from `from` (0 = its start, 1 = its
  * end) until the next. She never skips ahead: the next part waits until
  * she has got to this one's place.
- * - `at`: one of her spots, beside Mando, or wandering the rooms.
+ * - `at`: one of her spots, beside Mando, wandering the rooms, or "rounds":
+ *   from place to place on the floor, cleaning at each (`kimi.rounds`).
  * - `turned`: beside Mando, how far she's turned from facing him, in degrees.
  * - `gesture`: what she does once there; `flying`: on her way there
  *   (default: none).
@@ -1859,7 +1897,7 @@ export interface MandoLook extends LookChange {
  */
 export interface KimiStage {
   readonly from: number;
-  readonly at: KimiSpotName | "mando" | "wander";
+  readonly at: KimiSpotName | "mando" | "wander" | "rounds";
   readonly turned?: number;
   readonly gesture: KimiGestureName;
   readonly flying?: KimiGestureName;
@@ -2060,6 +2098,8 @@ const KIMI_HOLDS = {
     pivot: [0, -0.16, 0.02],
     parts: [{ shape: "box", size: [0.18, 0.18, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }],
   },
+  // Flat under her, on the floor she's cleaning.
+  cloth: { name: "cloth", pivot: [0, -0.2, 0.1], parts: [{ shape: "box", size: [0.26, 0.03, 0.2], round: 0.014, at: [0, 0, 0], color: "#FFD23F" }] },
   mealOpen: { name: "mealOpen", pivot: [0, -0.2, 0.02], parts: MEAL_OPEN },
   mealShut: { name: "mealShut", pivot: [0, -0.22, 0.02], parts: MEAL_SHUT },
   workPile: { name: "workPile", pivot: [0, -0.33, 0.02], parts: WORK_PILE },
@@ -2314,7 +2354,8 @@ const KIMI_LOOKS = {
     ],
     usesFridge: true,
   },
-  tidyApartment: all({ at: "wander", gesture: "none" }),
+  // Low, fast and busy, so it can't be taken for wandering. Only the state says when the mess changes.
+  tidyApartment: all({ at: "rounds", flying: "dash", pace: 2, gesture: "scrub", holds: "cloth", effects: ["sparkles"] }),
   hideController: {
     stages: hiding("controller", "coffeeTable", "couchCushions", "carry", 0.7),
     onCouch: hiding("controller", "coffeeTable", "pastCouchArm", "carry", 0.7),
@@ -2495,6 +2536,19 @@ const CHARACTERS = {
      * `climbing` of her speed, so she's up before she reaches a wall.
      */
     crossing: { distance: 0.7, slack: 0.2, climbing: 0.3 },
+    /**
+     * Tidying: two places in each room, on clear floor the audience can see,
+     * one after another and round again. Her feet are `up` above the floor;
+     * she stays at each for `stays` seconds, scrubbing for the first `scrubs`.
+     * A place within `clearOfMando` of him is left out.
+     */
+    rounds: {
+      places: [[-2.8, -0.8], [-4.6, -0.8], [-4.2, 3], [-2.8, 2.3], [1.8, 3.2], [3, 0.5], [4.8, -2], [2.6, -2.6]] as readonly FloorPoint[],
+      up: 0.22,
+      stays: 2.4,
+      scrubs: 1.5,
+      clearOfMando: 0.8,
+    },
     /** Hopping round something as she works: seconds at each point and to the next, and how quickly she keeps up (as `catchUp`). */
     hop: { stays: 0.35, moves: 0.3, catchUp: 16 },
     /** The ring light flickering on as she gets it going: the moments it goes on, off, on and so on, in seconds. After the last it stays on. */

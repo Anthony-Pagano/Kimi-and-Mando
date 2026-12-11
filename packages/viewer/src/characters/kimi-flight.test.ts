@@ -297,3 +297,34 @@ describe("Kimi fussing over things", () => {
     expect(order).toEqual(["nothing", "carrying mealOpen", "mealOpen", "mealShut", "carrying mealShut", "nothing"]);
   });
 });
+
+describe("Kimi tidying", () => {
+  const { rounds } = VISUALS.characters.kimi;
+  const floor = VISUALS.apartment.floorThickness;
+
+  it("works low over the floor, cloth under her, and dashes from place to place round every room", () => {
+    const director = opened({ kimi: "tidyApartment", done: 0.1 });
+    const worked = new Set<number>();
+    let sparkled = false;
+    run(director, 45, () => {
+      const { x, y, z } = director.kimi.root.position;
+      expect(held(director)).toEqual(["cloth"]);
+      const at = rounds.places.findIndex((place) => Math.hypot(place[0] - x, place[1] - z) < 0.02);
+      if (at >= 0 && y < floor + rounds.up + 0.05) worked.add(at);
+      sparkled ||= particles(director, "sparkles") > 0;
+    });
+    expect(worked.size).toBe(rounds.places.length);
+    expect(sparkled).toBe(true);
+  });
+
+  it("leaves out a place where he's standing", () => {
+    const at = VISUALS.characters.spots.livingFilm.at;
+    const director = opened({ mando: ["livingArea", "filmContent"], kimi: "tidyApartment", done: 0.1 });
+    let nearest = Infinity;
+    run(director, 40, () => {
+      const { x, y, z } = director.kimi.root.position;
+      if (y < floor + rounds.up + 0.05) nearest = Math.min(nearest, Math.hypot(at[0] - x, at[1] - z));
+    });
+    expect(nearest).toBeGreaterThan(rounds.clearOfMando);
+  });
+});

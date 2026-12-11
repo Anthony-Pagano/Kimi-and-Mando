@@ -108,6 +108,45 @@ describe("Kimi's place beside him", () => {
   });
 });
 
+describe("where Kimi works", () => {
+  const { rounds, crossing } = VISUALS.characters.kimi;
+  const camera = new Vector3(...VISUALS.camera.position);
+  const { group } = createApartment(VISUALS);
+  group.updateMatrixWorld(true);
+  /** What stands between a point and the audience's camera, if anything. */
+  const hiddenBy = (x: number, y: number, z: number): string | undefined => {
+    const from = new Vector3(x, floor + y, z);
+    const hit = new Raycaster(from, camera.clone().sub(from).normalize()).intersectObject(group, true)[0];
+    return hit && (hit.object.parent?.name || "a wall");
+  };
+
+  it("is in plain sight of the audience at every spot, with nothing in front of her", () => {
+    for (const [name, spot] of Object.entries(VISUALS.characters.kimiSpots)) {
+      const up = spot.up ?? VISUALS.characters.kimi.flyHeight;
+      // Her belly and her head.
+      for (const height of [0.13, 0.3]) expect(hiddenBy(spot.at[0], up + height, spot.at[1]), name).toBeUndefined();
+    }
+  });
+
+  it("is on clear floor in plain sight at every place she cleans, two in each room", () => {
+    const grid = createNavGrid(createApartment(VISUALS), VISUALS);
+    const inRoom = new Map<string, number>();
+    for (const [x, z] of rounds.places) {
+      expect(grid.isFree([x, z]), `${x}, ${z}`).toBe(true);
+      for (const height of [0.03, 0.3, 0.5]) expect(hiddenBy(x, height, z), `${x}, ${z}`).toBeUndefined();
+      const room = Object.entries(VISUALS.apartment.rooms).find(([, each]) => x > each.x[0] && x < each.x[1] && z > each.z[0] && z < each.z[1])![0];
+      inRoom.set(room, (inRoom.get(room) ?? 0) + 1);
+    }
+    expect([...inRoom.values()]).toEqual([2, 2, 2, 2]);
+  });
+
+  it("never flies through a wall: she climbs over it on a long way", () => {
+    // The walls inside are 1 m; her flying height clears them, with room for what she carries.
+    const inside = VISUALS.apartment.walls.filter((wall) => wall.height > 0.5 && wall.height < 2);
+    for (const wall of inside) expect(floor + VISUALS.characters.kimi.flyHeight - crossing.slack).toBeGreaterThan(wall.height);
+  });
+});
+
 describe("the doors", () => {
   const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
   const going = (location: WorldState["mando"]["location"], action: NonNullable<WorldState["mando"]["activity"]>["action"] | null) => ({

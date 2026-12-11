@@ -69,7 +69,7 @@ This meets the roadmap's "done when": one day's log reads as entertaining, and n
 
 **Files:** Create `packages/sim/src/world/rules.ts` (+ test), `packages/sim/src/util/seeded-random.ts` (+ test). Modify `packages/sim/src/index.ts`.
 
-- [ ] Tests:
+- [x] Tests:
   - **The starting world breaks no rules.**
   - **Each rule is reported in plain words:**
     - a need or the mess outside 0 to 100;
@@ -84,7 +84,7 @@ This meets the roadmap's "done when": one day's log reads as entertaining, and n
     - the same seed gives the same sequence;
     - different seeds give different sequences;
     - every value is in [0, 1).
-- [ ] Implement, check, commit "Check the world's rules and allow seeded runs".
+- [x] Implement, check, commit "Check the world's rules and allow seeded runs".
 
 ### Task 2: Fewer wasted calls
 

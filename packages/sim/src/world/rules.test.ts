@@ -1,0 +1,55 @@
+import type { Activity, MandoActionName, WorldState } from "@kimi-mando/shared";
+import { describe, expect, it } from "vitest";
+import { DIALS } from "../config/dials";
+import { createWorld } from "./create-world";
+import { ruleBreaks } from "./rules";
+
+const START = Date.parse("2026-12-15T21:00:00Z");
+const fresh = () => createWorld(START);
+const doing = (w: WorldState, action: MandoActionName): WorldState => {
+  const activity: Activity = { action, startedAt: START, endsAt: START + 3_600_000 };
+  return { ...w, mando: { ...w.mando, activity } };
+};
+
+describe("ruleBreaks", () => {
+  it("a new world breaks no rules", () => {
+    expect(ruleBreaks(fresh())).toEqual([]);
+  });
+
+  it("needs and mess stay within 0 to 100", () => {
+    const w = fresh();
+    expect(ruleBreaks({ ...w, mando: { ...w.mando, needs: { ...w.mando.needs, hunger: 101 } } })).toEqual(["Mando's hunger is 101, outside 0 to 100."]);
+    expect(ruleBreaks({ ...w, apartment: { ...w.apartment, mess: -1 } })).toEqual(["The mess is -1, outside 0 to 100."]);
+  });
+
+  it("coins never go below 0", () => {
+    expect(ruleBreaks({ ...fresh(), coins: -5 })).toEqual(["Mando has -5 coins."]);
+  });
+
+  it("Kimi never has negative points, or more than her weekly budget", () => {
+    expect(ruleBreaks({ ...fresh(), kimi: { points: -1, activity: null } })).toEqual(["Kimi has -1 points."]);
+    expect(ruleBreaks({ ...fresh(), kimi: { points: 51, activity: null } })).toEqual(["Kimi has 51 points, more than her weekly budget of 50."]);
+  });
+
+  it("the fridge adds up", () => {
+    const fridge = (meals: number, preppedMeals: number) => ({ ...fresh(), apartment: { ...fresh().apartment, fridge: { meals, preppedMeals } } });
+    expect(ruleBreaks(fridge(0, 1))).toEqual(["The fridge has 1 prepped meals but only 0 meals."]);
+    const over = DIALS.apartment.fridge.capacityMeals + 1;
+    expect(ruleBreaks(fridge(over, 0))).toEqual([`The fridge has ${over} meals, more than it holds.`]);
+  });
+
+  it("idea videos are some of the unposted videos", () => {
+    expect(ruleBreaks({ ...fresh(), content: { ...fresh().content, ideaVideos: 1 } })).toEqual(["1 videos from Kimi's idea, but only 0 unposted."]);
+  });
+
+  it("no gaming without the controller, no phone actions without the phone", () => {
+    const hidden = { ...fresh(), items: { controller: "hidden" as const, phone: "hidden" as const } };
+    expect(ruleBreaks(doing(hidden, "gamingMarathon"))).toEqual(["Mando is gaming but the controller is hidden."]);
+    expect(ruleBreaks(doing(hidden, "scrollPhone"))).toEqual(["Mando is using his phone (scrollPhone) but doesn't have it."]);
+  });
+
+  it("he's only away on a shift or a grocery run", () => {
+    expect(ruleBreaks({ ...fresh(), mando: { ...fresh().mando, location: "away" } })).toEqual(["Mando is away but not on a shift or a grocery run."]);
+    expect(ruleBreaks({ ...doing(fresh(), "workShift"), mando: { ...doing(fresh(), "workShift").mando, location: "away" } })).toEqual([]);
+  });
+});

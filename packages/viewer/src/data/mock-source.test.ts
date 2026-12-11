@@ -1,0 +1,331 @@
+import type { WorldEvent } from "@kimi-mando/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LogEntry, Mind, WorldUpdate } from "./feed";
+import { createMockSource } from "./mock-source";
+import type { Beat } from "./mock-script";
+
+// A tiny script, so each test can say exactly what should happen. The real
+// day (MOCK_DAY) has its own tests in mock-script.test.ts.
+const SCRIPT: readonly Beat[] = [
+  { at: "06:45", who: "kimi", action: "wait", minutes: 0, thought: "Let him sleep.", speech: "" },
+  {
+    at: "07:30",
+    who: "mando",
+    action: "postContent",
+    minutes: 5,
+    room: "bedroom",
+    thought: "Post last night's video.",
+    speech: "Here we go!",
+    rejected: "He has no filmed video to post.",
+  },
+  {
+    at: "08:00",
+    who: "mando",
+    action: "workShift",
+    minutes: 240,
+    room: "away",
+    endRoom: "livingArea",
+    thought: "Rent's rent.",
+    speech: "Fine, one shift.",
+  },
+  {
+    at: "09:00",
+    who: "kimi",
+    action: "leaveNote",
+    minutes: 5,
+    thought: "He'll see it when he's back.",
+    speech: "Proud of you.",
+    words: "written",
+  },
+  {
+    at: "11:00",
+    who: "kimi",
+    action: "tidyApartment",
+    minutes: 60,
+    thought: "Tidy while he's out.",
+    speech: "",
+  },
+  {
+    at: "13:00",
+    who: "mando",
+    action: "postContent",
+    minutes: 5,
+    room: "livingArea",
+    thought: "Go, video.",
+    speech: "",
+    onFinish: [{ type: "contentPosted", outcome: "flop", coins: 1, followers: 2 }],
+  },
+  {
+    at: "22:00",
+    who: "mando",
+    action: "sleep",
+    minutes: 540,
+    room: "bedroom",
+    thought: "Night.",
+    speech: "",
+  },
+];
+
+const MIDNIGHT = Date.parse("2026-12-09T00:00:00+11:00");
+const BEAT_MS = 1000;
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const at = (hours: number, minutes = 0): number => MIDNIGHT + (hours * 60 + minutes) * MINUTE;
+
+const eventsOf = (update: WorldUpdate): WorldEvent[] =>
+  update.log.flatMap((entry) => (entry.kind === "event" ? [entry.event] : []));
+const mindsOf = (update: WorldUpdate): Mind[] =>
+  update.log.flatMap((entry) => (entry.kind === "mind" ? [entry.mind] : []));
+
+describe("createMockSource", () => {
+  let updates: WorldUpdate[];
+  let source: ReturnType<typeof createMockSource>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    updates = [];
+    source = createMockSource({ script: SCRIPT, firstMidnight: MIDNIGHT, beatIntervalMs: BEAT_MS });
+    source.subscribe((update) => updates.push(update));
+  });
+
+  afterEach(() => {
+    source.stop();
+    vi.useRealTimers();
+  });
+
+  /** Starts the source and plays `beats` beats. Returns the latest update. */
+  function play(beats: number): WorldUpdate {
+    source.start();
+    vi.advanceTimersByTime(beats * BEAT_MS);
+    return updates.at(-1)!;
+  }
+
+  it("refuses a script that can't be played", () => {
+    expect(() =>
+      createMockSource({ script: [SCRIPT[2]!], firstMidnight: MIDNIGHT, beatIntervalMs: BEAT_MS }),
+    ).toThrow(/sleep/);
+  });
+
+  it("sends nothing until started", () => {
+    vi.advanceTimersByTime(10 * BEAT_MS);
+    expect(updates).toHaveLength(0);
+  });
+
+  it("starts with Mando asleep in the bedroom and nothing happened yet", () => {
+    const first = play(0);
+    expect(updates).toHaveLength(1);
+    expect(first.state.mando.location).toBe("bedroom");
+    expect(first.state.mando.activity?.action).toBe("sleep");
+    expect(first.log).toEqual([]);
+  });
+
+  it("plays one beat per interval, at the beat's game time", () => {
+    play(1);
+    expect(updates).toHaveLength(2);
+    expect(updates[1]!.state.time).toBe(at(6, 45));
+  });
+
+  it("sends Kimi's silent wait as a thought only", () => {
+    const update = play(1);
+    expect(update.log).toEqual([
+      {
+        kind: "mind",
+        mind: {
+          who: "kimi",
+          at: at(6, 45),
+          outcome: "started",
+          reason: null,
+          words: null,
+          response: { thought: "Let him sleep.", speech: "", action: "wait" },
+        },
+      },
+    ]);
+    expect(update.state.kimi.activity).toBeNull();
+  });
+
+  it("sends a refused action as his thought with the reason, and nothing said or done", () => {
+    const before = play(1).state;
+    const update = play(1);
+    expect(update.log).toEqual([
+      // His sleep ended at 07:00, before this beat (22:00 + 9 hours).
+      { kind: "event", event: { type: "actionFinished", at: at(7), action: "sleep" } },
+      {
+        kind: "mind",
+        mind: {
+          who: "mando",
+          at: at(7, 30),
+          outcome: "rejected",
+          reason: "He has no filmed video to post.",
+          words: null,
+          response: {
+            thought: "Post last night's video.",
+            speech: "Here we go!",
+            action: "postContent",
+            minutes: 5,
+          },
+        },
+      },
+    ]);
+    expect(update.state.mando.activity).toBeNull();
+    expect(update.state.mando.location).toBe(before.mando.location);
+  });
+
+  it("puts a turn just before the action it starts, with his words said aloud", () => {
+    const update = play(3);
+    expect(update.log).toEqual([
+      {
+        kind: "mind",
+        mind: {
+          who: "mando",
+          at: at(8),
+          outcome: "started",
+          reason: null,
+          words: "aloud",
+          response: {
+            thought: "Rent's rent.",
+            speech: "Fine, one shift.",
+            action: "workShift",
+            minutes: 240,
+          },
+        },
+      },
+      { kind: "event", event: { type: "actionStarted", at: at(8), action: "workShift", minutes: 240 } },
+    ] satisfies LogEntry[]);
+    expect(update.state.mando.location).toBe("away");
+    expect(update.state.mando.activity).toEqual({
+      action: "workShift",
+      startedAt: at(8),
+      endsAt: at(12),
+    });
+  });
+
+  it("gives Kimi's action her words, in the event and in her activity, marked as the script says", () => {
+    const update = play(4);
+    expect(mindsOf(update)[0]!.words).toBe("written");
+    expect(eventsOf(update)).toEqual([
+      { type: "kimiActionStarted", at: at(9), action: "leaveNote", words: "Proud of you." },
+    ]);
+    expect(update.state.kimi.activity).toEqual({
+      action: "leaveNote",
+      startedAt: at(9),
+      endsAt: at(9, 5),
+      words: "Proud of you.",
+    });
+  });
+
+  it("finishes an action once its time is up, before the next beat's turn", () => {
+    const update = play(5);
+    expect(update.log[0]).toEqual({
+      kind: "event",
+      event: { type: "kimiActionFinished", at: at(9, 5), action: "leaveNote", words: "Proud of you." },
+    });
+    expect(update.log[1]?.kind).toBe("mind");
+    expect(update.state.kimi.activity?.action).toBe("tidyApartment");
+  });
+
+  it("moves him to the script's end room when he gets home", () => {
+    const update = play(6);
+    expect(update.state.kimi.activity).toBeNull();
+    expect(update.state.mando.location).toBe("livingArea");
+  });
+
+  it("lists his finished action before hers when both end at the same time, as the simulation does", () => {
+    const update = play(6);
+    expect(eventsOf(update)).toEqual([
+      { type: "actionFinished", at: at(12), action: "workShift" },
+      { type: "kimiActionFinished", at: at(12), action: "tidyApartment", words: "" },
+      { type: "actionStarted", at: at(13), action: "postContent", minutes: 5 },
+    ]);
+  });
+
+  it("sends an action's finishing events when it ends", () => {
+    const update = play(7);
+    expect(eventsOf(update).slice(0, 2)).toEqual([
+      { type: "actionFinished", at: at(13, 5), action: "postContent" },
+      { type: "contentPosted", at: at(13, 5), outcome: "flop", coins: 1, followers: 2 },
+    ]);
+  });
+
+  it("loops the day, 24 hours later", () => {
+    play(SCRIPT.length + 1);
+    expect(updates.at(-1)!.state.time).toBe(at(6, 45) + DAY);
+  });
+
+  it("never sends time backwards, over several days", () => {
+    play(SCRIPT.length * 3);
+    for (let i = 1; i < updates.length; i++) {
+      const update = updates[i]!;
+      expect(update.state.time).toBeGreaterThan(updates[i - 1]!.state.time);
+      let previous = updates[i - 1]!.state.time;
+      for (const entry of update.log) {
+        const time = entry.kind === "event" ? entry.event.at : entry.mind.at;
+        expect(time).toBeGreaterThanOrEqual(previous);
+        expect(time).toBeLessThanOrEqual(update.state.time);
+        previous = time;
+      }
+    }
+  });
+
+  it("stops sending when stopped", () => {
+    play(1);
+    source.stop();
+    vi.advanceTimersByTime(10 * BEAT_MS);
+    expect(updates).toHaveLength(2);
+  });
+
+  it("stops sending to a listener that unsubscribes, and catches up a late one", () => {
+    const late: WorldUpdate[] = [];
+    play(1);
+    const unsubscribe = source.subscribe((update) => late.push(update));
+    // A late listener gets the latest update straight away, to draw the world.
+    expect(late).toEqual([updates.at(-1)]);
+    unsubscribe();
+    vi.advanceTimersByTime(BEAT_MS);
+    expect(late).toHaveLength(1);
+    expect(updates).toHaveLength(3);
+  });
+
+  it("sends Kimi's refused turn as her thought with the reason, changing nothing", () => {
+    const refusing = createMockSource({
+      script: [
+        {
+          at: "06:45",
+          who: "kimi",
+          action: "talkToMando",
+          minutes: 5,
+          thought: "Wake up!",
+          speech: "Rise and shine!",
+          rejected: "He's asleep and can't hear her.",
+        },
+        SCRIPT.at(-1)!,
+      ],
+      firstMidnight: MIDNIGHT,
+      beatIntervalMs: BEAT_MS,
+    });
+    const seen: WorldUpdate[] = [];
+    refusing.subscribe((update) => seen.push(update));
+    refusing.start();
+    vi.advanceTimersByTime(BEAT_MS);
+    refusing.stop();
+    expect(seen.at(-1)!.log).toEqual([
+      {
+        kind: "mind",
+        mind: {
+          who: "kimi",
+          at: at(6, 45),
+          outcome: "rejected",
+          reason: "He's asleep and can't hear her.",
+          words: null,
+          response: { thought: "Wake up!", speech: "Rise and shine!", action: "talkToMando" },
+        },
+      },
+    ]);
+    expect(seen.at(-1)!.state.kimi.activity).toBeNull();
+  });
+
+  it("doesn't double up when started twice", () => {
+    source.start();
+    play(1);
+    expect(updates).toHaveLength(2);
+  });
+});

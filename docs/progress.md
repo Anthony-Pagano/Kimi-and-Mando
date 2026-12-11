@@ -81,6 +81,43 @@
 
 The 21 questions from setup are settled. The author answered rent: it's taken automatically, and money left over goes to wants, things for the apartment like a gaming chair (designed later). The author asked Claude to set every other number for balance. All are in `dials.ts`, the design files and `decisions.md`. They're starting values to tune in fast-forward.
 
+## Frontend (viewer)
+
+Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
+
+**Current step:** viewer step 3 (apartment). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+
+**Done:**
+
+- Step 0, art style (2026-12-11): `docs/design/art-style.md` holds the author's spec word for word; `packages/viewer/CLAUDE.md` holds the viewer's rules.
+- Step 1, setup (2026-12-11):
+  - `packages/viewer`: a Vite + TypeScript three.js app in the workspaces. `npm run dev -w @kimi-mando/viewer` opens it at http://localhost:5173.
+  - An empty stage: cream floor, one rounded test block, soft hemisphere fill and a warm key light with blurred shadows. Drag to orbit, scroll to zoom, right-drag to slide along the floor; the camera can't go under the floor. The floor's far edge fades into the background.
+  - Every visual number is in `src/config/visuals.ts`. Tests check the stage is built from the config, that shadows reach every floor corner, and that the camera limits make sense.
+  - Reviewed by a fresh reviewer against the brief: no rule breaks. Fixed: panning could sink the camera under the floor; the shadow area missed two floor corners (and its test checked the wrong thing); filmic tone mapping would have shifted the palette colours; the matte material's numbers were outside the config.
+
+- Step 2, mock data (2026-12-11):
+  - `src/data/feed.ts`: what any source sends. Each update is the world state plus an ordered log of events and turns (thought, speech, action, and whether it went ahead and how the words went: aloud, written or unheard). `WorldSource` is the interface a live server connection will implement later.
+  - `src/data/mock-script.ts`: a hand-written day (wake, scroll, shower, breakfast, shift, gaming, filming, posting, dinner, TV, bed), with a refused action, a written idea and words he doesn't hear. Checked against the shared reply schemas.
+  - `src/data/mock-source.ts`: plays the day one beat every 4 seconds and loops. It never simulates; it only ends actions when their time is up.
+  - The viewer logs each update to the browser console for now.
+
+- Step 3, apartment (2026-12-11):
+  - A dollhouse seen from the front right: bedroom and bathroom on the left, open-plan kitchen and living area on the right; full back and left walls, 1 m inside walls, a low rim at the front and right with the front door.
+  - Rounded toy furniture: couch, TV, coffee table, rug, front door; counter with stove and sink, fridge, table and stool; bed, nightstand with a glowing lamp, desk with camera and ring light facing into the room, stool; shower, basin, toilet.
+  - Everything is config data (`VISUALS.apartment`): rooms, walls with doorways, furniture as lists of rounded parts. Tests check each piece sits in its room and on what holds it up, each wall runs along its line, and each doorway is open edge to edge.
+
+**Next:** step 4, placeholder characters moving to the right spot for each action.
+
+**Open (viewer):**
+
+- Moods (Mando's expressions, Kimi's smoke and flame) aren't in the shared types; the mock will drive them until the design says what causes them.
+- The scoreboard in `design/viewer.md` (weeks survived, evictions) isn't in the viewer brief's steps, and the shared types don't track weeks or evictions yet.
+- `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
+- **Before step 7 (history):** a visitor who arrives late gets only the latest update. A live server will need to send recent history too (a backlog message or a `history()` on the source).
+- `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger); the author's later overnight instruction to rig Mando in Blender is recorded in `decisions.md` (Viewer). Update the art style's animation plan if the author agrees.
+- **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.
+
 ## Still open, for later steps
 
 - **Wants:** the list of things Mando can buy, their costs and effects (in `open-questions.md`).

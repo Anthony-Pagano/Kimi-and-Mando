@@ -1,0 +1,64 @@
+// The browser entry: puts the stage on screen. It makes the WebGL renderer,
+// lets the viewer orbit the camera with the mouse, keeps the picture sized to
+// the window, and redraws every frame. Everything visual comes from VISUALS.
+
+import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "three";
+import { VISUALS } from "./config/visuals";
+import { createMockSource } from "./data/mock-source";
+import { MOCK_DAY } from "./data/mock-script";
+import { createApartment } from "./scene/apartment";
+import { createOrbit } from "./scene/orbit";
+import { createStage } from "./scene/create-stage";
+
+function findContainer(): HTMLElement {
+  const element = document.getElementById("app");
+  if (!element) throw new Error('index.html needs a <div id="app">');
+  return element;
+}
+const container = findContainer();
+
+const renderer = new WebGLRenderer({ antialias: true });
+// Soft shadows: PCF blurs each shadow edge by the key light's shadow radius.
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFShadowMap;
+// Neutral tone mapping keeps colours close to their hex values (the palette
+// in art-style.md) and only softens the very brightest light.
+renderer.toneMapping = NeutralToneMapping;
+renderer.toneMappingExposure = VISUALS.renderer.exposure;
+renderer.outputColorSpace = SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+const stage = createStage(VISUALS);
+stage.scene.add(createApartment(VISUALS).group);
+const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
+
+function fitToWindow(): void {
+  // Read the pixel density each time: it changes if the window moves to
+  // another screen.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, VISUALS.renderer.maxPixelRatio));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  stage.camera.aspect = container.clientWidth / container.clientHeight;
+  stage.camera.updateProjectionMatrix();
+}
+fitToWindow();
+window.addEventListener("resize", fitToWindow);
+
+renderer.setAnimationLoop(() => {
+  // Damping only works if the controls are updated every frame.
+  controls.update();
+  renderer.render(stage.scene, stage.camera);
+});
+
+// Where the world comes from. Only the mock exists for now; a live connection
+// to the world server will implement the same WorldSource and replace this.
+const source = createMockSource({
+  script: MOCK_DAY,
+  firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
+  beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
+});
+// Nothing draws the updates yet (characters and bubbles come in later steps),
+// so log them to the browser console to show the feed is flowing.
+source.subscribe((update) => {
+  console.info("world update", update);
+});
+source.start();

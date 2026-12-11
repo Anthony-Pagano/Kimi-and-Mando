@@ -9,9 +9,9 @@ import { nextRentDue } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { findItems } from "../items/hidden-items";
 import { finishKimiAction } from "../kimi/kimi-actions";
-import { weeklyPoints } from "../kimi/kimi-catalogue";
 import { applyNeedRates } from "../needs/apply-need-rates";
 import { clamp } from "../util/clamp";
+import { rentDay, startMovingOut } from "./rent-day";
 import { isAsleep } from "./status";
 
 const MS_PER_MINUTE = 60 * 1000;
@@ -24,7 +24,9 @@ const MS_PER_MINUTE = 60 * 1000;
  * - the clock moves forward by DIALS.time.tickMinutes,
  * - if his action's end time has come, it finishes and its results arrive,
  * - then the same for Kimi's action,
- * - if the weekly rent deadline has passed, Kimi's points reset,
+ * - if the weekly rent deadline has passed, rent day: the rent is taken or he's
+ *   evicted, fortune moves and Kimi's points reset (rent-day.ts),
+ * - after an eviction, moving out starts as soon as he's free,
  * - and while he's awake at home, he might stumble on a hidden item.
  * Returns a new state and what happened; the state passed in is left untouched.
  * `random` is used for posting results; `findRandom` for finding hidden things.
@@ -58,7 +60,9 @@ export function tick(world: WorldState, random: () => number = Math.random, find
   if (activity !== null && activity.endsAt <= moved.time) step = finishAction(moved, random, findRandom);
   const kimiActivity = step.world.kimi.activity;
   if (kimiActivity !== null && kimiActivity.endsAt <= moved.time) step = then(step, finishKimiAction(step.world));
-  if (nextRentDue(world.time) <= moved.time) step = then(step, startNewWeek(step.world));
+  if (nextRentDue(world.time) <= moved.time) step = then(step, rentDay(step.world));
+  // After an eviction, moving out starts the moment he's free (right away, or when he wakes).
+  if (step.world.mando.movingOutPending && step.world.mando.activity === null) step = then(step, startMovingOut(step.world));
   // While he's awake at home, he might stumble on something Kimi hid. Not while
   // searching: the search has its own roll.
   const home = step.world.mando.location !== "away";
@@ -70,18 +74,6 @@ export function tick(world: WorldState, random: () => number = Math.random, find
 /** Runs `next` after `first`, keeping both steps' events in order. */
 function then(first: StepResult, next: StepResult): StepResult {
   return { world: next.world, events: [...first.events, ...next.events] };
-}
-
-/**
- * The weekly rent deadline has passed: Kimi's points reset (no carry-over).
- * Taking the rent itself comes in a later step.
- */
-function startNewWeek(world: WorldState): StepResult {
-  const points = weeklyPoints(world.fortune);
-  return {
-    world: { ...world, kimi: { ...world.kimi, points } },
-    events: [{ type: "newWeek", at: world.time, points }],
-  };
 }
 
 /** The world after `count` ticks, with every tick's events in order. */

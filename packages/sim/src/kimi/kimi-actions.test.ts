@@ -148,7 +148,7 @@ describe("Kimi in the tick", () => {
     const justBefore = { ...fresh(), time: due - TICK * 60_000, kimi: { points: 7, activity: null } };
     const { world, events } = runTicks(justBefore, 1);
     expect(world.kimi.points).toBe(weeklyPoints(world.fortune));
-    expect(events).toContainEqual({ type: "newWeek", at: due, points: 50 });
+    expect(events).toContainEqual({ type: "newWeek", at: due, points: weeklyPoints(world.fortune) });
     // Not again on the next tick.
     expect(runTicks(world, 1).events.filter((e) => e.type === "newWeek")).toEqual([]);
   });

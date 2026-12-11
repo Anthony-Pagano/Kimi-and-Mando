@@ -33,6 +33,8 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   doDishes: ["kitchen"],
   talkToKimi: "anywhere",
   searchForItem: "anywhere",
+  // The boxes pile up in the living area.
+  movingOut: ["livingArea"],
 };
 
 /** The one-off effects an action can have (see the key list in dials.ts). */

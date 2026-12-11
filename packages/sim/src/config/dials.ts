@@ -190,6 +190,14 @@ export const DIALS = {
       mess: -60,
       boredomPerHour: 20,
     },
+    /** Forced after an eviction (economy-and-luck.md, "When rent is missed"); never chosen. */
+    movingOut: {
+      big: true,
+      minutes: 240,
+      energy: -30,
+      cleanliness: -20,
+      boredomPerHour: 15,
+    },
     groceryRun: {
       big: true,
       minutes: 60,
@@ -344,10 +352,9 @@ export const DIALS = {
   // goes back to start.apartmentMess and hidden items turn up.
   // ---------------------------------------------------------------------------
   eviction: {
-    /** Share of followers lost: getting evicted is embarrassing. */
+    /** Share of followers lost (rounded down): getting evicted is embarrassing. */
     followersLost: 0.2,
-    /** The forced "moving out" big action that starts the week after an eviction. */
-    movingOut: { minutes: 240, energy: -30, cleanliness: -20, boredomPerHour: 15 },
+    // The forced "moving out" big action is mandoActions.movingOut.
   },
   foodFloor: {
     /** Instant noodles: offered when the fridge is empty and he can't afford a grocery run. Free. */

@@ -15,6 +15,7 @@ describe("createWorld", () => {
       activity: null,
       wokeAt: null,
       shiftsToday: { date: "2026-12-16", count: 0 },
+      movingOutPending: false,
       belief: DIALS.start.belief,
       needs: {
         hunger: DIALS.start.hunger,
@@ -28,6 +29,7 @@ describe("createWorld", () => {
       fridge: { meals: DIALS.start.fridgeMeals, preppedMeals: 0 },
     });
     expect(w.items).toEqual({ controller: "livingArea", phone: "withMando" });
+    expect(w.record).toEqual({ weeksSurvived: 0, evictions: 0 });
     expect(w.content).toEqual({
       unpostedVideos: 0,
       followers: DIALS.start.followers,

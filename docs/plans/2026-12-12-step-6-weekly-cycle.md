@@ -46,7 +46,7 @@
 ## Tasks
 
 ### Task 1: Rent day: paid or evicted, fortune, belief, points, scoreboard
-- [ ] Tests (sim):
+- [x] Tests (sim):
   - **With ≥ 100 coins:**
     - −100 coins, belief +5, `weeksSurvived` +1;
     - fortune becomes 0.9 × f + 0.1;
@@ -61,8 +61,8 @@
     - it lasts 4 h; energy −30 and cleanliness −20 at the end; boredom +15/h;
     - while pending he can't start anything (checkAction: "You're moving out first.").
   - **ruleBreaks:** `movingOutPending` while idle and not yet moving is not a break; only `movingOut` running while pending is.
-- [ ] Implement: `world/rent-day.ts`; the shared types (record, movingOutPending, events, `movingOut` in `MANDO_ACTIONS`, not choosable); the dials (`mandoActions.movingOut` taken from the eviction dials).
-- [ ] Commit "Take the rent at midnight Monday, or evict".
+- [x] Implement: `world/rent-day.ts`; the shared types (record, movingOutPending, events, `movingOut` in `MANDO_ACTIONS`, not choosable); the dials (`mandoActions.movingOut` taken from the eviction dials).
+- [x] Commit "Take the rent at midnight Monday, or evict".
 
 ### Task 2: Instant noodles
 - [ ] Tests:

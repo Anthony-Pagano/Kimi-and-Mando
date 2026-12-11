@@ -52,6 +52,8 @@ export const MANDO_ACTIONS = [
   "doDishes",
   "talkToKimi",
   "searchForItem",
+  /** Forced after an eviction; never his choice. */
+  "movingOut",
 ] as const;
 
 /** One of Mando's actions. */
@@ -93,6 +95,8 @@ export interface MandoState {
   readonly wokeAt: EpochMs | null;
   /** Pizza shifts started on a Sydney date ("2026-12-16"); the shop gives only so many a day. */
   readonly shiftsToday: { readonly date: string; readonly count: number };
+  /** Evicted, and the forced moving-out action starts as soon as he's free. */
+  readonly movingOutPending: boolean;
   readonly needs: Needs;
   /** 0 to 100: how sure he is that "it'll work itself out". */
   readonly belief: number;
@@ -207,6 +211,10 @@ export type WorldEvent =
     }
   /** The weekly rent deadline passed: Kimi's points reset. */
   | { readonly type: "newWeek"; readonly at: EpochMs; readonly points: number }
+  /** Rent was taken at the deadline. */
+  | { readonly type: "rentPaid"; readonly at: EpochMs; readonly rent: number; readonly coinsLeft: number }
+  /** He couldn't pay: every coin went as back rent, and he has to move out. */
+  | { readonly type: "evicted"; readonly at: EpochMs; readonly coinsTaken: number; readonly followersLost: number }
   | {
       readonly type: "statsChecked";
       readonly at: EpochMs;
@@ -251,4 +259,6 @@ export interface WorldState {
   readonly apartment: Apartment;
   readonly items: Readonly<Record<ItemName, ItemLocation>>;
   readonly content: ContentStats;
+  /** The running scoreboard: "Weeks survived: 7 · Evictions: 3". */
+  readonly record: { readonly weeksSurvived: number; readonly evictions: number };
 }

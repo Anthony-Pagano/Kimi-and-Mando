@@ -15,10 +15,12 @@ export function actionMinutes(request: ActionRequest): number {
 /** `null` if Mando can do this now; otherwise the reason he can't. */
 export function checkAction(world: WorldState, request: ActionRequest): string | null {
   const { action, minutes } = request;
+  if (action === "movingOut") return "Moving out isn't something he chooses: it happens after an eviction.";
 
   // Actions can't be interrupted.
   const current = world.mando.activity;
   if (current !== null) return `Mando is busy with ${current.action} and can't be interrupted.`;
+  if (world.mando.movingOutPending) return "He has to move out first.";
 
   // Length: chosen within the range, in whole ticks; or the action's fixed length.
   const range = lengthRange(action);

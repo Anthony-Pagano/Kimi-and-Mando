@@ -1,10 +1,13 @@
 // A brand-new game's world. Starting numbers come from DIALS.start
 // (docs/design/premise-and-world.md, "Starting values").
 
-import type { EpochMs, WorldState } from "@kimi-mando/shared";
+import type { EpochMs, KimiHelp, WorldState } from "@kimi-mando/shared";
 import { sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { weeklyPoints } from "../kimi/kimi-catalogue";
+
+/** No help from Kimi in place: how a new game, and a new apartment after an eviction, start. */
+export const NO_HELP: KimiHelp = { note: null, plan: null, contentIdea: null, cameraSetUp: false, workStuffLaidOut: false };
 
 export function createWorld(startTime: EpochMs): WorldState {
   const start = DIALS.start;
@@ -18,6 +21,7 @@ export function createWorld(startTime: EpochMs): WorldState {
       activity: null,
       wokeAt: null,
       shiftsToday: { date: sydneyDate(startTime), count: 0 },
+      movingOutPending: false,
       belief: start.belief,
       needs: {
         hunger: start.hunger,
@@ -27,7 +31,7 @@ export function createWorld(startTime: EpochMs): WorldState {
       },
     },
     kimi: { points: weeklyPoints(DIALS.fortune.starting), activity: null },
-    help: { note: null, plan: null, contentIdea: null, cameraSetUp: false, workStuffLaidOut: false },
+    help: NO_HELP,
     apartment: {
       mess: start.apartmentMess,
       fridge: { meals: start.fridgeMeals, preppedMeals: 0 },
@@ -39,5 +43,6 @@ export function createWorld(startTime: EpochMs): WorldState {
       followersAtLastCheck: start.followers,
       ideaVideos: 0,
     },
+    record: { weeksSurvived: 0, evictions: 0 },
   };
 }

@@ -61,6 +61,10 @@ function describe(event: WorldEvent): string {
       return `finds the ${event.item}${event.caughtKimi ? " and works out Kimi hid it" : ""}`;
     case "newWeek":
       return `a new week: Kimi has ${event.points} points`;
+    case "rentPaid":
+      return `rent taken: ${event.rent} coins, ${event.coinsLeft} left`;
+    case "evicted":
+      return `evicted: ${event.coinsTaken} coins taken, ${event.followersLost} followers lost`;
   }
 }
 

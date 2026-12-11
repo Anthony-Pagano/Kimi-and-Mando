@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 4: Add Kimi.** Built on branch `step-4-add-kimi` (plan: `plans/2026-12-11-step-4-add-kimi.md`). Waiting for the author's review. Step 3 is merged into `main`.
+**Step 5: Fast-forward.** Branch `step-5-fast-forward`, plan `plans/2026-12-11-step-5-fast-forward.md`. Step 4 is merged into `main`.
 
 ## Done
 
@@ -55,7 +55,7 @@
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
 2. ~~**Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.~~ Done.
 3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Done; live runs work.
-4. ~~**Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.~~ Built; waiting for review.
+4. ~~**Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.~~ Done.
 5. **Fast-forward:** run a whole simulated day in a few minutes and read the log.
 
 ## Setup questions: answered (2026-12-11)

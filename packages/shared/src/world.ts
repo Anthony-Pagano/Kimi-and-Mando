@@ -35,24 +35,28 @@ export interface Needs {
  * Mando's actions (docs/design/needs-and-actions.md). "Talk to Kimi" and
  * "search for a missing item" arrive with Kimi in step 4.
  */
-export type MandoActionName =
-  | "workShift"
-  | "lateNightGrind"
-  | "filmContent"
-  | "gamingMarathon"
-  | "sleep"
-  | "deepClean"
-  | "groceryRun"
-  | "eatFromFridge"
-  | "cookMeal"
-  | "orderTakeout"
-  | "shower"
-  | "scrollPhone"
-  | "watchTv"
-  | "nap"
-  | "postContent"
-  | "checkFollowerStats"
-  | "doDishes";
+export const MANDO_ACTIONS = [
+  "workShift",
+  "lateNightGrind",
+  "filmContent",
+  "gamingMarathon",
+  "sleep",
+  "deepClean",
+  "groceryRun",
+  "eatFromFridge",
+  "cookMeal",
+  "orderTakeout",
+  "shower",
+  "scrollPhone",
+  "watchTv",
+  "nap",
+  "postContent",
+  "checkFollowerStats",
+  "doDishes",
+] as const;
+
+/** One of Mando's actions. */
+export type MandoActionName = (typeof MANDO_ACTIONS)[number];
 
 /**
  * Asking to do an action. `minutes` is needed for actions whose length Mando

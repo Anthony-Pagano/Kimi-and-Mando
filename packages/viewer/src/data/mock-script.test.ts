@@ -10,6 +10,7 @@ import {
   type Beat,
   type MandoBeat,
 } from "./mock-script";
+import sampleWorld from "../../../../docs/design/protocol-samples/world.json";
 
 describe("clockMinutes", () => {
   it("turns a clock time into minutes after midnight", () => {
@@ -145,5 +146,22 @@ describe("mockStartState's shift count", () => {
   it("starts the day with no shifts, dated the mock day in Sydney", () => {
     const state = mockStartState(Date.parse("2026-12-09T00:00:00+11:00"));
     expect(state.mando.shiftsToday).toEqual({ date: "2026-12-09", count: 0 });
+  });
+});
+
+describe("mockStartState and the backend's sample world", () => {
+  /** Every key path in a value: "mando.needs.hunger" and so on. */
+  const keyPaths = (value: unknown, prefix = ""): string[] =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? Object.entries(value).flatMap(([key, inner]) => [`${prefix}${key}`, ...keyPaths(inner, `${prefix}${key}.`)])
+      : [];
+
+  it("has every field the sample world has, so new shared fields reach the mock", () => {
+    const state = mockStartState(Date.parse("2026-12-09T00:00:00+11:00"));
+    const paths = new Set(keyPaths(state));
+    for (const path of keyPaths(sampleWorld)) {
+      if (path.startsWith("mando.activity")) continue; // the mock starts him asleep, the sample idle
+      expect(paths.has(path), path).toBe(true);
+    }
   });
 });

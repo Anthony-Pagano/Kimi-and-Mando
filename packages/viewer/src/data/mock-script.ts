@@ -15,6 +15,7 @@ import type {
   WorldEvent,
   WorldState,
 } from "@kimi-mando/shared";
+import sampleWorld from "../../../../docs/design/protocol-samples/world.json";
 
 /** A clock time on the script's day, "HH:MM", Sydney time. */
 export type ClockTime = `${number}:${number}`;
@@ -149,6 +150,16 @@ export function checkScript(script: readonly Beat[]): string[] {
  * are the design's starting values (premise-and-world.md); the mock never
  * changes them. Expects a script that passes `checkScript`.
  */
+/**
+ * The backend's sample of a freshly made world
+ * (docs/design/protocol-samples/world.json; a backend test keeps it
+ * identical to the real starting world). The mock starts from it, so new
+ * fields in the shared types reach the mock without being listed here. A JSON
+ * file can't carry TypeScript's exact types (its "bedroom" reads as any
+ * string), hence the one cast.
+ */
+const SAMPLE_WORLD = sampleWorld as unknown as WorldState;
+
 /** The Sydney calendar date of a moment, written like "2026-12-09". */
 function sydneyDate(at: EpochMs): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(at);
@@ -158,34 +169,21 @@ export function mockStartState(midnight: EpochMs, script: readonly Beat[] = MOCK
   const lastNight = startedMandoBeats(script).at(-1);
   if (lastNight?.action !== "sleep") throw new Error("The mock day must end with Mando asleep");
   const sleepStart = midnight + (clockMinutes(lastNight.at) - DAY_MINUTES) * MINUTE_MS;
+  // Everything else (coins, needs, items, record…) comes from the backend's sample world.
   return {
+    ...SAMPLE_WORLD,
     time: midnight + clockMinutes(MOCK_DAY_STARTS_AT) * MINUTE_MS,
-    coins: 30,
-    fortune: 0.5,
     mando: {
+      ...SAMPLE_WORLD.mando,
       location: "bedroom",
       activity: {
         action: "sleep",
         startedAt: sleepStart,
         endsAt: sleepStart + lastNight.minutes * MINUTE_MS,
       },
-      wokeAt: null,
       // No shifts yet on the mock day's Sydney date (the mock never counts them up).
       shiftsToday: { date: sydneyDate(midnight), count: 0 },
-      needs: { hunger: 60, cleanliness: 60, energy: 90, boredom: 45 },
-      belief: 60,
     },
-    kimi: { points: 50, activity: null },
-    help: {
-      note: null,
-      plan: null,
-      contentIdea: null,
-      cameraSetUp: false,
-      workStuffLaidOut: false,
-    },
-    apartment: { mess: 20, fridge: { meals: 6, preppedMeals: 0 } },
-    items: { controller: "livingArea", phone: "withMando" },
-    content: { unpostedVideos: 0, followers: 100, followersAtLastCheck: 100, ideaVideos: 0 },
   };
 }
 

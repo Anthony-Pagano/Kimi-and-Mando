@@ -83,6 +83,19 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
   - She spent 14 points and waited 32 times. Overnight she checked in 3 times instead of about 12.
   - Worth watching: he gave in easily twice in one day. Whether that's luck or the prompt needs a few more runs.
   - This run used the old shared dice, so repeating its seed now gives different luck.
+- **Making Mando harder to convince** (the author's request). Each version ran on the same three seeds (101, 202, 303), 24 game hours each. "Lines" counts what Kimi said before his first shift:
+
+  | `prompts/mando.md` version | Kimi's lines before his first shift | Shifts started that day |
+  | --- | --- | --- |
+  | Before (4 runs) | 1, 1, 3, 3 | 2 every time |
+  | v1: "first answer is always no", "never two in a day" | 3, 7, 14 | 1 |
+  | v2: "first few answers are always no", "rent doesn't feel real early in the week" | 5, 8, 9 (no shift on one day) | 0 or 1 |
+  | v3, kept: the same ideas worded as tendencies, plus "it's still your call every time" | 4, 5, 5 | 1 |
+
+  - The author asked that it not be hard-coded and that Mando keep free choice, so v3 swaps the "always" and "never" for tendencies. That made him slightly easier than v2.
+  - He also no longer echoes the old example line ("only because you made a whole plan… kind of sweet"), which he'd copied almost word for word. It's replaced by a refusal.
+  - **A week to the rent deadline with v3** (`logs/…-113h-seed404.log`, 318 AI calls, 21 minutes): he worked 7 shifts and 1 late-night grind, 3 of them on Sunday with rent hours away. He still ended on **95 coins, 5 short of rent**, because he ordered takeout 11 times (15 coins each, against 8 for a whole grocery run). That's an economy question for the weekly-cycle step.
+  - In that week Kimi tried to speak with `wait` 16 times, which was refused each time (speaking costs a point). The "silent" hint on `wait` hasn't stopped it.
 - Step 5 was reviewed by a fresh reviewer: no critical problems. Fixed:
   - The world's dice and Kimi's check-in dice were one stream, so the same seed didn't give the same luck once the AI did anything differently.
   - A lasting rule break with changing numbers (a need drifting past 100) would have printed every tick and counted hundreds of times.

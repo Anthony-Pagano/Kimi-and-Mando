@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-11 | Mando is harder to persuade: his first reaction to a shift is no, one line from Kimi rarely does it, a laid-out plan softens him but isn't a reason to go, and one shift a day feels like plenty. Worded as tendencies with "it's still your call every time", not rules | The author's request after he agreed to a shift on Kimi's first nudge in 4 of 4 runs. The author asked that it not be hard-coded, so he keeps free choice: on Sunday, with rent hours away, he chose three shifts |
 | 2026-12-11 | Every live run is saved to `logs/` (committed), named by real start time, hours and seed; the header names the model, seed and a fingerprint of each prompt file | Logs are the experiment's record and are compared across prompt versions, so each must say which prompt made it |
 | 2026-12-11 | `--seed` fixes the world's dice, not the AI's replies. Posting, finding hidden things and Kimi's check-in times each get their own stream from the seed | Same seed means the same luck, not the same story. With one shared stream, one extra Kimi turn shifted every later payout roll; now the k-th post always gets the k-th payout roll |
 | 2026-12-11 | World rules are checked after every tick and turn of a live run; a break is printed where it happens, once while it lasts, and counted in the summary | A break is found where it started, and a lasting one doesn't flood the log |

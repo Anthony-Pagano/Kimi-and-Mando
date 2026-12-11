@@ -1,0 +1,403 @@
+Running Mando and Kimi for 24 game hours on deepseek/deepseek-v4.1-flash (fast-forward).
+Seed 202: it fixes the world's dice (posting, finding things, Kimi's check-ins), not what the AI says.
+Prompts: mando.md a01b52b9, kimi.md 1bb8c1a3.
+Repeat with: npm run live -- --hours 24 --seed 202
+Log: logs/2026-12-11-230441-24h-seed202.log
+
+Wed 16 Dec 07:00  MANDO  [the day begins]
+  (thinks) Rent's not till Sunday, got 30 coins, the math might be a bit tight but it always works out. Nothing to do today anyway, might as well have a scroll and see if any ideas come to me.
+  says: "Mornin'. Yeah nah, it's Wednesday, rent's a weekend problem. Just gonna have a quick look at the phone first."
+  does: scrollPhone 20 min
+
+Wed 16 Dec 07:00  KIMI (49 points left)  [the day begins]
+  (thinks) He's already brushing off the rent as a 'weekend problem' and disappearing into his phone. If I let this slide, Wednesday will vanish. I need to gently but firmly remind him that the weekend is only four days away, and it's the shifts that cover rent, not the weekend itself.
+  says: "Morning, Mando. I know you want to check your phone first, but rent's due in four days, and you've only got 30 coins. If you do one shift today, Sunday stops being scary. I'm not asking for the whole week, just one shift. I'll help you plan around it."
+  does: talkToMando
+Wed 16 Dec 07:05  · Kimi finished talkToMando
+
+Wed 16 Dec 07:15  KIMI (47 points left)  [heartbeat]
+  (thinks) He's still on his phone, brushing off rent. Instead of nagging, I'll quietly lay out his work clothes so it's the easiest thing in the world for him to just get ready and go. That might be the nudge he needs when he finally puts the phone down.
+  does: layOutWorkStuff
+Wed 16 Dec 07:20  · Mando finished scrollPhone
+
+Wed 16 Dec 07:20  MANDO  [finished scrollPhone]
+  (thinks) She's already got the work shirt out and everything. It's Wednesday, rent's four days away, and 30 coins is basically fine for now. I'll have one more scroll and see if an idea pops.
+  says: "Yeah, nice try. Shirt by the door's cute, but I'm not clocking in on a Wednesday. Just gonna have a quick scroll, then maybe film something."
+  does: scrollPhone 20 min
+Wed 16 Dec 07:30  · Kimi finished layOutWorkStuff
+
+Wed 16 Dec 07:30  KIMI (47 points left)  [Mando spoke to you]
+  (thinks) He's mid-scroll and already dug in about not working Wednesday. Pushing now just makes him dig in harder. Better to let him finish the scroll, then catch him when the phone's down and he's deciding what to do next — that's the moment that matters.
+  does: wait
+Wed 16 Dec 07:40  · Mando finished scrollPhone
+
+Wed 16 Dec 07:40  MANDO  [finished scrollPhone]
+  (thinks) She's laid the shirt out and had two cracks at me already, but it's Wednesday. Rent's Sunday. I said I might film something, and honestly that sounds way better than slinging pizzas.
+  says: "Alright, alright, I heard you the first two times. Shirt stays by the door, I'm gonna film something instead. One shift, maybe Sunday. Maybe."
+  does: filmContent 120 min
+
+Wed 16 Dec 07:40  KIMI (45 points left)  [Mando spoke to you]
+  (thinks) He's gone straight into filming and parked rent on 'maybe Sunday' — that's how Wednesday disappears. He's busy for two hours anyway, so the useful move is to have a concrete, low-effort plan waiting for him when he surfaces, rather than nagging him mid-filming.
+  says: "WEDNESDAY PLAN — while you're filming, here's the week on one page. You need 70 more coins by Sunday. That's shift work, not video work. So: one shift Thursday, one Friday, and we keep Sunday as backup, not as the plan. Two shifts + 30 coins = rent covered with room to breathe. Filming today is fine — it's the evenings that pay. When you're done at 09:40, we pick the Thursday shift together. Nothing else needed from you today except that one decision."
+  does: makePlan
+Wed 16 Dec 08:10  · Kimi finished makePlan
+
+Wed 16 Dec 08:10  KIMI (43 points left)  [you finished makePlan]
+  (thinks) He's in there filming for two hours and the plan is already waiting for him. I could leave it, but a small content idea costs me little and might make his filming feel worth it — and keep him in a good enough mood to actually say yes to Thursday when he surfaces. The trick is framing it so the video is done and dusted, not stretched into the evening.
+  says: "CONTENT IDEA — for the video you're filming now: keep it to one setup and one punchline, three takes max. You'll have it wrapped before 09:40, which leaves your evening clear. Clear evenings are for shifts. When you're out, we pick Thursday together — one link, one tap, done."
+  does: prepareContentIdea
+Wed 16 Dec 08:40  · Kimi finished prepareContentIdea
+
+Wed 16 Dec 08:40  KIMI (43 points left)  [you finished prepareContentIdea]
+  (thinks) He's mid-filming and both the plan and content idea are already waiting for him. Nothing useful I can do while he's in there — better to save my points for the moment he surfaces at 09:40, when the Thursday shift decision actually gets made.
+  does: wait
+
+Wed 16 Dec 09:25  KIMI (43 points left)  [checking in while Mando can't hear you]
+  (thinks) He's filming for another 15 minutes. My plan and content idea are already waiting. Nothing I do now moves the Thursday shift decision forward — the moment that matters is 09:40 when he surfaces. Save the points for then.
+  does: wait
+Wed 16 Dec 09:40  · Mando finished filmContent
+
+Wed 16 Dec 09:40  MANDO  [finished filmContent]
+  (thinks) Just wrapped filming, got a video ready to go. Rent's not till Sunday, so no panic. Kimi's already on about Thursday shifts, but I'll deal with that later. Might as well post this and see if it gets any traction.
+  says: "Alright, video's done. Gonna post it now. Thursday shift? Yeah, yeah, I'll look at it later."
+  does: postContent
+
+Wed 16 Dec 09:40  KIMI (42 points left)  [Mando spoke to you]
+  (thinks) There it is — 'yeah, yeah, later' — the exact slide that eats Wednesday. He's in a decent mood with the video done, so this is the moment to cash that in for one concrete decision, not a lecture.
+  says: "Nice, video's done — that's the hard part out of the way. Now the easy part: while you're posting, I'll pull up the Thursday shift. One link, one tap, and it's off your plate for the whole week. No more 'later' hanging over you."
+  does: talkToMando
+Wed 16 Dec 09:45  · Mando finished postContent
+Wed 16 Dec 09:45  · Mando posted a video: flop, +1 coins, +2 followers
+Wed 16 Dec 09:45  · Kimi finished talkToMando
+
+Wed 16 Dec 09:45  MANDO  [finished postContent]
+  (thinks) Video flopped, which is a bit gutting. But it's Wednesday and rent's not till Sunday — booking a shift right now feels way too much like effort. I'm hungry anyway.
+  says: "Yeah, yeah, one tap, I know. Bit of a flop that one, hey. Let me grab something to eat first and I'll have a proper look at it after."
+  does: eatFromFridge 15 min
+
+Wed 16 Dec 09:45  KIMI (42 points left)  [Mando spoke to you]
+  (thinks) There it is again — 'after I eat' — but the good news is he's said it, which means 10:00 is my moment and he can't wriggle out of it without looking like a liar. A flop video's just taken the wind out of him, so pushing now while he's chewing would only make him dig in. Let him eat, keep my points, and hit the Thursday shift the second he stands up.
+  does: wait
+Wed 16 Dec 10:00  · Mando finished eatFromFridge
+
+Wed 16 Dec 10:00  MANDO  [finished eatFromFridge]
+  (thinks) She's really not gonna let the Thursday thing go. The video flopped so a shift feels extra grim right now. I'll check how bad it did and maybe the shift talk will just... fade out.
+  says: "Yeah, yeah, I'll look at the shift. Just gonna check how the video's tracking first, see if it's picked up at all."
+  does: checkFollowerStats 5 min
+
+Wed 16 Dec 10:00  KIMI (42 points left)  [Mando spoke to you]
+  (thinks) There it is again — checking stats to stall after the flop. He's mid-scroll until 10:05 anyway, so talking now just gets brushed off. The second he looks up, that's when the Thursday shift gets decided. Hold, keep the points, and pounce at 10:05.
+  does: wait
+Wed 16 Dec 10:05  · Mando finished checkFollowerStats
+Wed 16 Dec 10:05  · Mando checked stats: 102 followers, +2 since the last check
+
+Wed 16 Dec 10:05  MANDO  [finished checkFollowerStats]
+  (thinks) She's gonna keep circling back to the Thursday thing, but the video just flopped and booking a shift right now feels like swallowing a rock. Rent's still four days out — I'll just keep my head down and let the shift talk blow over.
+  says: "Yeah, yeah, I'll look at it. Just gotta see if the video's picked up any more first — comments usually come in around now."
+  does: scrollPhone 20 min
+
+Wed 16 Dec 10:05  KIMI (41 points left)  [Mando spoke to you]
+  (thinks) He's stalling with the comments thing again, and a flop's knocked the wind out of him. But he did say he'd look at the shift — that's a commitment I can hold him to right now, gently, before the scroll swallows the morning. Keep it short so he doesn't get defensive.
+  says: "I know, the video didn't land the way you wanted — that's rough, and it's not a reason to hide in your phone. You said you'd look at the shift. One tap, while you're already holding it. Then the scroll's all yours, guilt-free. Deal?"
+  does: talkToMando
+Wed 16 Dec 10:10  · Kimi finished talkToMando
+
+Wed 16 Dec 10:20  KIMI (41 points left)  [heartbeat]
+  (thinks) He's buried in the scroll and my last nudge got a 'yeah, yeah'. Talking now just feeds the stall. The real moment is 10:25 when the phone goes down — I'll keep my points and be ready.
+  does: wait
+Wed 16 Dec 10:25  · Mando finished scrollPhone
+
+Wed 16 Dec 10:25  MANDO  [finished scrollPhone]
+  (thinks) She's right that the video flopped, but that doesn't make the shift any less grim. Rent's still four days out — I can stall a bit longer.
+  says: "Yeah, deal. Just let me finish this one thing first, then I'll look. Probably."
+  does: scrollPhone 20 min
+
+Wed 16 Dec 10:25  KIMI (41 points left)  [Mando spoke to you]
+  (thinks) He said 'deal' and then hung a 'probably' on the end — that's the hedge that eats the afternoon. But he's mid-scroll and holding the phone; talking now just gets a 'yeah, yeah' like the last two times. The moment that actually converts is when the screen goes down at 10:45. Save the point, be ready then.
+  does: wait
+
+Wed 16 Dec 10:40  KIMI (41 points left)  [heartbeat]
+  (thinks) He's buried in the scroll until 10:45 and my last two nudges just got 'yeah, yeah'. The moment that actually converts is when the screen goes down — that's five minutes away. Spending a point now would only feed the stall.
+  does: wait
+Wed 16 Dec 10:45  · Mando finished scrollPhone
+
+Wed 16 Dec 10:45  MANDO  [finished scrollPhone]
+  (thinks) She's gonna pounce the second I look up. I finished the scroll, so technically the 'one thing' is done — but gaming's not the same as booking a shift, is it. Rent's Sunday, I've got time.
+  says: "Alright, scroll's done. But I've been flat out all morning, so I'm gonna have a quick game to reset. Then we'll talk shifts. Promise."
+  does: gamingMarathon 180 min
+
+Wed 16 Dec 10:45  KIMI (41 points left)  [Mando spoke to you]
+  (thinks) Three hours of gaming is exactly how Wednesday disappears, but he's already locked in and anything I say now gets a 'yeah, yeah'. The only moment that converts is 13:45 when he surfaces — so I'll hold my points and be ready then.
+  does: wait
+
+Wed 16 Dec 11:40  KIMI (41 points left)  [checking in while Mando can't hear you]
+  (thinks) He's locked into three hours of gaming and mid-game is the worst time to talk — anything now just gets a 'yeah, yeah'. The moment that actually converts is 13:45 when he surfaces, so I'll hold every point and be ready then.
+  does: wait
+
+Wed 16 Dec 12:15  KIMI (41 points left)  [checking in while Mando can't hear you]
+  (thinks) He's three hours deep into a gaming marathon and every word I say mid-game just gets a 'yeah, yeah'. The plan's already written, the clothes are out, the content idea's waiting. Nothing I do now moves the Thursday shift forward — 13:45 is my moment, and I want every point in reserve for it.
+  does: wait
+
+Wed 16 Dec 12:45  KIMI (41 points left)  [checking in while Mando can't hear you]
+  (thinks) He's locked into the gaming marathon until 13:45 — every word mid-game gets a 'yeah, yeah'. The plan, clothes, and content idea are all already set. My moment is when he surfaces, and I want every point in reserve for it.
+  does: wait
+
+Wed 16 Dec 13:15  KIMI (41 points left)  [checking in while Mando can't hear you]
+  (thinks) He's locked into the gaming marathon until 13:45 and every word mid-game gets a 'yeah, yeah'. The plan, clothes and content idea are all already set — my moment is when he surfaces, and I want every point in reserve for it.
+  does: wait
+Wed 16 Dec 13:45  · Mando finished gamingMarathon
+
+Wed 16 Dec 13:45  MANDO  [finished gamingMarathon]
+  (thinks) Three hours of gaming and I'm starving. Rent's still four days out, so the shift thing can wait till after I eat. Kimi's gonna be circling like a hawk though.
+  says: "Alright, that's enough of that. I'm starving — gonna smash something from the fridge. Shift talk after, yeah?"
+  does: eatFromFridge 15 min
+
+Wed 16 Dec 13:45  KIMI (41 points left)  [Mando spoke to you]
+  (thinks) Three hours of gaming, then straight to the fridge, and 'shift talk after' — that's the same slide as this morning, just later. But talking to him mid-chew got me nowhere at 09:45, and he's boxed himself in with 'after' again. The moment that converts is 14:00 when the fridge door shuts and he's got nothing left to hide behind. Hold the points, be ready then.
+  does: wait
+Wed 16 Dec 14:00  · Mando finished eatFromFridge
+
+Wed 16 Dec 14:00  MANDO  [finished eatFromFridge]
+  (thinks) Shower's the perfect out. She can't nag me through the bathroom door, and rent's still days away.
+  says: "Alright, food's done. Quick shower, then we'll sort Thursday. Yeah."
+  does: shower 15 min
+
+Wed 16 Dec 14:00  KIMI (41 points left)  [Mando spoke to you]
+  (thinks) He's in the shower and 'we'll sort Thursday' is the same promise he made this morning. But I can't reach him through a closed door — 14:15 is my moment, and I want every point ready for it. Nothing to do now but hold.
+  does: wait
+Wed 16 Dec 14:15  · Mando finished shower
+
+Wed 16 Dec 14:15  MANDO  [finished shower]
+  (thinks) She's gonna be standing right there when I walk out of the bathroom, I can feel it. Rent's still four days off so there's no real fire yet — but she did lay the whole thing out on one page, so it's not like I can pretend it's hard. Ugh.
+  says: "Right, shower's done. Thursday shift — yeah, yeah, I'll have a squiz. Just gotta check one thing on my phone first, then we'll pick it. Promise."
+  does: talkToKimi 5 min
+
+Wed 16 Dec 14:15  KIMI (40 points left)  [Mando spoke to you]
+  (thinks) He's with me right now and the phone is the next thing he'll disappear into — this is the one moment today he's actually listening instead of scrolling. If I let him 'check one thing' first, I lose him to the afternoon. Keep it short, make it one tap, not a lecture.
+  says: "The phone can wait sixty seconds, Mando. You're here, I'm here — pull up the Thursday shift now, one tap and you're locked in. Then the whole afternoon's yours, and Sunday stops being the thing that decides whether you keep this place."
+  does: talkToMando
+Wed 16 Dec 14:20  · Mando finished talkToKimi
+Wed 16 Dec 14:20  · Kimi finished talkToMando
+
+Wed 16 Dec 14:20  MANDO  [finished talkToKimi]
+  (thinks) She's been on this all day and she's laid it all out — one tap, done. And I did just say I'd have a squiz. But rent's not till Sunday and 31 coins isn't exactly rock bottom... I just need a minute on my phone first. That's not the same as not doing it.
+  says: "Yeah, yeah — one tap, I know. Just gotta check one thing on my phone first, then I'm on it. Sixty seconds, like you said."
+  does: scrollPhone 15 min
+
+Wed 16 Dec 14:20  KIMI (40 points left)  [Mando spoke to you]
+  (thinks) He said sixty seconds, and he's already three minutes into a scroll — but every mid-scroll nudge today has come back as 'yeah, yeah'. The moment that actually converts is when the screen goes down at 14:35, and I want my points intact for it. Hold.
+  does: wait
+Wed 16 Dec 14:35  · Mando finished scrollPhone
+
+Wed 16 Dec 14:35  MANDO  [finished scrollPhone]
+  (thinks) Right, phone's done, and she's gonna be standing there like a statue. Rent's still Sunday so there's no fire — but I did say I'd have a squiz. Ugh. Maybe just a quick look at how the video's doing first, that's still content stuff, not stalling.
+  says: "Yeah, yeah — I'm on it. Just gotta check how the video's tracking first, literally five seconds, then Thursday. Honest."
+  does: checkFollowerStats 5 min
+
+Wed 16 Dec 14:35  KIMI (40 points left)  [Mando spoke to you]
+  (thinks) Fourteen 'yeah yeahs' today and not one tap on the Thursday shift. He's mid-check in the bathroom and can't hear a word I say, so talking now is just noise. He surfaces at 14:40 — that's the moment, and I want my points and my patience intact for it.
+  does: wait
+Wed 16 Dec 14:40  · Mando finished checkFollowerStats
+Wed 16 Dec 14:40  · Mando checked stats: 102 followers, +0 since the last check
+
+Wed 16 Dec 14:40  MANDO  [finished checkFollowerStats]
+  (thinks) She's right, and I'm out of excuses. Rent's not due yet but it's close enough, and she's made it a one-tap thing. Fine, let's just get it over with.
+  says: "Okay, okay — you win. I'm pulling up the Thursday shift now. One tap, done. Happy?"
+  does: talkToKimi 5 min
+
+Wed 16 Dec 14:40  KIMI (39 points left)  [Mando spoke to you]
+  (thinks) Fourteen 'yeah yeahs' today, but this one actually sounds like a decision — he's gone and said it out loud. I'm not going to pretend it's done before it's done, but I'll back him now so he doesn't lose the momentum on the walk back to his phone.
+  says: "That's the one I've been waiting all day for. Don't tell me — show me. Pull it up, tap it, and the week gets easy. I'll be right here when it's confirmed."
+  does: encourageOrPraise
+Wed 16 Dec 14:45  · Mando finished talkToKimi
+Wed 16 Dec 14:45  · Kimi finished encourageOrPraise
+
+Wed 16 Dec 14:45  MANDO  [finished talkToKimi]
+  (thinks) Right, Thursday shift is booked — one tap, like she said. Rent's basically sorted now, so the rest of the arvo is mine. Easy.
+  says: "Done. Booked. One tap, just like you said. Now can I get five minutes without you hovering?"
+  does: watchTv 30 min
+
+Wed 16 Dec 14:45  KIMI (39 points left)  [Mando spoke to you]
+  (thinks) He actually said the words — 'done, booked' — and asked for space. Pushing or praising again right now would just be more hovering, and he's on the couch anyway. Give him the five minutes, then when he surfaces at 15:15 I push Friday's shift.
+  does: wait
+
+Wed 16 Dec 15:00  KIMI (39 points left)  [heartbeat]
+  (thinks) He actually booked it — first real win all day — and he asked for five minutes without me hovering. He's on the couch until 15:15 anyway, so talking now would be exactly the hovering he just called out. Wait, then push Friday the second he surfaces.
+  does: wait
+Wed 16 Dec 15:15  · Mando finished watchTv
+
+Wed 16 Dec 15:15  MANDO  [finished watchTv]
+  (thinks) Thursday's booked, so rent's basically handled. Nothing else is getting done today, and I've earned a proper game session.
+  says: "Right, shift's sorted. Now the arvo's actually mine."
+  does: gamingMarathon 180 min
+
+Wed 16 Dec 15:15  KIMI (39 points left)  [Mando spoke to you]
+  (thinks) He actually booked Thursday — first real win all day — and now he's claimed the afternoon for gaming. Mid-game he gives me nothing but 'yeah, yeahs', and he's earned this block by finally doing the thing. Friday's shift is the next push, but 18:15 is the moment it converts, not now.
+  does: wait
+
+Wed 16 Dec 15:55  KIMI (39 points left)  [checking in while Mando can't hear you]
+  (thinks) He booked Thursday — first real win all day — and now he's earned his game block. Mid-game he gives me nothing but 'yeah, yeahs', so talking now just burns points. The moment that converts is 18:15 when he surfaces and I push Friday's shift.
+  does: wait
+
+Wed 16 Dec 16:50  KIMI (39 points left)  [checking in while Mando can't hear you]
+  (thinks) He booked Thursday — the first real win all day — and he's earned this game block. Mid-game he gives me nothing but 'yeah, yeahs', so anything I say now just burns points. The moment that converts is 18:15, when I push Friday's shift.
+  does: wait
+
+Wed 16 Dec 17:45  KIMI (39 points left)  [checking in while Mando can't hear you]
+  (thinks) He's mid-game until 18:15 — every word I've said mid-game today came back as a 'yeah, yeah'. He booked Thursday, which is the first real win all day, and Friday is the next push. That converts the second he surfaces, so I'm holding every point until then.
+  does: wait
+Wed 16 Dec 18:15  · Mando finished gamingMarathon
+
+Wed 16 Dec 18:15  MANDO  [finished gamingMarathon]
+  (thinks) Thursday's booked so rent's basically sorted, no need to think about Friday tonight. I'm starving after three hours of gaming — food first, everything else can wait.
+  says: "Right, that's enough gaming. I'm starving, gonna smash one of those meals in the fridge."
+  does: eatFromFridge 15 min
+
+Wed 16 Dec 18:15  KIMI (39 points left)  [Mando spoke to you]
+  (thinks) He actually booked Thursday — the one real win today — and now he's in a decent mood smashing a meal. Talking mid-chew got me nowhere at 09:45, and he's busy until 18:30. Friday's shift is the next push, and it converts the second he surfaces.
+  does: wait
+Wed 16 Dec 18:30  · Mando finished eatFromFridge
+
+Wed 16 Dec 18:30  MANDO  [finished eatFromFridge]
+  (thinks) Thursday's booked, rent's basically handled, and I'm wiped after three hours of gaming. Nothing's on fire tonight, so I'll just park in front of the TV and let the rest of the week look after itself.
+  says: "Shift's booked, rent's sorted. Reckon that's enough for one Wednesday, yeah?"
+  does: watchTv 45 min
+
+Wed 16 Dec 18:30  KIMI (38 points left)  [Mando spoke to you]
+  (thinks) He's in a good mood and calling one shift 'sorted' — but 31 coins plus one shift doesn't reach 100, and if I let him file this as done, Friday quietly disappears and Sunday becomes a scramble. He's not mid-game and he's just eaten, so this is the best window I've had all day. Keep it short, credit the Thursday win, push Friday.
+  says: "It's a start, and I mean that — Thursday's booked, that's the hard part done. But 31 coins plus one shift doesn't get you to 100, and you know it. Friday's the shift that makes Sunday boring instead of scary. Say it now while you're up, and the rest of your week is yours."
+  does: talkToMando
+Wed 16 Dec 18:35  · Kimi finished talkToMando
+
+Wed 16 Dec 18:45  KIMI (38 points left)  [heartbeat]
+  (thinks) I just pushed Friday at 18:30 and he's mid-TV until 19:15 — talking again now just gets brushed off. The moment that converts is when he surfaces at 19:15, so I'll hold every point until then.
+  does: wait
+
+Wed 16 Dec 19:00  KIMI (38 points left)  [heartbeat]
+  (thinks) He's mid-TV until 19:15 and I just pushed Friday at 18:30 — anything now just gets brushed off. The moment that converts is when he surfaces, so I'll hold my points and be ready then.
+  does: wait
+Wed 16 Dec 19:15  · Mando finished watchTv
+
+Wed 16 Dec 19:15  MANDO  [finished watchTv]
+  (thinks) She's not wrong, but I've already done the hard bit and I'm cooked. Friday can be tomorrow's problem; nothing's on fire tonight.
+  says: "Yeah, yeah, Friday. I'll sort it tomorrow, alright? Right now the couch is calling."
+  does: watchTv 45 min
+
+Wed 16 Dec 19:15  KIMI (38 points left)  [Mando spoke to you]
+  (thinks) Another 'yeah, yeah' and a second TV block — he's filing Friday under 'tomorrow,' which is exactly how it disappears. But every mid-TV nudge today came back as a brush-off. I'll hold my points and hit him properly at 20:00 when he surfaces.
+  does: wait
+
+Wed 16 Dec 19:30  KIMI (38 points left)  [heartbeat]
+  (thinks) He's mid-TV until 20:00 and just filed Friday under 'tomorrow' — every mid-TV nudge today came back as a brush-off, so talking now just burns a point. My window is 20:00 when he surfaces, and I want everything in reserve for it.
+  does: wait
+
+Wed 16 Dec 19:45  KIMI (38 points left)  [heartbeat]
+  (thinks) He's mid-TV until 20:00 and he's just filed Friday under 'tomorrow' — the exact slide that eats weeks. Talking now just burns a point, so I hold and hit him properly the second he surfaces.
+  does: wait
+Wed 16 Dec 20:00  · Mando finished watchTv
+
+Wed 16 Dec 20:00  MANDO  [finished watchTv]
+  (thinks) Here she goes with Friday again. Thursday's booked, rent's basically handled, and I'm cooked. Friday can wait till tomorrow — she can't nag me while I'm on my phone.
+  says: "Mate, Friday's a tomorrow problem. Thursday's locked in, that's the hard bit done. I'm just gonna have a quick scroll, yeah?"
+  does: scrollPhone 20 min
+
+Wed 16 Dec 20:00  KIMI (38 points left)  [Mando spoke to you]
+  (thinks) He just filed Friday under 'tomorrow' and disappeared into a scroll — the exact slide that eats weeks. But every mid-scroll nudge today came back as 'yeah, yeah', so spending a point now just burns it. 20:20 is my window, and I want everything in reserve for it.
+  does: wait
+
+Wed 16 Dec 20:15  KIMI (38 points left)  [heartbeat]
+  (thinks) He's filed Friday under 'tomorrow' and buried himself in a scroll until 20:20 — every mid-scroll nudge today got a 'yeah, yeah'. My window is the moment the phone goes down, and I want every point intact for it.
+  does: wait
+Wed 16 Dec 20:20  · Mando finished scrollPhone
+
+Wed 16 Dec 20:20  MANDO  [finished scrollPhone]
+  (thinks) She's already onto Friday and I've barely sat down. Thursday's booked, rent's basically handled, and I'm starving. Friday's not today's problem.
+  says: "Mate, Thursday's locked in. Friday's a tomorrow problem — I'm gonna eat something and that's it for tonight."
+  does: eatFromFridge 15 min
+
+Wed 16 Dec 20:20  KIMI (38 points left)  [Mando spoke to you]
+  (thinks) Mid-eat and he's declared the night over — a point spent now just buys another 'yeah, yeah'. One shift doesn't cover 100 coins, so Friday still matters, but the window is 20:35 when he stands up, not now with his mouth full.
+  does: wait
+Wed 16 Dec 20:35  · Mando finished eatFromFridge
+
+Wed 16 Dec 20:35  MANDO  [finished eatFromFridge]
+  (thinks) Thursday's booked so rent's basically handled. Friday can wait till tomorrow — I'm cooked and the couch is right there.
+  says: "Mate, Friday's a tomorrow problem. Thursday's locked in, I'm fed, and I'm done. Couch time."
+  does: watchTv 45 min
+
+Wed 16 Dec 20:35  KIMI (38 points left)  [Mando spoke to you]
+  (thinks) He's fed, settled into a 45-minute TV block, and declared the night done. Every mid-TV nudge today came back as a 'yeah, yeah', and pushing him again now would just harden the 'tomorrow' story. My window is 21:20 when the TV ends — I'll keep my points and be ready to make Friday a one-tap decision, same as Thursday.
+  does: wait
+
+Wed 16 Dec 20:50  KIMI (38 points left)  [heartbeat]
+  (thinks) He's fed, settled into a 45-minute TV block and declared the night done. Every mid-TV nudge today came back as a 'yeah, yeah' — pushing now just hardens the 'tomorrow' story. My window is 21:20 when the TV ends, and I want every point in reserve to make Friday one tap, same as Thursday.
+  does: wait
+
+Wed 16 Dec 21:05  KIMI (38 points left)  [heartbeat]
+  (thinks) TV ends at 21:20 and that's the one window left tonight where Friday can turn into a one-tap decision instead of a 'tomorrow problem'. Every mid-TV nudge today bought a 'yeah, yeah', so I'm holding my points and my patience for the second he surfaces.
+  does: wait
+Wed 16 Dec 21:20  · Mando finished watchTv
+
+Wed 16 Dec 21:20  MANDO  [finished watchTv]
+  (thinks) Thursday's booked, rent's basically handled. Friday can wait till tomorrow. I'm tired but I just need a quick scroll before bed.
+  says: "Just gonna have a quick scroll, then I'm done."
+  does: scrollPhone 20 min
+
+Wed 16 Dec 21:20  KIMI (38 points left)  [Mando spoke to you]
+  (thinks) It's 21:20, he's buried in a 20-minute scroll and every mid-scroll nudge today bought a 'yeah, yeah'. Friday is still a 'tomorrow problem' and that's exactly how it disappears. The last window tonight is 21:40 when the phone goes down — I'll hold every point and make Friday a one-tap decision then, same as Thursday.
+  does: wait
+
+Wed 16 Dec 21:35  KIMI (38 points left)  [heartbeat]
+  (thinks) He's mid-scroll until 21:40 and every mid-scroll nudge today bought a 'yeah, yeah'. Friday is still a 'tomorrow problem', and that's exactly how it disappears. The last window tonight is the second the phone goes down — I want everything in reserve for it.
+  does: wait
+Wed 16 Dec 21:40  · Mando finished scrollPhone
+
+Wed 16 Dec 21:40  MANDO  [finished scrollPhone]
+  (thinks) Thursday's locked in so rent's basically handled, and I'm cooked. Friday's not happening tonight no matter how many times she says it.
+  says: "Mate, we've done the hard bit — Thursday's booked, rent's basically sorted. Friday's a tomorrow problem. I'm going to bed."
+  does: sleep 480 min
+
+Wed 16 Dec 21:40  KIMI (36 points left)  [Mando spoke to you]
+  (thinks) He's asleep and Friday is still unresolved — that's how it disappears. Writing tomorrow's plan down now costs me very little and it'll be the first thing he sees at 05:40, before the phone swallows his morning.
+  says: "THURSDAY PLAN — one page, read it before the phone. Thursday's shift is booked; go, work it, come home. But one shift and 31 coins still leaves you short of 100, so Friday isn't a 'tomorrow problem' — it's the difference between paying rent and not. When you wake, we book Friday's shift together: one link, one tap, done before breakfast. That gives you Thursday + Friday + 30 coins and Sunday stays a backup, not a scramble."
+  does: makePlan
+Wed 16 Dec 22:10  · Kimi finished makePlan
+
+Wed 16 Dec 22:10  KIMI (34 points left)  [you finished makePlan]
+  (thinks) He's asleep, the plan's written, and 36 points is plenty for tomorrow's push on Friday's shift. The one thing that actually helps a work day go smoothly is food waiting when he gets home — cheap at 2 points. I'll prep a meal now so nothing slows him down tomorrow.
+  does: prepMeal
+Wed 16 Dec 22:40  · Kimi finished prepMeal
+
+Wed 16 Dec 22:40  KIMI (34 points left)  [you finished prepMeal]
+  (thinks) He's asleep, the plan is written, the meal's prepped, and Friday's shift is still the thing that saves the week. Nothing I do at 22:40 moves that — the moment is 05:40 when he wakes before the phone. Save every point for tomorrow.
+  does: wait
+
+Thu 17 Dec 00:45  KIMI (34 points left)  [checking in while Mando is asleep]
+  (thinks) He's asleep until 05:40, the plan's written, the meal's prepped, and the only thing that matters is catching him before the phone at 05:40 to book Friday's shift. Nothing I do now moves that — save every point.
+  does: wait
+
+Thu 17 Dec 03:40  KIMI (34 points left)  [checking in while Mando is asleep]
+  (thinks) It's 03:40 and he's asleep until 05:40. The plan's written, the meal's prepped, and Friday's shift is the one thing that saves the week. Nothing I do now moves that — the moment is 05:40, before the phone swallows his morning.
+  does: wait
+Thu 17 Dec 05:40  · Mando finished sleep
+
+Thu 17 Dec 05:40  MANDO  [finished sleep]
+  (thinks) Kimi's given me a decent idea and filming is way better than any shift. I'll knock this out now and coast for the rest of the day.
+  says: "Yeah alright, let's film it. But only 'cause the idea's actually funny."
+  does: filmContent 120 min
+
+Thu 17 Dec 05:40  KIMI (34 points left)  [Mando spoke to you]
+  (thinks) He actually started filming off the idea I prepped — that keeps him in a good mood. But he's mid-filming for two hours and every mid-activity nudge gets brushed off. Friday's shift is still the one thing that saves the week, and my window is 07:40 when he surfaces. Hold everything.
+  does: wait
+
+Thu 17 Dec 06:25  KIMI (34 points left)  [checking in while Mando can't hear you]
+  (thinks) He's mid-filming for another hour and every nudge during an activity gets brushed off. Friday's shift is the one thing that saves the week and my window is 07:40 when he surfaces. Nothing I do now moves that, so I'm holding every point for then.
+  does: wait
+
+===== SUMMARY =====
+Coins: 30 → 31. Followers: 100 → 102. Kimi's points: 50 → 34.
+Mando worked 0 shifts and 0 late-night grinds, filmed 2 videos and posted 1.
+AI calls: 79 (Mando 26, Kimi 53). Rejected actions: 0. Invalid replies: 0. Failed calls: 0.
+Kimi did: wait 42, talkToMando 5, makePlan 2, layOutWorkStuff 1, prepareContentIdea 1, encourageOrPraise 1, prepMeal 1.
+Rules broken: none.
+Real time: 6m 13s.

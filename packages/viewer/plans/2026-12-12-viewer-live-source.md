@@ -33,4 +33,4 @@
 - [x] Follow-world backlog, history restart, director catch-up.
 - [x] Speed buttons and connection note.
 - [x] Run against the scripted server (`--scripted --speed fastForward --step-ms 500`) on a spare port: screenshots, speed change, server restart.
-- [ ] Hook up: checks, review, merge, tell the backend.
+- [x] Hook up: checks, review, merge, tell the backend.

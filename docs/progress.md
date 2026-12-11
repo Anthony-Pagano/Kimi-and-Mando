@@ -122,7 +122,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** the live world source (the backend's step 8 done bar), then viewer step 10 (Kimi's model). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** viewer step 10 (Kimi's model). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -185,7 +185,15 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - A test checks the real file: pieces, clips, faces, his height, walking in place, every clip looping cleanly, and the sitting and lying heights.
   - Review: a Python cache file had been committed; the face pictures had dark edges; clips started one frame late; there was no test for a file without faces. All fixed.
 
-**Next:** the live world source (built on `viewer-live-source`, in review), then step 10, Kimi's model.
+- The live world (2026-12-12), the backend's step 8 done bar:
+  - Open the viewer with `?live` to watch the world server (`npm run server`, at ws://127.0.0.1:8787/); `?live=ws://host:port/` for another address. Without it the page plays the made-up day, so it works with no server running.
+  - On connecting, the server's last game day becomes the history and sets the moods, without replaying bubbles. Updates then move everyone as before. If the connection drops, a "Connecting…" note shows and it tries again every 3 s.
+  - `?controls` adds pause, real-time and fast-forward buttons, for the author only: any viewer could change the world's speed, so visitors don't see them.
+  - The viewer now uses the world's own turn types. A turn where the AI call failed or its reply was garbled shows no bubble and appears in the history as "… no answer: why".
+  - Checked by hand against the scripted server (free, no AI): catching up, bubbles, walking out of the door and back, pause and fast-forward, and the server stopping and coming back.
+  - Fixed on the way: frames before the server's first message crashed the director and stopped the drawing for good. Review found that the repo's `data/` ignore rule had hidden the new files from git; the backend narrowed it to `/data/`.
+
+**Next:** step 10, Kimi's model from a Blender script.
 
 **Open (viewer):**
 
@@ -195,7 +203,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
 - `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger). Mando was instead rigged and animated by a Blender script, with no Mixamo upload, as the author asked ("try do it all yourself first"); see `decisions.md` (Viewer). Update the art style's animation plan if the author agrees. If better clips are wanted later, the skeleton uses Mixamo's names, so Mixamo clips could be added with the author's account.
-- **The live server source (after the backend's steps 6–8 land):** connect to ws://127.0.0.1:8787/ (not localhost); put the hello's backlog into the history with `addBacklog` (no bubbles); an update with an empty log only means the clock changed.
+- Watching live: `npm run server -- --new --scripted --speed fastForward --step-ms 500` is free (no AI) and good for trying the viewer; then open the viewer with `?live&controls`.
 - **Step 9 (real Mando):** walk clips must be "in place" (no forward drift); real sitting and lying clips lower his hips themselves, so the seat and lying heights get measured for that model and its clips.
 - **Step 10 (real Kimi):** her animator overwrites her body's scale and lean and her head's rotation; a GLB's pieces may carry their own resting rotation or scale, so capture those and animate on top of them.
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.

@@ -303,7 +303,9 @@
   background: rgb(0 0 0 / 8%);
   font-weight: 600;
 }
-/* On a narrow screen the open history covers the whole width: the status steps aside. */
+/* On a narrow screen the open history covers (nearly) the whole width: the
+   status steps aside. 40em is about twice the panel's width (history.width
+   in visuals.ts); a media query can't read the theme's variables. */
 @media (max-width: 40em) {
   .history:not([hidden]) ~ .live-status {
     display: none;

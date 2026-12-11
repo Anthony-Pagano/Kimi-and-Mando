@@ -17,7 +17,7 @@
   - **Prompt suggestions:** 4 in `prompt-suggestions.md`. #4 is new: the two reflection prompts (`prompts/reflection-mando.md`, `prompts/reflection-kimi.md`) are my drafts and need your voice. The reviewer also suggests checking the code-made lines Mando remembers ("Kimi guilt-tripped you: …", "When you asked about the X, Kimi told you: … She'd hidden it herself."), which set the tone of his resentment.
   - **The biggest balance finding: three evictions in four live rent days.** In both two-week runs Kimi ran out of points by Thursday or Friday and was silent on the Sundays that decide rent ("my points stayed locked until midnight", her week-2 reflection). Mando drifts early in the week and orders takeout a lot (15 coins against 8 for a grocery run). Your call: more points, cheaper talk, a free line at 0, or cheaper food.
   - **Questions the reviewers left for you:** whether Kimi should ever learn what kind of week it is; whether a shift crossing midnight on Sunday should count toward rent; once the apartment is public, whether audience viewers may change the speed; and whether catch-up after long downtime needs a cost cap (today it replays every missed tick with the AI).
-- **Spent on live runs:** $2.38 of $3. The key's usage was $1.42 at the start and is now $3.80.
+- **Spent on live runs:** $2.39 of $3. The key's usage was $1.42 at the start and is now $3.81.
 - **Stuck on:** nothing.
 
 ## Current step
@@ -99,7 +99,7 @@
   - **Viewers:** a WebSocket on `ws://127.0.0.1:8787/` (this machine only). Each gets a `hello` (the world, the clock, the last game day), then every update; a speed change reaches all of them at once. A viewer can only send `setSpeed`; anything else is ignored. A test checks that nothing sent to a viewer can reach an agent and that an agent's prompt never holds the other's thoughts.
   - **When the AI fails** it waits 5 s, doubling up to 5 min, and says why once.
   - The stepper (`stepRun`) replaces the run loop, so the server and `npm run live` run the same code.
-  - Checked by hand: a scripted server stopped with Ctrl+C and started again carried on from the saved time and speed.
+  - Checked by hand: a scripted server stopped with Ctrl+C and started again carried on from the saved time and speed. A test client connected to a scripted server got the hello and the updates, and its `setSpeed` came straight back as an update with the new clock. A short real-AI fast-forward (seed 909, under $0.01) ran through the server: both agents talked, their turns reached the client, and it carried on from 02:30 after a restart. The key appeared in neither the console nor the save.
   - **Left for later, from the review:** startup errors other than a busy port (a failed save, a bug in a step) still end in a stack trace; nothing stops two servers on different ports writing the same save; a stalled viewer's queued messages aren't limited; `--step-ms` also slows real-time catch-up; saves aren't flushed to disk (a power cut, unlike a crash, could lose the last one); the restart tests don't cover the lie watch; the 60 000 cap on `--step-ms` belongs in `SERVER_SETTINGS`.
 
 ## Next

@@ -966,6 +966,23 @@ const CHARACTERS = {
   kimi: {
     model: KIMI_MODEL,
     /**
+     * Her real model, made in Blender (packages/viewer/blender/build_kimi.py).
+     * If the file isn't there or won't load, the placeholder above is used.
+     */
+    glb: {
+      /** Where the file is served from (packages/viewer/public/...). */
+      path: "/models/kimi.glb",
+      /** How long to wait for the file before giving up and using the placeholder, in seconds. */
+      waitSeconds: 10,
+      /**
+       * The pieces her motion turns, each a joint at the point it turns
+       * about, named as in the placeholder. The motion sets the body's and
+       * head's turn and size outright, so those two must rest unturned and
+       * at full size in the file.
+       */
+      pieces: ["body", "head", "wingLeft", "wingRight", "tail"] as readonly string[],
+    },
+    /**
      * Her moods as particles from her snout (art-style.md): lilac-grey smoke
      * puffs when frustrated, a tiny orange and yellow flame when fed up.
      * Calm shows nothing. Sizes are radii in metres, speeds in metres per

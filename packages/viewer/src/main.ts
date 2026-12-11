@@ -7,6 +7,7 @@
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "./characters/director";
+import { findKimi } from "./characters/load-kimi";
 import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
 import type { WorldSource } from "./data/feed";
@@ -51,9 +52,10 @@ applyTheme(document.documentElement, VISUALS);
 const stage = createStage(VISUALS);
 const apartment = createApartment(VISUALS);
 stage.scene.add(apartment.group);
-// The real Mando if his model file is there, else the placeholder (the
-// console says which). Everything that moves waits for him.
-const director = createDirector(apartment, VISUALS, { mando: await findMando(VISUALS) });
+// The real Mando and Kimi if their model files are there, else the
+// placeholders (the console says which). Everything that moves waits for them.
+const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
+const director = createDirector(apartment, VISUALS, { mando, kimi });
 stage.scene.add(director.group);
 // Everything that has happened, the history panel showing it, and the
 // bubbles. Clicking a character or their bubbles opens their history.

@@ -6,6 +6,7 @@
 import { Box3, Group, Mesh, type AnimationClip, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { CLIP_NAMES, MANDO_MOODS, faceName, type Visuals } from "../config/visuals";
+import { fetchModel } from "./fetch-model";
 import { buildStandInClips } from "./mando-clips";
 import { createMando, type CharacterModel } from "./models";
 
@@ -95,18 +96,10 @@ export async function loadMando(glb: ArrayBuffer, visuals: Visuals): Promise<Man
  * else the placeholder. The console says which, and why.
  */
 export async function findMando(visuals: Visuals): Promise<MandoModel> {
-  const path = visuals.characters.mando.glb.path;
+  const { path, waitSeconds } = visuals.characters.mando.glb;
   try {
-    // Don't leave the page blank waiting on a server that never answers.
-    const response = await fetch(path, { signal: AbortSignal.timeout(visuals.characters.mando.glb.waitSeconds * 1000) });
-    const bytes = response.ok ? await response.arrayBuffer() : null;
-    // A GLB file starts with the letters "glTF". (A missing file can come
-    // back as the page itself, so the status alone isn't enough.)
-    if (!bytes || new TextDecoder().decode(bytes.slice(0, 4)) !== "glTF") {
-      console.info(`No Mando model at ${path}: using the placeholder`);
-      return placeholderMando(visuals);
-    }
-    return await loadMando(bytes, visuals);
+    const bytes = await fetchModel(path, waitSeconds);
+    return bytes ? await loadMando(bytes, visuals) : placeholderMando(visuals);
   } catch (error) {
     console.warn(`Couldn't load Mando from ${path}, using the placeholder:`, error);
     return placeholderMando(visuals);

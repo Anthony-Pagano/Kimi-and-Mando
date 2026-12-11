@@ -45,6 +45,8 @@ export interface Director {
 export interface DirectorOptions {
   /** Mando's model and clips (the GLB, once there is one). Default: the placeholder. */
   readonly mando?: MandoModel;
+  /** Kimi's model (the GLB, once there is one). Default: the placeholder. */
+  readonly kimi?: CharacterModel;
   /** Random numbers for Kimi's wandering and her mood particles. Tests pass a fixed sequence. */
   readonly random?: () => number;
 }
@@ -66,7 +68,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const grid = createNavGrid(apartment, visuals);
   const mando = options.mando ?? placeholderMando(visuals);
   const mandoAnimator = createMandoAnimator(mando.root, mando.clips, visuals);
-  const kimi = createKimi(visuals);
+  const kimi = options.kimi ?? createKimi(visuals);
   const group = new Group();
   group.name = "characters";
   group.add(mando.root, kimi.root);

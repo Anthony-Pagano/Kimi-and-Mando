@@ -15,11 +15,26 @@
 # facing -y); the exporter turns them back.
 
 import math
+import os
 import sys
 
 import bpy
-import numpy as np
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler
+
+# The shared building blocks sit next to this script.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from toy_shapes import (  # noqa: E402
+    B,
+    C,
+    FacePicture,
+    capsule,
+    clear_scene,
+    export_glb,
+    face_shell,
+    rounded_box,
+    sphere,
+    use_palette,
+)
 
 OUT = sys.argv[sys.argv.index("--") + 1]
 
@@ -48,102 +63,8 @@ COLORS = {
 
 MOODS = ["bored", "smug", "guilty", "excited"]
 
-# How finely round pieces are made: segments around, and rings from pole to
-# pole. Enough that, smooth-shaded, they read as soft vinyl.
-SPHERE_SEGMENTS, SPHERE_RINGS = 32, 16
-# Segments in a rounded box's bevelled edges.
-BEVEL_SEGMENTS = 4
-# Matte, like the viewer's materials: light spreads evenly, no shiny highlights.
-ROUGHNESS = 0.85
 # Face pictures: pixels across (square).
 FACE_PIXELS = 512
-
-
-def B(x, y, z):
-    """A viewer position (x left, y up, z forward) as a Blender one (z up, facing -y)."""
-    return Vector((x, -z, y))
-
-
-# Turns the viewer's axes into Blender's, for rotations: R_blender = C R C^T.
-C = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
-
-
-def srgb_to_linear(c):
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-
-
-def rgba(hex_color, alpha=1.0):
-    h = hex_color.lstrip("#")
-    return tuple(srgb_to_linear(int(h[i : i + 2], 16) / 255) for i in (0, 2, 4)) + (alpha,)
-
-
-def clear_scene():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-
-
-_materials = {}
-
-
-def material(name):
-    """A matte, soft-vinyl material in one of the palette's colours (made once)."""
-    if name in _materials:
-        return _materials[name]
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    shader.inputs["Base Color"].default_value = rgba(COLORS[name])
-    shader.inputs["Roughness"].default_value = ROUGHNESS
-    _materials[name] = mat
-    return mat
-
-
-def finish(obj, color, smooth=True):
-    obj.data.materials.append(material(color))
-    for poly in obj.data.polygons:
-        poly.use_smooth = smooth
-    return obj
-
-
-def sphere(name, radius, at, color, stretch=(1, 1, 1)):
-    """A round piece: a sphere, stretched along the viewer's x, y, z."""
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=SPHERE_SEGMENTS, ring_count=SPHERE_RINGS, radius=radius, location=B(*at))
-    obj = bpy.context.object
-    obj.name = name
-    obj.scale = (stretch[0], stretch[2], stretch[1])
-    return finish(obj, color)
-
-
-def capsule(name, radius, start, end, color):
-    """A capsule (a tube with round ends) from `start` to `end`: one sphere,
-    pulled apart at its middle, so it's a single smooth surface."""
-    a, b = B(*start), B(*end)
-    axis = b - a
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=SPHERE_SEGMENTS, ring_count=SPHERE_RINGS, radius=radius, location=(0, 0, 0))
-    obj = bpy.context.object
-    obj.name = name
-    half = axis.length / 2
-    for v in obj.data.vertices:
-        if v.co.z > 1e-6:
-            v.co.z += half
-        elif v.co.z < -1e-6:
-            v.co.z -= half
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(axis.normalized())
-    obj.location = (a + b) / 2
-    return finish(obj, color)
-
-
-def rounded_box(name, size, at, color, bevel):
-    """A box with rounded edges; `size` is the viewer's x, y, z."""
-    bpy.ops.mesh.primitive_cube_add(size=1, location=B(*at))
-    obj = bpy.context.object
-    obj.name = name
-    obj.scale = (size[0], size[2], size[1])
-    bpy.ops.object.transform_apply(scale=True)
-    mod = obj.modifiers.new("round", "BEVEL")
-    mod.width = bevel
-    mod.segments = BEVEL_SEGMENTS
-    return finish(obj, color)
 
 
 # --- The skeleton -------------------------------------------------------------
@@ -276,46 +197,9 @@ FACE_SPAN = 0.42
 
 
 def paint_face(mood):
-    """The picture for a mood, as rows of RGBA, bottom row first. Colours are
-    sRGB (the palette's hex values as they are, which is how a PNG stores
-    them) with straight alpha: a colour isn't darkened by its own transparency."""
-    n = FACE_PIXELS
-    step = FACE_SPAN / n
-    xs = FACE_CENTRE[0] - FACE_SPAN / 2 + (np.arange(n) + 0.5) * step
-    ys = FACE_CENTRE[1] - FACE_SPAN / 2 + (np.arange(n) + 0.5) * step
-    X, Y = np.meshgrid(xs, ys)
-    img = np.zeros((n, n, 4), dtype=np.float32)
-    soft = 1.5 * step  # edges blur over a pixel and a half, so they're smooth
-
-    def put(coverage, color):
-        h = COLORS[color].lstrip("#")
-        c = np.array([int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)], dtype=np.float32)
-        # Paints `color` over what's there, `coverage` thick (1 inside a
-        # shape, fading to 0 across its soft edge): the usual "over" blend.
-        a = np.clip(coverage, 0, 1)[..., None]
-        below = img[..., 3:]
-        out = a + below * (1 - a)
-        mixed = c * a + img[..., :3] * below * (1 - a)
-        img[..., :3] = np.divide(mixed, out, out=np.zeros_like(mixed), where=out > 0)
-        img[..., 3:] = out
-
-    def ellipse(cx, cy, rx, ry, color, angle=0.0, below=None):
-        """A filled ellipse; with `below`, only the part under that height (a D shape)."""
-        ca, sa = math.cos(angle), math.sin(angle)
-        dx, dy = X - cx, Y - cy
-        u, v = (dx * ca + dy * sa) / rx, (-dx * sa + dy * ca) / ry
-        d = (np.sqrt(u * u + v * v) - 1) * min(rx, ry)
-        if below is not None:
-            d = np.maximum(d, Y - below)
-        put(0.5 - d / soft, color)
-
-    def stroke(x0, y0, x1, y1, r, color):
-        """A rounded line from (x0, y0) to (x1, y1), `r` thick each side."""
-        px, py = X - x0, Y - y0
-        vx, vy = x1 - x0, y1 - y0
-        t = np.clip((px * vx + py * vy) / (vx * vx + vy * vy), 0, 1)
-        d = np.sqrt((px - t * vx) ** 2 + (py - t * vy) ** 2) - r
-        put(0.5 - d / soft, color)
+    """The picture for a mood (see FacePicture for how it's painted)."""
+    picture = FacePicture(FACE_CENTRE, FACE_SPAN, FACE_PIXELS)
+    ellipse, stroke = picture.ellipse, picture.stroke
 
     def mouth_line(cx, cy, length, angle_deg, r):
         a = math.radians(angle_deg)
@@ -358,24 +242,11 @@ def paint_face(mood):
         # A wide open smile with a tongue.
         ellipse(0, 1.124, 0.046, 0.034, "mouth", below=1.124)
         ellipse(0, 1.098, 0.022, 0.01, "tongue", below=1.124)
-    return img
-
-
-def face_image(mood):
-    pixels = paint_face(mood)
-    image = bpy.data.images.new(f"face_{mood}", FACE_PIXELS, FACE_PIXELS, alpha=True)
-    image.pixels.foreach_set(pixels.ravel())
-    image.file_format = "PNG"
-    image.pack()
-    return image
+    return picture
 
 
 HEAD_CENTRE, HEAD_RADIUS = (0.0, 1.24, 0.0), 0.25
 MASK_CENTRE, MASK_RADII = (0.0, 1.21, 0.15), (0.19 * 1.05, 0.19 * 0.85, 0.19 * 0.5)
-# How far the face shell floats over his head, so it never flickers into it.
-SHELL_GAP = 0.003
-# Squares across the face shell: enough to follow his round head smoothly.
-SHELL_GRID = 64
 # The shell covers only the front of his head: where it reaches more than
 # this far forward of the head's middle (it faces the viewer there).
 FRONT_ONLY = 0.1
@@ -399,53 +270,8 @@ def front_of_head(x, y):
 
 
 def face_decal(mood, arm):
-    """A thin shell just over the front of his head, wearing the mood's picture,
-    projected straight on from the front (so the picture's x, y are his)."""
-    import bmesh
-
-    bm = bmesh.new()
-    uv = bm.loops.layers.uv.new("UVMap")
-    left, bottom = FACE_CENTRE[0] - FACE_SPAN / 2, FACE_CENTRE[1] - FACE_SPAN / 2
-    grid = {}
-    for i in range(SHELL_GRID + 1):
-        for j in range(SHELL_GRID + 1):
-            x, y = left + FACE_SPAN * i / SHELL_GRID, bottom + FACE_SPAN * j / SHELL_GRID
-            z = front_of_head(x, y)
-            # Only the front of his head: where it faces the viewer.
-            if z is not None and z > HEAD_CENTRE[2] + FRONT_ONLY:
-                grid[i, j] = bm.verts.new(B(x, y, z + SHELL_GAP))
-    for i in range(SHELL_GRID):
-        for j in range(SHELL_GRID):
-            corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-            if all(c in grid for c in corners):
-                face = bm.faces.new([grid[c] for c in corners])
-                for loop, (ci, cj) in zip(face.loops, corners):
-                    loop[uv].uv = (ci / SHELL_GRID, cj / SHELL_GRID)
-    bm.normal_update()
-    mesh = bpy.data.meshes.new("face")
-    bm.to_mesh(mesh)
-    bm.free()
-    for poly in mesh.polygons:
-        poly.use_smooth = True
-    obj = bpy.data.objects.new("face", mesh)
-    bpy.context.collection.objects.link(obj)
-    bpy.context.view_layer.objects.active = obj
-    obj.name = "face" + mood.capitalize()
-
-    mat = bpy.data.materials.new(f"face_{mood}")
-    mat.use_nodes = True
-    nodes = mat.node_tree.nodes
-    shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
-    shader.inputs["Roughness"].default_value = ROUGHNESS
-    tex = nodes.new("ShaderNodeTexImage")
-    tex.image = face_image(mood)
-    mat.node_tree.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
-    mat.node_tree.links.new(tex.outputs["Alpha"], shader.inputs["Alpha"])
-    try:
-        mat.surface_render_method = "BLENDED"
-    except (AttributeError, TypeError):
-        pass
-    obj.data.materials.append(mat)
+    """The mood's face: its picture on a thin shell over the front of his head, pinned to his head bone."""
+    obj = face_shell("face" + mood.capitalize(), paint_face(mood), front_of_head, HEAD_CENTRE[2] + FRONT_ONLY)
     pin(obj, arm, "Head")
     return obj
 
@@ -639,6 +465,7 @@ def action_curves(action):
 
 def main():
     clear_scene()
+    use_palette(COLORS)
     arm = build_skeleton()
     build_body(arm)
     faces = [face_decal(mood, arm) for mood in MOODS]
@@ -650,19 +477,7 @@ def main():
     bpy.context.view_layer.update()
     drop.matrix_world = world
     build_clips(arm)
-    bpy.ops.export_scene.gltf(
-        filepath=OUT,
-        export_format="GLB",
-        export_yup=True,
-        export_apply=True,
-        export_animations=True,
-        export_animation_mode="ACTIONS",
-        export_force_sampling=True,
-        export_frame_range=False,
-        export_def_bones=False,
-        export_image_format="AUTO",
-    )
-    print("EXPORTED", OUT)
+    export_glb(OUT, animations=True)
 
 
 main()

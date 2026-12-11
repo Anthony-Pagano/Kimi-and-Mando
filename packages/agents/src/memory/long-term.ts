@@ -19,15 +19,20 @@ export interface Reflection {
   readonly text: string;
 }
 
+/** A big moment. Routine ones (a big action finishing) are shown fewer of, so they can't push out the key ones. */
+export interface BigMoment extends MemoryEntry {
+  readonly routine?: boolean;
+}
+
 /** Big moments and weekly reflections, oldest first. */
 export interface LongTermMemory {
-  readonly events: readonly MemoryEntry[];
+  readonly events: readonly BigMoment[];
   readonly reflections: readonly Reflection[];
 }
 
 export const EMPTY_LONG_TERM: LongTermMemory = { events: [], reflections: [] };
 
-export function rememberBig(memory: LongTermMemory, entry: MemoryEntry): LongTermMemory {
+export function rememberBig(memory: LongTermMemory, entry: BigMoment): LongTermMemory {
   return { ...memory, events: [...memory.events, entry] };
 }
 
@@ -83,12 +88,23 @@ export function fightMomentForKimi(action: string, spoken: string): string | nul
   return FIGHTS_FOR_KIMI[action]?.(spoken) ?? null;
 }
 
-/** The value for {{long_term_memories}}: the latest reflections, then the latest big moments, oldest first. */
+/** Whether a stored event is routine: a big action finishing. */
+export const isRoutine = (event: WorldEvent): boolean => event.type === "actionFinished";
+
+/** Shown on one line, so a reflection written over several lines can't break the list. */
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * The value for {{long_term_memories}}: the latest reflections, then the latest
+ * key moments and the latest few routine ones together, oldest first.
+ */
 export function longTermText(memory: LongTermMemory): string {
   const reflections = memory.reflections.slice(-DIALS.memory.reflectionsShown);
-  const events = memory.events.slice(-DIALS.memory.longTermShown);
+  const key = memory.events.filter((e) => e.routine !== true).slice(-DIALS.memory.longTermShown);
+  const routine = memory.events.filter((e) => e.routine === true).slice(-DIALS.memory.routineShown);
+  const events = memory.events.filter((e) => key.includes(e) || routine.includes(e));
   const parts: string[] = [];
-  if (reflections.length > 0) parts.push("Looking back on each week:", ...reflections.map((r) => `- Week ${r.week}: "${r.text}"`));
+  if (reflections.length > 0) parts.push("Looking back on each week:", ...reflections.map((r) => `- Week ${r.week}: "${oneLine(r.text)}"`));
   if (events.length > 0) parts.push("Big moments:", ...events.map((e) => `- ${toSydneyTime(e.at).label}: ${e.text}`));
   return parts.length === 0 ? "- nothing yet" : parts.join("\n");
 }

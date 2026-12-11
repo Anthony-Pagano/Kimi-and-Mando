@@ -58,6 +58,7 @@ describe("runBoth: privacy through rent day", () => {
       mandoClient,
       kimiClient,
       luckRandom: () => 0.1, // a spike week, and something happens every day
+      // findRandom stays 0.5, so he never finds anything: a real catch would rightly add "hid it" to his memory.
       onEvent: (event) => seen.push(event.type),
     });
 
@@ -225,6 +226,18 @@ describe("runBoth: lies uncovered", () => {
     expect(result.mando.longTerm.events.map((e) => e.text)).toContain(lie);
     expect(mandoClient.prompts.at(-1)?.user).toContain(lie);
     expect(result.kimi.longTerm.events.map((e) => e.text).join("\n")).not.toContain("hidden it herself");
+  });
+
+  it("asking on the way out to a shift isn't answered by her greeting when he's back", async () => {
+    const start = createWorld(START);
+    const controllerHidden = { ...start, items: { ...start.items, controller: "hidden" as const } };
+    const mandoClient = fakeClient(reply("workShift", undefined, "Hm.", "Where's my controller? Whatever, off to work."), reply("searchForItem"), reply("scrollPhone", 30));
+    const kimiClient = fakeClient(kimiReply("talkToMando", "Welcome back! How was work?"));
+    const result = await runBoth(controllerHidden, { ...prompts, minutes: 330, mandoClient, kimiClient, findRandom: () => 0.1 });
+
+    const his = result.mando.longTerm.events.map((e) => e.text);
+    expect(his.some((t) => t.includes("worked out Kimi hid it"))).toBe(true);
+    expect(his.join("\n")).not.toContain("Welcome back");
   });
 });
 

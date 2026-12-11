@@ -47,6 +47,24 @@ describe("big moments", () => {
   });
 });
 
+describe("longTermText: key moments and routine ones", () => {
+  it("a month of shifts never pushes out a lie or a fight; only the latest few routine ones show", () => {
+    let memory = rememberBig(EMPTY_LONG_TERM, { at: AT, text: "THE LIE" });
+    for (let i = 1; i <= 30; i++) memory = rememberBig(memory, { at: AT + i * 3_600_000, text: `shift ${i}`, routine: true });
+    const text = longTermText(memory);
+    expect(text).toContain("THE LIE");
+    const shown = text.split("\n").filter((line) => line.includes(": shift "));
+    expect(shown).toHaveLength(DIALS.memory.routineShown);
+    expect(shown.at(-1)).toMatch(/shift 30$/);
+    expect(text.indexOf("THE LIE")).toBeLessThan(text.indexOf("shift 30")); // oldest first
+  });
+
+  it("a reflection written over several lines shows on one line", () => {
+    const memory = rememberReflection(EMPTY_LONG_TERM, { week: 2, at: AT, text: "Bad week.\n\nReally   bad." });
+    expect(longTermText(memory)).toContain('- Week 2: "Bad week. Really bad."');
+  });
+});
+
 describe("longTermText", () => {
   it("says nothing yet when empty", () => {
     expect(longTermText(EMPTY_LONG_TERM)).toBe("- nothing yet");

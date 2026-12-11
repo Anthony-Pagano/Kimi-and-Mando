@@ -1,8 +1,7 @@
 // Catching Kimi in a lie (docs/design/needs-and-actions.md, "Catching her").
 //
-// While something she hid is missing, the first time Mando names it out loud
-// counts as asking her about it, and the next thing she says that he hears is
-// her answer. If he later works out she hid it, he remembers her exact words.
+// While something she hid is missing, Mando naming it out loud counts as asking
+// her about it, and what he hears from her on her very next turn is her answer. If he later works out she hid it, he remembers her exact words.
 // Code never decides whether those words were a lie: Mando reads them and
 // judges for himself.
 //
@@ -40,9 +39,16 @@ export function heardMando(watch: LieWatch, speech: string): LieWatch {
   return watch.map((w) => (!w.asked && names(speech, w.item) ? { ...w, asked: true } : w));
 }
 
-/** Kimi said something he heard: the first line after he asked is her answer. */
-export function heardKimi(watch: LieWatch, speech: string): LieWatch {
-  return watch.map((w) => (w.asked && w.answer === null ? { ...w, answer: speech } : w));
+/**
+ * Kimi's turn is over. Only her very next turn after he asks can answer: what
+ * he heard from her then is the answer; if he heard nothing, the question
+ * lapses (he can ask again), so a greeting hours later never counts.
+ */
+export function kimiTurnEnded(watch: LieWatch, heard: string | null): LieWatch {
+  return watch.map((w) => {
+    if (!w.asked || w.answer !== null) return w;
+    return heard === null ? { ...w, asked: false } : { ...w, answer: heard };
+  });
 }
 
 /** What he remembers on working out she hid the item, if he'd asked and she'd answered; otherwise null. */

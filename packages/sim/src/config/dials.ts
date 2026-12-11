@@ -533,8 +533,10 @@ export const DIALS = {
   memory: {
     shortTermActions: 10,
     shortTermThoughts: 50,
-    /** Big moments shown in a prompt (all are kept). */
+    /** Key moments shown in a prompt: rent day, viral posts, fights, being caught, lies (all are kept). */
     longTermShown: 15,
+    /** Routine big moments (big actions finishing) shown in a prompt, so they can't push out the key ones. */
+    routineShown: 5,
     /** Weekly reflections shown in a prompt (all are kept). */
     reflectionsShown: 8,
     /** The longest reflection accepted, in characters (2 to 3 sentences). */

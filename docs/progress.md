@@ -92,7 +92,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** viewer step 5 (Kimi's animation). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** viewer step 6 (Mando's animation system). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -122,7 +122,13 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - The mock now plays a beat every 10 s, so he has time to get there.
   - Review: settling before he'd finished turning (he lay down backwards), a misleading lying comment, an unknown Kimi action sending her outside, and leaving a seat through the coffee table when plans changed twice were all fixed, with tests that fail if they come back.
 
-**Next:** step 5, Kimi's procedural animation (bob, wing flaps, squash and stretch, tilting toward speakers).
+- Step 5, Kimi's animation (2026-12-12):
+  - No rig and no clips: each frame her motion is worked out from the time, her flying speed and whether someone is talking. She hovers with a gentle bob, beats her wings (faster in flight), sways her tail, squashes and stretches with the bob without changing volume, and leans into her flight.
+  - When a line is said aloud she turns to Mando and looks him in the face for a few seconds: a curious head tilt if he spoke, leaning in if she did. Written notes and unheard words don't count.
+  - Every size and speed is in `VISUALS.characters.kimi.motion`.
+  - Review: her head aimed 12° low when she leaned in, and rolled at big turns; fixed by aiming in the frame her head hangs in and turning before nodding, with tests that measure where her head actually points.
+
+**Next:** step 6, Mando's animation system (action → clip table, GLB clips with smooth blending, simple stand-in poses until real clips exist).
 
 **Open (viewer):**
 
@@ -131,6 +137,8 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
 - `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger); the author's later overnight instruction to rig Mando in Blender is recorded in `decisions.md` (Viewer). Update the art style's animation plan if the author agrees.
+- **Before step 7 (bubbles):** a late visitor's backlog and a re-sent latest update would replay old lines; bubbles and Kimi's attention need one rule for "is this line new" (by its time, `mind.at`).
+- **Step 10 (real Kimi):** her animator overwrites her body's scale and lean and her head's rotation; a GLB's pieces may carry their own resting rotation or scale, so capture those and animate on top of them.
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.
 
 ## Still open, for later steps

@@ -1932,6 +1932,8 @@ export const VISUALS = {
     actionMinutes: 60,
     /** Real seconds to play an action from start to end. */
     actionSeconds: 40,
+    /** How close the camera may get, to check hands and props (the audience stays farther off). */
+    minDistance: 0.6,
     /** The length of a frame when a still is moved on, in seconds. */
     stepSeconds: 1 / 30,
   },

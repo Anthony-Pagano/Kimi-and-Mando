@@ -48,6 +48,8 @@ const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)])
 const director = createDirector(apartment, VISUALS, { mando, kimi });
 stage.scene.add(director.group);
 const orbit = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
+// Closer than the audience may go, to check hands and props.
+orbit.minDistance = VISUALS.studio.minDistance;
 
 function fit(): void {
   renderer.setSize(window.innerWidth, window.innerHeight);

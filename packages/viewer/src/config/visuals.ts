@@ -576,7 +576,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
   },
   // --- Bathroom ----------------------------------------------------------------
   {
-    // In the back-left corner of the bathroom, a short curtain on a rail on its open side.
+    // In the back-left corner of the bathroom, a short curtain on a rail behind him: screening the bedroom, and clear of Kimi beside his head.
     name: "shower",
     room: "bathroom",
     at: [-4.85, 1.65],
@@ -586,8 +586,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "cylinder", radius: 0.025, height: 2.1, at: [-0.45, 1.08, -0.45], color: METAL },
       { shape: "capsule", radius: 0.02, length: 0.6, at: [-0.23, 2.12, -0.23], turn: [0, -45, 90], color: METAL },
       { shape: "sphere", radius: 0.14, stretch: [1, 0.4, 1], at: [0, 2.08, 0], color: METAL },
-      { shape: "capsule", radius: 0.015, length: 1, at: [0.53, 1.88, 0], turn: [90, 0, 0], color: METAL },
-      { shape: "box", size: [0.04, 1.7, 0.5], round: 0.02, at: [0.53, 1.02, -0.3], color: "#F7C6D9" },
+      { shape: "capsule", radius: 0.015, length: 1, at: [0, 1.88, -0.53], turn: [0, 0, 90], color: METAL },
+      { shape: "box", size: [0.5, 1.7, 0.04], round: 0.02, at: [0.24, 1.02, -0.53], color: "#F7C6D9" },
     ],
   },
   {
@@ -1366,7 +1366,7 @@ const SPOTS = {
   // The desk, the fridge and the TV stand, all seen side-on. At the fridge he steps into where its door swings (it's shut: he isn't eating).
   searchBedroom: { room: "bedroom", at: [-2.15, -1.85], facing: 95, pose: "stand" },
   searchKitchen: { room: "kitchen", at: [4.2, -2.6], facing: 110, pose: "stand", from: [4.6, -2.2] },
-  searchLiving: { room: "livingArea", at: [2.85, -0.95], facing: 95, pose: "stand" },
+  searchLiving: { room: "livingArea", at: [2.7, -0.9], facing: 95, pose: "stand" },
   packBedroom: { room: "bedroom", at: [-3.3, -0.4], facing: 60, pose: "stand" },
   // By the front door, which opens for him and never stands in front of him.
   boxPile: { room: "livingArea", at: [4.2, 3.1], facing: 60, pose: "stand" },

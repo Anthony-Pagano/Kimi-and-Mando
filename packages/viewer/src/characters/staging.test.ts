@@ -81,6 +81,33 @@ describe("the audience's view", () => {
   });
 });
 
+describe("Kimi's place beside him", () => {
+  it("is clear of furniture and walls at every spot", () => {
+    const { group } = createApartment(VISUALS);
+    group.updateMatrixWorld(true);
+    const things: [string, Box3][] = [];
+    group.traverse((part) => {
+      if (part instanceof Mesh && part.name !== "floor") things.push([part.parent?.name || "a wall", new Box3().setFromObject(part)]);
+    });
+    const { beside, model } = VISUALS.characters.kimi;
+    const { headMiddle, lieLift } = VISUALS.characters.mando;
+    const neck = VISUALS.characters.mando.model.children!.find((piece) => piece.name === "head")!.pivot[1];
+    const body = model.children!.find((piece) => piece.name === "head")!.pivot[1];
+    for (const [name, spot] of allSpots) {
+      const angle = degrees(spot.facing);
+      // Lying, his head is the length of his body behind his feet, at the height of his back.
+      const head =
+        spot.pose === "lie"
+          ? new Vector3(spot.at[0] - Math.sin(angle) * (neck + headMiddle), spot.seat! + lieLift, spot.at[1] - Math.cos(angle) * (neck + headMiddle))
+          : new Vector3(spot.at[0], liftFor(spot.pose, spot.seat ?? 0, VISUALS) + neck + headMiddle, spot.at[1]);
+      const her = head.addScaledVector(new Vector3(...beside.direction).normalize(), beside.distance);
+      // Her middle, and a ball round her body and head.
+      her.y += floor + beside.up[spot.pose] + body;
+      for (const [thing, box] of things) expect(box.distanceToPoint(her), `${name}: ${thing}`).toBeGreaterThan(0.12);
+    }
+  });
+});
+
 describe("the doors", () => {
   const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
   const going = (location: WorldState["mando"]["location"], action: NonNullable<WorldState["mando"]["activity"]>["action"] | null) => ({

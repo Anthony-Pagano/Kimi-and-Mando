@@ -10,7 +10,7 @@
 // another without any. Which effects are on is decided elsewhere
 // (characters/room-now.ts).
 
-import { Color, Group, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry, type Object3D } from "three";
+import { Color, DataTexture, Group, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Object3D } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { EFFECT_NAMES, type EffectName, type EffectSource, type EffectSpec, type ParticleShapeName, type Visuals } from "../config/visuals";
 import { makePart } from "./shapes";
@@ -42,12 +42,35 @@ interface Emitter {
   waiting: number;
 }
 
-/** One particle shape: its rounded parts melted into a single shape, so each particle is drawn in one go. */
+/**
+ * The picture on a soft puff: white, solid in the middle and melting away to
+ * nothing at the edge. The particle's own colour and opacity go on top.
+ */
+function softPicture(pixels: number): DataTexture {
+  const data = new Uint8Array(pixels * pixels * 4).fill(255);
+  for (let row = 0; row < pixels; row++) {
+    for (let column = 0; column < pixels; column++) {
+      // How far out from the middle: 0 there, 1 at the edge.
+      const out = Math.min(1, Math.hypot(column + 0.5 - pixels / 2, row + 0.5 - pixels / 2) / (pixels / 2));
+      // Flat at both ends and falling in between, so neither the middle nor the edge shows a ring.
+      data[(row * pixels + column) * 4 + 3] = Math.round(255 * (0.5 + 0.5 * Math.cos(out * Math.PI)));
+    }
+  }
+  const texture = new DataTexture(data, pixels, pixels);
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** One particle shape: its rounded parts melted into a single shape, so each particle is drawn in one go; or a flat square for a soft one's picture. */
 function buildShape(name: ParticleShapeName, visuals: Visuals): BufferGeometry {
+  const { parts } = visuals.particleShapes[name];
+  if (parts === "soft") return new PlaneGeometry(2, 2);
   // Fewer points around each curve than furniture: these are small, and there are many.
   const coarse: Visuals = { ...visuals, rounding: { ...visuals.rounding, ...visuals.particleDetail } };
   return mergeGeometries(
-    visuals.particleShapes[name].parts.map((part) => {
+    parts.map((part) => {
       const mesh = makePart(part, coarse);
       mesh.updateMatrix();
       const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
@@ -72,12 +95,16 @@ export function createParticles(
   // wherever its parent is, so that holds whatever it's added to.
   group.matrixWorldAutoUpdate = false;
 
+  const soft = softPicture(visuals.softPuffPixels);
   const shapes = new Map<ParticleShapeName, BufferGeometry>();
   const emitters = new Map<EffectName, Emitter>();
   for (const name of EFFECT_NAMES) {
     const spec = visuals.effects[name];
     const geometry = shapes.get(spec.shape) ?? buildShape(spec.shape, visuals);
     shapes.set(spec.shape, geometry);
+    const look = visuals.particleShapes[spec.shape];
+    const isSoft = look.parts === "soft";
+    const facesCamera = "facesCamera" in look ? look.facesCamera === true : isSoft;
     const set = new Group();
     set.name = name;
     group.add(set);
@@ -85,9 +112,9 @@ export function createParticles(
     // Enough for every one that can be out at once, and one to spare.
     for (let index = 0; index < Math.ceil(spec.life / spec.every) + 1; index++) {
       // Each has its own material, so each can fade on its own.
-      const mesh = new Mesh(geometry, new MeshStandardMaterial({ ...visuals.matte, transparent: true, depthWrite: false }));
+      const mesh = new Mesh(geometry, new MeshStandardMaterial({ ...visuals.matte, transparent: true, depthWrite: false, map: isSoft ? soft : null }));
       mesh.visible = false;
-      if (visuals.particleShapes[spec.shape].facesCamera) {
+      if (facesCamera) {
         // Turned to the camera just before it's drawn, so a "Z" always reads as one.
         mesh.onBeforeRender = (_renderer, _scene, camera) => {
           camera.getWorldQuaternion(mesh.quaternion);

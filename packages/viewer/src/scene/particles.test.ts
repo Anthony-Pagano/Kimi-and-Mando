@@ -85,6 +85,27 @@ describe("Kimi's mood particles", () => {
     expect(particles.live("kimiFlame")).toBeLessThanOrEqual(Math.ceil(flame.life / flame.every) + 1);
   });
 
+  it("make steam of soft puffs: clear at the edge, facing the camera", () => {
+    const { particles, run, out } = setUp();
+    for (const name of ["cookSteam", "showerSteam", "noodleSteam"] as const) {
+      particles.show([name]);
+      run(VISUALS.effects[name].every + FRAME);
+      const puff = out(name)[0]!;
+      const { data, width, height } = puff.material.map!.image as { data: Uint8Array; width: number; height: number };
+      const solid = (column: number, row: number): number => data[(row * width + column) * 4 + 3]! / 255;
+      expect(solid(width / 2, height / 2), name).toBeGreaterThan(0.9);
+      for (const [column, row] of [[0, height / 2], [width - 1, height / 2], [width / 2, 0], [0, 0]] as const) expect(solid(column, row), name).toBeLessThan(0.02);
+      expect(solid(width / 4, height / 2), name).toBeGreaterThan(0.1);
+      expect(solid(width / 4, height / 2), name).toBeLessThan(0.9);
+      const camera = new PerspectiveCamera();
+      camera.position.set(3, 4, 5);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      puff.onBeforeRender(null as never, null as never, camera, null as never, null as never, null as never);
+      expect(puff.quaternion.angleTo(camera.quaternion), name).toBeLessThan(1e-6);
+    }
+  });
+
   it("let the particles already out finish when it stops", () => {
     const { particles, run } = setUp();
     particles.show(["kimiSmoke"]);
@@ -126,7 +147,7 @@ describe("every effect", () => {
     const { particles } = setUp();
     for (const name of EFFECT_NAMES) {
       const spec = VISUALS.effects[name];
-      expect(VISUALS.particleShapes[spec.shape].parts.length, name).toBeGreaterThan(0);
+      expect(VISUALS.particleShapes[spec.shape], name).toBeDefined();
       expect(spec.colors.length, name).toBeGreaterThan(0);
       expect(particles.group.getObjectByName(name)!.children.length, name).toBeLessThanOrEqual(80);
     }

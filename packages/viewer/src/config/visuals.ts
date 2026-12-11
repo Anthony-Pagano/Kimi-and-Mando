@@ -630,20 +630,21 @@ export const EFFECT_NAMES = [
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
 /** The shapes a particle can have. */
-export type ParticleShapeName = "ball" | "drop" | "zed";
+export type ParticleShapeName = "ball" | "puff" | "drop" | "zed";
 
 /**
  * A particle's shape, about 1 from its middle to its edge (an effect's
- * `size` scales it). `facesCamera`: a flat shape that always turns to the
- * camera, so it can be read from anywhere.
+ * `size` scales it): rounded parts, like everything else, or "soft", a round
+ * blur that melts away towards its edge (a see-through ball has a hard
+ * outline, so steam made of them looks like a pile of discs).
+ * `facesCamera`: a flat shape that always turns to the camera, so it can be
+ * read from anywhere (a soft one always does).
  */
-export interface ParticleShape {
-  readonly parts: readonly Part[];
-  readonly facesCamera?: boolean;
-}
+export type ParticleShape = { readonly parts: readonly Part[]; readonly facesCamera?: boolean } | { readonly parts: "soft" };
 
 const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
   ball: { parts: [{ shape: "sphere", radius: 1, at: [0, 0, 0], color: "#FFFFFF" }] },
+  puff: { parts: "soft" },
   // A falling drop, drawn long by its speed.
   drop: { parts: [{ shape: "capsule", radius: 0.2, length: 1.6, at: [0, 0, 0], color: "#FFFFFF" }] },
   zed: {
@@ -727,17 +728,17 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   },
   // Grey steam off the pan, rising past him.
   cookSteam: {
-    shape: "ball",
+    shape: "puff",
     from: { of: "furniture", name: "stove.pan", at: [0, 0.12, 0] },
     spread: [0.06, 0.02, 0.05],
     colors: ["#F1EEEC", "#DEDADA"],
-    every: 0.14,
+    every: 0.11,
     life: 2.4,
-    velocity: [0, 0.5, 0.03],
+    velocity: [-0.06, 0.5, 0],
     drift: 0.08,
-    size: [0.05, 0.17],
-    opacity: [0.7, 0],
-    glow: 0.35,
+    size: [0.09, 0.3],
+    opacity: [0.95, 0],
+    glow: 0.5,
   },
   // Pastel soap bubbles floating up from the sink: no steam here, so it can't be taken for cooking.
   dishBubbles: {
@@ -767,32 +768,33 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     opacity: [0.85, 0.7],
     glow: 0.5,
   },
+  // Many faint puffs all round him, rather than a few thick ones.
   showerSteam: {
-    shape: "ball",
-    from: { of: "furniture", name: "shower", at: [0.1, 0.5, 0.1] },
-    spread: [0.45, 0.3, 0.45],
+    shape: "puff",
+    from: { of: "furniture", name: "shower", at: [0.1, 0.6, 0.1] },
+    spread: [0.5, 0.45, 0.5],
     colors: ["#FFFFFF", "#EEF6F9"],
-    every: 0.22,
-    life: 3.2,
+    every: 0.07,
+    life: 3,
     velocity: [0, 0.4, 0],
-    drift: 0.08,
-    size: [0.08, 0.26],
-    opacity: [0.35, 0],
+    drift: 0.12,
+    size: [0.09, 0.28],
+    opacity: [0.5, 0],
     glow: 0.4,
   },
   // A wisp off the noodle cup in his left hand.
   noodleSteam: {
-    shape: "ball",
+    shape: "puff",
     from: { of: "mando", name: "gripLeft", at: [0, 0.08, 0.03] },
     spread: [0.02, 0, 0.02],
     colors: ["#FFFFFF", "#F1EEEC"],
-    every: 0.22,
-    life: 1.6,
+    every: 0.16,
+    life: 1.8,
     velocity: [0, 0.3, 0],
     drift: 0.04,
-    size: [0.02, 0.07],
-    opacity: [0.75, 0],
-    glow: 0.4,
+    size: [0.05, 0.14],
+    opacity: [0.95, 0],
+    glow: 0.5,
   },
   // Big slow "Z"s drifting up from his pillow.
   sleepZs: {
@@ -2022,6 +2024,8 @@ export const VISUALS = {
   effects: EFFECTS,
   particleShapes: PARTICLE_SHAPES,
   particleDetail: { curveSegments: 14, rimSegments: 4 },
+  /** The picture on a soft puff, in pixels each way. */
+  softPuffPixels: 32,
 
   /** The moving pictures on the TV. */
   pictures: {

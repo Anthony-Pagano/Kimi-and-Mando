@@ -11,9 +11,11 @@ describe("mandoResponseSchema", () => {
     expect(parses({ thought: "Shower.", speech: "", action: "shower" })).toBe(true);
   });
 
-  it("treats minutes: null as not given", () => {
-    const result = mandoResponseSchema.safeParse({ ...valid, action: "shower", minutes: null });
-    expect(result.success && result.data.minutes).toBe(undefined);
+  it("treats minutes: null or 0 as not given (models write both for \"not applicable\")", () => {
+    for (const minutes of [null, 0]) {
+      const result = mandoResponseSchema.safeParse({ ...valid, action: "shower", minutes });
+      expect(result.success && result.data.minutes).toBe(undefined);
+    }
   });
 
   it("rejects actions that don't exist or aren't built yet, and a missing action", () => {
@@ -23,7 +25,7 @@ describe("mandoResponseSchema", () => {
   });
 
   it("rejects lengths that aren't positive whole numbers", () => {
-    for (const minutes of ["480", 2.5, 0, Number.NaN]) {
+    for (const minutes of ["480", 2.5, -5, Number.NaN]) {
       expect(parses({ ...valid, minutes })).toBe(false);
     }
   });

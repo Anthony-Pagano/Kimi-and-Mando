@@ -2,8 +2,14 @@
 
 ## While you were away (autonomous run, brief: `plans/autonomous-run.md`)
 
-- **Done:** step 5 finished (the shift limit and your early-week line, tested over three game weeks). The rest is listed below as it happens.
-- **The reviewer decided:** nothing yet.
+- **Done:** step 5, reviewed and merged into `main` (the shift limit and your early-week line, tested over three game weeks). Step 6 (weekly cycle) is in progress.
+- **The reviewer decided** (all in `decisions.md`, marked provisional):
+  - step 5 is done;
+  - a shift counts for the day it starts;
+  - the shop has no opening hours;
+  - Mando learns about the shift limit only when he reaches it, while Kimi always sees it;
+  - an action ending exactly at the rent deadline pays before rent is taken;
+  - Kimi still can't speak at 0 points.
 - **Prompt suggestions waiting:** 3, in `prompt-suggestions.md`:
   - Kimi keeps trying to talk while waiting;
   - moods for the viewer;
@@ -13,7 +19,7 @@
 
 ## Current step
 
-**Step 5: Fast-forward**, built and waiting for the author's review. Branch `step-5-fast-forward`, plan `plans/2026-12-11-step-5-fast-forward.md`. This finishes the first prototype milestone (roadmap steps 1 to 5).
+**Step 6: Weekly cycle.** Branch `step-6-weekly-cycle`, plan `plans/2026-12-12-step-6-weekly-cycle.md`. Step 5 (fast-forward) is done and merged, which finishes the first prototype milestone (roadmap steps 1 to 5).
 
 **Agreed next (backend first, then the frontend):** the weekly cycle (rent collection, the harsh eviction, the food floor, weekly luck, fortune and belief), then memory and relationships (long-term memory, weekly reflections, lies), then the world server (`packages/server`: real time, saving, live updates). After that, the 3D viewer.
 
@@ -75,7 +81,8 @@
 2. ~~**Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.~~ Done.
 3. ~~**One agent:** Mando alone, returning thought, speech and action.~~ Done; live runs work.
 4. ~~**Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.~~ Done.
-5. ~~**Fast-forward:** run a whole simulated day in a few minutes and read the log.~~ Done, waiting for review.
+5. ~~**Fast-forward:** run a whole simulated day in a few minutes and read the log.~~ Done.
+6. **Weekly cycle** (now), then **memory and relationships**, then the **world server**.
 
 ## Setup questions: answered (2026-12-11)
 

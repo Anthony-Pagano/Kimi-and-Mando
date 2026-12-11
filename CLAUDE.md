@@ -6,7 +6,7 @@ The project is also an experiment: does a believable relationship, including res
 
 ## Start and end of every session
 
-- **Start:** read `docs/progress.md` to see the current step, what's done and what's next.
+- **Start:** read `docs/progress.md` to see the current step, what's done and what's next. Then follow `docs/workflow.md`: branches, plans in `docs/plans/`, when to commit, and when to stop for review.
 - **End:** update `docs/progress.md`. Add any decision made during the session to `docs/decisions.md`.
 
 ## Where things are
@@ -28,6 +28,7 @@ The project is also an experiment: does a believable relationship, including res
 - Keep the AI provider and model as a single setting.
 - Never pass one agent's thoughts into the other agent's prompt. Only speech and actions pass between them. Keep a test that checks this.
 - Don't create packages or folders before the current step needs them.
+- Commits: the author is the only author. No co-author lines and no mention of Claude or AI in commits or pull requests. Never merge or push unless the author asks.
 
 ## Tech stack
 

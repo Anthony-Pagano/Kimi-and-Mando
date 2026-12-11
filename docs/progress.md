@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 1: World state.** Repo set up and every number decided; building not started. Waiting for the author's review.
+**Step 1: World state.** On branch `step-1-world-state`. Plan written (`plans/2026-12-11-step-1-world-state.md`), waiting for the author's review before building.
 
 ## Done
 

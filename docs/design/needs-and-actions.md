@@ -48,7 +48,7 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Late-night grind (side gig) | Bedroom | 2h | +15 coins, energy down heavily, boredom +15 per hour |
 | Film content | Bedroom or living area | 2h | Unlocks posting, energy down, boredom down (he enjoys it) |
 | Gaming marathon | Living area | 3 to 5h | Boredom down a lot, energy down, hunger down |
-| Sleep | Bedroom | 6 to 9h | Energy up a lot |
+| Sleep | Bedroom | 6 to 9h, Mando chooses | Energy up a lot |
 | Deep clean | Whole apartment | 1.5h | Mess −60, boredom up |
 | Grocery run | Away | 1h | Costs 8 coins, fills the fridge (12 meals) |
 

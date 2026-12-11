@@ -19,7 +19,7 @@ One branch per roadmap step, made from `main`, named `step-N-short-name` (for ex
 - Write the plan to `docs/plans/YYYY-MM-DD-step-N-short-name.md`.
 - The plan lists the files, the exact function names and types, and the tests for each task. It argues from the design docs, which stay the source of truth.
 - If the design docs don't cover something, ask the author before writing that part of the plan, then record the answer in `docs/decisions.md` and the design file.
-- **Stop.** The author reviews the plan before any code is written. Commit the plan once it's approved.
+- Commit the plan and start building. The author doesn't approve plans separately; they review the finished step. Stop before building only if the plan depends on a design question the author hasn't answered.
 
 ### 3. Build, task by task (skills: `superpowers:executing-plans` or `superpowers:subagent-driven-development`, plus `superpowers:test-driven-development`)
 
@@ -52,7 +52,7 @@ The author reviews, then merges the branch into `main` (skill for agents asked t
 
 ## Commits
 
-- **When:** after each plan task once its tests and the typecheck pass, after a plan is approved, and after updating the progress docs. Never commit failing tests or a broken typecheck.
+- **When:** after each plan task once its tests and the typecheck pass, after writing a plan, and after updating the progress docs. Never commit failing tests or a broken typecheck.
 - **Author:** the author is the only author. Use the repo's git identity as it is. No `Co-Authored-By` lines, no "Generated with" lines, and no mention of Claude, AI or agents in commit messages or pull requests.
 - **Message:** a short summary in the imperative ("Add Sydney clock and rent deadline"), then optional bullet points saying what changed and why.
 - **Never commit:** secrets (`.env`, API keys), or any change to `prompts/` (only the author edits prompts, and the author commits them).

@@ -38,7 +38,6 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 - **Evictions:** what resets (coins, fridge, mess, hidden items), and whether there's a food floor (already in `open-questions.md`).
 - **Wants:** the list of things Mando can buy, their costs and effects (in `open-questions.md`).
-- **Sleep length:** does the AI choose 6 to 9 hours, or does the simulation wake him when energy is full? Needed in step 2.
 
 ## Notes from the last session
 
@@ -49,4 +48,4 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
   - Milliseconds-per-minute/hour constants are spelled three ways across files; one shared `util/time-units.ts` would be clearer.
   - The demo loop sets `asleep` twice; a small helper would read better.
   - A test that sweeps every 5 minutes across the 2027 daylight-saving weeks would cover more edge cases cheaply.
-- Before step 2: decide how sleep length works (see "Still open").
+- Sleep length decided: Mando chooses 6 to 9 hours.

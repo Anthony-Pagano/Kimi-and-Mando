@@ -4,6 +4,8 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-11 | Mando chooses how long he sleeps, 6 to 9 hours, when he goes to bed | Author's answer. Oversleeping becomes his choice, which Kimi can argue with |
+| 2026-12-11 | Plans don't need a separate approval; the author reviews each finished step | Author's preference: decide process questions without coming back to ask |
 | 2026-12-11 | Simulation functions are pure: each returns a new world state and never changes the one passed in | Old states stay intact for logs, the viewer and tests; easier to reason about |
 | 2026-12-11 | Time is stored as UTC milliseconds; Sydney time is read with `Intl` and an explicit time zone | Daylight saving and the computer's own time zone can't shift the rent deadline. No date library needed |
 | 2026-12-11 | tsx runs TypeScript scripts (`npm run day`) | Runs `.ts` files directly with the same import style Vitest uses; no build step |

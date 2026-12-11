@@ -16,7 +16,7 @@ import { DIALS, isForced, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { bigMomentForKimi, bigMomentForMando, fightMomentForKimi, fightMomentForMando, isRoutine, rememberBig, type LongTermMemory } from "../memory/long-term";
-import { heardMando, kimiTurnEnded, NO_WATCH, syncWatch, uncovered } from "../memory/lie-watch";
+import { heardMando, kimiTurnEnded, NO_WATCH, syncWatch, uncovered, type LieWatch } from "../memory/lie-watch";
 import { rememberAction, type ShortTermMemory } from "../memory/short-term";
 import type { PromptFile } from "../prompt/prompt-file";
 import { eventForKimi, eventForMando } from "./describe-event";
@@ -27,9 +27,8 @@ import { kimiTrigger, thinkingTrigger } from "./triggers";
 
 export type Agent = "mando" | "kimi";
 
-export interface RunOptions {
-  /** How many game minutes to run. */
-  readonly minutes: number;
+/** Everything a step needs, apart from how long to run. */
+export interface StepOptions {
   readonly mandoClient: ChatClient;
   readonly kimiClient: ChatClient;
   /** The author's prompt templates (prompts/mando.md and prompts/kimi.md), already parsed. */
@@ -55,6 +54,11 @@ export interface RunOptions {
   readonly onTick?: (world: WorldState, events: readonly WorldEvent[]) => void;
 }
 
+export interface RunOptions extends StepOptions {
+  /** How many game minutes to run. */
+  readonly minutes: number;
+}
+
 export interface RunResult {
   readonly world: WorldState;
   readonly mando: MandoMind;
@@ -62,12 +66,57 @@ export interface RunResult {
   readonly turns: number;
 }
 
+/**
+ * A run between steps, as plain data: save it as JSON and a later `stepRun`
+ * carries on exactly where it stopped (given the same dice states).
+ */
+export interface RunState {
+  readonly world: WorldState;
+  readonly mando: MandoMind;
+  readonly kimi: KimiMind;
+  /** What he asked about things she hid, and what she told him. */
+  readonly lies: LieWatch;
+  readonly turns: number;
+  /** Lines of speech in a row; any action that isn't talking resets it. */
+  readonly linesInARow: number;
+  /** What each has been told and hasn't had a turn to react to yet. */
+  readonly mandoHeard: string | null;
+  readonly kimiHeard: string | null;
+  /**
+   * Whether each one's last AI call failed. Then what they were told waits for
+   * their heartbeat instead of retrying every tick (a rate-limited API would
+   * otherwise be called every 5 game minutes).
+   */
+  readonly mandoFailed: boolean;
+  readonly kimiFailed: boolean;
+  /** Whether the opening turns ("the day begins") have happened. */
+  readonly begun: boolean;
+}
+
+/** A run that hasn't begun: the first `stepRun` gives each of them a turn, and every later one is a tick. */
+export function startRun(world: WorldState): RunState {
+  return {
+    world,
+    mando: NEW_MIND,
+    kimi: NEW_KIMI_MIND,
+    lies: syncWatch(NO_WATCH, world),
+    turns: 0,
+    linesInARow: 0,
+    mandoHeard: null,
+    kimiHeard: null,
+    mandoFailed: false,
+    kimiFailed: false,
+    begun: false,
+  };
+}
+
 const remember = (memory: ShortTermMemory, at: number, text: string | null) =>
   text === null ? memory : rememberAction(memory, { at, text });
 const keepBig = (memory: LongTermMemory, at: number, text: string | null, routine = false) =>
   text === null ? memory : rememberBig(memory, routine ? { at, text, routine } : { at, text });
 
-export async function runBoth(start: WorldState, options: RunOptions): Promise<RunResult> {
+/** One step: the opening turns if the run hasn't begun, otherwise one tick and the turns it leads to. */
+export async function stepRun(state: RunState, options: StepOptions): Promise<RunState> {
   const { mandoClient, kimiClient, mandoPrompt, kimiPrompt, onTurn, onEvent, onTick, onReflection } = options;
   const display = options.display ?? AGENT_SETTINGS.needsDisplay;
   const random = options.random ?? Math.random;
@@ -76,24 +125,8 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
   const luckRandom = options.luckRandom ?? random;
   const cap = DIALS.thinking.conversationCap;
 
-  let world = start;
-  let mando = NEW_MIND;
-  let kimi = NEW_KIMI_MIND;
-  /** What he asked about things she hid, and what she told him. */
-  let lies = syncWatch(NO_WATCH, start);
-  let turns = 0;
-  /** Lines of speech in a row; any action that isn't talking resets it. */
-  let linesInARow = 0;
-  /** What each has been told and hasn't had a turn to react to yet. */
-  let mandoHeard: string | null = null;
-  let kimiHeard: string | null = null;
-  /**
-   * Whether each one's last AI call failed. Then what they were told waits for
-   * their heartbeat instead of retrying every tick (a rate-limited API would
-   * otherwise be called every 5 game minutes).
-   */
-  let mandoFailed = false;
-  let kimiFailed = false;
+  let { world, mando, kimi, lies, turns, linesInARow, mandoHeard, kimiHeard, mandoFailed, kimiFailed } = state;
+  const now = (): RunState => ({ world, mando, kimi, lies, turns, linesInARow, mandoHeard, kimiHeard, mandoFailed, kimiFailed, begun: true });
 
   /** Counts a line of speech, or resets the count when someone actually does something. */
   const updateConversation = (talking: boolean, spoken: string | null) => {
@@ -145,45 +178,52 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
     onTurn?.("kimi", result.record, world, result.spoken);
   };
 
-  await mandoTakesTurn("the day begins");
-  await kimiTakesTurn("the day begins");
-
-  const ticks = Math.floor(options.minutes / DIALS.time.tickMinutes);
-  for (let i = 0; i < ticks; i++) {
-    const before = world;
-    const step = tick(world, random, findRandom, luckRandom);
-    world = step.world;
-    onTick?.(world, step.events);
-    for (const event of step.events) {
-      onEvent?.(event, world);
-      // Each remembers what they noticed. Starts are remembered by the turn that made them.
-      // His own chosen starts are remembered by his turn; a forced one (moving out) is remembered here.
-      const ownStart = event.type === "actionStarted" && !isForced(event.action);
-      if (!ownStart) mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
-      if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
-      mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, bigMomentForMando(event, world), isRoutine(event)) };
-      kimi = { ...kimi, longTerm: keepBig(kimi.longTerm, event.at, bigMomentForKimi(event), isRoutine(event)) };
-      if (event.type === "itemFound" && event.caughtKimi) mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, uncovered(lies, event.item)) };
-    }
-    lies = syncWatch(lies, world);
-
-    // At the rent deadline each looks back on the week that just ended, before anyone's turn.
-    const rentDay = step.events.find((e) => e.type === "rentPaid" || e.type === "evicted");
-    if (rentDay !== undefined) {
-      const week = world.record.weeksSurvived + world.record.evictions;
-      const his = await reflect("mando", mando, mandoClient, options.mandoReflectionPrompt, world, week, eventForMando(rentDay, world) ?? "");
-      mando = { ...mando, longTerm: his.longTerm };
-      onReflection?.(his.record, world);
-      const hers = await reflect("kimi", kimi, kimiClient, options.kimiReflectionPrompt, world, week, eventForKimi(rentDay) ?? "");
-      kimi = { ...kimi, longTerm: hers.longTerm };
-      onReflection?.(hers.record, world);
-    }
-
-    const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
-    if (mandoReason !== null) await mandoTakesTurn(mandoReason);
-    const kimiReason = kimiTrigger(before, world, step.events, kimi, kimiHeard !== null && !kimiFailed);
-    if (kimiReason !== null) await kimiTakesTurn(kimiReason);
+  if (!state.begun) {
+    await mandoTakesTurn("the day begins");
+    await kimiTakesTurn("the day begins");
+    return now();
   }
 
-  return { world, mando, kimi, turns };
+  const before = world;
+  const step = tick(world, random, findRandom, luckRandom);
+  world = step.world;
+  onTick?.(world, step.events);
+  for (const event of step.events) {
+    onEvent?.(event, world);
+    // Each remembers what they noticed. Starts are remembered by the turn that made them.
+    // His own chosen starts are remembered by his turn; a forced one (moving out) is remembered here.
+    const ownStart = event.type === "actionStarted" && !isForced(event.action);
+    if (!ownStart) mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
+    if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
+    mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, bigMomentForMando(event, world), isRoutine(event)) };
+    kimi = { ...kimi, longTerm: keepBig(kimi.longTerm, event.at, bigMomentForKimi(event), isRoutine(event)) };
+    if (event.type === "itemFound" && event.caughtKimi) mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, uncovered(lies, event.item)) };
+  }
+  lies = syncWatch(lies, world);
+
+  // At the rent deadline each looks back on the week that just ended, before anyone's turn.
+  const rentDay = step.events.find((e) => e.type === "rentPaid" || e.type === "evicted");
+  if (rentDay !== undefined) {
+    const week = world.record.weeksSurvived + world.record.evictions;
+    const his = await reflect("mando", mando, mandoClient, options.mandoReflectionPrompt, world, week, eventForMando(rentDay, world) ?? "");
+    mando = { ...mando, longTerm: his.longTerm };
+    onReflection?.(his.record, world);
+    const hers = await reflect("kimi", kimi, kimiClient, options.kimiReflectionPrompt, world, week, eventForKimi(rentDay) ?? "");
+    kimi = { ...kimi, longTerm: hers.longTerm };
+    onReflection?.(hers.record, world);
+  }
+
+  const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
+  if (mandoReason !== null) await mandoTakesTurn(mandoReason);
+  const kimiReason = kimiTrigger(before, world, step.events, kimi, kimiHeard !== null && !kimiFailed);
+  if (kimiReason !== null) await kimiTakesTurn(kimiReason);
+  return now();
+}
+
+/** Runs from a new start for `minutes` of game time: the opening turns, then one step per tick. */
+export async function runBoth(start: WorldState, options: RunOptions): Promise<RunResult> {
+  let state = await stepRun(startRun(start), options);
+  const ticks = Math.floor(options.minutes / DIALS.time.tickMinutes);
+  for (let i = 0; i < ticks; i++) state = await stepRun(state, options);
+  return { world: state.world, mando: state.mando, kimi: state.kimi, turns: state.turns };
 }

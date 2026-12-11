@@ -1,11 +1,11 @@
 import type { WorldState } from "@kimi-mando/shared";
-import { createWorld, nextRentDue, ruleBreaks } from "@kimi-mando/sim";
+import { createWorld, nextRentDue, ruleBreaks, seededDice, type Dice } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, REFLECTION_PLACEHOLDERS } from "../prompt/prompt-file";
 import { fakeClient, kimiReply, reply, scriptedClient } from "./fake-client";
 import type { ReflectionRecord } from "./reflect";
-import { runBoth } from "./run-both";
+import { runBoth, startRun, stepRun, type RunState } from "./run-both";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const MANDO_PROMPT = parsePromptFile(loadPrompt("mando"), MANDO_PLACEHOLDERS);
@@ -266,6 +266,45 @@ describe("runBoth: weekly reflections", () => {
     expect(reflectionCalls[0]?.user).toContain("Week 1 is over. rent came out");
     expect(mandoClient.prompts.at(-1)?.user).toContain('Week 1: "Rough one. Kimi never let up."');
     expect(kimiClient.prompts.at(-1)?.user).toContain(`Week 1: "He slid again. I'm tired."`);
+  });
+});
+
+describe("stepRun: saving and carrying on", () => {
+  it("a run saved as JSON halfway, with its dice, ends exactly where an unbroken run ends", async () => {
+    const sundayMorning = Date.parse("2026-12-19T21:00:00Z"); // Sun 20 Dec 08:00 Sydney: the run crosses a rent day
+    const steps = 1 + (2 * 24 * 60) / 5; // the opening turns, then two days of ticks
+    const half = 300;
+    const mandoReply = JSON.stringify({ thought: "Eh.", speech: "Yeah, yeah.", action: "scrollPhone", minutes: 30, reflection: "A week." });
+    const kimiReply_ = JSON.stringify({ thought: "Hm.", speech: "One shift?", action: "talkToMando", reflection: "He drifts." });
+    const options = (dice: Dice[]) => ({
+      ...prompts,
+      mandoClient: fakeClient(mandoReply),
+      kimiClient: fakeClient(kimiReply_),
+      random: dice[0]!.random,
+      findRandom: dice[1]!.random,
+      kimiRandom: dice[2]!.random,
+      luckRandom: dice[3]!.random,
+    });
+    const newDice = (states: number[]) => states.map((s) => seededDice(s));
+
+    let unbroken = startRun(createWorld(sundayMorning));
+    const unbrokenOptions = options(newDice([1, 2, 3, 4]));
+    for (let i = 0; i < steps; i++) unbroken = await stepRun(unbroken, unbrokenOptions);
+
+    let first = startRun(createWorld(sundayMorning));
+    const firstDice = newDice([1, 2, 3, 4]);
+    const firstOptions = options(firstDice);
+    for (let i = 0; i < half; i++) first = await stepRun(first, firstOptions);
+    const saved = JSON.stringify({ run: first, dice: firstDice.map((d) => d.state()) });
+
+    const restored = JSON.parse(saved) as { run: RunState; dice: number[] };
+    let second = restored.run;
+    const secondOptions = options(newDice(restored.dice));
+    for (let i = half; i < steps; i++) second = await stepRun(second, secondOptions);
+
+    expect(unbroken.world.record.weeksSurvived + unbroken.world.record.evictions).toBe(1);
+    expect(unbroken.mando.longTerm.reflections).toHaveLength(1);
+    expect(second).toEqual(unbroken);
   });
 });
 

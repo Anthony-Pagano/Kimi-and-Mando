@@ -42,6 +42,16 @@ describe("shifts per day", () => {
     expect(shiftsToday(workShift(tomorrow))).toBe(1);
   });
 
+  it("a shift started at 23:00 counts for that day; after midnight the new day has its own two", () => {
+    const tuesday2300 = Date.parse("2026-12-15T12:00:00Z"); // Tue 23:00 Sydney
+    const lateShift = workShift(createWorld(tuesday2300)); // ends Wed 03:00
+    expect(lateShift.mando.shiftsToday).toEqual({ date: "2026-12-15", count: 1 });
+    expect(shiftsToday(lateShift)).toBe(0);
+    let w = lateShift;
+    for (let i = 0; i < MAX; i++) w = workShift(w);
+    expect(checkAction(w, { action: "workShift" })).toMatch(/no more shifts today/i);
+  });
+
   it("the late-night grind is a side gig, not a shift, so it's still open", () => {
     expect(checkAction(atTheLimit(), { action: "lateNightGrind" })).toBeNull();
   });

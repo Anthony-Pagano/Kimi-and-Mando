@@ -77,4 +77,12 @@ describe("sydneyDate", () => {
     expect(sydneyDate(Date.parse("2026-12-16T12:59:00Z"))).toBe("2026-12-16"); // Wed 23:59
     expect(sydneyDate(Date.parse("2026-12-16T13:00:00Z"))).toBe("2026-12-17"); // Thu 00:00
   });
+
+  it("changes at midnight on the days the clocks change", () => {
+    // Daylight saving starts Sun 4 Oct 2026 (midnight still +10) and ends Sun 4 Apr 2027 (the next midnight is +10).
+    expect(sydneyDate(Date.parse("2026-10-03T13:59:00Z"))).toBe("2026-10-03");
+    expect(sydneyDate(Date.parse("2026-10-03T14:00:00Z"))).toBe("2026-10-04");
+    expect(sydneyDate(Date.parse("2027-04-04T13:59:00Z"))).toBe("2027-04-04");
+    expect(sydneyDate(Date.parse("2027-04-04T14:00:00Z"))).toBe("2027-04-05");
+  });
 });

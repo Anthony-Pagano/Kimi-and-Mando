@@ -34,6 +34,18 @@ describe("kimiPromptValues", () => {
     expect(values(fresh()).perception).not.toContain("no more for him");
   });
 
+  it("always knows the shop's limit and how many shifts he's had today", () => {
+    expect(values(fresh()).perception).toContain("He's worked 0 shifts today; the pizza shop gives him at most 2 a day.");
+    const w = fresh();
+    const one = { ...w, mando: { ...w.mando, shiftsToday: { date: sydneyDate(START), count: 1 } } };
+    expect(values(one).perception).toContain("He's worked 1 shift today; the pizza shop gives him at most 2 a day.");
+  });
+
+  it("at 0 points, her wait option says she can't afford to speak until the week resets", () => {
+    const broke = values({ ...fresh(), kimi: { points: 0, activity: null } }).available_actions_with_costs;
+    expect(broke).toContain("- wait (free): say nothing and do nothing for now; you can't afford to speak until your points reset at the rent deadline");
+  });
+
   it("knows where hidden things are, because she hid them", () => {
     expect(values({ ...fresh(), items: { controller: "hidden", phone: "withMando" } }).perception).toContain("you hid it");
   });

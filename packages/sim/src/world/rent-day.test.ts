@@ -44,6 +44,20 @@ describe("rent day: paid", () => {
   });
 });
 
+describe("rent day: what counts", () => {
+  it("an action ending exactly at the deadline pays before the rent is taken", () => {
+    const grinding = beforeDeadline((w) => ({
+      ...w,
+      coins: 90,
+      mando: { ...w.mando, activity: { action: "lateNightGrind", startedAt: DUE - 120 * MINUTE, endsAt: DUE } },
+    }));
+    const { world, events } = tick(grinding);
+    expect(world.record.weeksSurvived).toBe(1);
+    expect(world.coins).toBe(90 + DIALS.mandoActions.lateNightGrind.coins - RENT);
+    expect(events.map((e) => e.type)).toEqual(["actionFinished", "rentPaid", "newWeek"]);
+  });
+});
+
 describe("rent day: evicted", () => {
   const broke = (w: WorldState): WorldState => ({
     ...w,

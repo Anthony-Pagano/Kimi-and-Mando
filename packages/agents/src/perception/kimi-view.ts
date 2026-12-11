@@ -4,7 +4,7 @@
 // apartment. She never sees his thoughts or feelings: only what he says and does.
 
 import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
-import { checkKimiAction, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday } from "@kimi-mando/sim";
+import { checkKimiAction, DIALS, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday } from "@kimi-mando/sim";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
 import { memoryText, mandoActivityText, NO_LONG_TERM_MEMORY, plural, ROOM_NAMES, whenValues } from "./common";
@@ -27,9 +27,12 @@ export function kimiOptions(world: WorldState, talkAllowed: boolean): readonly K
   });
 }
 
-function optionLine(action: KimiActionName): string {
+function optionLine(action: KimiActionName, points: number): string {
   const cost = kimiCost(action);
-  if (cost === 0) return `- ${action} (free): say nothing and do nothing for now`;
+  if (cost === 0) {
+    const broke = points === 0 ? "; you can't afford to speak until your points reset at the rent deadline" : "";
+    return `- ${action} (free): say nothing and do nothing for now${broke}`;
+  }
   const writtenAs = WRITTEN_AS[action];
   const hint = writtenAs === undefined ? "" : `: your speech is written down as the ${writtenAs}, not said aloud`;
   return `- ${action} (${plural(cost, "point")}, ${kimiMinutes(action)} minutes)${hint}`;
@@ -49,7 +52,9 @@ function perceptionText(world: WorldState, situation: Situation): string {
     ...(situation.heard === null ? [] : [`Mando just said to you: "${situation.heard}"`]),
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `He has ${content.unpostedVideos} filmed videos not posted yet.`,
-    ...(noShiftsLeftToday(world) ? [`He's worked ${shiftsToday(world)} shifts today; the pizza shop has no more for him until tomorrow.`] : []),
+    noShiftsLeftToday(world)
+      ? `He's worked ${plural(shiftsToday(world), "shift")} today; the pizza shop has no more for him until tomorrow.`
+      : `He's worked ${plural(shiftsToday(world), "shift")} today; the pizza shop gives him at most ${DIALS.economy.maxShiftsPerDay} a day.`,
     ...(help.note === null ? [] : [`Your note is waiting for him: "${help.note}"`]),
     ...(plan === null ? [] : [`Your plan for him today: "${plan}"`]),
     ...(help.contentIdea === null ? [] : [`Your content idea is waiting for him to film: "${help.contentIdea}"`]),
@@ -82,6 +87,8 @@ export function kimiPromptValues(
     apartment_state: apartmentText(world),
     recent_memories: memoryText(memory),
     long_term_memories: NO_LONG_TERM_MEMORY,
-    available_actions_with_costs: kimiOptions(world, situation.talkAllowed).map(optionLine).join("\n"),
+    available_actions_with_costs: kimiOptions(world, situation.talkAllowed)
+      .map((action) => optionLine(action, world.kimi.points))
+      .join("\n"),
   };
 }

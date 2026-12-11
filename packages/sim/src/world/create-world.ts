@@ -1,0 +1,29 @@
+// A brand-new game's world. Starting numbers come from DIALS.start
+// (docs/design/premise-and-world.md, "Starting values").
+
+import type { EpochMs, WorldState } from "@kimi-mando/shared";
+import { DIALS } from "../config/dials";
+
+export function createWorld(startTime: EpochMs): WorldState {
+  const start = DIALS.start;
+  return {
+    time: startTime,
+    coins: start.coins,
+    mando: {
+      // He usually starts the day in bed with his phone.
+      location: "bedroom",
+      asleep: false,
+      needs: {
+        hunger: start.hunger,
+        cleanliness: start.cleanliness,
+        energy: start.energy,
+        boredom: start.boredom,
+      },
+    },
+    apartment: {
+      mess: start.apartmentMess,
+      fridge: { meals: start.fridgeMeals, preppedMeals: 0 },
+    },
+    items: { controller: "livingArea", phone: "withMando" },
+  };
+}

@@ -22,7 +22,7 @@
 
 ## Current step
 
-**Steps 1 to 8 are done.** Next is your call: the balance findings and the prompt suggestions above, then Postgres for saving and going public (see `design/roadmap.md`). The viewer's live connection is on its branch `viewer-live-source`, waiting for its review.
+**Steps 1 to 8 are done.** Next is your call: the balance findings and the prompt suggestions above. After that the roadmap (`design/roadmap.md`) has the 3D apartment and website (the viewer session's work), then visitor interaction and launch; saving moves to Postgres before going public. The viewer's live connection is on its branch `viewer-live-source`, waiting for its review.
 
 ## Done
 

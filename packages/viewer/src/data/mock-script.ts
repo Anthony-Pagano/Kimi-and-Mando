@@ -39,7 +39,8 @@ export type TimelessEvent = WithoutTime<WorldEvent>;
 export interface StatePatch {
   readonly coins?: number;
   readonly apartment?: { readonly mess?: number; readonly fridge?: Partial<WorldState["apartment"]["fridge"]> };
-  readonly help?: Partial<WorldState["help"]>;
+  /** Her plan's time is when the change is made, so only its words are written here. */
+  readonly help?: Partial<Omit<WorldState["help"], "plan">> & { readonly plan?: { readonly text: string } | null };
   readonly items?: Partial<WorldState["items"]>;
 }
 
@@ -49,8 +50,9 @@ export interface BeatChanges {
   readonly atFinish?: StatePatch;
 }
 
-/** The world with a patch's parts set. */
-export function applyPatch(state: WorldState, patch: StatePatch): WorldState {
+/** The world with a patch's parts set, at the moment `at`. */
+export function applyPatch(state: WorldState, patch: StatePatch, at: EpochMs): WorldState {
+  const { plan, ...help } = patch.help ?? {};
   return {
     ...state,
     ...(patch.coins === undefined ? {} : { coins: patch.coins }),
@@ -59,7 +61,7 @@ export function applyPatch(state: WorldState, patch: StatePatch): WorldState {
       ...(patch.apartment?.mess === undefined ? {} : { mess: patch.apartment.mess }),
       fridge: { ...state.apartment.fridge, ...patch.apartment?.fridge },
     },
-    help: { ...state.help, ...patch.help },
+    help: { ...state.help, ...help, ...(plan === undefined ? {} : { plan: plan && { ...plan, madeAt: at } }) },
     items: { ...state.items, ...patch.items },
   };
 }
@@ -79,6 +81,8 @@ export interface MandoBeat {
   readonly mood?: MandoMoodName;
   /** What he says out loud; "" for nothing. */
   readonly speech: string;
+  /** Set when he eats a meal Kimi prepped. */
+  readonly preppedMeal?: true;
   /** Events that happen when the action ends, like a post's payout. */
   readonly onFinish?: readonly TimelessEvent[];
   /**
@@ -227,7 +231,7 @@ function patchedParts(state: WorldState): Map<string, unknown> {
  * would be hidden the next morning too, but shown in his hands.
  */
 export function loopDrift(script: readonly Beat[], start: WorldState): string[] {
-  const end = dayChanges(script).reduce((state, change) => applyPatch(state, change.patch), start);
+  const end = dayChanges(script).reduce((state, change) => applyPatch(state, change.patch, start.time), start);
   const before = patchedParts(start);
   const problems: string[] = [];
   for (const [part, value] of patchedParts(end)) {
@@ -268,7 +272,7 @@ export function mockStartState(midnight: EpochMs, script: readonly Beat[] = MOCK
   // Last night's changes, made on the backend's sample world.
   const lastNightStarts = clockMinutes(lastNight.at);
   const sinceBed = dayChanges(script).filter((change) => change.minute >= lastNightStarts);
-  const asLeft = sinceBed.reduce((state, change) => applyPatch(state, change.patch), SAMPLE_WORLD);
+  const asLeft = sinceBed.reduce((state, change) => applyPatch(state, change.patch, midnight + (change.minute - DAY_MINUTES) * MINUTE_MS), SAMPLE_WORLD);
   // Everything else (needs, record…) comes from the sample world as it is.
   return {
     ...asLeft,
@@ -306,6 +310,7 @@ export const MOCK_DAY: readonly Beat[] = [
     thought: "Shirt, apron, name tag. If it's by the door he can't pretend he forgot.",
     speech: "Rise and shine in an hour, sleepyhead.",
     words: "unheard",
+    set: { atFinish: { help: { workStuffLaidOut: true } } },
   },
   {
     at: "07:32",
@@ -370,9 +375,12 @@ export const MOCK_DAY: readonly Beat[] = [
     room: "kitchen",
     // Longer than usual: he goes by the fridge first.
     realSeconds: 30,
-    thought: "Cold leftovers. The breakfast of champions who are running late.",
+    thought: "There's a box with a blue lid in here. The breakfast of champions who are running late.",
     mood: "bored",
     speech: "",
+    // The meal Kimi prepped last night.
+    preppedMeal: true,
+    set: { atStart: { apartment: { fridge: { preppedMeals: 0 } } } },
   },
   {
     at: "08:40",
@@ -392,8 +400,18 @@ export const MOCK_DAY: readonly Beat[] = [
     endRoom: "livingArea",
     thought: "Four hours of smiling at customers. Rent's rent, I guess.",
     speech: "Fine. One shift. But I'm filming something when I get back.",
-    // Four hours' pay (made up, like all the mock's numbers).
-    set: { atFinish: { coins: 45 } },
+    // He goes in the clothes she laid out, and reads her note when he's back. Four hours' pay (made up, like all the mock's numbers).
+    set: { atStart: { help: { workStuffLaidOut: false } }, atFinish: { coins: 45, help: { note: null } } },
+  },
+  {
+    at: "09:10",
+    who: "kimi",
+    action: "makePlan",
+    minutes: 30,
+    thought: "Shift, food, film, bed. Four things. Even he can do four things.",
+    speech: "Today: your shift, a proper lunch, one good video, bed by eleven.",
+    words: "written",
+    set: { atFinish: { help: { plan: { text: "Today: your shift, a proper lunch, one good video, bed by eleven." } } } },
   },
   {
     at: "10:00",
@@ -403,6 +421,17 @@ export const MOCK_DAY: readonly Beat[] = [
     thought: "If he's going to film anyway, let's make it a good one.",
     speech: "Idea: 'a sloth reviews fast food at normal speed'. Film it in one take.",
     words: "written",
+    set: { atFinish: { help: { contentIdea: "Idea: 'a sloth reviews fast food at normal speed'. Film it in one take." } } },
+  },
+  {
+    at: "10:45",
+    who: "kimi",
+    action: "leaveNote",
+    minutes: 5,
+    thought: "He'll walk in starving and head for the couch. The kitchen table, then.",
+    speech: "Welcome home! Eat something before you sit down. The camera's yours tonight.",
+    words: "written",
+    set: { atFinish: { help: { note: "Welcome home! Eat something before you sit down. The camera's yours tonight." } } },
   },
   {
     at: "11:30",
@@ -450,6 +479,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 15,
     thought: "Ring light on, lens wiped. Filming should feel easy tonight.",
     speech: "",
+    set: { atFinish: { help: { cameraSetUp: true } } },
   },
   {
     // A round of every room: long enough to see him at work in each, not just walking.
@@ -472,6 +502,7 @@ export const MOCK_DAY: readonly Beat[] = [
     room: "livingArea",
     thought: "The camera's already set up. The universe wants this video.",
     speech: "Okay Kimi, your idea. If it flops, it's your fault.",
+    set: { atStart: { help: { contentIdea: null, cameraSetUp: false } } },
   },
   {
     at: "16:30",
@@ -533,6 +564,15 @@ export const MOCK_DAY: readonly Beat[] = [
     speech: "",
   },
   {
+    at: "19:40",
+    who: "kimi",
+    action: "guiltTrip",
+    minutes: 5,
+    thought: "One episode, he said. That was two episodes ago.",
+    mood: "frustrated",
+    speech: "No, no, watch your show. I only tidied the whole flat while you were out.",
+  },
+  {
     at: "20:30",
     who: "kimi",
     action: "talkToMando",
@@ -573,6 +613,15 @@ export const MOCK_DAY: readonly Beat[] = [
     speech: "",
   },
   {
+    at: "21:40",
+    who: "kimi",
+    action: "bringUpPastFailures",
+    minutes: 5,
+    thought: "I hate saying it. But he has to hear it before midnight, not after.",
+    mood: "fed up",
+    speech: "Last time you scrolled till two, you slept through your shift. We both know how that week ended.",
+  },
+  {
     at: "21:58",
     who: "mando",
     action: "searchForItem",
@@ -594,6 +643,20 @@ export const MOCK_DAY: readonly Beat[] = [
     thought: "Tomorrow-me can deal with tomorrow.",
     mood: "bored",
     speech: "Night, Kimi.",
+    // The plan was for today. (The world keeps it, though it counts for nothing tomorrow; the day has to end as it began.)
+    set: { atStart: { help: { plan: null } } },
+  },
+  {
+    at: "22:45",
+    who: "kimi",
+    action: "prepMeal",
+    minutes: 30,
+    // Longer than usual: from the fridge to the island and back.
+    realSeconds: 30,
+    thought: "He'll be late tomorrow and eat nothing. A box with a lid, then. He can manage a lid.",
+    mood: "calm",
+    speech: "",
+    set: { atFinish: { apartment: { fridge: { preppedMeals: 1 } } } },
   },
   {
     // He can't hear her asleep, and she says nothing: the phone just isn't there in the morning.

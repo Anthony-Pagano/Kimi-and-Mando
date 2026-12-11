@@ -89,7 +89,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       const at = mandoActivity.endsAt;
       finished.push({ type: "actionFinished", at, action: mandoActivity.action });
       for (const onFinish of mandoFinish.onFinish) finished.push(stamp(onFinish, at));
-      if (mandoFinish.patch) state = applyPatch(state, mandoFinish.patch);
+      if (mandoFinish.patch) state = applyPatch(state, mandoFinish.patch, mandoActivity.endsAt);
       state = {
         ...state,
         mando: {
@@ -109,7 +109,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
         words: kimiActivity.words,
       });
       state = { ...state, kimi: { ...state.kimi, activity: null } };
-      if (kimiFinishPatch) state = applyPatch(state, kimiFinishPatch);
+      if (kimiFinishPatch) state = applyPatch(state, kimiFinishPatch, kimiActivity.endsAt);
       kimiFinishPatch = undefined;
     }
 
@@ -135,13 +135,18 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
         },
       ];
     }
-    if (beat.set?.atStart) state = applyPatch(state, beat.set.atStart);
+    if (beat.set?.atStart) state = applyPatch(state, beat.set.atStart, time);
     state = {
       ...state,
       mando: {
         ...state.mando,
         location: beat.room,
-        activity: { action: beat.action, startedAt: time, endsAt: time + beat.minutes * MINUTE_MS },
+        activity: {
+          action: beat.action,
+          startedAt: time,
+          endsAt: time + beat.minutes * MINUTE_MS,
+          ...(beat.preppedMeal ? { boosts: { preppedMeal: true } } : {}),
+        },
       },
     };
     mandoFinish = { endRoom: beat.endRoom, onFinish: beat.onFinish ?? [], patch: beat.set?.atFinish };
@@ -193,7 +198,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     };
     // Waiting is silent and changes nothing: only her thought.
     if (beat.action === "wait") return [mind];
-    if (beat.set?.atStart) state = applyPatch(state, beat.set.atStart);
+    if (beat.set?.atStart) state = applyPatch(state, beat.set.atStart, time);
     kimiFinishPatch = beat.set?.atFinish;
     state = {
       ...state,

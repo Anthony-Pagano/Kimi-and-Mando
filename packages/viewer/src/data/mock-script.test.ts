@@ -1,6 +1,7 @@
-import { kimiResponseSchema, mandoResponseSchema } from "@kimi-mando/shared";
+import { KIMI_ACTIONS, kimiResponseSchema, mandoResponseSchema } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import {
+  applyPatch,
   checkScript,
   clockMinutes,
   loopDrift,
@@ -116,6 +117,11 @@ describe("MOCK_DAY", () => {
     }
   });
 
+  it("has Kimi do everything she can", () => {
+    const done = new Set(MOCK_DAY.filter((beat) => beat.who === "kimi" && beat.rejected === undefined).map((beat) => beat.action));
+    for (const action of KIMI_ACTIONS) expect(done, action).toContain(action);
+  });
+
   it("shows every way words can go, and a refused action", () => {
     // So later steps (bubbles, history) have each case to draw.
     const kimiWords = MOCK_DAY.flatMap((beat) => (beat.who === "kimi" ? [beat.words] : []));
@@ -174,6 +180,13 @@ describe("the day's changes to the world", () => {
 
   it("end the day where they started it, so the loop never drifts", () => {
     expect(loopDrift(MOCK_DAY, start)).toEqual([]);
+  });
+
+  it("date her plan when she makes it", () => {
+    const made = applyPatch(start, { help: { plan: { text: "Work, eat, sleep." } } }, 1234);
+    expect(made.help.plan).toEqual({ text: "Work, eat, sleep.", madeAt: 1234 });
+    expect(applyPatch(made, { help: { note: "Hi." } }, 5678).help).toMatchObject({ note: "Hi.", plan: { madeAt: 1234 } });
+    expect(applyPatch(made, { help: { plan: null } }, 5678).help.plan).toBeNull();
   });
 
   it("catch a day that leaves the world changed", () => {

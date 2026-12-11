@@ -3,7 +3,7 @@
 // the next action replaces it. Played through the real display clock, as the
 // page does, with the day's own beat lengths.
 
-import type { EpochMs } from "@kimi-mando/shared";
+import { KIMI_ACTIONS, type EpochMs } from "@kimi-mando/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { createDirector } from "../characters/director";
@@ -83,13 +83,28 @@ describe("the made-up day", () => {
     });
     source.start();
     const { spots, mando } = VISUALS.characters;
+    /** Each of Kimi's actions (and when it began): whether she got to its last part, at its place. */
+    const kimiFinished = new Map<string, boolean>();
+    const { kimiSpots, kimi } = VISUALS.characters;
     /** Seconds settled, by action (and when it began) and spot. */
     const settled = new Map<string, number>();
     const step = 1 / 10;
-    const daySeconds = MOCK_DAY.reduce((sum, beat) => sum + (beat.realSeconds ?? VISUALS.mock.secondsPerBeat), 0);
+    // Its beats, and the wait before the first: the last beat plays to its end too.
+    const daySeconds = MOCK_DAY.reduce((sum, beat) => sum + (beat.realSeconds ?? VISUALS.mock.secondsPerBeat), VISUALS.mock.secondsPerBeat);
     for (let time = 0; time < daySeconds; time += step) {
       vi.advanceTimersByTime(step * 1000);
       director.tick(step);
+      const hers = shown!.state.kimi.activity;
+      if (hers) {
+        const key = `${hers.action} ${hers.startedAt}`;
+        const last = kimi.looks[hers.action].stages.at(-1)!;
+        const { x, z } = director.kimi.root.position;
+        // Her last part, at a spot of hers: there she works within half a metre of it. Other parts have no one place to check.
+        const there = last.at in kimiSpots
+          ? Math.hypot(x - kimiSpots[last.at as keyof typeof kimiSpots].at[0], z - kimiSpots[last.at as keyof typeof kimiSpots].at[1]) < 0.5
+          : true;
+        kimiFinished.set(key, (kimiFinished.get(key) ?? false) || there);
+      }
       const activity = shown!.state.mando.activity;
       if (!activity) continue;
       const look = mando.looks[activity.action];
@@ -108,6 +123,8 @@ describe("the made-up day", () => {
     source.stop();
     const tooShort = [...settled].filter(([, seconds]) => seconds < 5).map(([key, seconds]) => `${key}: ${seconds.toFixed(1)} s`);
     expect(tooShort).toEqual([]);
+    expect([...kimiFinished].filter(([, done]) => !done)).toEqual([]);
+    expect(new Set([...kimiFinished.keys()].map((key) => key.split(" ")[0])).size).toBe(KIMI_ACTIONS.length - 1); // all but waiting
     // Four stops of the clean and three for each search, at least.
     expect(settled.size).toBeGreaterThan(10);
   });

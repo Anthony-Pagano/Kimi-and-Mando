@@ -1,0 +1,59 @@
+{
+  "time": 1797368400000,
+  "coins": 30,
+  "fortune": 0.6,
+  "mando": {
+    "location": "bedroom",
+    "activity": null,
+    "wokeAt": null,
+    "shiftsToday": {
+      "date": "2026-12-16",
+      "count": 0
+    },
+    "movingOutPending": false,
+    "belief": 60,
+    "needs": {
+      "hunger": 60,
+      "cleanliness": 60,
+      "energy": 90,
+      "boredom": 45
+    }
+  },
+  "kimi": {
+    "points": 50,
+    "activity": null
+  },
+  "help": {
+    "note": null,
+    "plan": null,
+    "contentIdea": null,
+    "cameraSetUp": false,
+    "workStuffLaidOut": false
+  },
+  "apartment": {
+    "mess": 20,
+    "fridge": {
+      "meals": 6,
+      "preppedMeals": 0
+    }
+  },
+  "items": {
+    "controller": "livingArea",
+    "phone": "withMando"
+  },
+  "content": {
+    "unpostedVideos": 0,
+    "followers": 100,
+    "followersAtLastCheck": 100,
+    "ideaVideos": 0
+  },
+  "record": {
+    "weeksSurvived": 0,
+    "evictions": 0
+  },
+  "luck": {
+    "week": "typical",
+    "positiveThisWeek": 0,
+    "scheduled": []
+  }
+}

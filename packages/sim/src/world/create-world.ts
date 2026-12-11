@@ -44,5 +44,7 @@ export function createWorld(startTime: EpochMs): WorldState {
       ideaVideos: 0,
     },
     record: { weeksSurvived: 0, evictions: 0 },
+    // The first, partial week is a typical one; its days are rolled from the first midnight.
+    luck: { week: "typical", positiveThisWeek: 0, scheduled: [] },
   };
 }

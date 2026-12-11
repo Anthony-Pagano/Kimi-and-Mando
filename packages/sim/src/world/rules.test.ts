@@ -64,6 +64,12 @@ describe("ruleBreaks", () => {
     expect(ruleBreaks({ ...fresh(), kimi: { points: Number.NaN, activity: null } })).toHaveLength(1);
   });
 
+  it("positive luck never passes the weekly cap", () => {
+    const w = fresh();
+    expect(ruleBreaks({ ...w, luck: { ...w.luck, positiveThisWeek: 61 } })).toEqual(["Positive luck this week is 61, above the cap of 60."]);
+    expect(ruleBreaks({ ...w, luck: { ...w.luck, positiveThisWeek: 60 } })).toEqual([]);
+  });
+
   it("he's only away on a shift or a grocery run", () => {
     expect(ruleBreaks({ ...fresh(), mando: { ...fresh().mando, location: "away" } })).toEqual(["Mando is away but not on a shift or a grocery run."]);
     expect(ruleBreaks({ ...doing(fresh(), "workShift"), mando: { ...doing(fresh(), "workShift").mando, location: "away" } })).toEqual([]);

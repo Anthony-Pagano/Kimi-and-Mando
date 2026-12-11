@@ -6,6 +6,7 @@ import type { WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { shiftsToday } from "../actions/shifts";
 import { weeklyPoints } from "../kimi/kimi-catalogue";
+import { weeklyLuckCap } from "../luck/weekly-luck";
 
 /** Actions that take Mando out of the apartment. */
 const AWAY_ACTIONS: readonly string[] = ["workShift", "groceryRun"];
@@ -46,6 +47,11 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
   const budget = weeklyPoints(world.fortune);
   if (!(kimi.points >= 0)) broken("points not negative", `Kimi has ${kimi.points} points.`);
   if (kimi.points > budget) broken("points within budget", `Kimi has ${kimi.points} points, more than her weekly budget of ${budget}.`);
+
+  const luckCap = weeklyLuckCap(world.fortune);
+  if (world.luck.positiveThisWeek > luckCap) {
+    broken("luck within the cap", `Positive luck this week is ${world.luck.positiveThisWeek}, above the cap of ${luckCap}.`);
+  }
 
   const { meals, preppedMeals } = apartment.fridge;
   if (preppedMeals > meals) broken("prepped meals are meals", `The fridge has ${preppedMeals} prepped meals but only ${meals} meals.`);

@@ -433,6 +433,10 @@ export const DIALS = {
     typicalWeekFractionOfRent: { min: 0.1, max: 0.25 },
     /** Weekly cap on positive luck = base + perFortune * fortune, rounded down (60 at the start). */
     weeklyCap: { base: 30, perFortune: 50 },
+    /** A spike week's spike event lands in one of its first this-many days. */
+    spikeWithinDays: 6,
+    /** Luck events land at a 5-minute mark between these Sydney hours, so he's usually awake to notice. */
+    eventHours: { from: 8, to: 22 },
   },
 
   // ---------------------------------------------------------------------------

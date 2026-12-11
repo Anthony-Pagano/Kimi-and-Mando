@@ -54,7 +54,7 @@ describe("rent day: what counts", () => {
     const { world, events } = tick(grinding);
     expect(world.record.weeksSurvived).toBe(1);
     expect(world.coins).toBe(90 + DIALS.mandoActions.lateNightGrind.coins - RENT);
-    expect(events.map((e) => e.type)).toEqual(["actionFinished", "rentPaid", "newWeek"]);
+    expect(events.map((e) => e.type)).toEqual(["actionFinished", "rentPaid", "newWeek", "luckWeekRolled"]);
   });
 });
 

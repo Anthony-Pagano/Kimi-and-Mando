@@ -5,9 +5,10 @@
 import type { WorldEvent, WorldState } from "@kimi-mando/shared";
 import { activityBoredomRate, energyRate } from "../actions/catalogue";
 import { finishAction, type StepResult } from "../actions/finish-action";
-import { nextRentDue } from "../clock/sydney-time";
+import { nextRentDue, sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { findItems } from "../items/hidden-items";
+import { fireLuck, rollDay, rollWeek } from "../luck/weekly-luck";
 import { finishKimiAction } from "../kimi/kimi-actions";
 import { applyNeedRates } from "../needs/apply-need-rates";
 import { clamp } from "../util/clamp";
@@ -29,10 +30,16 @@ const MS_PER_MINUTE = 60 * 1000;
  * - after an eviction, moving out starts as soon as he's free,
  * - and while he's awake at home, he might stumble on a hidden item.
  * Returns a new state and what happened; the state passed in is left untouched.
- * `random` is used for posting results; `findRandom` for finding hidden things.
- * They're separate so a seeded run keeps the same posting luck whatever gets hidden.
+ * `random` is used for posting results, `findRandom` for finding hidden things and
+ * `luckRandom` for the week's luck. They're separate so a seeded run keeps the same
+ * posting luck whatever gets hidden, and the same luck whatever he posts.
  */
-export function tick(world: WorldState, random: () => number = Math.random, findRandom: () => number = random): StepResult {
+export function tick(
+  world: WorldState,
+  random: () => number = Math.random,
+  findRandom: () => number = random,
+  luckRandom: () => number = random,
+): StepResult {
   const minutes = DIALS.time.tickMinutes;
   const { mando, apartment } = world;
   const activity = mando.activity;
@@ -60,7 +67,12 @@ export function tick(world: WorldState, random: () => number = Math.random, find
   if (activity !== null && activity.endsAt <= moved.time) step = finishAction(moved, random, findRandom);
   const kimiActivity = step.world.kimi.activity;
   if (kimiActivity !== null && kimiActivity.endsAt <= moved.time) step = then(step, finishKimiAction(step.world));
-  if (nextRentDue(world.time) <= moved.time) step = then(step, rentDay(step.world));
+  if (nextRentDue(world.time) <= moved.time) {
+    step = then(step, rentDay(step.world));
+    step = then(step, rollWeek(step.world, luckRandom));
+  }
+  if (sydneyDate(world.time) !== sydneyDate(moved.time)) step = { ...step, world: rollDay(step.world, luckRandom) };
+  step = then(step, fireLuck(step.world, luckRandom));
   // After an eviction, moving out starts the moment he's free (right away, or when he wakes).
   if (step.world.mando.movingOutPending && step.world.mando.activity === null) step = then(step, startMovingOut(step.world));
   // While he's awake at home, he might stumble on something Kimi hid. Not while
@@ -77,11 +89,17 @@ function then(first: StepResult, next: StepResult): StepResult {
 }
 
 /** The world after `count` ticks, with every tick's events in order. */
-export function runTicks(world: WorldState, count: number, random: () => number = Math.random, findRandom: () => number = random): StepResult {
+export function runTicks(
+  world: WorldState,
+  count: number,
+  random: () => number = Math.random,
+  findRandom: () => number = random,
+  luckRandom: () => number = random,
+): StepResult {
   let current = world;
   const events: WorldEvent[] = [];
   for (let i = 0; i < count; i++) {
-    const step = tick(current, random, findRandom);
+    const step = tick(current, random, findRandom, luckRandom);
     current = step.world;
     events.push(...step.events);
   }

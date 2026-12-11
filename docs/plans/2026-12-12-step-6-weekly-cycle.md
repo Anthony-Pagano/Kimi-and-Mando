@@ -72,7 +72,7 @@
 - [x] Commit "Add instant noodles for when he's broke".
 
 ### Task 3: Weekly luck
-- [ ] Tests:
+- [x] Tests:
   - **The week roll:**
     - from the luck dice, < 0.2 is a spike week, < 0.35 a drought week, otherwise typical;
     - a spike week schedules one spike event.
@@ -88,8 +88,8 @@
   - **The cap:** positive luck stops at floor(30 + 50 × fortune). An event above what's left pays only the remainder.
   - **Over 200 seeded weeks**, total positive luck stays below the rent every week.
   - **Drought costs** never take coins below 0.
-- [ ] Implement `luck/weekly-luck.ts`, `world.luck` and the dice parameter.
-- [ ] Commit "Roll each week's luck".
+- [x] Implement `luck/weekly-luck.ts`, `world.luck` and the dice parameter.
+- [x] Commit "Roll each week's luck".
 
 ### Task 4: The agents see the week
 - [ ] Tests (agents):

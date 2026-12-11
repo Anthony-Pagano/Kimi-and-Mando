@@ -182,6 +182,35 @@ export interface KimiHelp {
 export type ContentOutcome = "flop" | "decent" | "viral";
 
 /** Something that happened, for logs and (later) for waking the agents up. */
+/**
+ * Things that just happen to Mando (economy-and-luck.md, "Luck events"). He never
+ * hears the word "luck": to him each one is just something that happened.
+ */
+export const LUCK_EVENTS = [
+  "findsMoneyInCouch",
+  "friendPaysBackDebt",
+  "sellsOldItemOnline",
+  "scratchieWin",
+  "giftMoneyFromFamily",
+  "taxRefund",
+  "parkingFine",
+  "crackedPhoneScreen",
+  "surprisePhoneBill",
+] as const;
+export type LuckEventName = (typeof LUCK_EVENTS)[number];
+
+/** Each Monday the week is rolled as one of these. */
+export type LuckWeek = "typical" | "spike" | "drought";
+
+/** This week's luck. Hidden from both agents: they only meet the events. */
+export interface LuckState {
+  readonly week: LuckWeek;
+  /** Positive luck paid out this week, which stops at the weekly cap. */
+  readonly positiveThisWeek: number;
+  /** Events rolled for later today (or this week, for a spike), not happened yet. */
+  readonly scheduled: readonly { readonly at: EpochMs; readonly name: LuckEventName }[];
+}
+
 export type WorldEvent =
   | {
       readonly type: "actionStarted";
@@ -215,6 +244,10 @@ export type WorldEvent =
   | { readonly type: "newWeek"; readonly at: EpochMs; readonly points: number }
   /** Rent was taken at the deadline. */
   | { readonly type: "rentPaid"; readonly at: EpochMs; readonly rent: number; readonly coinsLeft: number }
+  /** This week's luck was rolled (for the log and the audience; neither agent is told). */
+  | { readonly type: "luckWeekRolled"; readonly at: EpochMs; readonly week: LuckWeek }
+  /** Something just happened to him: coins gained, or (negative) a cost. */
+  | { readonly type: "luckEvent"; readonly at: EpochMs; readonly name: LuckEventName; readonly coins: number }
   /** He couldn't pay: every coin went as back rent, and he has to move out. */
   | { readonly type: "evicted"; readonly at: EpochMs; readonly coinsTaken: number; readonly followersLost: number }
   | {
@@ -263,4 +296,5 @@ export interface WorldState {
   readonly content: ContentStats;
   /** The running scoreboard: "Weeks survived: 7 · Evictions: 3". */
   readonly record: { readonly weeksSurvived: number; readonly evictions: number };
+  readonly luck: LuckState;
 }

@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck --workspaces",
     "day": "tsx packages/sim/src/demo/print-day.ts",
-    "live": "tsx packages/agents/src/run/run-live.ts"
+    "live": "tsx packages/agents/src/run/run-live.ts",
+    "sample-world": "tsx packages/sim/src/demo/sample-world.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

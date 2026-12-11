@@ -63,6 +63,10 @@ function describe(event: WorldEvent): string {
       return `a new week: Kimi has ${event.points} points`;
     case "rentPaid":
       return `rent taken: ${event.rent} coins, ${event.coinsLeft} left`;
+    case "luckWeekRolled":
+      return `(this is a ${event.week} week)`;
+    case "luckEvent":
+      return `${event.name}: ${event.coins > 0 ? "+" : ""}${event.coins} coins`;
     case "evicted":
       return `evicted: ${event.coinsTaken} coins taken, ${event.followersLost} followers lost`;
   }

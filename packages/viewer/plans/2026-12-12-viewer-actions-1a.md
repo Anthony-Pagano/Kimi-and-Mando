@@ -42,16 +42,16 @@ Each of these has a test in the task that owns it (marked **RF**).
   - `now(realMs: number): EpochMs | null` (null before any update).
 - Rule: `now` = `state.time + (realMs − receivedAt) × pace`, capped at `until` when it's given. If there's no `pace`, it uses 0. It's never less than `state.time`.
 
-- [ ] Write the failing tests in `display-clock.test.ts`:
+- [x] Write the failing tests in `display-clock.test.ts`:
   - `null before any update`;
   - `runs at pace from the update's time` (pace 60, 1000 real ms after → time + 60 000);
   - `stops at until`;
   - `stands still with pace 0 or none` (**RF2**);
   - `a later update with an earlier time resets it` (**RF3**: the second update's time is less than the first's → `now` equals the second update's time).
-- [ ] Run `npx vitest run packages/viewer/src/data/display-clock`. Expect FAIL (the module doesn't exist).
-- [ ] Implement it.
-- [ ] Run again. Expect PASS.
-- [ ] Commit: "Add the viewer's display clock".
+- [x] Run `npx vitest run packages/viewer/src/data/display-clock`. Expect FAIL (the module doesn't exist).
+- [x] Implement it.
+- [x] Run again. Expect PASS.
+- [x] Commit: "Add the viewer's display clock".
 
 ### Task 2: The sources set pace and until
 
@@ -74,17 +74,17 @@ Each of these has a test in the task that owns it (marked **RF**).
   - A beat with no length of its own (a `wait`, or a refused action) keeps the previous pace. The first update's pace is 0.
   - `until` = the next beat's game time, worked out the same way `playNextBeat` works out times, wrapping to the next day.
 
-- [ ] Write failing tests:
+- [x] Write failing tests:
   - `livePace` for each speed, including fewer than 2 samples;
   - the live hello and updates carry `pace` and `until`;
   - mock: `each beat's update carries pace from its own action and until at the next beat`;
   - `a wait beat keeps the previous pace`;
   - `a beat's realSeconds sets when the next beat plays` (fake timers);
   - `until wraps past midnight to the first beat of the next day`.
-- [ ] Run them. Expect FAIL.
-- [ ] Implement.
-- [ ] Run them. Expect PASS. The existing mock and live tests still pass (adjust only their timing to the new default where they assumed 10 s).
-- [ ] Commit: "Sources say how fast the display clock runs and how far".
+- [x] Run them. Expect FAIL.
+- [x] Implement.
+- [x] Run them. Expect PASS. The existing mock and live tests still pass (adjust only their timing to the new default where they assumed 10 s).
+- [x] Commit: "Sources say how fast the display clock runs and how far".
 
 ### Task 3: The look table
 
@@ -122,15 +122,15 @@ interface KimiLook { readonly where: KimiSpotName | "mando" | "wander" }
   - searchForItem: the three `search*`.
   - movingOut: packBedroom, boxPile, packBedroom, boxPile.
 
-- [ ] Write the failing `looks.test.ts`:
+- [x] Write the failing `looks.test.ts`:
   - `every Mando action has a look` (loops over `MANDO_ACTIONS`);
   - `every Kimi action has a look`;
   - `phases start at 0 and increase`;
   - `every route stop is a known standing spot`.
   - Also extend `spots-furniture.test.ts`, so the new spots are clear of furniture: it already checks every spot, so it covers them once they're added.
-- [ ] Run them. Expect FAIL.
-- [ ] Add the types and tables. Typecheck shows each old reader; Task 4 replaces them.
-- [ ] Commit together with Task 4 (the tree doesn't typecheck between the two).
+- [x] Run them. Expect FAIL.
+- [x] Add the types and tables. Typecheck shows each old reader; Task 4 replaces them.
+- [x] Commit together with Task 4 (the tree doesn't typecheck between the two).
 
 ### Task 4: What to show now (pure)
 
@@ -161,17 +161,17 @@ interface KimiLook { readonly where: KimiSpotName | "mando" | "wander" }
 - `kimiAim(state, visuals)` keeps today's `aimFor` behaviour, reading `kimi.looks`.
 - `Target` moves here; the type `Target = SpotName | "away"` is unchanged.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - every case of the old `spots.test.ts`;
   - `route stop follows the display time` (deepClean at 0.1 → cleanBedroom, at 0.6 → cleanKitchen);
   - `held at the last stop past endsAt` (**RF4**);
   - `phase switches clip and holds` (orderTakeout at 0.5 → sitPhone and phone in hand; at 0.8 → eat, takeoutBox, phone none);
   - each phone and controller rule (**RF5**);
   - `talkToKimi stays where he is`.
-- [ ] Run them. Expect FAIL.
-- [ ] Implement.
-- [ ] Run them. Expect PASS. Typecheck is clean.
-- [ ] Commit (with Task 3): "One look table for every action, and what to show now".
+- [x] Run them. Expect FAIL.
+- [x] Implement.
+- [x] Run them. Expect PASS. Typecheck is clean.
+- [x] Commit (with Task 3): "One look table for every action, and what to show now".
 
 ### Task 5: Props and grips
 
@@ -190,16 +190,16 @@ interface KimiLook { readonly where: KimiSpotName | "mando" | "wander" }
 - `createHeldProps(mando: CharacterModel, visuals): { show(holds: readonly PropHold[]): void }`. It builds each prop once per hand it's used with, attached to that grip, hidden. `show` makes exactly those visible.
 - `createRoomProps(visuals): { group: Group; show(now: { phoneRest: "nightstand" | "couchArm" | null; controllerOnTable: boolean }): void }` (the director passes the rest spot only when `phone` is "rest", and `controllerOnTable` when `controller` is "table"). Built once, placed at the `propSpots`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - `every prop in a look exists in PROPS`;
   - `both models have the three grips` (the placeholder test in `props.test.ts`; the GLB in `mando-glb.test.ts`);
   - `show makes exactly the asked props visible, on the asked grip`;
   - `the room's controller and phone show only where asked`;
   - the GLB grips at rest have axes within 5° of the body's.
-- [ ] Run them. Expect FAIL.
-- [ ] Implement, add the Blender empties, and rebuild the GLB (command in `blender/README.md`).
-- [ ] Run them. Expect PASS.
-- [ ] Commit: "Props in his hands and in the room, on grips both models share".
+- [x] Run them. Expect FAIL.
+- [x] Implement, add the Blender empties, and rebuild the GLB (command in `blender/README.md`).
+- [x] Run them. Expect PASS.
+- [x] Commit: "Props in his hands and in the room, on grips both models share".
 
 ### Task 6: The director uses it all
 
@@ -217,16 +217,16 @@ interface KimiLook { readonly where: KimiSpotName | "mando" | "wander" }
 - The existing `mando.pieces.phone.visible = …` line is replaced by the rule.
 - The director's group gains the room props.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - `walks from stop to stop as the display time moves` (a deepClean update with pace, then ticks past a quarter → walking to cleanBathroom);
   - `a page opened mid-route starts at the current stop` (**RF1**);
   - `holds the takeout box in the eating phase`;
   - `the phone rests on the nightstand while he sleeps`;
   - `the controller is in his hands while gaming and on the table after`.
-- [ ] Run them. Expect FAIL.
-- [ ] Implement.
-- [ ] Run them, and the whole viewer suite. Expect PASS.
-- [ ] Commit: "The director shows each action's look as time moves".
+- [x] Run them. Expect FAIL.
+- [x] Implement.
+- [x] Run them, and the whole viewer suite. Expect PASS.
+- [x] Commit: "The director shows each action's look as time moves".
 
 ### Task 7: The mock's state patches and the new beats
 
@@ -248,14 +248,14 @@ interface KimiLook { readonly where: KimiSpotName | "mando" | "wander" }
   - movingOut is left to milestone 4, which adds the box pile.
 - A test: `in the mock, every Mando action with a route or phases reaches its last stop or phase`. It replays the script's updates through `createDisplayClock` with simulated real time and checks the fraction reached before the next update that changes his action.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - `atStart and atFinish patches apply when they should`;
   - `the day ends where it started` (a script that drifts fails `checkScript`);
   - the reaching test above.
-- [ ] Run them. Expect FAIL.
-- [ ] Implement, and add the beats.
-- [ ] Run them. Expect PASS.
-- [ ] Commit: "The mock day carries state changes and plays the new looks".
+- [x] Run them. Expect FAIL.
+- [x] Implement, and add the beats.
+- [x] Run them. Expect PASS.
+- [x] Commit: "The mock day carries state changes and plays the new looks".
 
 ### Task 8: Look at it, record it, review
 

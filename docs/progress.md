@@ -22,7 +22,7 @@
 
 ## Current step
 
-**Steps 1 to 8 are done.** Next is your call: the balance findings and the prompt suggestions above. After that the roadmap (`design/roadmap.md`) has the 3D apartment and website (the viewer session's work), then visitor interaction and launch; saving moves to Postgres before going public. The viewer's live connection is on its branch `viewer-live-source`, waiting for its review.
+**Steps 1 to 8 are done.** Next is your call: the balance findings and the prompt suggestions above. After that the roadmap (`design/roadmap.md`) has the 3D apartment and website (the viewer session's work), then visitor interaction and launch; saving moves to Postgres before going public. The viewer's live connection to the server is reviewed and merged too: to watch, run the server and open the viewer (see the Frontend section).
 
 ## Done
 
@@ -100,7 +100,7 @@
   - **When the AI fails** it waits 5 s, doubling up to 5 min, and says why once.
   - The stepper (`stepRun`) replaces the run loop, so the server and `npm run live` run the same code.
   - Checked by hand: a scripted server stopped with Ctrl+C and started again carried on from the saved time and speed. A test client connected to a scripted server got the hello and the updates, and its `setSpeed` came straight back as an update with the new clock. A short real-AI fast-forward (seed 909, under $0.01) ran through the server: both agents talked, their turns reached the client, and it carried on from 02:30 after a restart. The key appeared in neither the console nor the save.
-  - **End to end with the viewer** (the viewer session, its branch `viewer-live-source`, scripted server on port 8790): the hello filled the history and placed both characters; updates drove the bubbles, walking (out the front door for a shift and back) and the history; Pause stopped the world and Fast-forward resumed it; with the server killed the viewer showed "Connecting…", retried every 3 s, and reconnected after a restart without `--new`.
+  - **End to end with the viewer** (the viewer session, scripted server on port 8790; now merged): the hello filled the history and placed both characters; updates drove the bubbles, walking (out the front door for a shift and back) and the history; Pause stopped the world and Fast-forward resumed it; with the server killed the viewer showed "Connecting…", retried every 3 s, and reconnected after a restart without `--new`.
   - **Left for later, from the review:** startup errors other than a busy port (a failed save, a bug in a step) still end in a stack trace; nothing stops two servers on different ports writing the same save; a stalled viewer's queued messages aren't limited; `--step-ms` also slows real-time catch-up; saves aren't flushed to disk (a power cut, unlike a crash, could lose the last one); the restart tests don't cover the lie watch; the 60 000 cap on `--step-ms` belongs in `SERVER_SETTINGS`.
 
 ## Next

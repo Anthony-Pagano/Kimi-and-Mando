@@ -46,10 +46,12 @@ export function listenForPicks(
 ): void {
   let press: { x: number; y: number; time: number } | null = null;
   canvas.addEventListener("pointerdown", (event) => {
+    // Only the main button, and the first finger: a right-drag pans the camera, a second finger pinches.
+    if (event.button !== 0 || !event.isPrimary) return;
     press = { x: event.clientX, y: event.clientY, time: event.timeStamp };
   });
   canvas.addEventListener("pointerup", (event) => {
-    if (!press) return;
+    if (!press || !event.isPrimary) return;
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     const seconds = (event.timeStamp - press.time) / 1000;
     press = null;

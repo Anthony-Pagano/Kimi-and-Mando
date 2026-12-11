@@ -32,4 +32,9 @@ describe("the bubble and panel theme", () => {
     expect(css).toMatch(/\.bubble-stack > \.bubble\[hidden\]\s*\{\s*display: none;/);
     expect(css).not.toMatch(/^\.bubble\[hidden\]/m);
   });
+
+  it("keeps bubbles inside their own layer, so they can't cover the history panel", () => {
+    const layer = css.match(/\.bubble-layer\s*\{[^}]*\}/)![0];
+    expect(layer).toMatch(/isolation:\s*isolate;/);
+  });
 });

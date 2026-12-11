@@ -76,6 +76,7 @@ export function turnWords(mind: Mind): TurnWords {
     thought,
     speech: mind.words !== null && speech.trim() !== "" ? { text: speech, words: mind.words } : null,
     action: actionWords(action),
-    refused: mind.outcome === "rejected" ? (mind.reason ?? "not possible right now") : null,
+    // Anything but "started" means the action didn't happen (refused now; the world may add others).
+    refused: mind.outcome !== "started" ? (mind.reason ?? "not possible right now") : null,
   };
 }

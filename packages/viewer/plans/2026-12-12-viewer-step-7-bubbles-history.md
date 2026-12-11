@@ -20,7 +20,7 @@
   - A **rejected** turn shows its thought only; nothing was said.
   - Mando's bubbles are warm coral; Kimi's are blue and purple. Every colour and size is in the config.
 - **How long bubbles stay:** a reading time from the length of the text, clamped between a minimum and a maximum (config). After that, the bubble shrinks to a small "…" puff that can still be clicked for the history.
-  - The two bubbles of one turn sit side by side: thought nearer the head, speech beside it.
+  - The two bubbles of one turn stack: the thought on top, the speech nearest the head, with room between for the thought's trailing puffs.
   - Mando's bubbles go up-left of his head and Kimi's up-right of her, so they don't cover each other.
   - While Mando is away, his bubbles hide with him.
 - **History:**
@@ -45,7 +45,7 @@
 - `src/ui/pick.ts`: click-not-drag detection and raycasting to a character.
 - `src/ui/follow-world.ts`: each update goes through the history; only new entries reach the director and the bubbles.
 - `src/ui/theme.ts`: the config's colours and sizes as CSS variables.
-- `src/ui/styles.css`, using CSS variables set from the config.
+- `src/ui/ui.css`, using CSS variables set from the config.
 - `src/main.ts`: the CSS2D renderer layer, the store, bubbles, panel and picking.
 - `src/characters/director.ts`: unchanged; it's given only new entries, so Kimi's attention never replays.
 - `src/data/feed.ts`: the reflection log kind.

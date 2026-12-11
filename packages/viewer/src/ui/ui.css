@@ -12,6 +12,9 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  /* The bubble renderer gives each bubble a z-index; this keeps those inside
+     the layer, so bubbles can never cover the history panel or catch its clicks. */
+  isolation: isolate;
 }
 
 /* …except on the bubbles themselves. Each anchor is a point above a head, with no size. */
@@ -101,6 +104,11 @@
   display: block;
   font-size: 0.8em;
   opacity: 0.75;
+}
+
+/* A thought above a line of speech leaves room for its trailing puffs between them. */
+.bubble.thought + .bubble.speech:not([hidden]) {
+  margin-top: calc(var(--bubble-padding) * 2);
 }
 
 /* Thought: a fully rounded cloud in the softer colour, in italics, with two shrinking puffs. */

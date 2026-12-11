@@ -56,4 +56,25 @@ describe("the history store", () => {
     expect([inTab(hers, "mando"), inTab(hers, "kimi"), inTab(hers, "both")]).toEqual([false, true, true]);
     expect([inTab(world, "mando"), inTab(world, "kimi"), inTab(world, "both")]).toEqual([true, true, true]);
   });
+
+  it("recognises a re-sent entry written down a little differently", () => {
+    const store = createHistoryStore(100);
+    const turn = mandoTurn(1, "Hm.", "Hi.", "aloud");
+    store.add([turn]);
+    // Same turn, fields in another order and with an extra optional field.
+    const mind = turn.kind === "mind" ? turn.mind : (null as never);
+    const reordered = { mind: { words: mind.words, reason: mind.reason, outcome: mind.outcome, response: { ...mind.response, mood: "bored" }, who: mind.who, at: mind.at }, kind: "mind" } as never;
+    expect(store.add([reordered])).toEqual([]);
+    const news = event({ type: "newWeek", at: 5, points: 100 });
+    store.add([news]);
+    expect(store.add([{ event: { points: 100, at: 5, type: "newWeek" }, kind: "event" }])).toEqual([]);
+  });
+
+  it("ignores a re-sent entry older than everything a full history keeps", () => {
+    const store = createHistoryStore(3);
+    store.add([1, 2, 3, 4].map((at) => mandoTurn(at, `t${at}`)));
+    // t1 was dropped when t4 came: sent again, it isn't new.
+    expect(store.add([mandoTurn(1, "t1")])).toEqual([]);
+    expect(store.all().map(timeOf)).toEqual([2, 3, 4]);
+  });
 });

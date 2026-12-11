@@ -65,4 +65,9 @@ describe("plain words", () => {
     const refused = mandoTurn(0, "Food.", "", null, { outcome: "rejected", reason: "the fridge is empty", action: "eatFromFridge" });
     expect(turnWords(mindOf(refused))).toMatchObject({ action: "eat from fridge", refused: "the fridge is empty" });
   });
+
+  it("treats any outcome but started as the action not happening", () => {
+    const failed = mandoTurn(0, "Hm.", "", null, { outcome: "failed" as never, reason: "the AI didn't answer" });
+    expect(turnWords(mindOf(failed)).refused).toBe("the AI didn't answer");
+  });
 });

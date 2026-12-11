@@ -41,9 +41,22 @@ export function inTab(entry: LogEntry, tab: HistoryTab): boolean {
 }
 
 /**
+ * What makes an entry itself, whichever way it was written down: a
+ * character's turn or reflection by who and when (no one takes two turns in
+ * the same millisecond); an event by everything in it, with its fields in a
+ * fixed order (so the order they arrived in doesn't matter).
+ */
+export function identityOf(entry: LogEntry): string {
+  if (entry.kind === "mind") return `mind ${entry.mind.who} ${entry.mind.at}`;
+  if (entry.kind === "reflection") return `reflection ${entry.reflection.who} ${entry.reflection.at}`;
+  const event = entry.event as unknown as Record<string, unknown>;
+  return `event ${JSON.stringify(Object.keys(event).sort().map((key) => [key, event[key]]))}`;
+}
+
+/**
  * A store that keeps at most `limit` entries, oldest first. Two entries are
- * the same if everything in them is the same: an entry carries its own time,
- * so a genuinely new line is never mistaken for an old one.
+ * the same if they have the same identity (above), so a re-sent entry is
+ * recognised even if it was written down a little differently.
  */
 export function createHistoryStore(limit: number): HistoryStore {
   const entries: LogEntry[] = [];
@@ -54,8 +67,10 @@ export function createHistoryStore(limit: number): HistoryStore {
   function insert(incoming: readonly LogEntry[]): LogEntry[] {
     const added: LogEntry[] = [];
     for (const entry of incoming) {
-      const key = JSON.stringify(entry);
+      const key = identityOf(entry);
       if (seen.has(key)) continue;
+      // Full, and older than everything kept: it was dropped long ago, not new.
+      if (entries.length >= limit && timeOf(entry) < timeOf(entries[0]!)) continue;
       seen.add(key);
       added.push(entry);
       // Usually it belongs at the end; a backlog's older entries slide back into place.
@@ -64,7 +79,7 @@ export function createHistoryStore(limit: number): HistoryStore {
       entries.splice(index, 0, entry);
     }
     // Too many: the oldest go, and are forgotten.
-    while (entries.length > limit) seen.delete(JSON.stringify(entries.shift()));
+    while (entries.length > limit) seen.delete(identityOf(entries.shift()!));
     if (added.length > 0) for (const listener of listeners) listener();
     return added;
   }

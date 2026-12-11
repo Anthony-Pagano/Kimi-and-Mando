@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 1: World state.** Built on branch `step-1-world-state` (plan: `plans/2026-12-11-step-1-world-state.md`). Waiting for the author's review and merge into `main`.
+**Step 2: Actions.** Built on branch `step-2-actions` (plan: `plans/2026-12-11-step-2-actions.md`). Waiting for the author's review and merge into `main`.
 
 ## Done
 
@@ -21,11 +21,16 @@
   - Needs changing awake or asleep (`packages/sim/src/needs/`), tested against the design's worked examples.
   - `createWorld` and the 5-minute `tick` (`packages/sim/src/world/`); mess builds while Mando is awake at home.
   - `npm run day` prints a simulated day hour by hour.
+- Step 2, actions (2026-12-11):
+  - All of Mando's actions except talking to Kimi and searching for items: requests are checked (`checkAction`), started (`startAction`) and finished by the tick (`finishAction`).
+  - Costs are paid when an action starts; results arrive when it finishes. Actions can't be interrupted.
+  - Posting rolls a random payout (flop, decent or viral) and moves belief.
+  - `npm run day` now plays a scripted day of actions as a log.
 
 ## Next
 
 1. ~~**World state:** time, needs, money, apartment mess, fridge contents and item locations. Clock ticking and needs changing with no AI.~~ Done.
-2. **Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.
+2. ~~**Actions:** a few of Mando's actions as plain functions that change the world state, tested without AI.~~ Done.
 3. **One agent:** Mando alone, returning thought, speech and action.
 4. **Add Kimi:** her actions, her points, and speech passed between them with thoughts kept private.
 5. **Fast-forward:** run a whole simulated day in a few minutes and read the log.
@@ -41,11 +46,12 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 ## Notes from the last session
 
-- Step 1 was reviewed by a fresh reviewer. Two findings fixed: tests now run on a non-Sydney time zone, and the weekday no longer depends on how Intl spells day names.
-- Small clean-ups the review found, left for later (none affect behaviour):
-  - September labels read "Sept", one character wider, so demo columns shift in September.
-  - The week-of-ticks test keeps Mando awake throughout and only checks the end state; it could alternate sleep and check every tick.
-  - Milliseconds-per-minute/hour constants are spelled three ways across files; one shared `util/time-units.ts` would be clearer.
-  - The demo loop sets `asleep` twice; a small helper would read better.
-  - A test that sweeps every 5 minutes across the 2027 daylight-saving weeks would cover more edge cases cheaply.
-- Sleep length decided: Mando chooses 6 to 9 hours.
+- Step 2 was reviewed by a fresh reviewer: no critical problems. One fix made: the sleep and nap tests couldn't catch energy bugs because the 100 cap hid them.
+- **Carry into step 3** (the AI starts sending requests):
+  - Validate every AI request before it reaches `checkAction`: unknown action names, `talkToKimi` (not built yet), and `minutes` that aren't whole numbers (strings, NaN) must be rejected with a reason, not crash.
+  - Checking follower stats needs an event saying how many followers he gained since the last check, so his prompt can say whether it felt flat or like a surge.
+- Small clean-ups left for later (no behaviour change):
+  - NaN minutes get the "multiple of 5 minutes" reason instead of an accurate one.
+  - A typo in an action's dial key (like `boredomPerHr`) would be silently ignored; `satisfies` in dials.ts would catch it.
+  - Milliseconds-per-minute/hour constants are now spelled in five places; one shared `util/time-units.ts` would be clearer.
+  - From step 1: "Sept" label width, the week-of-ticks test never sleeps, and a daylight-saving sweep test.

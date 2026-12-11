@@ -4,6 +4,11 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-11 | Actions: costs (coins, fridge meals) are paid when an action starts; everything else arrives when it finishes | You pay at the counter and eat afterwards; money can't be spent twice while an action runs |
+| 2026-12-11 | Each action has a place; Mando moves there instantly when it starts, and arrives home in the living area after being away | The design gives a room per action; walking time adds nothing to the story yet |
+| 2026-12-11 | A rejected request returns a plain-English reason | The AI (step 3) can be told why, instead of the request being quietly changed |
+| 2026-12-11 | Randomness is passed into the simulation as a function | Tests can fix the outcome of a roll; the live game uses Math.random |
+| 2026-12-11 | A nap's hourly energy rate is 0; its flat +15 is its whole gain | The design says the +15 replaces the hourly sleep gain |
 | 2026-12-11 | Mando chooses how long he sleeps, 6 to 9 hours, when he goes to bed | Author's answer. Oversleeping becomes his choice, which Kimi can argue with |
 | 2026-12-11 | Plans don't need a separate approval; the author reviews each finished step | Author's preference: decide process questions without coming back to ask |
 | 2026-12-11 | Simulation functions are pure: each returns a new world state and never changes the one passed in | Old states stay intact for logs, the viewer and tests; easier to reason about |

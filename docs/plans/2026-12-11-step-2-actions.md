@@ -71,16 +71,16 @@ export function isAsleep(world: WorldState): boolean; // activity's dial entry h
 ```
 `createWorld` sets `activity: null`, `wokeAt: null`, `belief: DIALS.start.belief`, `followers` and `followersAtLastCheck` to `DIALS.start.followers`, and `unpostedVideos: 0`. `tick` uses `isAsleep(world)` where it used `mando.asleep`.
 
-- [ ] **Step 1:** Update `create-world.test.ts` for the new fields. Write `status.test.ts`:
+- [x] **Step 1:** Update `create-world.test.ts` for the new fields. Write `status.test.ts`:
   - `isAsleep` is false when idle.
   - It's true when the activity is sleep or a nap.
   - It's false when the activity is a shift.
   
   Build the activities by hand in the test.
-- [ ] **Step 2:** Run `npx vitest run packages/sim`. Expected: FAIL (new fields, missing `status.ts`).
-- [ ] **Step 3:** Make the type changes, `createWorld`, `isAsleep`, and the tick change. In tick tests that set `asleep: true`, use a hand-built sleep activity instead.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add action and activity types to the world state`.
+- [x] **Step 2:** Run `npx vitest run packages/sim`. Expected: FAIL (new fields, missing `status.ts`).
+- [x] **Step 3:** Make the type changes, `createWorld`, `isAsleep`, and the tick change. In tick tests that set `asleep: true`, use a hand-built sleep activity instead.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Add action and activity types to the world state`.
 
 ### Task 2: An action's own boredom rate
 
@@ -88,15 +88,15 @@ export function isAsleep(world: WorldState): boolean; // activity's dial entry h
 
 **Interfaces (Produces):** `applyNeedRates(needs: Needs, asleep: boolean, minutes: number, boredomPerHour?: number): Needs`. When `boredomPerHour` is given, it replaces the idle rate (awake) or the hold (asleep).
 
-- [ ] **Step 1:** Tests:
+- [x] **Step 1:** Tests:
   - A 4-hour shift rate (`boredomPerHour: 15`) takes boredom 45 to 100, clamped; the design's "adds 60" from 40 gives 100.
   - 3 hours of gaming (`-25`) takes boredom 90 to 15, the design's "back to about 15".
   - `0` holds boredom steady while awake.
   - With no rate given, the step 1 behaviour is unchanged (the existing tests cover this).
-- [ ] **Step 2:** Run `npx vitest run packages/sim/src/needs`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run the same command. Expected: PASS.
-- [ ] **Step 5:** Commit: `Let an action set its own boredom rate`.
+- [x] **Step 2:** Run `npx vitest run packages/sim/src/needs`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run the same command. Expected: PASS.
+- [x] **Step 5:** Commit: `Let an action set its own boredom rate`.
 
 ### Task 3: Action catalogue and checking a request
 
@@ -137,7 +137,7 @@ Reasons for rejection, in this order:
 9. Scrolling or checking stats when the phone isn't `"withMando"`.
 10. Posting with no unposted video.
 
-- [ ] **Step 1:** Tests, each asserting `null` or a non-null reason string:
+- [x] **Step 1:** Tests, each asserting `null` or a non-null reason string:
   - A shift from a fresh world is possible.
   - Anything while an activity is set is rejected.
   - Sleep with no minutes is rejected; sleep 480 is possible; sleep 300, 600 and 482 are rejected.
@@ -148,10 +148,10 @@ Reasons for rejection, in this order:
   - Scrolling with the phone `"hidden"` is rejected.
   - Posting with 0 unposted videos is rejected; with 1 it's possible.
   - `effect("workShift", "coins")` is 30, `effect("shower", "coins")` is 0, `lengthRange("gamingMarathon")` is `{ min: 180, max: 300 }`.
-- [ ] **Step 2:** Run `npx vitest run packages/sim/src/actions`. Expected: FAIL.
-- [ ] **Step 3:** Implement. `effect` reads the dial entry through a `Partial<Record<EffectKey, number>>` view, with a comment explaining why: entries have different keys.
-- [ ] **Step 4:** Run the same command. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add the action catalogue and request checks`.
+- [x] **Step 2:** Run `npx vitest run packages/sim/src/actions`. Expected: FAIL.
+- [x] **Step 3:** Implement. `effect` reads the dial entry through a `Partial<Record<EffectKey, number>>` view, with a comment explaining why: entries have different keys.
+- [x] **Step 4:** Run the same command. Expected: PASS.
+- [x] **Step 5:** Commit: `Add the action catalogue and request checks`.
 
 ### Task 4: Starting an action
 
@@ -170,17 +170,17 @@ If `checkAction` gives a reason, return it. Otherwise:
 - Pay negative `coins` and `fridgeMeals` effects now.
 - Return an `actionStarted` event.
 
-- [ ] **Step 1:** Tests:
+- [x] **Step 1:** Tests:
   - A shift sets the activity (ends 4 hours later) and location `"away"`, and leaves coins unchanged (pay comes at the end).
   - Takeout takes 15 coins at the start.
   - Eating takes 1 meal at the start and moves him to the kitchen.
   - Filming from the living area stays there; filming from the bathroom goes to the bedroom.
   - A rejected request returns `ok: false` with the reason, and the world is not returned.
   - The input world is unchanged.
-- [ ] **Step 2:** Run `npx vitest run packages/sim/src/actions/start-action.test.ts`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run the same command. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add starting an action`.
+- [x] **Step 2:** Run `npx vitest run packages/sim/src/actions/start-action.test.ts`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run the same command. Expected: PASS.
+- [x] **Step 5:** Commit: `Add starting an action`.
 
 ### Task 5: Finishing actions in the tick
 
@@ -210,7 +210,7 @@ export function runTicks(world: WorldState, count: number, random?: () => number
 - Stats: `followersAtLastCheck = followers`.
 - Away actions: he arrives home in the living area.
 
-- [ ] **Step 1:** Tests, using `startAction` then `runTicks` across the activity's length:
+- [x] **Step 1:** Tests, using `startAction` then `runTicks` across the activity's length:
   - A shift pays +30 at the end, costs 30 energy on top of the awake rate, raises boredom 15 an hour, and brings him home to the living area. Check with `toBeCloseTo` against the dials.
   - No `actionFinished` event comes before `endsAt`; exactly one comes at `endsAt`.
   - On the tick a shift finishes, `checkAction` for anything else returns `null` (he's free).
@@ -220,10 +220,10 @@ export function runTicks(world: WorldState, count: number, random?: () => number
   - A nap leaves `wokeAt` null and boredom unchanged.
   - Filming adds 1 unposted video. Checking stats copies `followers`.
   - The design's day: starting at energy 100, a shift and then filming leaves energy within 31 ± 1 after 16 awake hours. (Run the shift, filming and idle ticks to make up 16 hours.)
-- [ ] **Step 2:** Run `npx vitest run packages/sim`. Expected: FAIL.
-- [ ] **Step 3:** Implement. Update step 1's tick tests for the `StepResult` shape.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Finish actions in the tick and apply their effects`.
+- [x] **Step 2:** Run `npx vitest run packages/sim`. Expected: FAIL.
+- [x] **Step 3:** Implement. Update step 1's tick tests for the `StepResult` shape.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Finish actions in the tick and apply their effects`.
 
 ### Task 6: Posting content
 
@@ -239,16 +239,16 @@ The first `random()` call picks the outcome by adding up the chances in order: f
 
 Finishing `postContent`: `unpostedVideos - 1`, add coins and followers, change belief by `DIALS.belief.change.decentPost` or `viralPost` (flops change nothing), clamp belief, and add a `contentPosted` event. `withKimiIdea` is always false until step 4.
 
-- [ ] **Step 1:** Tests, with a fixed sequence of random numbers (`seq(...values)` helper):
+- [x] **Step 1:** Tests, with a fixed sequence of random numbers (`seq(...values)` helper):
   - `0.69` gives flop and `0.70` gives decent.
   - `0.95` gives viral; with Kimi's idea, `0.92` gives viral but without it gives decent.
   - Random values of `0` give the range minimums, and `0.9999` gives the maximums.
   - `randomInt` stays within range across 1000 `Math.random` draws.
   - Finishing a post with `seq(0.99, 0.5, 0.5)` gives a viral event, +50 coins, +350 followers, +20 belief, and 0 unposted videos.
-- [ ] **Step 2:** Run `npx vitest run packages/sim/src/content packages/sim/src/actions`. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: `Add posting content with random payouts`.
+- [x] **Step 2:** Run `npx vitest run packages/sim/src/content packages/sim/src/actions`. Expected: FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: `Add posting content with random payouts`.
 
 ### Task 7: Demo, a scripted day
 
@@ -260,18 +260,18 @@ The demo stands in for the AI with a fixed script of requests, each with a Sydne
 - 18:40 cook, 19:10 dishes, 19:30 grocery run
 - 20:30 eat, 20:45 TV 60, 21:45 stats, 23:00 sleep 480
 
-- [ ] **Step 1:** Write the script.
-- [ ] **Step 2:** Run `npm run day`. Expected:
+- [x] **Step 1:** Write the script.
+- [x] **Step 2:** Run `npm run day`. Expected:
   - About 32 log lines and no rejections.
   - Coins go up 30 after the shift and down 8 for groceries.
   - Boredom is reset to 45 on Thursday at 07:00.
   - Nothing goes outside 0 to 100.
-- [ ] **Step 3:** Run `npm test` and `npm run typecheck`. Expected: PASS.
-- [ ] **Step 4:** Commit: `Demo a scripted day of actions`.
+- [x] **Step 3:** Run `npm test` and `npm run typecheck`. Expected: PASS.
+- [x] **Step 4:** Commit: `Demo a scripted day of actions`.
 
 ### Finish
 
-- [ ] Update `docs/progress.md` and `docs/decisions.md` (costs at the start and results at the end; rooms per action; randomness passed in; arriving home in the living area).
-- [ ] Run `npm test` and `npm run typecheck` and show their output.
-- [ ] Final review, then commit: `Update progress for step 2`.
-- [ ] Stop for the author's review.
+- [x] Update `docs/progress.md` and `docs/decisions.md` (costs at the start and results at the end; rooms per action; randomness passed in; arriving home in the living area).
+- [x] Run `npm test` and `npm run typecheck` and show their output.
+- [x] Final review, then commit: `Update progress for step 2`.
+- [x] Stop for the author's review.

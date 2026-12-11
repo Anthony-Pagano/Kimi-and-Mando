@@ -26,6 +26,7 @@ All needs run from 0 to 100. Hunger, energy and cleanliness are 100 when fully s
 - Hunger keeps dropping at its normal rate during shifts and gaming; that's the "hunger down" in the action table.
 - An action's own boredom rate replaces the idle +12 an hour while he does it. Small actions without one (eating, showering, talking) count as idle. Sleep, naps and grocery runs hold boredom steady.
 - Asleep rates apply during sleep and naps. A nap gives a flat +15 energy instead of the per-hour sleep gain, and doesn't reset boredom.
+- Costs (coins, fridge meals) are paid when an action starts; every other effect arrives when it finishes. After a shift or grocery run, he arrives home in the living area.
 - Thresholds are strict: "below 40" means under 40, "above 50" means over 50. All needs stay between 0 and 100.
 
 **Morning grogginess:** for the first hour after waking, productive actions feel harder, and his prompt describes him as groggy. Scrolling in bed is the easy default, so mornings are Kimi's hardest and most important battle.

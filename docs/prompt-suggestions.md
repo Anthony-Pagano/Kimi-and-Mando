@@ -1,0 +1,53 @@
+# Prompt suggestions
+
+Changes to `prompts/` that wait for the author. Each one has the exact wording, why it's needed, and the log that shows it. Nothing here has been applied. Delete an entry once it's applied or turned down.
+
+## 1. Kimi speaks while waiting (`prompts/kimi.md`)
+
+**What happens:** across three test weeks, Kimi tried to say something with `wait` 29 times. `wait` is free and silent, so each try was refused and he never heard her. The "say nothing and do nothing" hint on her `wait` option hasn't stopped it.
+
+**Logs:**
+- `logs/2026-12-11-233819-113h-seed404.log`
+- `logs/2026-12-11-233819-113h-seed505.log`
+- `logs/2026-12-11-233819-113h-seed606.log`
+
+Search them for `tries: wait`.
+
+**Why it matters:** each refusal wastes an AI call, and the line she meant to say is lost.
+
+**Suggested change**, line 54:
+
+> Choose only from the available actions listed below. Saying nothing and waiting is allowed and costs nothing.
+
+becomes
+
+> Choose only from the available actions listed below. Waiting is free, but it means saying nothing: if you want him to hear you, choose talkToMando (or another talking action) instead, and leave speech empty when you wait.
+
+## 2. Moods for the viewer (both prompts)
+
+**What happens:** the 3D viewer's art has moods: Mando bored, smug, guilty or excited, and Kimi calm, frustrated or fed up. The agents don't say how they feel, and the viewer must not guess from numbers.
+
+**Done in code:** the response types accept an optional `mood` field. Until the prompts ask for it, the viewer shows a default.
+
+**Suggested change**, an extra line in each reply format:
+
+- `prompts/mando.md`, after `"action": …`: `"mood": "one of bored, smug, guilty, excited: how you come across right now"`
+- `prompts/kimi.md`, after `"action": …`: `"mood": "one of calm, frustrated, fed up: how you come across right now"`
+
+(A comma is needed after the `"action"` line in each.)
+
+## 3. Early-week shifts: likely, or "quite unlikely"? (`prompts/mando.md`)
+
+**What happens:** with the softened early-week line ("on a good day, a good push from Kimi can still get you there"), he took one shift every Wednesday, Thursday, Friday and Saturday in all three test weeks. Kimi had to talk to him 3 to 9 times each day first, so she always has to convince him. But an early shift is the usual outcome, not a rare one.
+
+**Logs:** the same three files. The per-day counts are in `docs/progress.md`.
+
+**Only if you want early-week shifts to be rarer**, the change would be in the same sentence:
+
+> Early in the week rent feels far away, so a shift takes even more convincing; but on a good day, a good push from Kimi can still get you there.
+
+becomes
+
+> Early in the week rent feels far away, and you'd usually rather keep the day for yourself; once in a while, on a really good day, a good push from Kimi gets you there anyway.
+
+Left as it is, each week runs one shift a day after real persuasion, then a Sunday push. In 2 of 3 weeks that covered rent.

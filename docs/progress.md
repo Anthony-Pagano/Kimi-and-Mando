@@ -1,5 +1,16 @@
 # Progress
 
+## While you were away (autonomous run, brief: `plans/autonomous-run.md`)
+
+- **Done:** step 5 finished (the shift limit and your early-week line, tested over three game weeks). The rest is listed below as it happens.
+- **The reviewer decided:** nothing yet.
+- **Prompt suggestions waiting:** 3, in `prompt-suggestions.md`:
+  - Kimi keeps trying to talk while waiting;
+  - moods for the viewer;
+  - whether early-week shifts should be rarer.
+- **Spent on live runs:** $0.45 of $3 (the key's usage was $1.42 at the start, now $1.87).
+- **Stuck on:** nothing.
+
 ## Current step
 
 **Step 5: Fast-forward**, built and waiting for the author's review. Branch `step-5-fast-forward`, plan `plans/2026-12-11-step-5-fast-forward.md`. This finishes the first prototype milestone (roadmap steps 1 to 5).
@@ -95,6 +106,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
   - The author asked that it not be hard-coded and that Mando keep free choice, so v3 swaps the "always" and "never" for tendencies. That made him slightly easier than v2.
   - He also no longer echoes the old example line ("only because you made a whole plan… kind of sweet"), which he'd copied almost word for word. It's replaced by a refusal.
   - **A week to the rent deadline with v3** (`logs/…-113h-seed404.log`, 318 AI calls, 21 minutes): he worked 7 shifts and 1 late-night grind, 3 of them on Sunday with rent hours away. He still ended on **95 coins, 5 short of rent**, because he ordered takeout 11 times (15 coins each, against 8 for a whole grocery run). That's an economy question for the weekly-cycle step.
+  - **Shift limit and softened early-week line, three game weeks** (seeds 404, 505, 606, `logs/2026-12-11-233819-113h-*.log`). Per day, Wednesday to Saturday: one shift each day, after Kimi talked to him 3 to 9 times. Sunday: two shifts (the new limit) and 0 to 3 late-night grinds. He ended on 76, 107 and 107 coins at the deadline. No rules broken; 274 to 307 AI calls and 18 to 23 minutes a week; about $0.15 a week. Kimi always has to convince him, and it never comes down to Sunday alone, but early shifts are the usual outcome, not "quite unlikely" (see `prompt-suggestions.md` #3).
   - In that week Kimi tried to speak with `wait` 16 times, which was refused each time (speaking costs a point). The "silent" hint on `wait` hasn't stopped it.
 - Step 5 was reviewed by a fresh reviewer: no critical problems. Fixed:
   - The world's dice and Kimi's check-in dice were one stream, so the same seed didn't give the same luck once the AI did anything differently.

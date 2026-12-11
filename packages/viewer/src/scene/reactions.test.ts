@@ -113,4 +113,18 @@ describe("the furniture's reactions", () => {
     settleOn({ tvSoft: 0.3, tvGame: 0.8 });
     expect(glowOf("tv.screen")).toBeCloseTo(VISUALS.glowIntensity * 0.8);
   });
+
+  it("show the TV's picture for what he does, and light the room in its colours", () => {
+    const screen = piece("tv.screen").children.find((each) => each instanceof Mesh) as Mesh<never, MeshStandardMaterial>;
+    const picture = (): number[] => Array.from((screen.material.emissiveMap!.image as { data: Uint8Array }).data);
+    settleOn({ tvSoft: 1 });
+    const soft = { picture: picture(), light: lightOf("tv.screen").color.clone() };
+    settleOn({ tvGame: 1 });
+    expect(picture()).not.toEqual(soft.picture);
+    expect(lightOf("tv.screen").color.equals(soft.light)).toBe(false);
+    // And it moves.
+    const before = picture();
+    reactions.update(0.2);
+    expect(picture()).not.toEqual(before);
+  });
 });

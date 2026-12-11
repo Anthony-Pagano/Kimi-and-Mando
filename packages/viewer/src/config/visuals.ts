@@ -598,6 +598,71 @@ const FURNITURE: readonly FurnitureSpec[] = [
   },
 ];
 
+/** The moving pictures a screen can show. */
+export const PICTURE_NAMES = ["show", "game"] as const;
+export type PictureName = (typeof PICTURE_NAMES)[number];
+
+/**
+ * One soft shape in a moving picture. Places and sizes are shares of the
+ * picture: x from 0 (left) to 1 (right), y from 0 (bottom) to 1 (top).
+ * - "disc": `size` is how far it reaches sideways and upwards, as shares of
+ *   the picture's height (the same twice is round);
+ * - "bar": a box, `size` its width and height;
+ * - "hills": ground up to a wavy line at `at`'s height, `size` the width of
+ *   one wave and how high it rolls.
+ */
+export interface PictureLayer {
+  readonly shape: "disc" | "bar" | "hills";
+  readonly color: string;
+  readonly at: readonly [x: number, y: number];
+  readonly size: readonly [width: number, height: number];
+  /** More of the same, each this far from the last. */
+  readonly copies?: number;
+  readonly gap?: readonly [x: number, y: number];
+  /** How far it drifts in a second; it comes back on the other side. */
+  readonly scroll?: readonly [x: number, y: number];
+  /** Hops up and down (or side to side): how far, and how often. */
+  readonly bob?: { readonly by: readonly [x: number, y: number]; readonly perSecond: number };
+}
+
+/** A moving picture: a sky, and shapes painted over it from back to front. */
+export interface PictureSpec {
+  /** Top and bottom colour, and the top and bottom it sways to and back. */
+  readonly sky: readonly [top: string, bottom: string, otherTop: string, otherBottom: string];
+  /** How many times a second the sky sways there and back. */
+  readonly skyPerSecond: number;
+  readonly layers: readonly PictureLayer[];
+}
+
+const PICTURES: Readonly<Record<PictureName, PictureSpec>> = {
+  // What he watches: a quiet evening landscape, clouds drifting over hills.
+  show: {
+    sky: ["#8FB2DC", "#F6D9C4", "#A79BD0", "#F2BFA8"],
+    skyPerSecond: 0.06,
+    layers: [
+      { shape: "disc", color: "#FFF3D6", at: [0.68, 0.62], size: [0.17, 0.17], bob: { by: [0, 0.06], perSecond: 0.04 } },
+      { shape: "disc", color: "#F7EDE6", at: [0.1, 0.8], size: [0.26, 0.09], copies: 3, gap: [0.45, -0.07], scroll: [0.02, 0] },
+      { shape: "hills", color: "#9DB9A6", at: [0, 0.36], size: [0.8, 0.07], scroll: [0.012, 0] },
+      { shape: "hills", color: "#7C9E8C", at: [0.3, 0.2], size: [1.1, 0.06], scroll: [0.02, 0] },
+    ],
+  },
+  // What he plays: a bright running and jumping game, everything rushing by.
+  game: {
+    sky: ["#2FB4FF", "#7BE7FF", "#FF5FB0", "#FFD23F"],
+    skyPerSecond: 0.7,
+    layers: [
+      { shape: "hills", color: "#8A4DFF", at: [0, 0.4], size: [0.5, 0.12], scroll: [-0.35, 0] },
+      { shape: "bar", color: "#33D15B", at: [0.5, 0.1], size: [1.2, 0.24] },
+      { shape: "bar", color: "#14843A", at: [0.1, 0.1], size: [0.1, 0.24], copies: 4, gap: [0.3, 0], scroll: [-0.9, 0] },
+      { shape: "bar", color: "#FF7A1A", at: [0.5, 0.5], size: [0.2, 0.09], copies: 2, gap: [0.6, 0.16], scroll: [-0.9, 0] },
+      { shape: "disc", color: "#FFE600", at: [0.2, 0.68], size: [0.08, 0.08], copies: 5, gap: [0.24, 0], scroll: [-0.9, 0] },
+      { shape: "disc", color: "#FF2E4D", at: [0.3, 0.32], size: [0.14, 0.14], bob: { by: [0, 0.34], perSecond: 1.3 } },
+      { shape: "disc", color: "#FFFFFF", at: [0.33, 0.35], size: [0.045, 0.045], bob: { by: [0, 0.34], perSecond: 1.3 } },
+      { shape: "bar", color: "#FFFFFF", at: [0.2, 0.93], size: [0.3, 0.06] },
+    ],
+  },
+};
+
 /** What the furniture can do in answer to them (which pieces each switches on is in `REACTIONS`). */
 export const REACTION_NAMES = [
   "tvSoft",
@@ -617,11 +682,13 @@ export interface ReactionSpec {
   readonly pieces: readonly string[];
   /** It grows with the action (a share of its pieces' parts for how far through it is), instead of being simply on. */
   readonly growing?: boolean;
+  /** The moving picture its screen shows. */
+  readonly picture?: PictureName;
 }
 
 const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
-  tvSoft: { pieces: ["tv.screen"] },
-  tvGame: { pieces: ["tv.screen"] },
+  tvSoft: { pieces: ["tv.screen"], picture: "show" },
+  tvGame: { pieces: ["tv.screen"], picture: "game" },
   stoveOn: { pieces: ["stove.burner", "stove.pan"] },
   sinkOn: { pieces: ["sink.water"] },
   cleanPlates: { pieces: ["sink.cleanPlates"], growing: true },
@@ -1726,6 +1793,18 @@ export const VISUALS = {
       thickness: 0.16,
       round: 0.06,
     },
+  },
+
+  /** The moving pictures on the TV. */
+  pictures: {
+    /** The grid each is painted on: few squares, blurred up to size. */
+    columns: 64,
+    rows: 36,
+    /** How soft a shape's edge is, as a share of its size. */
+    softness: 0.25,
+    /** How far past the sides a drifting shape goes before it comes back, as a share of the picture. */
+    wrapMargin: 0.2,
+    specs: PICTURES,
   },
 
   /** What the furniture does in answer to them: which of its pieces each reaction switches on. */

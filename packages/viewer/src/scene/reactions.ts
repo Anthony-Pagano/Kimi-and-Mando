@@ -5,8 +5,9 @@
 // elsewhere (characters/room-now.ts); this only makes it so.
 
 import { Mesh, PointLight, type MeshStandardMaterial, type Object3D } from "three";
-import { degrees, type FurniturePiece, type ReactionName, type Visuals } from "../config/visuals";
+import { degrees, type FurniturePiece, type PictureName, type ReactionName, type Visuals } from "../config/visuals";
 import type { Apartment } from "./apartment";
+import { createPicture, type Picture } from "./pictures";
 
 /** How far each reaction is on: 0 (or left out) is off, 1 is fully on. */
 export type ReactionAmounts = Readonly<Partial<Record<ReactionName, number>>>;
@@ -25,6 +26,10 @@ interface Switchable {
   /** The materials of its parts that glow. */
   readonly glowing: readonly MeshStandardMaterial[];
   readonly light: PointLight | null;
+  /** The moving picture, if it's a screen. */
+  readonly picture: Picture | null;
+  /** Which picture it shows (it keeps the last one while it goes dark). */
+  showing: PictureName | null;
   /** How far it should be on. */
   wanted: number;
   /** How brightly it's lit now, on its way to `wanted`. */
@@ -36,6 +41,10 @@ const towards = (from: number, to: number, most: number): number => from + Math.
 
 export function createReactions(apartment: Apartment, visuals: Visuals): Reactions {
   const switchables = new Map<string, Switchable>();
+  /** The pieces that are screens: those a reaction shows a picture on. */
+  const screens = new Set(Object.values(visuals.reactions).flatMap((reaction) => (reaction.picture ? reaction.pieces : [])));
+  /** Seconds since the start, for moving the pictures on. */
+  let elapsed = 0;
   for (const furniture of visuals.apartment.furniture) {
     for (const spec of furniture.pieces ?? []) {
       const name = `${furniture.name}.${spec.name}`;
@@ -48,7 +57,9 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
         const material = each.material as MeshStandardMaterial;
         if (material.emissive.getHex() !== 0) glowing.push(material);
       });
-      switchables.set(name, { spec, object, glowing, light, wanted: 0, lit: 0 });
+      const picture = screens.has(name) ? createPicture(visuals) : null;
+      if (picture) for (const material of glowing) material.emissiveMap = picture.texture;
+      switchables.set(name, { spec, object, glowing, light, picture, showing: null, wanted: 0, lit: 0 });
     }
   }
 
@@ -77,18 +88,27 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
     show(amounts) {
       const wanted = new Map<string, number>();
       for (const [name, amount] of Object.entries(amounts)) {
-        for (const piece of visuals.reactions[name as ReactionName].pieces) {
+        const { pieces, picture } = visuals.reactions[name as ReactionName];
+        for (const piece of pieces) {
           // Two reactions on one piece: the stronger wins.
-          wanted.set(piece, Math.max(wanted.get(piece) ?? 0, amount));
+          if (amount <= (wanted.get(piece) ?? 0)) continue;
+          wanted.set(piece, amount);
+          if (picture) switchables.get(piece)!.showing = picture;
         }
       }
       for (const [name, piece] of switchables) set(piece, wanted.get(name) ?? 0);
     },
     update(seconds) {
       const { fadeSeconds, swingSpeed } = visuals.reactionMotion;
+      elapsed += seconds;
       for (const piece of switchables.values()) {
         piece.lit = fadeSeconds > 0 ? towards(piece.lit, piece.wanted, seconds / fadeSeconds) : piece.wanted;
         shine(piece);
+        if (piece.picture && piece.showing && piece.lit > 0) {
+          piece.picture.paint(piece.showing, elapsed);
+          // The room is lit in the colours on the screen.
+          piece.light?.color.copy(piece.picture.average);
+        }
         if (piece.spec.on === "hinge") {
           const open = degrees(piece.spec.openAngle ?? 0) * piece.wanted;
           piece.object.rotation.y = towards(piece.object.rotation.y, open, degrees(swingSpeed) * seconds);

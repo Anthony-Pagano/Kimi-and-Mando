@@ -83,7 +83,7 @@ Posting is separate from filming, so Mando can film something and never post it.
 | Encourage or praise | 1 | 5m | Speech he hears; a good memory that can soften past grudges |
 | Leave a note | 1 | 5m | Only when he's away; appears in his prompt when he gets back |
 | Make a plan | 2 | 30m | Her plan appears in his prompt for that day |
-| Prepare a content idea | 2 | 30m | The idea appears in his prompt; if he films it, the viral chance rises from 5% to 8% |
+| Prepare a content idea | 2 | 30m | The idea appears in his prompt; if he films it, the viral chance rises from 3% to 6% |
 | Set up the camera | 2 | 15m | His next filming session costs 12 energy instead of 25 and lowers boredom 15 per hour instead of 10 |
 | Lay out work stuff | 2 | 15m | A line in his prompt: his work clothes are laid out by the door |
 | Prep a meal ⚠️ | 2 | 30m | Turns one fridge meal into a prepped meal worth +60 hunger, no cooking needed (enabling: frees time he might waste) |

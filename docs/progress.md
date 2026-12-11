@@ -2,7 +2,7 @@
 
 ## Current step
 
-**Step 3: One agent.** Built on branch `step-3-one-agent` (plan: `plans/2026-12-11-step-3-one-agent.md`). First live runs done. Waiting for the author's review.
+**Step 4: Add Kimi.** Branch `step-4-add-kimi`, plan `plans/2026-12-11-step-4-add-kimi.md`. Step 3 is merged into `main`.
 
 ## Done
 

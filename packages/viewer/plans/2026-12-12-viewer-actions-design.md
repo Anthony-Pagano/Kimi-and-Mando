@@ -79,11 +79,11 @@ B was chosen with the reviewer while the author is away: it's the only one that 
 
 ### 1. The display clock
 
-The viewer's `WorldUpdate` gains an optional `pace`: game milliseconds per real millisecond.
-- The live source sets it to 1 at real time and 0 when paused. In fast-forward it's measured from game time against real time over the last few updates.
-- The mock sets it per beat: game time to the next beat divided by the beat's real length.
+The viewer's `WorldUpdate` gains two optional, viewer-only fields: `pace` (game milliseconds per real millisecond) and `until` (the game time display time may not pass). Each source sets them:
+- **Live:** `pace` is 1 at real time and 0 when paused; in fast-forward it's measured from game time against real time over the last few updates. `until` is the last update's time plus `displayClock.maxAheadMinutes` (config, about two ticks).
+- **Mock:** `pace` is the beat's own action length divided by the beat's real length, so each action fills its beat; `until` is the next beat's time.
 
-**Display time** = the last update's `state.time` + real time since then × `pace`, held to at most `displayClock.maxAheadMinutes` (config, about two ticks) past the last update, so it never runs far ahead of the world. Routes, phases and timed props all use display time. A page opened in the middle of an action lands at the right stop. If the right stop moves on faster than Mando can walk, he goes straight to the current one.
+**Display time** = the last update's `state.time` + real time since then × `pace`, never past `until`, so it never runs ahead of the world. Routes, phases and timed props all use display time. A page opened in the middle of an action lands at the right stop. If the right stop moves on faster than Mando can walk, he goes straight to the current one.
 
 ### 2. One "look" table per character
 
@@ -129,8 +129,8 @@ Cooking and dishes are seen from behind (both spots face the back wall), so thei
 | workShift, groceryRun | away | as now | – | – |
 
 **The phone:** the art style says it's "almost always in his claws", and the simulation only ever has it `withMando` or `hidden`.
-- With him and his hands free: in his right hand.
-- With him and his hands busy (cooking, dishes, cleaning, gaming, shower, eating, moving out): in his pocket, shown nowhere.
+- With him, in his right hand: only while he has no action, or his action's look holds the phone (the phone actions, vlog, talkToKimi).
+- With him, during any other action (cooking, typing, watching TV, searching…): in his pocket, shown nowhere.
 - With him and lying down: on the nightstand (bed) or the couch arm (couch). This is the phone Kimi takes when she hides it.
 - Hidden: shown nowhere.
 
@@ -178,7 +178,7 @@ Her mood particles (smoke and flame) stay on top of all of these.
 ### 7. The mock day
 
 - Beats gain optional **state patches**: `set: { atStart?, atFinish? }` holding absolute values for `coins`, `apartment`, `help` and `items`. Their timing copies the simulation: his costs and the help he uses up apply at start; everything else, including all of Kimi's results, at finish.
-- Beats gain an optional **real length**, so long route actions play long enough to watch: about 30–40 s instead of 10.
+- Beats gain an optional **real length**. Any beat a still is taken from must last long enough for the walk there plus every phase settled: about 20 s by default, and about 40 s for route actions.
 - `checkScript` also checks that the state at the end of the day equals the state at the start, so the loop never drifts.
 - The mock still decides nothing: it plays back what's written. Its header comment is updated.
 - Each milestone adds the beats its work needs, so every review can watch it running. By the end the day plays every action of both, except the ones that can't be seen (`workShift` and `groceryRun` happen away).
@@ -192,7 +192,8 @@ Her mood particles (smoke and flame) stay on top of all of these.
    - each action's props, furniture reactions and effects are on exactly while it runs (and in its phase), and off after;
    - each state-driven prop follows its state field: the phone in each case of section 3, the controller, each piece of help, the plan's Sydney day, the mess thresholds;
    - routes and phases land at the right stop for the display time, including for a page opened mid-action;
-   - display time never runs further ahead than allowed;
+   - display time never passes `until`;
+   - in the mock, every action reaches its last stop or phase within its beat;
    - the mock's day ends where it started;
    - event pops don't replay from the backlog.
 2. **The blind test (by a fresh reviewer, at the end):**
@@ -200,7 +201,7 @@ Her mood particles (smoke and flame) stay on top of all of these.
    - The camera is on the default camera's side, framing the room, no closer than the orbit allows (4 m), so the audience could get the same view. The four phone actions are also taken close up.
    - Left out because there's nothing to see: `workShift`, `groceryRun` and `wait`. Added: 3–4 decoy stills where nobody is doing anything.
    - The reviewer judges each still on its own, in shuffled order and with repeats allowed, naming the action from the list (or "nothing").
-   - **The bar:** Mando and Kimi each at least 90% right. The only misses allowed are pairs named in advance as close: the phone actions at room view, and sleep against nap. Any other miss is fixed, and the test is taken again.
+   - **The bar:** Mando and Kimi each at least 90% right. The only misses allowed are pairs named in advance as close: the phone actions at room view, and sleep against nap. The phone actions' close-ups must all be named right. Any other miss is fixed, and the test is taken again.
 3. **Gate reviews:** each milestone below is reviewed against this document by a fresh reviewer (GO or FIX FIRST) before it's merged.
 
 ## Milestones
@@ -227,7 +228,7 @@ The exact shapes, sizes, positions, colours (from the palette in `art-style.md`)
 ## Decisions made with the reviewer (the author is away; recorded in `docs/decisions.md`)
 
 - Approach B: looks, not labels. Soft 3D comic particles are allowed, only on top of a pose that already reads.
-- A viewer-only display clock (`pace` on the viewer's `WorldUpdate`), held close to the last update.
+- A viewer-only display clock (`pace` and `until` on the viewer's `WorldUpdate`), each source saying how far it may run.
 - The look table replaces the five scattered action tables.
 - Routes may show Mando outside the room the state names, only for `deepClean`, `searchForItem` and `movingOut`.
 - The phone and controller follow `items` and the simulation's real cases. Hidden means shown nowhere. The phone rests on the nightstand or couch arm while he lies down.

@@ -140,3 +140,10 @@ describe("mockStartState", () => {
     expect(state.mando.activity?.endsAt).toBe(startedAt + last.minutes * 60_000);
   });
 });
+
+describe("mockStartState's shift count", () => {
+  it("starts the day with no shifts, dated the mock day in Sydney", () => {
+    const state = mockStartState(Date.parse("2026-12-09T00:00:00+11:00"));
+    expect(state.mando.shiftsToday).toEqual({ date: "2026-12-09", count: 0 });
+  });
+});

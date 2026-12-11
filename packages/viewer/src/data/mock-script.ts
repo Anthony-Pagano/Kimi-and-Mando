@@ -149,6 +149,11 @@ export function checkScript(script: readonly Beat[]): string[] {
  * are the design's starting values (premise-and-world.md); the mock never
  * changes them. Expects a script that passes `checkScript`.
  */
+/** The Sydney calendar date of a moment, written like "2026-12-09". */
+function sydneyDate(at: EpochMs): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(at);
+}
+
 export function mockStartState(midnight: EpochMs, script: readonly Beat[] = MOCK_DAY): WorldState {
   const lastNight = startedMandoBeats(script).at(-1);
   if (lastNight?.action !== "sleep") throw new Error("The mock day must end with Mando asleep");
@@ -165,6 +170,8 @@ export function mockStartState(midnight: EpochMs, script: readonly Beat[] = MOCK
         endsAt: sleepStart + lastNight.minutes * MINUTE_MS,
       },
       wokeAt: null,
+      // No shifts yet on the mock day's Sydney date (the mock never counts them up).
+      shiftsToday: { date: sydneyDate(midnight), count: 0 },
       needs: { hunger: 60, cleanliness: 60, energy: 90, boredom: 45 },
       belief: 60,
     },

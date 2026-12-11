@@ -245,7 +245,16 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Tests measure the real model: the spatula's blade in the pan, the sponge on the plate, the mop on the floor, the fork at his mouth, claws on the keys, his legs under the blanket.
   - Polish: the blanket follows his belly and feet, with its top folded over; his breathing shows, with or without it; talking while standing has three clear poses; he searches with a slow look each way, hands on hips; his nose stays clear of his phone; with nothing to do he shifts his weight and scratches his belly.
 
-**Next:** a review of those clips. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
+- Looks, round 2: Kimi (2026-12-12, waiting for review). Spec: `plans/2026-12-12-viewer-looks-kimi.md`; where we left it is in `decisions.md`.
+  - All 14 of her actions look different. The four ways she talks to him differ in height, in which way she's turned, and by hearts or a grey cloud. The rest have her at work: writing with a pencil, fussing round the ring light until it flickers on, prepping a meal between the fridge and the island, carrying his clothes to the door, tidying low over the floor with a cloth in every room, and carrying off his phone or the controller.
+  - How she moves for each is a gesture in the config (`KIMI_GESTURES`: how she's held, plus moves that repeat), added to her usual hovering by `src/characters/kimi-gestures.ts`. An action is a list of parts with a place each (`KIMI_LOOKS`); the next part waits until she has got to this one's place, so nothing is skipped at a fast speed.
+  - What her work leaves (note card, plan sheet, idea square, work clothes, the ring light's soft glow) shows only while the state says so. A phone or controller she hides is in one place at a time: where it lay, under her, or hidden.
+  - She flies round and over the furniture, the walls, the doors as they stand, and Mando (`src/characters/kimi-steer.ts`). In a test of about 1,000 trips between her spots and his, with the doors open, she used to clip something 365 times; now never (her work at a spot, right up against something, isn't counted).
+  - The made-up day plays all her actions, and still ends as it began.
+  - No new lights. Tests check the order of every action's parts, that nothing shows twice, and that the audience can see her at every spot.
+  - Known: her face is too small to read from the audience's camera, so only her shape and place tell her talks apart. While Mando sits at the desk she writes the plan in front of his belly. If he's in the way of the fridge's door it stays shut, and she reaches at a shut fridge.
+
+**Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**
 

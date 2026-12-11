@@ -50,6 +50,24 @@ describe("the floor plan", () => {
     }
   });
 
+  it("never lets two doorways on one wall overlap", () => {
+    for (const wall of walls) {
+      const doors = [...(wall.doors ?? [])].sort((a, b) => a.at - b.at);
+      for (let i = 1; i < doors.length; i++) {
+        expect(doors[i]!.at - doors[i]!.width / 2).toBeGreaterThan(doors[i - 1]!.at + doors[i - 1]!.width / 2);
+      }
+    }
+  });
+
+  it("rests furniture only on furniture that exists, in the same room", () => {
+    const { furniture } = VISUALS.apartment;
+    for (const piece of furniture) {
+      if (!piece.restsOn) continue;
+      const support = furniture.find((other) => other.name === piece.restsOn);
+      expect(support?.room, `${piece.name} rests on ${piece.restsOn}`).toBe(piece.room);
+    }
+  });
+
   it("only draws straight walls along x or z", () => {
     for (const wall of walls) {
       const alongX = wall.from[1] === wall.to[1];

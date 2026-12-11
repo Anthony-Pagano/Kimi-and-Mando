@@ -33,7 +33,7 @@ describe("createApartment", () => {
     }
   });
 
-  it("keeps every piece of furniture inside its own room, standing on the floor", () => {
+  it("keeps every piece of furniture inside its own room", () => {
     for (const spec of VISUALS.apartment.furniture) {
       const box = boundsOf(apartment.furniture[spec.name]!);
       const { x, z } = rooms[spec.room];
@@ -42,8 +42,20 @@ describe("createApartment", () => {
       expect(box.max.x, where).toBeLessThanOrEqual(x[1]);
       expect(box.min.z, where).toBeGreaterThanOrEqual(z[0]);
       expect(box.max.z, where).toBeLessThanOrEqual(z[1]);
-      // Nothing sinks into the floor.
-      expect(box.min.y, where).toBeGreaterThanOrEqual(floorThickness - 1e-6);
+    }
+  });
+
+  it("stands each piece on the floor, or on the piece it rests on: never floating or sunk", () => {
+    // Within a centimetre: a sink sits slightly into the counter top.
+    const touching = 0.01;
+    for (const spec of VISUALS.apartment.furniture) {
+      const bottom = boundsOf(apartment.furniture[spec.name]!).min.y;
+      const support = spec.restsOn
+        ? boundsOf(apartment.furniture[spec.restsOn]!).max.y
+        : floorThickness;
+      expect(Math.abs(bottom - support), `${spec.name} on ${spec.restsOn ?? "the floor"}`).toBeLessThanOrEqual(
+        touching,
+      );
     }
   });
 
@@ -53,35 +65,57 @@ describe("createApartment", () => {
     }
   });
 
-  it("leaves every doorway open", () => {
-    for (const wall of walls) {
-      const length = Math.hypot(wall.to[0] - wall.from[0], wall.to[1] - wall.from[1]);
-      const direction = [(wall.to[0] - wall.from[0]) / length, (wall.to[1] - wall.from[1]) / length];
+  /** Points along a wall's centre line, `distance` from its start, at `height` above the ground. */
+  const alongWall = (wall: (typeof walls)[number], distance: number, height: number): Vector3 => {
+    const length = Math.hypot(wall.to[0] - wall.from[0], wall.to[1] - wall.from[1]);
+    return new Vector3(
+      wall.from[0] + ((wall.to[0] - wall.from[0]) / length) * distance,
+      height,
+      wall.from[1] + ((wall.to[1] - wall.from[1]) / length) * distance,
+    );
+  };
+  const inWall = (wallIndex: number, point: Vector3): boolean =>
+    apartment.walls.children[wallIndex]!.children.some((piece) => boundsOf(piece).containsPoint(point));
+
+  it("leaves each doorway open across its whole width, with wall right up to its edges", () => {
+    const nudge = 0.02;
+    walls.forEach((wall, index) => {
       for (const door of wall.doors ?? []) {
-        const centre = new Vector3(
-          wall.from[0] + direction[0]! * door.at,
-          floorThickness + 0.1,
-          wall.from[1] + direction[1]! * door.at,
-        );
-        for (const piece of apartment.walls.children) {
-          expect(boundsOf(piece).containsPoint(centre)).toBe(false);
+        const low = floorThickness + 0.1;
+        const edges = [door.at - door.width / 2, door.at + door.width / 2];
+        // Open: the middle and just inside both edges.
+        for (const distance of [door.at, edges[0]! + nudge, edges[1]! - nudge]) {
+          expect(inWall(index, alongWall(wall, distance, low)), `door at ${door.at}`).toBe(false);
+        }
+        // Wall: just outside both edges.
+        for (const distance of [edges[0]! - nudge, edges[1]! + nudge]) {
+          expect(inWall(index, alongWall(wall, distance, low)), `beside door at ${door.at}`).toBe(true);
         }
       }
-    }
+    });
   });
 
-  it("builds each wall to its configured height, along its whole length apart from doors", () => {
-    const totalLength = walls.reduce((sum, wall) => {
+  it("builds each wall along its own line, at its own height, with one piece per stretch", () => {
+    const { thickness } = VISUALS.apartment.wall;
+    walls.forEach((wall, index) => {
+      const pieces = apartment.walls.children[index]!.children;
+      expect(pieces).toHaveLength((wall.doors?.length ?? 0) + 1);
+      const along = { minX: Math.min(wall.from[0], wall.to[0]), maxX: Math.max(wall.from[0], wall.to[0]) };
+      const alongZ = { minZ: Math.min(wall.from[1], wall.to[1]), maxZ: Math.max(wall.from[1], wall.to[1]) };
+      for (const piece of pieces) {
+        const box = boundsOf(piece);
+        // Inside the wall's strip: its line, widened by half a thickness all round.
+        expect(box.min.x).toBeGreaterThanOrEqual(along.minX - thickness / 2 - 1e-6);
+        expect(box.max.x).toBeLessThanOrEqual(along.maxX + thickness / 2 + 1e-6);
+        expect(box.min.z).toBeGreaterThanOrEqual(alongZ.minZ - thickness / 2 - 1e-6);
+        expect(box.max.z).toBeLessThanOrEqual(alongZ.maxZ + thickness / 2 + 1e-6);
+        expect(box.min.y).toBeCloseTo(0);
+        expect(box.max.y).toBeCloseTo(wall.height);
+      }
+      // The wall reaches both of its ends (and half a thickness beyond, to close corners).
+      expect(inWall(index, alongWall(wall, 0, 0.05))).toBe(true);
       const length = Math.hypot(wall.to[0] - wall.from[0], wall.to[1] - wall.from[1]);
-      const doors = (wall.doors ?? []).reduce((gaps, door) => gaps + door.width, 0);
-      return sum + length - doors;
-    }, 0);
-    let built = 0;
-    for (const piece of apartment.walls.children) {
-      const size = boundsOf(piece).getSize(new Vector3());
-      built += Math.max(size.x, size.z);
-      expect(walls.map((wall) => wall.height)).toContainEqual(expect.closeTo(size.y, 5));
-    }
-    expect(built).toBeCloseTo(totalLength);
+      expect(inWall(index, alongWall(wall, length, 0.05))).toBe(true);
+    });
   });
 });

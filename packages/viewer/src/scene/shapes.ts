@@ -14,9 +14,7 @@ import {
   type BufferGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import type { Part, Visuals } from "../config/visuals";
-
-const degrees = (deg: number): number => (deg * Math.PI) / 180;
+import { degrees, type Part, type Visuals } from "../config/visuals";
 
 /**
  * A cylinder with rounded rims. three.js's own cylinder has sharp edges, so
@@ -56,10 +54,12 @@ function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
     case "cylinder":
       return roundedCylinder(part.radius, part.height, visuals);
     case "sphere":
+      // Top to bottom is half of the way around, so half as many rings as segments.
       return new SphereGeometry(part.radius, rounding.curveSegments, rounding.curveSegments / 2);
     case "capsule":
       return new CapsuleGeometry(part.radius, part.length, rounding.rimSegments, rounding.curveSegments);
     case "torus":
+      // The tube is a full circle, so twice the points of a quarter-circle rim.
       return new TorusGeometry(part.radius, part.tube, rounding.rimSegments * 2, rounding.curveSegments);
   }
 }

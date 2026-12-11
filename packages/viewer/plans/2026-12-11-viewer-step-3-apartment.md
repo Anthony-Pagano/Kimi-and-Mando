@@ -10,14 +10,14 @@ A dollhouse seen from the front right. 11 m wide (x from −5.5 to 5.5) and 8 m 
 
 | Room | x | z | Holds |
 | --- | --- | --- | --- |
-| Bedroom | −5.5 to −1 | −4 to 1 | bed, nightstand, desk with camera and ring light, stool |
+| Bedroom | −5.5 to −1 | −4 to 1 | bed, nightstand, desk with camera and ring light against the low wall (so Mando films facing the viewer), stool |
 | Bathroom | −5.5 to −1 | 1 to 4 | shower in the back corner, basin on the back wall, toilet against the left wall (door into the bedroom) |
 | Kitchen | −1 to 5.5 | −4 to −1.5 | counter with stove and sink, fridge (open to the living area) |
 | Living area | −1 to 5.5 | −1.5 to 4 | couch, TV on a stand, coffee table, rug, front door |
 
-- **Walls:** the back and left walls are full height. The walls between rooms are half height, so the camera sees over them into every room. The front and right walls are a low rim, cut away like a dollhouse, and the front door stands in the right one.
+- **Walls:** the back and left walls are full height. The walls between rooms are low (1 m), so the camera sees over them into every room. The front and right walls are a low rim, cut away like a dollhouse, and the front door stands in the right one.
 - **Doors:** bedroom to living area, bathroom to bedroom, and the front door. Doorways are gaps in the walls.
-- **Toy style:** every shape is rounded (rounded boxes, rounded cylinders, spheres, capsules, tori). No plain boxes or cylinders, which have sharp edges. Matte everywhere; only the TV screen and the ring light glow.
+- **Toy style:** every shape is rounded (rounded boxes, rounded cylinders, spheres, capsules, tori). No plain boxes or cylinders, which have sharp edges. Matte everywhere; only the TV screen, the ring light and the bedside lamp glow.
 
 ## Approach
 

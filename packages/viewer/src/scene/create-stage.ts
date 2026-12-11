@@ -63,7 +63,6 @@ export function createStage(visuals: Visuals): Stage {
   floor.receiveShadow = true;
   scene.add(floor);
 
-
   const { camera: cameraConfig } = visuals;
   const camera = new PerspectiveCamera(cameraConfig.fov, 1, cameraConfig.near, cameraConfig.far);
   camera.position.set(...cameraConfig.position);

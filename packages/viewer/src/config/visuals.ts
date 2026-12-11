@@ -2,8 +2,9 @@
 // speeds. Nothing visual is hard-coded anywhere else (packages/viewer/CLAUDE.md).
 // Colours follow docs/design/art-style.md: soft, warm, toy-like.
 //
-// Units: lengths in metres (three.js units), angles in radians, colours as
-// hex strings. Positions are [x, y, z] with y pointing up.
+// Units: lengths in metres (three.js units), colours as hex strings. Angles
+// are in degrees where written as `turn` or `fov`, and in radians elsewhere
+// (converted with `degrees(…)`). Positions are [x, y, z] with y pointing up.
 
 import type { Room } from "@kimi-mando/shared";
 
@@ -13,8 +14,8 @@ export type Vec3 = readonly [x: number, y: number, z: number];
 /** Writes a position as a Vec3, so its type stays three numbers. */
 const vec3 = (x: number, y: number, z: number): Vec3 => [x, y, z];
 
-/** Degrees to radians, so angles here can be written the readable way. */
-const degrees = (deg: number): number => (deg * Math.PI) / 180;
+/** Degrees to radians, so angles can be written the readable way. Used across the viewer. */
+export const degrees = (deg: number): number => (deg * Math.PI) / 180;
 
 /**
  * One rounded piece of a model (a couch is a base, a back, two arms and
@@ -107,6 +108,12 @@ export interface FurnitureSpec {
   readonly name: string;
   readonly room: Room;
   readonly at: FloorPoint;
+  /**
+   * The piece it sits on (a stove on the counter, a TV on its stand). Left
+   * out, it stands on the floor. A test checks each piece really touches
+   * what holds it up.
+   */
+  readonly restsOn?: string;
   readonly turn?: number;
   readonly parts: readonly Part[];
 }
@@ -125,7 +132,7 @@ const ROOMS: Readonly<Record<Room, RoomSpec>> = {
 };
 
 /** Wall heights: the back and left walls are full; inside walls are low enough to see over; the cut-away front and right are a rim. */
-const WALL_HEIGHT = { full: 2.6, half: 1.2, rim: 0.3 };
+const WALL_HEIGHT = { full: 2.6, half: 1, rim: 0.3 };
 
 const WALLS: readonly WallSpec[] = [
   { from: [-5.5, -4], to: [5.5, -4], height: WALL_HEIGHT.full },
@@ -203,20 +210,22 @@ const FURNITURE: readonly FurnitureSpec[] = [
     name: "tv",
     room: "livingArea",
     at: [2.3, -1.1],
+    restsOn: "tvStand",
     parts: [
       { shape: "box", size: [0.4, 0.06, 0.2], round: 0.03, at: [0, 0.48, 0], color: GADGET },
-      { shape: "box", size: [1.5, 0.88, 0.1], round: 0.05, at: [0, 0.97, 0], color: GADGET },
-      { shape: "box", size: [1.36, 0.74, 0.02], round: 0.01, at: [0, 0.97, 0.05], color: "#2E3A55", glow: "#3B4F7A" },
+      { shape: "box", size: [1.5, 0.88, 0.1], round: 0.05, at: [0, 0.95, 0], color: GADGET },
+      { shape: "box", size: [1.36, 0.74, 0.02], round: 0.01, at: [0, 0.95, 0.05], color: "#2E3A55", glow: "#3B4F7A" },
     ],
   },
   {
-    // Stands in the gap in the right-hand rim.
+    // Stands in the gap in the right-hand rim. Its origin is the hinge (the
+    // front edge), so turning it swings the door open.
     name: "frontDoor",
     room: "livingArea",
-    at: [5.42, 2.6],
+    at: [5.42, 3.1],
     parts: [
-      { shape: "box", size: [0.08, 2.1, 1], round: 0.04, at: [0, 1.05, 0], color: "#E8A87C" },
-      { shape: "sphere", radius: 0.05, at: [-0.06, 1, -0.38], color: "#F2C14E" },
+      { shape: "box", size: [0.08, 2.1, 1], round: 0.04, at: [0, 1.05, -0.5], color: "#E8A87C" },
+      { shape: "sphere", radius: 0.05, at: [-0.06, 1, -0.88], color: "#F2C14E" },
     ],
   },
   // --- Kitchen ---------------------------------------------------------------
@@ -237,6 +246,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
     name: "stove",
     room: "kitchen",
     at: [1, -3.6],
+    restsOn: "counter",
     parts: [
       { shape: "box", size: [0.8, 0.03, 0.55], round: 0.012, at: [0, 0.935, 0], color: "#5A5560" },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.955, -0.13], color: "#3A3640" },
@@ -250,6 +260,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
     name: "sink",
     room: "kitchen",
     at: [2.8, -3.6],
+    restsOn: "counter",
     parts: [
       { shape: "box", size: [0.7, 0.04, 0.45], round: 0.02, at: [0, 0.93, 0], color: "#CFE6EA" },
       { shape: "capsule", radius: 0.03, length: 0.25, at: [0, 1.08, -0.2], color: METAL },
@@ -288,11 +299,11 @@ const FURNITURE: readonly FurnitureSpec[] = [
     room: "bedroom",
     at: [-4.2, -2.8],
     parts: [
-      { shape: "box", size: [1.6, 0.3, 2.15], round: 0.1, at: [0, 0.2, 0], color: WOOD.mid },
-      { shape: "box", size: [1.7, 1, 0.16], round: 0.08, at: [0, 0.55, -1.08], color: WOOD.dark },
-      { shape: "box", size: [1.5, 0.22, 2], round: 0.1, at: [0, 0.45, 0.02], color: "#FFF8F0" },
-      { shape: "box", size: [1.54, 0.08, 1.3], round: 0.04, at: [0, 0.58, 0.35], color: "#9DB7E0" },
-      { shape: "box", size: [0.9, 0.16, 0.4], round: 0.08, at: [0, 0.64, -0.72], color: PORCELAIN },
+      { shape: "box", size: [1.6, 0.3, 2.15], round: 0.1, at: [0, 0.15, 0], color: WOOD.mid },
+      { shape: "box", size: [1.7, 1, 0.16], round: 0.08, at: [0, 0.5, -1.08], color: WOOD.dark },
+      { shape: "box", size: [1.5, 0.22, 2], round: 0.1, at: [0, 0.41, 0.02], color: "#FFF8F0" },
+      { shape: "box", size: [1.54, 0.08, 1.3], round: 0.04, at: [0, 0.55, 0.35], color: "#9DB7E0" },
+      { shape: "box", size: [0.9, 0.16, 0.4], round: 0.08, at: [0, 0.58, -0.72], color: PORCELAIN },
     ],
   },
   {
@@ -306,19 +317,24 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
   {
+    // Against the low wall to the living area, turned so the camera on it
+    // points into the room (−x) at the stool: Mando films facing the viewer.
     name: "desk",
     room: "bedroom",
-    at: [-2, -3.55],
+    at: [-1.45, -2.4],
+    turn: -90,
     parts: [
       { shape: "box", size: [1.2, 0.06, 0.6], round: 0.03, at: [0, 0.74, 0], color: WOOD.light },
       ...legs(0.54, 0.24, 0.71, 0.04, WOOD.mid),
     ],
   },
   {
-    // On a little tripod on the desk, pointing at the stool (+z).
+    // On a little tripod on the desk, pointing at the stool.
     name: "camera",
     room: "bedroom",
-    at: [-2, -3.55],
+    at: [-1.45, -2.4],
+    turn: -90,
+    restsOn: "desk",
     parts: [
       { shape: "cylinder", radius: 0.015, height: 0.24, at: [0, 0.89, 0.05], color: GADGET },
       { shape: "box", size: [0.2, 0.13, 0.12], round: 0.03, at: [0, 1.02, 0.05], color: GADGET },
@@ -329,16 +345,19 @@ const FURNITURE: readonly FurnitureSpec[] = [
     // Around the camera, facing the stool.
     name: "ringLight",
     room: "bedroom",
-    at: [-2, -3.55],
+    at: [-1.45, -2.4],
+    turn: -90,
+    restsOn: "desk",
     parts: [
       { shape: "torus", radius: 0.22, tube: 0.03, at: [0, 1.02, 0.02], color: "#FFF8EE", glow: "#FFF1DA" },
-      { shape: "capsule", radius: 0.015, length: 0.03, at: [0, 0.785, 0.02], color: GADGET },
+      { shape: "capsule", radius: 0.015, length: 0.03, at: [0, 0.8, 0.02], color: GADGET },
     ],
   },
   {
+    // Where Mando sits to film, facing the camera (and the viewer).
     name: "stool",
     room: "bedroom",
-    at: [-2, -2.85],
+    at: [-2.25, -2.4],
     parts: [
       { shape: "cylinder", radius: 0.22, height: 0.08, at: [0, 0.48, 0], color: "#E8A87C" },
       { shape: "cylinder", radius: 0.04, height: 0.44, at: [0, 0.22, 0], color: WOOD.mid },
@@ -347,7 +366,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
   },
   // --- Bathroom ----------------------------------------------------------------
   {
-    // In the back-left corner of the bathroom, a short curtain on its open side.
+    // In the back-left corner of the bathroom, a short curtain on a rail on its open side.
     name: "shower",
     room: "bathroom",
     at: [-4.85, 1.65],
@@ -356,7 +375,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "cylinder", radius: 0.025, height: 1.9, at: [-0.45, 1, -0.45], color: METAL },
       { shape: "capsule", radius: 0.02, length: 0.15, at: [-0.38, 1.95, -0.45], turn: [0, 0, 90], color: METAL },
       { shape: "sphere", radius: 0.1, stretch: [1, 0.4, 1], at: [-0.28, 1.93, -0.45], color: METAL },
-      { shape: "box", size: [0.04, 1.7, 0.5], round: 0.02, at: [0.53, 1, -0.3], color: "#F7C6D9" },
+      { shape: "capsule", radius: 0.015, length: 1, at: [0.53, 1.88, 0], turn: [90, 0, 0], color: METAL },
+      { shape: "box", size: [0.04, 1.7, 0.5], round: 0.02, at: [0.53, 1.02, -0.3], color: "#F7C6D9" },
     ],
   },
   {

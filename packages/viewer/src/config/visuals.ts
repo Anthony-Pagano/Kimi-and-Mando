@@ -437,6 +437,82 @@ const MANDO_COLORS = {
   slides: "#3E8E9B",
   claws: "#EADFCB",
   eyeWhite: "#FFF8EE",
+  /** His pupils and the inside of his open mouth: darker than his nose. */
+  pupil: "#2A1E18",
+  mouth: "#5A2E2A",
+  tongue: "#E58C8C",
+  /** The soft pink blush on his cheeks. */
+  blush: "#EDB1A8",
+  /** The guilty face's sweat drop. */
+  sweat: "#9BD3F0",
+};
+
+/**
+ * The moods each of them can show (the world's lists: Mando's and Kimi's
+ * `mood`). The first is the default, shown until another arrives.
+ */
+export const MANDO_MOODS = ["bored", "smug", "guilty", "excited"] as const;
+export const KIMI_MOODS = ["calm", "frustrated", "fed up"] as const;
+export type MandoMoodName = (typeof MANDO_MOODS)[number];
+export type KimiMoodName = (typeof KIMI_MOODS)[number];
+
+/** The name of the piece holding one of Mando's faces: "bored" → "faceBored". */
+export function faceName(mood: MandoMoodName): string {
+  return `face${mood.charAt(0).toUpperCase()}${mood.slice(1)}`;
+}
+
+/** A pair of eyes: a white on each eye patch, with a pupil (left eye +x first). */
+function eyes(white: { radius: number; stretch: Vec3; y: number }, pupil: { radius: number; dx: number; dy: number }): Part[] {
+  return [1, -1].flatMap((side) => [
+    { shape: "sphere", radius: white.radius, stretch: white.stretch, at: [side * 0.075, white.y, 0.258], color: MANDO_COLORS.eyeWhite },
+    { shape: "sphere", radius: pupil.radius, at: [side * 0.075 + pupil.dx, white.y + pupil.dy, 0.268], color: MANDO_COLORS.pupil },
+  ] satisfies Part[]);
+}
+
+/** The blush, the same on every face. */
+const BLUSH: Part[] = [1, -1].map((side) => ({
+  shape: "sphere",
+  radius: 0.03,
+  stretch: [1.3, 0.6, 0.3],
+  at: [side * 0.115, 0.165, 0.225],
+  color: MANDO_COLORS.blush,
+}));
+
+/**
+ * His faces, one per mood (art-style.md), on the front of his head. Only the
+ * current mood's is shown. The fur, cream mask, eye patches and nose are on
+ * the head itself and never change.
+ */
+const MANDO_FACES: Readonly<Record<MandoMoodName, readonly Part[]>> = {
+  // Sleepy half-closed eyes, a lazy half-smile.
+  bored: [
+    ...eyes({ radius: 0.026, stretch: [1, 0.35, 0.5], y: 0.236 }, { radius: 0.009, dx: 0, dy: -0.002 }),
+    { shape: "capsule", radius: 0.007, length: 0.045, at: [0.008, 0.118, 0.232], turn: [0, 0, 80], color: MANDO_COLORS.mouth },
+    ...BLUSH,
+  ],
+  // Eyes narrowed and sliding sideways, a lopsided smirk up to one side.
+  smug: [
+    ...eyes({ radius: 0.026, stretch: [1, 0.28, 0.5], y: 0.238 }, { radius: 0.008, dx: 0.012, dy: 0 }),
+    { shape: "capsule", radius: 0.008, length: 0.06, at: [0.018, 0.122, 0.232], turn: [0, 0, 62], color: MANDO_COLORS.mouth },
+    ...BLUSH,
+  ],
+  // Wide eyes looking away to the side, a small wobbly mouth, and a sweat drop.
+  guilty: [
+    ...eyes({ radius: 0.026, stretch: [1, 0.8, 0.5], y: 0.242 }, { radius: 0.011, dx: -0.013, dy: 0.002 }),
+    { shape: "capsule", radius: 0.006, length: 0.03, at: [0, 0.115, 0.233], turn: [0, 0, 95], color: MANDO_COLORS.mouth },
+    { shape: "sphere", radius: 0.022, stretch: [0.75, 1.15, 0.75], at: [0.2, 0.33, 0.12], color: MANDO_COLORS.sweat },
+    ...BLUSH,
+  ],
+  // Big round sparkly eyes, a wide open smile.
+  excited: [
+    ...eyes({ radius: 0.032, stretch: [1, 1.05, 0.5], y: 0.244 }, { radius: 0.017, dx: 0, dy: -0.002 }),
+    ...[1, -1].map(
+      (side): Part => ({ shape: "sphere", radius: 0.006, at: [side * 0.075 + 0.006, 0.252, 0.276], color: MANDO_COLORS.eyeWhite }),
+    ),
+    { shape: "sphere", radius: 0.034, stretch: [1.35, 0.75, 0.35], at: [0, 0.112, 0.226], color: MANDO_COLORS.mouth },
+    { shape: "sphere", radius: 0.018, stretch: [1.3, 0.6, 0.35], at: [0, 0.098, 0.234], color: MANDO_COLORS.tongue },
+    ...BLUSH,
+  ],
 };
 
 /** A hibiscus on his shirt: a pale flower, a yellow centre and a leaf, flat against the shirt at `at`. */
@@ -515,18 +591,18 @@ const MANDO_MODEL: PartGroup = {
       pivot: [0, 1, 0],
       parts: [
         { shape: "sphere", radius: 0.25, at: [0, 0.24, 0], color: MANDO_COLORS.fur },
-        // Cream face mask, dark droopy eye patches, sleepy eyes, big nose.
+        // Cream face mask, dark droopy eye patches, big nose. The eyes and mouth are his face, which changes with his mood (below).
         { shape: "sphere", radius: 0.19, stretch: [1.05, 0.85, 0.5], at: [0, 0.21, 0.15], color: MANDO_COLORS.face },
         { shape: "sphere", radius: 0.065, stretch: [1.3, 0.8, 0.4], at: [-0.075, 0.24, 0.235], color: MANDO_COLORS.eyePatches },
         { shape: "sphere", radius: 0.065, stretch: [1.3, 0.8, 0.4], at: [0.075, 0.24, 0.235], color: MANDO_COLORS.eyePatches },
-        { shape: "sphere", radius: 0.024, stretch: [1, 0.6, 0.5], at: [-0.075, 0.245, 0.258], color: MANDO_COLORS.eyeWhite },
-        { shape: "sphere", radius: 0.024, stretch: [1, 0.6, 0.5], at: [0.075, 0.245, 0.258], color: MANDO_COLORS.eyeWhite },
         { shape: "sphere", radius: 0.04, stretch: [1.3, 0.9, 0.8], at: [0, 0.17, 0.27], color: MANDO_COLORS.nose },
         // The scruffy tuft on top.
         { shape: "sphere", radius: 0.06, at: [0, 0.48, 0], color: MANDO_COLORS.tuft },
         { shape: "sphere", radius: 0.05, at: [-0.06, 0.465, 0.03], color: MANDO_COLORS.tuft },
         { shape: "sphere", radius: 0.05, at: [0.06, 0.465, 0.03], color: MANDO_COLORS.tuft },
       ],
+      // One face per mood, named "face" + the mood ("faceBored"…); only one is shown at a time.
+      children: MANDO_MOODS.map((mood) => ({ name: faceName(mood), pivot: [0, 0, 0], parts: MANDO_FACES[mood] })),
     },
     // Arms are named for his own left and right (he faces +z, so his left is +x), like a rig's bones.
     mandoArm("armLeft", 1),
@@ -878,6 +954,43 @@ const CHARACTERS = {
   },
   kimi: {
     model: KIMI_MODEL,
+    /**
+     * Her moods as particles from her snout (art-style.md): lilac-grey smoke
+     * puffs when frustrated, a tiny orange and yellow flame when fed up.
+     * Calm shows nothing. Sizes are radii in metres, speeds in metres per
+     * second, times in seconds.
+     */
+    moods: {
+      /** The most particles out at once (made once, reused). */
+      pool: 48,
+      /** Where they come from, in her head's frame: just in front of her snout. */
+      snout: [0, 0.07, 0.13] as Vec3,
+      smoke: {
+        colors: ["#D6D0E3"] as readonly string[],
+        /** One puff every this many seconds. */
+        every: 0.4,
+        life: 1.8,
+        /** How fast they float up, and how far they wander sideways. */
+        rise: 0.22,
+        drift: 0.05,
+        /** Radius when it appears, and when it has faded away. */
+        size: [0.014, 0.042] as readonly [number, number],
+        opacity: 0.7,
+        /** Glow (0 = none): smoke doesn't glow. */
+        glow: 0,
+      },
+      flame: {
+        colors: ["#FF8A3D", "#FFD45C"] as readonly string[],
+        every: 0.05,
+        life: 0.4,
+        rise: 0.16,
+        drift: 0.015,
+        // Flames shrink as they rise.
+        size: [0.02, 0.005] as readonly [number, number],
+        opacity: 0.95,
+        glow: 1,
+      },
+    },
     /**
      * Where she hovers beside his shoulder, by his pose: out to his left, up and
      * forward of it, in metres (turned with him; "up" stays up). Higher when he lies

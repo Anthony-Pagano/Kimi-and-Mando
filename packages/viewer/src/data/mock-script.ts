@@ -7,6 +7,7 @@
 // action he can do there (scrolling anywhere, filming in the living area).
 // The words are invented for testing.
 
+import type { KimiMoodName, MandoMoodName } from "../config/visuals";
 import type {
   EpochMs,
   KimiActionName,
@@ -37,6 +38,8 @@ export interface MandoBeat {
   /** Where he is when it ends, if somewhere else (home from a shift: the living area). */
   readonly endRoom?: MandoLocation;
   readonly thought: string;
+  /** How he comes across (his face). Left out: as he was. */
+  readonly mood?: MandoMoodName;
   /** What he says out loud; "" for nothing. */
   readonly speech: string;
   /** Events that happen when the action ends, like a post's payout. */
@@ -56,6 +59,8 @@ export interface KimiBeat {
   /** How long it takes; 0 for `wait`. */
   readonly minutes: number;
   readonly thought: string;
+  /** How she comes across (smoke or flame). Left out: as she was. */
+  readonly mood?: KimiMoodName;
   /** Her words; "" for nothing. */
   readonly speech: string;
   /**
@@ -195,6 +200,7 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "wait",
     minutes: 0,
     thought: "He'll be up soon. Shift today. Clothes first, then the nudge.",
+    mood: "calm",
     speech: "",
   },
   {
@@ -213,6 +219,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 5,
     room: "bedroom",
     thought: "Did I post last night's video? Let's just post it now.",
+    mood: "excited",
     speech: "",
     rejected: "He has no filmed video to post.",
   },
@@ -223,6 +230,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 30,
     room: "bedroom",
     thought: "Just checking what happened overnight. Five minutes. Maybe twenty.",
+    mood: "guilty",
     speech: "",
   },
   {
@@ -231,6 +239,7 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "talkToMando",
     minutes: 5,
     thought: "He's been scrolling for ten minutes. Gently.",
+    mood: "frustrated",
     speech: "Morning! Your work things are by the door. The shift starts at nine.",
   },
   {
@@ -240,6 +249,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 5,
     room: "bedroom",
     thought: "She laid out my clothes again. That's either sweet or a trap.",
+    mood: "smug",
     speech: "Yeah, yeah. I saw. I'm getting up. Spiritually.",
   },
   {
@@ -258,6 +268,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 15,
     room: "kitchen",
     thought: "Cold leftovers. The breakfast of champions who are running late.",
+    mood: "bored",
     speech: "",
   },
   {
@@ -266,6 +277,7 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "encourageOrPraise",
     minutes: 5,
     thought: "Showered and eating before nine. Tell him, don't make it a big deal.",
+    mood: "calm",
     speech: "Look at you, up and fed. Today's going to be a good one.",
   },
   {
@@ -302,6 +314,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 180,
     room: "livingArea",
     thought: "Earned it. Nobody talk to me for three hours.",
+    mood: "smug",
     speech: "I'm home! And I'm not here. Gaming.",
   },
   {
@@ -310,6 +323,7 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "talkToMando",
     minutes: 5,
     thought: "He's been staring at that screen for half an hour. Quick check-in.",
+    mood: "frustrated",
     speech: "Hey, proud of you for the shift today!",
     rejected: "He's in the middle of a gaming marathon and can't hear her.",
   },
@@ -337,6 +351,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 5,
     room: "livingArea",
     thought: "This is the one. I can feel it.",
+    mood: "excited",
     speech: "Posted! Go, little video, go.",
     onFinish: [{ type: "contentPosted", outcome: "flop", coins: 1, followers: 2 }],
   },
@@ -355,6 +370,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 30,
     room: "kitchen",
     thought: "Two followers. That's two people. That's basically a crowd.",
+    mood: "excited",
     speech: "",
   },
   {
@@ -373,6 +389,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 60,
     room: "livingArea",
     thought: "One episode. Then I'm a responsible adult.",
+    mood: "guilty",
     speech: "",
   },
   {
@@ -381,6 +398,7 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "talkToMando",
     minutes: 5,
     thought: "Early night would help tomorrow. Suggest, don't push.",
+    mood: "fed up",
     speech: "Big day done. Early night? You've got another shift tomorrow.",
   },
   {
@@ -390,6 +408,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 5,
     room: "livingArea",
     thought: "She's right, which is the annoying part.",
+    mood: "guilty",
     speech: "Yeah, okay. After this. I mean it this time.",
   },
   {
@@ -408,6 +427,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 540,
     room: "bedroom",
     thought: "Tomorrow-me can deal with tomorrow.",
+    mood: "bored",
     speech: "Night, Kimi.",
   },
 ];

@@ -486,4 +486,38 @@ describe("the director", () => {
     });
     expect(body.position.y).toBeCloseTo(0);
   });
+
+  it("shows the moods on new turns: his face, her smoke, and keeps them when a turn has none", () => {
+    const withMood = (who: "mando" | "kimi", mood: string | undefined, at: number): LogEntry => ({
+      kind: "mind",
+      mind: {
+        at,
+        who,
+        response: { thought: "…", speech: "", action: who === "mando" ? "scrollPhone" : "wait", ...(mood ? { mood } : {}) },
+        outcome: "started",
+        reason: null,
+        words: null,
+      } as never,
+    });
+    const faceShown = (): string[] =>
+      ["faceBored", "faceSmug", "faceGuilty", "faceExcited"].filter((name) => director.mando.pieces[name]!.visible);
+    const smoke = (): number => director.group.getObjectByName("kimiParticles")!.children.filter((child) => child.visible).length;
+
+    director.apply(update("livingArea", "watchTv"));
+    director.tick(0);
+    expect(director.moods).toEqual({ mando: "bored", kimi: "calm" });
+    expect(faceShown()).toEqual(["faceBored"]);
+    run(director, 2);
+    expect(smoke()).toBe(0);
+
+    director.apply(withLog(update("livingArea", "scrollPhone"), [withMood("mando", "smug", 1), withMood("kimi", "frustrated", 2)]));
+    run(director, 2);
+    expect(faceShown()).toEqual(["faceSmug"]);
+    expect(smoke()).toBeGreaterThan(0);
+
+    director.apply(withLog(update("livingArea", "scrollPhone"), [withMood("mando", undefined, 3)]));
+    run(director, 1);
+    expect(director.moods).toEqual({ mando: "smug", kimi: "frustrated" });
+    expect(faceShown()).toEqual(["faceSmug"]);
+  });
 });

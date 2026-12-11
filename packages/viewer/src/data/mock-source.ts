@@ -107,6 +107,8 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       speech: beat.speech,
       action: beat.action,
       minutes: beat.minutes,
+      // The world's replies may carry a mood (optional); the script gives some.
+      ...(beat.mood ? { mood: beat.mood } : {}),
     };
     if (beat.rejected !== undefined) {
       // Refused: only his thought, with the reason. Nothing is said or done.
@@ -144,7 +146,12 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
   }
 
   function playKimi(beat: KimiBeat, time: EpochMs): LogEntry[] {
-    const response = { thought: beat.thought, speech: beat.speech, action: beat.action };
+    const response = {
+      thought: beat.thought,
+      speech: beat.speech,
+      action: beat.action,
+      ...(beat.mood ? { mood: beat.mood } : {}),
+    };
     if (beat.rejected !== undefined) {
       // Refused: only her thought, with the reason. Nothing is said or done.
       return [

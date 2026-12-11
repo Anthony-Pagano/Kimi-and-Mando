@@ -10,7 +10,10 @@ import type { WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import { createKimiAnimator } from "./kimi-motion";
 import { placeholderMando, type MandoModel } from "./load-mando";
+import { createKimiParticles } from "./kimi-particles";
 import { createMandoAnimator } from "./mando-animator";
+import { createMandoFace } from "./mando-face";
+import { DEFAULT_MOODS, nextMoods, type Moods } from "./moods";
 import { clipFor, liftFor } from "./mando-clips";
 import { createKimi, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
@@ -25,6 +28,8 @@ export interface Director {
   readonly frontDoor: Object3D;
   /** The clip Mando is playing (or blending into). */
   readonly mandoClip: ClipName | null;
+  /** How each of them feels, from their latest turn with a mood. */
+  readonly moods: Moods;
   /** Takes in a world update: sets where each of them is heading. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
@@ -180,6 +185,19 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     frontDoor.rotation.y = now + Math.max(-most, Math.min(most, wanted - now));
   }
 
+  // --- Moods ---------------------------------------------------------------
+  // His face and her smoke or flame. Only new turns come in (see follow-world.ts).
+  const face = createMandoFace(mando);
+  const particles = createKimiParticles(kimi, visuals, random);
+  group.add(particles.group);
+  let moods = DEFAULT_MOODS;
+
+  function feel(next: Moods): void {
+    if (next.mando !== moods.mando) face.show(next.mando);
+    if (next.kimi !== moods.kimi) particles.setMood(next.kimi);
+    moods = next;
+  }
+
   // --- Kimi ----------------------------------------------------------------
   let aim: KimiAim = { kind: "mando" };
   const kimiAnimator = createKimiAnimator(kimi, visuals);
@@ -286,6 +304,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     get mandoClip() {
       return mandoAnimator.playing;
     },
+    get moods() {
+      return moods;
+    },
     apply({ state, log }) {
       // A line said aloud (not written or unheard) catches her attention.
       for (const entry of log) {
@@ -294,6 +315,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
           attentionUntil = elapsed + config.kimi.motion.listen.seconds;
         }
       }
+      feel(nextMoods(moods, log));
       mando.pieces.phone!.visible = state.items.phone === "withMando";
       action = state.mando.activity?.action ?? null;
       const next = spotFor(state.mando, target, visuals);
@@ -318,6 +340,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       moveMando(seconds);
       swingDoor(seconds);
       if (kimiPlaced) moveKimi(seconds);
+      particles.update(seconds);
     },
   };
 }

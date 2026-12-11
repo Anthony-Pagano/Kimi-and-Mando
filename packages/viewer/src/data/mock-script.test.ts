@@ -94,11 +94,13 @@ describe("MOCK_DAY", () => {
               speech: beat.speech,
               action: beat.action,
               minutes: beat.minutes,
+              mood: beat.mood,
             })
           : kimiResponseSchema.safeParse({
               thought: beat.thought,
               speech: beat.speech,
               action: beat.action,
+              mood: beat.mood,
             });
       expect(reply.success, `${beat.at} ${beat.who} ${beat.action}`).toBe(true);
     }

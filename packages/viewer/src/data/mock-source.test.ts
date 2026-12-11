@@ -333,4 +333,37 @@ describe("createMockSource", () => {
     play(1);
     expect(updates).toHaveLength(2);
   });
+
+  describe("how fast game time runs between beats", () => {
+    it("runs each beat's own action over the beat, up to the next beat", () => {
+      const update = play(3); // the shift, 08:00 for 240 minutes
+      expect(update.pace).toBe((240 * MINUTE) / BEAT_MS);
+      expect(update.until).toBe(at(9));
+    });
+
+    it("keeps the pace through a beat with no length of its own", () => {
+      const sleep = play(7); // the sleep at 22:00…
+      expect(sleep.until).toBe(MIDNIGHT + DAY + at(6, 45) - MIDNIGHT);
+      vi.advanceTimersByTime(BEAT_MS); // …then the next morning's wait
+      expect(updates.at(-1)!.pace).toBe(sleep.pace);
+      expect(updates.at(-1)!.pace).toBe((540 * MINUTE) / BEAT_MS);
+    });
+
+    it("plays a beat for its own real length when it has one", () => {
+      source.stop();
+      const slow = SCRIPT.map((beat, index) => (index === 2 ? { ...beat, realSeconds: 3 } : beat));
+      const timed = createMockSource({ script: slow, firstMidnight: MIDNIGHT, beatIntervalMs: BEAT_MS });
+      const seen: WorldUpdate[] = [];
+      timed.subscribe((each) => seen.push(each));
+      timed.start();
+      vi.advanceTimersByTime(3 * BEAT_MS); // three beats played: the shift is the latest
+      expect(seen.at(-1)!.pace).toBe((240 * MINUTE) / 3000);
+      vi.advanceTimersByTime(3000 - 1);
+      expect(seen.at(-1)!.state.time).toBe(at(8));
+      vi.advanceTimersByTime(1);
+      expect(seen.at(-1)!.state.time).toBe(at(9));
+      timed.stop();
+    });
+  });
 });
+

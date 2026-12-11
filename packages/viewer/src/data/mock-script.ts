@@ -49,6 +49,8 @@ export interface MandoBeat {
    * and nothing is said; only his thought is shown.
    */
   readonly rejected?: string;
+  /** Real seconds this beat plays before the next, if not the usual (long actions that move about need longer). */
+  readonly realSeconds?: number;
 }
 
 /** Kimi does something. `wait` is silent: only her thought. */
@@ -71,6 +73,8 @@ export interface KimiBeat {
   readonly words?: "written" | "unheard";
   /** Set when the world refuses the action: the reason. Then only her thought is shown. */
   readonly rejected?: string;
+  /** Real seconds this beat plays before the next, if not the usual. */
+  readonly realSeconds?: number;
 }
 
 export type Beat = MandoBeat | KimiBeat;

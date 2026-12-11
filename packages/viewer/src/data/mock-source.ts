@@ -1,4 +1,6 @@
-// Plays a mock script as a WorldSource, one beat every few real seconds. It
+// Plays a mock script as a WorldSource, one beat every few real seconds
+// (a beat can ask for longer). Each update says how fast game time runs
+// until the next beat: the beat's own action plays out over the beat. It
 // doesn't simulate: needs, coins and points never change, and whether an
 // action is refused or words are heard is written in the script. Its only
 // bookkeeping is ending an action when its time is up, and moving Mando to
@@ -26,7 +28,7 @@ export interface MockSourceOptions {
   readonly script: readonly Beat[];
   /** Midnight (Sydney) at the start of the first day played. */
   readonly firstMidnight: EpochMs;
-  /** Real milliseconds between beats. */
+  /** Real milliseconds between beats, unless a beat asks for its own. */
   readonly beatIntervalMs: number;
 }
 
@@ -52,7 +54,9 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
 
   const listeners = new Set<UpdateListener>();
   let latest: WorldUpdate | null = null;
-  let timer: ReturnType<typeof setInterval> | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  /** How fast game time runs after the latest beat (game ms per real ms); a beat with no action of its own keeps it. */
+  let pace = 0;
 
   let state: WorldState = mockStartState(firstMidnight, script);
   // The start state's sleep has nothing to do when it ends.
@@ -194,20 +198,31 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     return [mind, event({ type: "kimiActionStarted", at: time, action: beat.action, words: beat.speech })];
   }
 
+  /** The game time of the beat at `index` on loop day `onDay`. */
+  const beatTime = (index: number, onDay: number): EpochMs =>
+    firstMidnight + (onDay * DAY_MINUTES + clockMinutes(script[index]!.at)) * MINUTE_MS;
+
+  /** Real milliseconds a beat plays before the next. */
+  const realLength = (beat: Beat): number => (beat.realSeconds !== undefined ? beat.realSeconds * 1000 : beatIntervalMs);
+
   function playNextBeat(): void {
     const beat = script[beatIndex]!;
-    const time = firstMidnight + (day * DAY_MINUTES + clockMinutes(beat.at)) * MINUTE_MS;
+    const time = beatTime(beatIndex, day);
 
     const log = finishActionsDueBy(time);
     log.push(...(beat.who === "mando" ? playMando(beat, time) : playKimi(beat, time)));
     state = { ...state, time };
+    // The beat's own action plays out over the beat. Waiting and refused
+    // actions have none, so whatever's still going carries on at the same pace.
+    if (beat.minutes > 0 && beat.rejected === undefined) pace = (beat.minutes * MINUTE_MS) / realLength(beat);
 
     beatIndex += 1;
     if (beatIndex === script.length) {
       beatIndex = 0;
       day += 1;
     }
-    send({ state, log });
+    send({ state, log, pace, until: beatTime(beatIndex, day) });
+    timer = setTimeout(playNextBeat, realLength(beat));
   }
 
   return {
@@ -220,11 +235,11 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     },
     start() {
       if (timer !== null) return;
-      if (latest === null) send({ state, log: [] });
-      timer = setInterval(playNextBeat, beatIntervalMs);
+      if (latest === null) send({ state, log: [], pace, until: beatTime(beatIndex, day) });
+      timer = setTimeout(playNextBeat, beatIntervalMs);
     },
     stop() {
-      if (timer !== null) clearInterval(timer);
+      if (timer !== null) clearTimeout(timer);
       timer = null;
     },
   };

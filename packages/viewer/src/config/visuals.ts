@@ -1458,8 +1458,8 @@ export const VISUALS = {
   mock: {
     /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */
     firstMidnight: "2026-12-09T00:00:00+11:00",
-    /** Real seconds between beats of the script: long enough for Mando to walk to his spot. */
-    secondsPerBeat: 10,
+    /** Real seconds between beats of the script: long enough for Mando to walk to his spot and settle, and to see what he does there. A beat can ask for longer. */
+    secondsPerBeat: 20,
   },
 };
 

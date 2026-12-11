@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { kimiTurn, mandoTurn } from "../ui/test-entries";
 import type { WorldUpdate } from "./feed";
-import { createLiveSource, readMessage, type Connection, type SocketLike } from "./live-source";
+import { createLiveSource, livePace, readMessage, type Connection, type SocketLike } from "./live-source";
 import { mockStartState } from "./mock-script";
 
 const state = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
@@ -42,11 +42,17 @@ class FakeSocket implements SocketLike {
   }
 }
 
+/** The real time the source reads (a stand-in for the page's clock), in milliseconds. */
+let realNow = 0;
+
 function setUp() {
+  realNow = 0;
   const sockets: FakeSocket[] = [];
   const source = createLiveSource({
     url: "ws://127.0.0.1:9999/",
     retrySeconds: 3,
+    displayClock: VISUALS.displayClock,
+    realNow: () => realNow,
     open: (url) => {
       const socket = new FakeSocket(url);
       sockets.push(socket);
@@ -75,7 +81,7 @@ describe("the live world source", () => {
     last().opens();
     const backlog = [mandoTurn(1, "Earlier.")];
     last().says(hello(backlog));
-    expect(updates).toEqual([{ state, clock, log: [], backlog }]);
+    expect(updates).toEqual([{ state, clock, log: [], backlog, pace: expect.any(Number), until: expect.any(Number) }]);
     expect(source.connection).toBe("live");
   });
 
@@ -91,8 +97,8 @@ describe("the live world source", () => {
     // An update with an empty log: only the clock changed (a speed change).
     last().says(update([], "paused"));
     expect(updates.slice(1)).toEqual([
-      { state, clock, log },
-      { state, clock: { ...clock, speed: "paused" }, log: [] },
+      { state, clock, log, pace: expect.any(Number), until: expect.any(Number) },
+      { state, clock: { ...clock, speed: "paused" }, log: [], pace: 0, until: expect.any(Number) },
     ]);
   });
 
@@ -164,6 +170,7 @@ describe("the live world source", () => {
     const source = createLiveSource({
       url: "not an address",
       retrySeconds: 3,
+      displayClock: VISUALS.displayClock,
       open: () => {
         throw new SyntaxError("The URL 'not an address' is invalid.");
       },
@@ -228,4 +235,31 @@ describe("the live world source", () => {
     source.subscribe((each) => late.push(each));
     expect(late).toEqual([{ state, clock, log: [] }]);
   });
+
+  it("says how fast game time runs: as the clock says, or measured in fast-forward", () => {
+    expect(livePace([], "realTime")).toBe(1);
+    expect(livePace([{ gameMs: 0, realMs: 0 }], "paused")).toBe(0);
+    // Too few updates to measure yet: stand still rather than guess.
+    expect(livePace([{ gameMs: 0, realMs: 0 }], "fastForward")).toBe(0);
+    // 10 game minutes in 2 real seconds, over three updates.
+    const history = [
+      { gameMs: 0, realMs: 0 },
+      { gameMs: 300_000, realMs: 1000 },
+      { gameMs: 600_000, realMs: 2000 },
+    ];
+    expect(livePace(history, "fastForward")).toBe(300);
+  });
+
+  it("gives each update a pace, and a limit a little past its time", () => {
+    const { source, updates, last } = setUp();
+    source.start();
+    last().opens();
+    last().says(hello());
+    const limit = state.time + VISUALS.displayClock.maxAheadMinutes * 60_000;
+    expect(updates.at(-1)).toMatchObject({ pace: 0, until: limit });
+    realNow = 1000;
+    last().says(update([], "realTime"));
+    expect(updates.at(-1)).toMatchObject({ pace: 1, until: limit });
+  });
 });
+

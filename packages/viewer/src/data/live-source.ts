@@ -5,8 +5,10 @@
 // a speed change. If the connection drops, this tries again every few
 // seconds, and the next hello covers whatever was missed.
 
-import { PROTOCOL_VERSION, type ServerMessage, type Speed } from "@kimi-mando/shared";
+import { PROTOCOL_VERSION, type ServerMessage, type Speed, type WorldState } from "@kimi-mando/shared";
+import type { Visuals } from "../config/visuals";
 import type { UpdateListener, WorldSource, WorldUpdate } from "./feed";
+import { MINUTE_MS } from "./mock-script";
 
 /**
  * Where the connection is: trying to connect, live, or given up because the
@@ -42,6 +44,31 @@ export interface LiveSourceOptions {
   readonly retrySeconds: number;
   /** Opens a socket. Default: the browser's WebSocket. */
   readonly open?: (url: string) => SocketLike;
+  /** How far ahead of the last update the shown time may run, and how fast-forward's pace is measured. */
+  readonly displayClock: Visuals["displayClock"];
+  /** The page's real time in milliseconds, for measuring fast-forward. Default: `performance.now`. */
+  readonly realNow?: () => number;
+}
+
+/** When an update arrived: its game time and the real time it came. */
+export interface Arrival {
+  readonly gameMs: number;
+  readonly realMs: number;
+}
+
+/**
+ * How fast game time runs, in game milliseconds per real millisecond: 1 at
+ * real time, 0 when paused. Fast-forward has no fixed speed (it goes as
+ * fast as the AI answers), so it's measured from the recent updates, oldest
+ * first; with fewer than two there's nothing to measure, so 0.
+ */
+export function livePace(recent: readonly Arrival[], speed: Speed): number {
+  if (speed === "realTime") return 1;
+  if (speed === "paused") return 0;
+  const oldest = recent[0];
+  const newest = recent.at(-1);
+  if (!oldest || !newest || newest.realMs <= oldest.realMs) return 0;
+  return (newest.gameMs - oldest.gameMs) / (newest.realMs - oldest.realMs);
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
@@ -90,6 +117,9 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
   let connection: Connection = "connecting";
   /** Whether this connection's hello has come: updates before it are ignored. */
   let greeted = false;
+  /** The latest updates' arrival times, for measuring fast-forward's pace. */
+  let arrivals: Arrival[] = [];
+  const realNow = options.realNow ?? (() => performance.now());
 
   function setConnection(next: Connection): void {
     if (next === connection) return;
@@ -109,6 +139,15 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
     socket?.close();
   }
 
+  /** How fast the shown time runs after this update, and how far it may go. */
+  function timing(state: WorldState, speed: Speed): Pick<WorldUpdate, "pace" | "until"> {
+    arrivals = [...arrivals, { gameMs: state.time, realMs: realNow() }].slice(-options.displayClock.paceSamples);
+    return {
+      pace: livePace(arrivals, speed),
+      until: state.time + options.displayClock.maxAheadMinutes * MINUTE_MS,
+    };
+  }
+
   function receive(reading: Reading): void {
     if (reading.kind === "unreadable") return;
     if (reading.kind === "otherProtocol") {
@@ -120,11 +159,12 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
     if (message.type === "hello") {
       greeted = true;
       setConnection("live");
-      send({ state: message.state, clock: message.clock, log: [], backlog: message.backlog });
+      arrivals = [];
+      send({ state: message.state, clock: message.clock, log: [], backlog: message.backlog, ...timing(message.state, message.clock.speed) });
       return;
     }
     if (!greeted) return;
-    send({ state: message.state, clock: message.clock, log: message.log });
+    send({ state: message.state, clock: message.clock, log: message.log, ...timing(message.state, message.clock.speed) });
   }
 
   function connect(): void {

@@ -110,7 +110,11 @@ if (liveUrl === null) {
     beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
   });
 } else {
-  const live = createLiveSource({ url: liveUrl || VISUALS.live.url, retrySeconds: VISUALS.live.retrySeconds });
+  const live = createLiveSource({
+    url: liveUrl || VISUALS.live.url,
+    retrySeconds: VISUALS.live.retrySeconds,
+    displayClock: VISUALS.displayClock,
+  });
   container.appendChild(createLiveStatus(live, { controls: address.has("controls") }).element);
   source = live;
 }

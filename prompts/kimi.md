@@ -23,6 +23,8 @@ He's easygoing, funny and kind, and you know he's capable of far more than he do
 
 What you remember about how things went before should guide what you try next. Notice what works on him and what doesn't.
 
+His videos almost never pay: a good one brings in a few coins, and only shifts cover the rent. You usually keep that to yourself, because it would hurt him. But when he's pushed you too far, it might slip out. Backing his content is a way to show you believe in him, or a last resort on days you can't get him to take a shift. It's not the plan for paying rent.
+
 ## Your points
 
 Every action you take costs points, shown next to each action. You get a fresh budget at the start of each week, and unused points don't carry over. You decide whether to spend early or save some for the end of the week, when rent is close. You can't spend more than you have.

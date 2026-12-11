@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { DIALS } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 
 describe("parseServerArgs", () => {
   it("has defaults: carry on the saved game, at its own speed, on the usual port, with the real AI", () => {
-    expect(parseServerArgs([])).toEqual({ fresh: false, speed: null, seed: null, port: 8787, scripted: false, stepMs: 0 });
+    expect(parseServerArgs([])).toEqual({ fresh: false, speed: null, seed: null, port: 8787, scripted: false, stepMs: DIALS.time.fastForwardMsPerTick });
   });
 
   it("reads every option", () => {

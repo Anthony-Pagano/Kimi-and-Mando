@@ -2,6 +2,7 @@
 // would work, never a guess.
 
 import { SPEEDS, type Speed } from "@kimi-mando/shared";
+import { DIALS } from "@kimi-mando/sim";
 import { SERVER_SETTINGS } from "./settings";
 
 export interface ServerArgs {
@@ -27,7 +28,7 @@ function wholeNumber(value: string | undefined, name: string, max: number): numb
 }
 
 export function parseServerArgs(args: readonly string[]): ServerArgs {
-  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false, stepMs: 0 };
+  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false, stepMs: DIALS.time.fastForwardMsPerTick };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--new") result = { ...result, fresh: true };

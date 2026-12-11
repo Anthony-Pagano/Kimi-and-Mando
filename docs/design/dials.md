@@ -29,6 +29,7 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Conversation cap | 6 lines of speech | Prevents ping-pong loops |
 | Need decay rates | See the Needs section | How fast hunger, energy, cleanliness and boredom change |
 | Clock tick | 5 game minutes | Smallest step of time |
+| Fast-forward wait between ticks | 0 ms | No wait: the AI's answers set the pace. The server's `--step-ms` default |
 | Grocery run | 8 coins for a full fridge (12 meals) | Cost of eating at home |
 | Takeout | 15 coins | Cost of being lazy about food |
 | Mess | +0.5 per hour at home, meals +3 to +6; dishes −25 | How often chores come up |

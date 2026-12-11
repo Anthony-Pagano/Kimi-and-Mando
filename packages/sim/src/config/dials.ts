@@ -34,9 +34,7 @@ export const DIALS = {
     rentDue: { isoWeekday: 1, hour: 0 },
     /** The world moves forward in steps of this many game minutes. Every duration is a multiple of it. */
     tickMinutes: 5,
-    /** Real milliseconds between ticks. Real time: 5 real minutes per tick. */
-    realTimeMsPerTick: 5 * 60 * 1000,
-    /** Fast-forward doesn't wait between ticks; AI calls are what limit its speed. */
+    /** Fast-forward's wait between ticks, in real milliseconds (the server's --step-ms default). 0: no wait; AI calls are what limit its speed. In real time a tick waits for the real clock instead. */
     fastForwardMsPerTick: 0,
   },
 

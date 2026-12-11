@@ -1,6 +1,6 @@
 // The clock tick: the one way the world moves forward in time.
 // Real time and fast-forward both call this; only the wait between ticks differs
-// (DIALS.time.realTimeMsPerTick vs fastForwardMsPerTick).
+// (the server waits for the real clock in real time, DIALS.time.fastForwardMsPerTick in fast-forward).
 
 import type { WorldEvent, WorldState } from "@kimi-mando/shared";
 import { activityBoredomRate, energyRate } from "../actions/catalogue";

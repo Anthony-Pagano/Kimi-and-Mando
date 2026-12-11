@@ -35,9 +35,7 @@ describe("the look table", () => {
   it("names only real clips and props", () => {
     for (const [action, look] of Object.entries(mandoLooks)) {
       for (const layer of layersOf(look)) {
-        for (const clip of [layer.clip, "walkClip" in layer ? layer.walkClip : undefined]) {
-          if (clip !== undefined) expect(CLIP_NAMES, action).toContain(clip);
-        }
+        if (layer.clip !== undefined) expect(CLIP_NAMES, action).toContain(layer.clip);
         for (const hold of layer.holds ?? []) expect(PROP_NAMES, action).toContain(hold.prop);
       }
     }

@@ -627,6 +627,7 @@ export const EFFECT_NAMES = [
   "noodleSteam",
   "sleepZs",
   "napZs",
+  "mopSparkle",
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
@@ -727,17 +728,17 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     opacity: [0.95, 0],
     glow: 1,
   },
-  // Grey steam off the pan, rising past him.
+  // Grey steam off the pan's far side, blowing away from him, so his stirring hand and his face stay clear of it.
   cookSteam: {
     shape: "puff",
-    from: { of: "furniture", name: "stove.pan", at: [0, 0.12, 0] },
-    spread: [0.06, 0.02, 0.05],
+    from: { of: "furniture", name: "stove.pan", at: [0.13, 0.1, 0.02] },
+    spread: [0.04, 0.02, 0.05],
     colors: ["#F1EEEC", "#DEDADA"],
     every: 0.11,
     life: 2.4,
-    velocity: [-0.06, 0.5, 0],
-    drift: 0.08,
-    size: [0.09, 0.3],
+    velocity: [-0.18, 0.46, 0],
+    drift: 0.06,
+    size: [0.06, 0.28],
     opacity: [0.95, 0],
     glow: 0.5,
   },
@@ -825,6 +826,20 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     size: [0.07, 0.13],
     opacity: [1, 0.35],
     glow: 0.5,
+  },
+  // Little sparkles where the mop has been.
+  mopSparkle: {
+    shape: "ball",
+    from: { of: "mando", name: "gripFront", at: [0.16, -0.66, 0.3] },
+    spread: [0.16, 0.02, 0.1],
+    colors: ["#FFFFFF", "#FFF3B0", "#BFE3F2"],
+    every: 0.09,
+    life: 0.9,
+    velocity: [0, 0.3, 0],
+    drift: 0.12,
+    size: [0.034, 0.006],
+    opacity: [1, 0.6],
+    glow: 0.8,
   },
 };
 
@@ -1204,8 +1219,23 @@ const KIMI_MODEL: PartGroup = {
 /** How Mando holds himself at a spot: standing, sitting or lying. */
 export type Pose = "stand" | "sit" | "lie";
 
-/** The names of Mando's animation clips (the brief's list), whether stand-ins or from a GLB. */
-export const CLIP_NAMES = ["idle", "walk", "sit", "sitPhone", "sitGaming", "lieDown", "eat", "talk"] as const;
+/** The names of Mando's animation clips, whether stand-ins or from a GLB. */
+export const CLIP_NAMES = [
+  "idle",
+  "walk",
+  "sit",
+  "sitPhone",
+  "sitGaming",
+  "lieDown",
+  "eat",
+  "talk",
+  "stir",
+  "scrub",
+  "wash",
+  "mop",
+  "carry",
+  "walkCarry",
+] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
 /**
@@ -1231,7 +1261,7 @@ const hold = (seconds: number, x: number, y: number, z: number): (readonly [numb
  * height). Negative x swings a leg or arm forward; positive x tips the head
  * down.
  */
-const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
+const DRAWN_STAND_INS = {
   idle: {
     seconds: 4,
     keys: {
@@ -1309,6 +1339,17 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
       armRight: [[0, -20, 0, -25], [0.5, -45, 0, -35], [1.1, -30, 0, -20], [1.6, -20, 0, -25]],
     },
   },
+} as const satisfies Partial<Record<ClipName, StandInClip>>;
+
+/** Every clip's stand-in: its own, or the nearest one there is (the placeholder is only seen if the real model's file is missing). */
+const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
+  ...DRAWN_STAND_INS,
+  stir: DRAWN_STAND_INS.talk,
+  scrub: DRAWN_STAND_INS.talk,
+  wash: DRAWN_STAND_INS.talk,
+  mop: DRAWN_STAND_INS.talk,
+  carry: DRAWN_STAND_INS.idle,
+  walkCarry: DRAWN_STAND_INS.walk,
 };
 
 /**
@@ -1405,6 +1446,8 @@ export const PROP_NAMES = [
   "noodleCup",
   "chopsticks",
   "takeoutBox",
+  "fork",
+  "mop",
 ] as const;
 export type PropName = (typeof PROP_NAMES)[number];
 
@@ -1412,6 +1455,12 @@ export type PropName = (typeof PROP_NAMES)[number];
 export interface PropHold {
   readonly prop: PropName;
   readonly hand: "right" | "left" | "front";
+  /** How far from the grip it's held, in metres (x to his left, y up, z forward); left out: right at it. */
+  readonly at?: Vec3;
+  /** How it's turned, in degrees round x, y and z; left out: upright and facing the way he faces. */
+  readonly turn?: Vec3;
+  /** It leans and turns with his body (a box against his chest) instead of staying upright. */
+  readonly leans?: boolean;
 }
 
 /** What can change within a look: the clip, what he holds, whether he's using his phone, and what the room does. */
@@ -1435,6 +1484,9 @@ export interface LookPhase extends LookChange {
 export interface RouteStop {
   readonly spot: SpotName;
   readonly clip?: ClipName;
+  /** What he plays and holds on his way there (left out: he walks there empty-handed). */
+  readonly walkClip?: ClipName;
+  readonly walkHolds?: readonly PropHold[];
 }
 
 /**
@@ -1443,8 +1495,8 @@ export interface RouteStop {
  *   "phoneSpot", the room's phone spot; "stay", where he already is; or a
  *   `route` of stops he works through in turn, an equal share of the action
  *   at each, which may take him round other rooms.
- * - `clip`: what he plays there (default: his pose's basic clip); `walkClip`:
- *   what he plays walking during it (default: walk).
+ * - `clip`: what he plays there (default: his pose's basic clip). Walking, he
+ *   plays walk, unless the stop he's going to says otherwise.
  * - `inRoom`: changes in one room (filming at the desk or with his phone).
  * - `preppedMeal`: changes when he's eating a meal Kimi prepped.
  * - `phases`: changes for later parts of the action.
@@ -1458,7 +1510,6 @@ export interface MandoLook extends LookChange {
     | "phoneSpot"
     | "stay"
     | { readonly route: readonly RouteStop[] };
-  readonly walkClip?: ClipName;
   readonly inRoom?: Readonly<Partial<Record<Room, LookChange>>>;
   readonly preppedMeal?: LookChange;
   readonly phases?: readonly LookPhase[];
@@ -1483,29 +1534,31 @@ const PROPS = {
     name: "controller",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "box", size: [0.17, 0.035, 0.09], round: 0.02, at: [0, 0, 0], color: GADGET },
-      { shape: "sphere", radius: 0.035, stretch: [1, 0.7, 1.3], at: [-0.07, -0.01, -0.02], color: GADGET },
-      { shape: "sphere", radius: 0.035, stretch: [1, 0.7, 1.3], at: [0.07, -0.01, -0.02], color: GADGET },
-      { shape: "sphere", radius: 0.012, at: [0.035, 0.02, 0.01], color: "#E0603A" },
+      { shape: "box", size: [0.24, 0.05, 0.13], round: 0.025, at: [0, 0, 0], color: GADGET },
+      // A handle for each claw.
+      { shape: "sphere", radius: 0.05, stretch: [1, 0.7, 1.3], at: [-0.1, -0.012, -0.03], color: GADGET },
+      { shape: "sphere", radius: 0.05, stretch: [1, 0.7, 1.3], at: [0.1, -0.012, -0.03], color: GADGET },
+      { shape: "sphere", radius: 0.017, at: [0.05, 0.028, 0.015], color: "#E0603A" },
     ],
   },
   spatula: {
+    // Blade down, its handle up through his claws. The blade reaches 13 cm below them, into the pan.
     name: "spatula",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "capsule", radius: 0.018, length: 0.27, at: [0, 0.09, 0], color: WOOD.mid },
-      { shape: "box", size: [0.105, 0.018, 0.135], round: 0.008, at: [0, 0.255, 0.045], color: "#A9B2B8" },
+      { shape: "capsule", radius: 0.018, length: 0.25, at: [0, 0.07, 0], color: WOOD.mid },
+      { shape: "box", size: [0.1, 0.1, 0.025], round: 0.012, at: [0, -0.085, 0], color: "#A9B2B8" },
     ],
   },
   plate: {
     name: "plate",
     pivot: [0, 0, 0],
-    parts: [{ shape: "sphere", radius: 0.14, stretch: [1, 0.12, 1], at: [0, 0.02, 0.1], color: "#FFF6E8" }],
+    parts: [{ shape: "sphere", radius: 0.14, stretch: [1, 0.12, 1], at: [0, 0, 0], color: "#FFF6E8" }],
   },
   sponge: {
     name: "sponge",
     pivot: [0, 0, 0],
-    parts: [{ shape: "box", size: [0.12, 0.06, 0.075], round: 0.02, at: [0, 0.01, 0.04], color: "#F2C14E" }],
+    parts: [{ shape: "box", size: [0.12, 0.06, 0.085], round: 0.02, at: [0, -0.01, 0], color: "#F2C14E" }],
   },
   sprayBottle: {
     name: "sprayBottle",
@@ -1555,11 +1608,34 @@ const PROPS = {
     ],
   },
   chopsticks: {
+    // Like the fork: pointing up from his claws, the tips (17 cm away) together.
     name: "chopsticks",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "capsule", radius: 0.0075, length: 0.3, at: [-0.012, 0.105, 0.03], color: WOOD.light, turn: [20, 0, 0] },
-      { shape: "capsule", radius: 0.0075, length: 0.3, at: [0.012, 0.105, 0.03], color: WOOD.light, turn: [25, 0, 0] },
+      { shape: "capsule", radius: 0.0075, length: 0.27, at: [-0.012, 0.028, 0], color: WOOD.light, turn: [0, 0, -4] },
+      { shape: "capsule", radius: 0.0075, length: 0.27, at: [0.012, 0.028, 0], color: WOOD.light, turn: [0, 0, 4] },
+    ],
+  },
+  fork: {
+    // Pointing up from his claws: its tips are 17 cm away.
+    name: "fork",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "capsule", radius: 0.011, length: 0.16, at: [0, 0.01, 0], color: METAL },
+      { shape: "box", size: [0.056, 0.035, 0.018], round: 0.008, at: [0, 0.107, 0], color: METAL },
+      ...[-0.02, 0, 0.02].map((x): Part => ({ shape: "capsule", radius: 0.007, length: 0.04, at: [x, 0.143, 0], color: METAL })),
+    ],
+  },
+  mop: {
+    // Hangs from the front grip and goes down to the floor, a little to his
+    // left; both his claws are on the handle. The numbers at its head allow
+    // for him leaning 6 degrees forward as he mops.
+    name: "mop",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "capsule", radius: 0.019, length: 1.1, at: [0.04, -0.1825, 0.12], turn: [0, -56.3, 23.3], color: WOOD.mid },
+      { shape: "box", size: [0.3, 0.07, 0.15], round: 0.034, at: [0.16, -0.685, 0.3], color: "#8CC4DE" },
+      { shape: "box", size: [0.16, 0.05, 0.09], round: 0.02, at: [0.155, -0.64, 0.295], color: "#FFF6E8" },
     ],
   },
   takeoutBox: {
@@ -1576,16 +1652,23 @@ const PROPS = {
 
 /** Where the phone and controller lie when nobody holds them: [x, y, z] (y above the floor) and a turn in degrees. */
 const PROP_SPOTS = {
-  coffeeTable: { at: [1.15, 0.48, 1.7], turn: [0, 20, 0] },
+  coffeeTable: { at: [1.15, 0.505, 1.7], turn: [0, 20, 0] },
   // Beside the lamp, not under it.
   nightstand: { at: [-2.87, 0.5, -3.51], turn: [0, -8, 0] },
   // Along the top of the arm by his head.
   couchArm: { at: [-0.12, 0.725, 0.62], turn: [0, 98, 0] },
 } as const satisfies Record<"coffeeTable" | PhoneRest, { readonly at: Vec3; readonly turn: Vec3 }>;
 
-const right = (prop: PropName): PropHold => ({ prop, hand: "right" });
-const left = (prop: PropName): PropHold => ({ prop, hand: "left" });
-const front = (prop: PropName): PropHold => ({ prop, hand: "front" });
+/** Everything about a hold but the thing and the hand. */
+type HoldWay = Omit<PropHold, "prop" | "hand">;
+const right = (prop: PropName, way: HoldWay = {}): PropHold => ({ prop, hand: "right", ...way });
+const left = (prop: PropName, way: HoldWay = {}): PropHold => ({ prop, hand: "left", ...way });
+const front = (prop: PropName, way: HoldWay = {}): PropHold => ({ prop, hand: "front", ...way });
+
+/** A fork or chopsticks, pointing up and in from his right claws: at his mouth when they're up, at the food when they dip. */
+const TO_MOUTH: HoldWay = { turn: [0, 34, -66] };
+/** The box he carries: against his chest, leaning as he leans. */
+const BOX_IN_ARMS: PropHold = front("box", { leans: true });
 
 /**
  * How each of Mando's actions looks (packages/viewer/plans/2026-12-12-viewer-actions-design.md,
@@ -1601,7 +1684,7 @@ const MANDO_LOOKS = {
     // At the desk the ring light and the camera are on; in the living area he films himself, phone held up.
     inRoom: { bedroom: { room: ["ringLight", "cameraLight"] }, livingArea: { holdsPhone: true } },
   },
-  gamingMarathon: { where: { spots: { livingArea: "couch" } }, clip: "sitGaming", holds: [front("controller")], room: ["tvGame"] },
+  gamingMarathon: { where: { spots: { livingArea: "couch" } }, clip: "sitGaming", holds: [front("controller", { at: [0, 0.07, 0.065], turn: [-20, 0, 0], leans: true })], room: ["tvGame"] },
   sleep: { where: { spots: { bedroom: "bed" } }, clip: "lieDown", effects: ["sleepZs"] },
   nap: { where: { spots: { bedroom: "bed", livingArea: "couchLie" } }, clip: "lieDown", effects: ["napZs"] },
   deepClean: {
@@ -1609,36 +1692,52 @@ const MANDO_LOOKS = {
       // From one end of the home to the other, so no walk between stops is long.
       route: [{ spot: "cleanKitchen" }, { spot: "cleanLiving" }, { spot: "cleanBedroom" }, { spot: "cleanBathroom" }],
     },
-    clip: "idle",
-    holds: [left("sprayBottle"), right("cloth")],
+    clip: "mop",
+    holds: [front("mop", { leans: true })],
+    effects: ["mopSparkle"],
   },
   searchForItem: {
     where: { route: [{ spot: "searchBedroom" }, { spot: "searchKitchen" }, { spot: "searchLiving" }] },
     clip: "idle",
   },
   movingOut: {
-    where: { route: [{ spot: "packBedroom" }, { spot: "boxPile" }, { spot: "packBedroom" }, { spot: "boxPile" }] },
-    clip: "idle",
-    holds: [front("box")],
+    where: {
+      // A box from the bedroom to the pile by the door, back with empty hands for another.
+      route: [
+        { spot: "packBedroom" },
+        { spot: "boxPile", walkClip: "walkCarry", walkHolds: [BOX_IN_ARMS] },
+        { spot: "packBedroom" },
+        { spot: "boxPile", walkClip: "walkCarry", walkHolds: [BOX_IN_ARMS] },
+      ],
+    },
+    clip: "carry",
+    holds: [BOX_IN_ARMS],
   },
   eatFromFridge: {
     where: { spots: { kitchen: "kitchenStool" } },
     clip: "eat",
-    holds: [right("foodPlate")],
-    preppedMeal: { holds: [right("preppedBox")] },
+    holds: [left("foodPlate"), right("fork", TO_MOUTH)],
+    preppedMeal: { holds: [left("preppedBox"), right("fork", TO_MOUTH)] },
     via: "fridge",
     usesFridge: true,
   },
-  eatInstantNoodles: { where: { spots: { kitchen: "kitchenStool" } }, clip: "eat", holds: [left("noodleCup"), right("chopsticks")], effects: ["noodleSteam"] },
-  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "idle", holds: [right("spatula")], room: ["stoveOn"], effects: ["cookSteam"], via: "fridge", usesFridge: true },
-  doDishes: { where: { spots: { kitchen: "sink" } }, clip: "idle", holds: [left("plate"), right("sponge")], room: ["sinkOn", "cleanPlates"], effects: ["dishBubbles"] },
-  shower: { where: { spots: { bathroom: "shower" } }, clip: "idle", effects: ["showerWater", "showerSteam"] },
+  eatInstantNoodles: { where: { spots: { kitchen: "kitchenStool" } }, clip: "eat", holds: [left("noodleCup"), right("chopsticks", TO_MOUTH)], effects: ["noodleSteam"] },
+  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "stir", holds: [right("spatula", { turn: [-12, 0, 0] })], room: ["stoveOn"], effects: ["cookSteam"], via: "fridge", usesFridge: true },
+  doDishes: {
+    where: { spots: { kitchen: "sink" } },
+    clip: "scrub",
+    // The plate between his hands, its face tipped up and towards the audience; the sponge flat on it.
+    holds: [left("plate", { at: [-0.16, 0.01, 0.04], turn: [20, 0, 0] }), right("sponge", { turn: [20, 0, 0] })],
+    room: ["sinkOn", "cleanPlates"],
+    effects: ["dishBubbles"],
+  },
+  shower: { where: { spots: { bathroom: "shower" } }, clip: "wash", effects: ["showerWater", "showerSteam"] },
   orderTakeout: {
     where: "phoneSpot",
     // Ordering on his phone, then eating it when it comes.
     phases: [
       { from: 0, clip: "sitPhone", holdsPhone: true },
-      { from: 2 / 3, clip: "eat", holds: [right("takeoutBox")] },
+      { from: 2 / 3, clip: "eat", holds: [left("takeoutBox"), right("fork", TO_MOUTH)] },
     ],
   },
   scrollPhone: { where: "phoneSpot", clip: "sitPhone", holdsPhone: true },
@@ -1709,6 +1808,12 @@ const CHARACTERS = {
         lieDown: "lie",
         eat: "sit",
         talk: "stand",
+        stir: "stand",
+        scrub: "stand",
+        wash: "stand",
+        mop: "stand",
+        carry: "stand",
+        walkCarry: "stand",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -1736,6 +1841,12 @@ const CHARACTERS = {
         lieDown: "lieDown",
         eat: "eat",
         talk: "talk",
+        stir: "stir",
+        scrub: "scrub",
+        wash: "wash",
+        mop: "mop",
+        carry: "carry",
+        walkCarry: "walkCarry",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it; the phone shows or hides. */
       pieces: {

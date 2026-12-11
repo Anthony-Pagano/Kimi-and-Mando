@@ -1,6 +1,6 @@
 // The things Mando holds, and the phone and controller lying in the room.
 
-import { AnimationMixer, Mesh, Quaternion, type Object3D } from "three";
+import { AnimationMixer, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { PROP_NAMES, VISUALS } from "../config/visuals";
 import { placeholderMando } from "./load-mando";
@@ -53,6 +53,33 @@ describe("props", () => {
 });
 
 describe("what he holds, as his hands move", () => {
+  it("is turned and moved from the grip as its hold says, and one that leans goes with his body", () => {
+    const mando = placeholderMando(VISUALS);
+    const held = createHeldProps(mando, VISUALS);
+    mando.root.updateMatrixWorld(true);
+    held.show([
+      { prop: "spatula", hand: "right", turn: [90, 0, 0], at: [0, 0.2, 0] },
+      { prop: "box", hand: "front", leans: true },
+    ]);
+    const find = (name: string): Object3D => {
+      let shown: Object3D | null = null;
+      mando.root.traverse((each) => {
+        if (each.name === name && each.visible) shown = each;
+      });
+      return shown!;
+    };
+    mando.pieces.body!.rotation.x = -0.3;
+    mando.root.updateMatrixWorld(true);
+    held.update();
+    mando.root.updateMatrixWorld(true);
+    const up = new Vector3(0, 1, 0);
+    // Its own up now points forward, and it's 20 cm straight above the grip, though he leans back.
+    expect(up.clone().applyQuaternion(find("prop:spatula").getWorldQuaternion(new Quaternion())).z).toBeCloseTo(1);
+    const lifted = find("prop:spatula").getWorldPosition(new Vector3()).sub(mando.pieces.gripRight!.getWorldPosition(new Vector3()));
+    expect(lifted.distanceTo(new Vector3(0, 0.2, 0))).toBeLessThan(0.001);
+    expect(up.applyQuaternion(find("prop:box").getWorldQuaternion(new Quaternion())).z).toBeCloseTo(Math.sin(-0.3));
+  });
+
   it("stays upright and facing the way he faces, however his hand is turned", () => {
     const mando = placeholderMando(VISUALS);
     mando.root.rotation.y = 1.1;

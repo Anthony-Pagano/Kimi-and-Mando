@@ -28,7 +28,7 @@ describe("the clip table", () => {
     ["nap", "lie", "lieDown"],
     ["eatFromFridge", "sit", "eat"],
     ["talkToKimi", "stand", "talk"],
-    ["cookMeal", "stand", "idle"],
+    ["cookMeal", "stand", "stir"],
     [null, "stand", "idle"],
     [null, "sit", "sit"],
     [null, "lie", "lieDown"],

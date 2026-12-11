@@ -149,19 +149,27 @@ describe("what he does as the action goes on", () => {
     expect(mandoNow(mando("livingArea", "deepClean"), ITEMS, null, null, VISUALS).target).toBe("cleanKitchen");
   });
 
+  it("carries a box to the pile by the door, and walks back for the next with empty hands", () => {
+    const way = [0.1, 0.3, 0.6, 0.8].map((fraction) => at("movingOut", "livingArea", fraction));
+    expect(way.map((each) => each.target)).toEqual(["packBedroom", "boxPile", "packBedroom", "boxPile"]);
+    expect(way.map((each) => each.walkClip)).toEqual(["walk", "walkCarry", "walk", "walkCarry"]);
+    expect(way.map((each) => each.walkHolds.map((hold) => hold.prop))).toEqual([[], ["box"], [], ["box"]]);
+    for (const each of way) expect(each.holds.map((hold) => hold.prop)).toEqual(["box"]);
+  });
+
   it("changes clip and what he holds with the action's phases", () => {
     const ordering = at("orderTakeout", "livingArea", 0.5);
     expect(ordering).toMatchObject({ target: "couch", clip: "sitPhone", holds: [], phone: "hand" });
     const eating = at("orderTakeout", "livingArea", 0.8);
     expect(eating).toMatchObject({ target: "couch", clip: "eat", phone: "none" });
-    expect(eating.holds.map((hold) => hold.prop)).toEqual(["takeoutBox"]);
+    expect(eating.holds.map((hold) => hold.prop)).toEqual(["takeoutBox", "fork"]);
   });
 
   it("holds a prepped meal's box instead of a plate when he eats one", () => {
     const state = mando("kitchen", "eatFromFridge");
     const prepped = { ...state, activity: { ...state.activity!, boosts: { preppedMeal: true } } };
-    expect(mandoNow(state, ITEMS, 0, null, VISUALS).holds.map((hold) => hold.prop)).toEqual(["foodPlate"]);
-    expect(mandoNow(prepped, ITEMS, 0, null, VISUALS).holds.map((hold) => hold.prop)).toEqual(["preppedBox"]);
+    expect(mandoNow(state, ITEMS, 0, null, VISUALS).holds.map((hold) => hold.prop)).toEqual(["foodPlate", "fork"]);
+    expect(mandoNow(prepped, ITEMS, 0, null, VISUALS).holds.map((hold) => hold.prop)).toEqual(["preppedBox", "fork"]);
   });
 
   it("films at the desk without his phone, and holds it up to film in the living area", () => {

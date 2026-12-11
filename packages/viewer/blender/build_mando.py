@@ -4,7 +4,7 @@
 #   blender --background --factory-startup --python build_mando.py -- <out.glb>
 #
 # Everything is made from scratch by this script: his rounded pieces, a
-# skeleton with Mixamo's bone names, his eight animation clips, and a painted
+# skeleton with Mixamo's bone names, his animation clips, and a painted
 # face for each of his four moods. So the model is changed by editing this
 # file and running it again, never by hand in Blender.
 #
@@ -315,6 +315,9 @@ def sweat_drop():
 # if it points down (so legs and hanging arms swing forward with negative x). The last key matches the first, so the
 # loop is seamless. Bones a clip leaves out stay in the T-pose, so every clip
 # sets both arms.
+# The numbers for arms that must reach something (a pan, a box, his mouth) were
+# worked out from where the claws should be, so move them a few degrees at most
+# and run the tests: mando-glb.test.ts checks they still reach.
 HANG = 75  # from straight out (T-pose) to hanging at his sides, splayed a little
 
 
@@ -378,16 +381,16 @@ CLIPS = {
         "RightHand": [(0, 0, 0, 0), (1, 0, 0, 8), (2, 0, 0, 0)],
         "Head": hold(2, 18, 0, 0),
     }),
-    "sitGaming": (0.8, {
-        **sitting(0.8),
-        # Elbows at his sides, both claws together on the controller in front
-        # of him (at gripFront), jiggling. The angles were worked out to put
-        # each hand's grip at one of the controller's handles.
-        "LeftArm": [(0, -42, 0, -78), (0.4, -45, 0, -78), (0.8, -42, 0, -78)],
-        "RightArm": [(0, -42, 0, 78), (0.4, -39, 0, 78), (0.8, -42, 0, 78)],
-        "LeftForeArm": hold(0.8, 0, -57, -52),
-        "RightForeArm": hold(0.8, 0, 57, 52),
-        "Head": hold(0.8, 8, 0, 0),
+    "sitGaming": (1.6, {
+        # Both claws on the controller, pushed up and down in turn, his body
+        # swinging from side to side with the game.
+        **sitting(1.6),
+        "Spine": [(0, 8, 0, 0), (0.4, 8, -7, 5), (0.8, 8, 0, 0), (1.2, 8, 7, -5), (1.6, 8, 0, 0)],
+        "Head": [(0, -2, 0, 0), (0.4, -2, 4, 6), (0.8, 0, 0, 0), (1.2, -2, -4, -6), (1.6, -2, 0, 0)],
+        "RightArm": [(0, -37, 47, 66), (0.2, -39, 46, 66), (0.4, -35, 47, 66), (0.6, -38, 46, 66), (0.8, -35, 47, 66), (1, -38, 46, 66), (1.2, -35, 47, 66), (1.4, -38, 46, 66), (1.6, -37, 47, 66)],
+        "RightForeArm": [(0, 0, 71, 0), (0.2, 0, 72, 0), (0.4, 0, 70, 0), (0.6, 0, 72, 0), (0.8, 0, 70, 0), (1, 0, 72, 0), (1.2, 0, 70, 0), (1.4, 0, 72, 0), (1.6, 0, 71, 0)],
+        "LeftArm": [(0, -37, -47, -66), (0.2, -35, -47, -66), (0.4, -38, -46, -66), (0.6, -35, -47, -66), (0.8, -38, -46, -66), (1, -35, -47, -66), (1.2, -39, -46, -66), (1.4, -35, -47, -66), (1.6, -37, -47, -66)],
+        "LeftForeArm": [(0, 0, -71, 0), (0.2, 0, -70, 0), (0.4, 0, -72, 0), (0.6, 0, -70, 0), (0.8, 0, -72, 0), (1, 0, -70, 0), (1.2, 0, -72, 0), (1.4, 0, -70, 0), (1.6, 0, -71, 0)],
     }),
     "lieDown": (5, {
         # Tipped onto his back about his feet (like the placeholder), arms flopped out.
@@ -398,14 +401,16 @@ CLIPS = {
         # his body, so this keeps the back of it on the bed, not in it.
         "Head": [(0, 10, 0, 0), (2.5, 10, 6, 0), (5, 10, 0, 0)],
     }),
-    "eat": (2, {
-        **sitting(2),
-        "LeftArm": hold(2, -40, 0, -HANG + 10),
-        "LeftForeArm": hold(2, 0, -30, 0),
-        # Right claws up to his mouth and back.
-        "RightArm": [(0, -30, 0, HANG - 10), (0.8, -60, 0, HANG - 25), (1.3, -60, 0, HANG - 25), (2, -30, 0, HANG - 10)],
-        "RightForeArm": [(0, 0, 30, 0), (0.8, 0, 125, 0), (1.3, 0, 125, 0), (2, 0, 30, 0)],
-        "Head": [(0, 0, 0, 0), (0.9, -6, 0, 0), (1.4, 4, 0, 0), (2, 0, 0, 0)],
+    "eat": (2.4, {
+        # The food stays level in his left claws. The right ones (a fork or
+        # chopsticks) dip to it, lift to his mouth, and wait while he chews.
+        **sitting(2.4),
+        "Spine": [(0, 9, 0, 0), (0.2, 9, 0, 0), (0.8, -2, 0, 0), (1.5, -2, 0, 0), (2.4, 9, 0, 0)],
+        "Head": [(0, 8, 6, 0), (0.2, 9, 6, 0), (0.8, -4, -4, 0), (1, 4, -4, 0), (1.2, -4, -4, 0), (1.4, 4, -2, 0), (1.6, -2, 0, 0), (2.4, 8, 6, 0)],
+        "RightArm": [(0, -90, 71, 102), (0.2, -81, 74, 96), (0.8, -61, 42, 56), (1.1, -57, 44, 54), (1.4, -55, 47, 54), (2.4, -90, 71, 102)],
+        "RightForeArm": [(0, 0, 41, 0), (0.2, 0, 47, 0), (0.8, 0, 83, 1), (1.1, 0, 83, 1), (1.4, 0, 81, 1), (2.4, 0, 41, 0)],
+        "LeftArm": [(0, -8, -43, -49), (0.2, -8, -43, -49), (0.8, -7, -44, -51), (1.4, -7, -44, -51), (2.4, -8, -43, -49)],
+        "LeftForeArm": [(0, 0, -95, 0), (0.2, 0, -95, 0), (0.8, 0, -92, 0), (1.4, 0, -92, 0), (2.4, 0, -95, 0)],
     }),
     "talk": (1.6, {
         "LeftArm": hold(1.6, 0, 0, -HANG),
@@ -413,6 +418,79 @@ CLIPS = {
         "RightArm": [(0, -20, 0, HANG - 15), (0.5, -35, 0, HANG - 25), (1.1, -25, 0, HANG - 15), (1.6, -20, 0, HANG - 15)],
         "RightForeArm": [(0, 0, 40, 0), (0.5, 0, 70, 0), (1.1, 0, 50, 0), (1.6, 0, 40, 0)],
         "Head": [(0, 0, 0, 0), (0.4, -5, 4, 0), (0.8, 3, -2, 0), (1.2, -4, 0, 0), (1.6, 0, 0, 0)],
+    }),
+    "stir": (2.8, {
+        # Cooking: his right claws go round over the pan twice, about 19 cm
+        # across (any less looks like standing still from the audience), the
+        # left ones rest on the counter. He looks at the pan, then up.
+        "Spine": hold(2.8, 4, 0, 0),
+        "Spine2": [(0, 5, -5, 0), (0.7, 2, 4, 2), (1.4, 5, -5, 0), (2.1, 2, 4, 2), (2.8, 5, -5, 0)],
+        "Head": [(0, 8, -14, 0), (1.1, 10, -14, 5), (1.6, -5, 6, -3), (2.2, -5, 6, -3), (2.8, 8, -14, 0)],
+        "RightArm": [(0, -77, 28, 86), (0.35, -60, 36, 80), (0.7, -30, 15, 55), (1.05, -44, 12, 59), (1.4, -77, 27, 86), (1.75, -60, 36, 80), (2.1, -30, 15, 55), (2.45, -44, 12, 59), (2.8, -77, 28, 86)],
+        "RightForeArm": [(0, 0, 40, 0), (0.35, 0, 73, 2), (0.7, 0, 114, 1), (1.05, 0, 85, -1), (1.4, 0, 40, 1), (1.75, 0, 73, 2), (2.1, 0, 114, 1), (2.45, 0, 85, -1), (2.8, 0, 40, 0)],
+        "LeftArm": hold(2.8, 9, 4, -39),
+        "LeftForeArm": hold(2.8, 0, -113, 0),
+    }),
+    "scrub": (1.6, {
+        # Washing up: a plate in his left claws, the right ones rubbing round on
+        # it, quicker than stirring and both hands together.
+        "Spine": hold(1.6, 5, 0, 0),
+        "Spine2": [(0, 4, 5, 0), (0.4, 4, -5, 0), (0.8, 4, 5, 0), (1.2, 4, -5, 0), (1.6, 4, 5, 0)],
+        "Head": [(0, 6, 6, 5), (0.8, 6, 6, -5), (1.6, 6, 6, 5)],
+        "RightArm": [(0, -60, 43, 67), (0.2, -88, 49, 97), (0.4, -115, 20, 133), (0.6, -102, 39, 111), (0.8, -62, 38, 70), (1, -87, 48, 97), (1.2, -115, 20, 132), (1.4, -102, 39, 110), (1.6, -60, 43, 67)],
+        "RightForeArm": [(0, 0, 77, 0), (0.2, 0, 67, 2), (0.4, 0, 8, 0), (0.6, 0, 29, 2), (0.8, 0, 76, 5), (1, 0, 67, 3), (1.2, 0, 8, 0), (1.4, 0, 28, 2), (1.6, 0, 77, 0)],
+        "LeftArm": [(0, -38, -31, -66), (0.4, -30, -19, -58), (0.8, -38, -31, -66), (1.2, -30, -19, -58), (1.6, -38, -31, -66)],
+        "LeftForeArm": [(0, 0, -86, 0), (0.4, 0, -101, 1), (0.8, 0, -86, -1), (1.2, 0, -101, 1), (1.6, 0, -86, 0)],
+    }),
+    "wash": (3.2, {
+        # In the shower: he lathers his head with both claws, elbows high, then
+        # rubs his belly with the right ones.
+        "Spine2": [(0, 0, 0, 4), (0.4, 0, 0, -4), (0.8, 0, 0, 4), (1.2, 0, 0, -4), (2.2, 3, 0, 0), (3.2, 0, 0, 4)],
+        "Head": [(0, -4, 0, 8), (0.4, -4, 0, -8), (0.8, -4, 0, 8), (1.2, -4, 0, -8), (2.2, 5, 0, 5), (2.7, 5, 0, -3), (3.2, -4, 0, 8)],
+        "RightArm": [(0, -61, 32, -19), (0.4, -79, 50, -5), (0.8, -65, 33, -17), (1.2, -81, 50, -3), (1.6, -41, 19, 15), (1.9, -31, 62, 46), (2.2, -7, 107, 32), (2.5, 12, 70, 25), (2.8, 4, 41, 13), (3.2, -61, 32, -19)],
+        "RightForeArm": [(0, 0, 93, 0), (0.4, 0, 60, -7), (0.8, 0, 93, 3), (1.2, 0, 60, -6), (1.6, 0, 91, 3), (1.9, 0, 93, 1), (2.2, 0, 55, -14), (2.5, 0, 73, 6), (2.8, 0, 106, 0), (3.2, 0, 93, 0)],
+        "LeftArm": [(0, -94, -50, -8), (0.4, -69, -34, 14), (0.8, -84, -50, 1), (1.2, -66, -34, 16), (1.6, -76, -67, 10), (2.1, -68, -25, 15), (2.6, -82, -56, 5), (3.2, -94, -50, -8)],
+        "LeftForeArm": [(0, 0, -60, -1), (0.4, 0, -93, -7), (0.8, 0, -60, 5), (1.2, 0, -93, -4), (1.6, 0, -45, 6), (2.1, 0, -99, -2), (2.6, 0, -55, 6), (3.2, 0, -60, -1)],
+    }),
+    "mop": (2.4, {
+        # Both claws on a long handle. Only his spine turns, carrying his arms and
+        # the mop together, so its head sweeps the floor and stays on it.
+        "Spine": [(0, 6, -27, 0), (1.2, 6, 27, 0), (2.4, 6, -27, 0)],
+        "Head": [(0, 2, 17, 0), (1.2, 2, -10, 0), (2.4, 2, 17, 0)],
+        "RightArm": hold(2.4, -61, 53, 73),
+        "RightForeArm": hold(2.4, 0, 82, 0),
+        "LeftArm": hold(2.4, -78, -52, -114),
+        "LeftForeArm": hold(2.4, 0, -25, 0),
+        "LeftUpLeg": hold(2.4, -8, 0, 6),
+        "RightUpLeg": hold(2.4, 10, 0, -6),
+    }),
+    "carry": (3, {
+        # A heavy box in his arms: he leans back, sways, then bends his knees and
+        # hitches it up. Only Hips and Spine turn: the box hangs from Spine and
+        # his arms from Spine2, so turning any bone between would part them.
+        "Spine": [(0, -6, 0, -3), (0.9, -6, 0, 3), (1.3, -2, 0, 3), (1.6, -13, 0, 0), (2, -7, 0, -3), (3, -6, 0, -3)],
+        "Head": [(0, 5, 0, 4), (0.9, 5, 0, -4), (1.3, 3, 0, -3), (1.6, 9, 0, 0), (3, 5, 0, 4)],
+        "RightArm": hold(3, -23, 53, 68),
+        "RightForeArm": hold(3, 0, 39, 0),
+        "LeftArm": hold(3, -23, -53, -68),
+        "LeftForeArm": hold(3, 0, -39, -1),
+        "LeftUpLeg": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, -26, 0, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
+        "RightUpLeg": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, -26, 0, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
+        "LeftLeg": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 52, 0, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
+        "RightLeg": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 52, 0, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
+    }),
+    "walkCarry": (1.4, {
+        # The same box on the move: short steps, knees up, a waddle to each side.
+        "Spine": [(0, -8, 0, 0), (0.35, -8, 0, 5), (0.7, -8, 0, 0), (1.05, -8, 0, -5), (1.4, -8, 0, 0)],
+        "Head": [(0, 6, 0, 0), (0.35, 6, 0, -4), (0.7, 6, 0, 0), (1.05, 6, 0, 4), (1.4, 6, 0, 0)],
+        "RightArm": hold(1.4, -23, 53, 68),
+        "RightForeArm": hold(1.4, 0, 39, 0),
+        "LeftArm": hold(1.4, -23, -53, -68),
+        "LeftForeArm": hold(1.4, 0, -39, -1),
+        "LeftUpLeg": [(0, 20, 0, 0), (0.7, -22, 0, 0), (1.4, 20, 0, 0)],
+        "RightUpLeg": [(0, -22, 0, 0), (0.7, 20, 0, 0), (1.4, -22, 0, 0)],
+        "LeftLeg": [(0, 5, 0, 0), (0.35, 35, 0, 0), (0.7, 5, 0, 0), (1.05, 8, 0, 0), (1.4, 5, 0, 0)],
+        "RightLeg": [(0, 5, 0, 0), (0.35, 8, 0, 0), (0.7, 5, 0, 0), (1.05, 35, 0, 0), (1.4, 5, 0, 0)],
     }),
 }
 
@@ -426,12 +504,15 @@ SIT_RAISE = SIT_BOTTOM - (HIP_Y - SHORTS_LEG_RADIUS)
 # Lying tips him onto his back about his feet, like the placeholder. The hips
 # bone turns about its own head (HIP_Y up), so the hips also move by R·h − h
 # to match: R turns his up to his back, so h = (0, HIP_Y, 0) goes to (0, 0, −HIP_Y).
+# Each is one place for the whole clip, or a list of (seconds, x, y, z).
 HIPS_MOVES = {
     "lieDown": (0, -HIP_Y, -HIP_Y),
     "sit": (0, SIT_RAISE, 0),
     "sitPhone": (0, SIT_RAISE, 0),
     "sitGaming": (0, SIT_RAISE, 0),
     "eat": (0, SIT_RAISE, 0),
+    # Down as his knees bend, so his feet stay on the floor.
+    "carry": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 0, -0.04, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
 }
 
 FPS = 30
@@ -456,19 +537,29 @@ def build_clips(arm):
         for bone_name, frames in keys.items():
             pb = bones[PREFIX + bone_name]
             rest = pb.bone.matrix_local.to_3x3().normalized()
+            before = None
             for t, x, y, z in frames:
                 # Turned about z first, then y, then x: so an arm first hangs
                 # down from the T-pose (z), then swings forward or back (x).
                 turn = Euler((math.radians(x), math.radians(y), math.radians(z)), "ZYX").to_matrix()
                 in_blender = C @ turn @ C.transposed()
                 local = rest.inverted() @ in_blender @ rest
-                pb.rotation_quaternion = local.to_quaternion()
+                turned = local.to_quaternion()
+                # A turn can be written two ways (as itself or with every sign
+                # flipped). Keep to the one nearest the key before, or the bone
+                # whips round the long way between them.
+                if before:
+                    turned.make_compatible(before)
+                before = turned
+                pb.rotation_quaternion = turned
                 pb.keyframe_insert("rotation_quaternion", frame=t * FPS)
         if clip in HIPS_MOVES:
-            # Moved for the whole loop (a bone's location is in its own rest frame).
+            # A bone's location is in its own rest frame.
             hips = bones[PREFIX + "Hips"]
-            hips.location = hips.bone.matrix_local.to_3x3().normalized().inverted() @ B(*HIPS_MOVES[clip])
-            for t in (0, seconds):
+            to_hips = hips.bone.matrix_local.to_3x3().normalized().inverted()
+            moves = HIPS_MOVES[clip]
+            for t, *to in moves if isinstance(moves, list) else hold(seconds, *moves):
+                hips.location = to_hips @ B(*to)
                 hips.keyframe_insert("location", frame=t * FPS)
         # Smooth in and out of each key.
         for curve in action_curves(action):

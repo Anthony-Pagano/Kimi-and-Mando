@@ -3,8 +3,8 @@
 // them. All are rounded parts from the config, built once and shown or
 // hidden: what shows is decided elsewhere (look-now.ts), from the world.
 
-import { Group, Quaternion, type Object3D } from "three";
-import { degrees, PROP_NAMES, type PhoneRest, type PropHold, type Visuals } from "../config/visuals";
+import { Euler, Group, Quaternion, type Object3D } from "three";
+import { degrees, PROP_NAMES, type PhoneRest, type PropHold, type Vec3, type Visuals } from "../config/visuals";
 import { buildGroup } from "../scene/shapes";
 import type { CharacterModel } from "./models";
 
@@ -18,13 +18,17 @@ const GRIP_FOR: Readonly<Record<PropHold["hand"], (typeof GRIPS)[number]>> = {
   front: "gripFront",
 };
 
+/** No distance from the grip, and no turn: how a thing is held if its hold says nothing else. */
+const AT_GRIP: Vec3 = [0, 0, 0];
+
 export interface HeldProps {
   /** Shows exactly these props, each in its hand; hides the rest. */
   show(holds: readonly PropHold[]): void;
   /**
-   * Keeps what he holds upright and facing the way he faces, however his
-   * hand is turned, so a plate never tips and one shape fits every clip.
-   * Call it every frame, after his clip has moved him.
+   * Puts what he holds the way its hold says. Upright and facing the way he
+   * faces, however his hand is turned, so a plate never tips; then turned
+   * and moved from the grip as the hold asks. One that leans goes with his
+   * body instead. Call it every frame, after his clip has moved him.
    */
   update(): void;
 }
@@ -35,6 +39,8 @@ export interface HeldProps {
  */
 export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldProps {
   const built = new Map<string, Object3D>();
+  /** How each thing showing is held, with its turn worked out once. */
+  const showing = new Map<Object3D, { readonly hold: PropHold; readonly turn: Quaternion }>();
   for (const grip of GRIPS) {
     const anchor = mando.pieces[grip];
     if (!anchor) throw new Error(`Mando has no ${grip} to hold things with`);
@@ -47,22 +53,36 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
       built.set(`${name}@${grip}`, prop);
     }
   }
+  let shown: readonly PropHold[] | null = null;
   // Scratch turns reused every frame.
   const handTurn = new Quaternion();
   const bodyTurn = new Quaternion();
   return {
     update() {
-      for (const prop of built.values()) {
-        if (!prop.visible) continue;
-        mando.root.getWorldQuaternion(bodyTurn);
-        prop.parent!.getWorldQuaternion(handTurn);
-        // Undo the hand's turn, then face the way his body does.
-        prop.quaternion.copy(handTurn.invert()).multiply(bodyTurn);
+      for (const [prop, { hold, turn }] of showing) {
+        if (hold.leans) prop.quaternion.identity();
+        else {
+          mando.root.getWorldQuaternion(bodyTurn);
+          prop.parent!.getWorldQuaternion(handTurn);
+          // Undo the hand's turn, then face the way his body does.
+          prop.quaternion.copy(handTurn.invert()).multiply(bodyTurn);
+        }
+        prop.position.set(...(hold.at ?? AT_GRIP)).applyQuaternion(prop.quaternion);
+        prop.quaternion.multiply(turn);
       }
     },
     show(holds) {
-      const wanted = new Set(holds.map((hold) => `${hold.prop}@${GRIP_FOR[hold.hand]}`));
-      for (const [key, prop] of built) prop.visible = wanted.has(key);
+      // Asked every frame, mostly for the same things.
+      if (holds === shown) return;
+      shown = holds;
+      for (const prop of built.values()) prop.visible = false;
+      showing.clear();
+      for (const hold of holds) {
+        const prop = built.get(`${hold.prop}@${GRIP_FOR[hold.hand]}`)!;
+        prop.visible = true;
+        const [x, y, z] = hold.turn ?? AT_GRIP;
+        showing.set(prop, { hold, turn: new Quaternion().setFromEuler(new Euler(degrees(x), degrees(y), degrees(z))) });
+      }
     },
   };
 }

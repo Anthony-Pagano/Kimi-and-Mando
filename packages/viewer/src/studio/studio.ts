@@ -11,6 +11,8 @@
 //   think=…&say=…    his bubbles, kimiThink=…&kimiSay=… hers
 //   still            time waits for `studio.advance(seconds)` (for screenshots);
 //                    otherwise the action plays from start to end, over and over
+//   over=40          with still: the action runs as time is moved on, start to end
+//                    in this many seconds (to see him walk between its stops)
 //   cam=x,y,z&look=x,y,z   the camera and what it looks at
 
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
@@ -104,7 +106,8 @@ view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? orbit
 
 if (still) {
   const log = studioLog(address);
-  director.apply({ state: studioState(address), log, pace: 0 });
+  const over = Number(address.get("over") ?? 0);
+  director.apply({ state: studioState(address), log, pace: over > 0 ? (VISUALS.studio.actionMinutes * MINUTE_MS) / (over * 1000) : 0 });
   bubbles.show(log);
   window.studio = { advance, view };
 } else {

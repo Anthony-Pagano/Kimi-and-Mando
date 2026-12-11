@@ -641,10 +641,18 @@ describe("the director, as an action goes on", () => {
     expect(at(director, "cleanBedroom")).toBe(true);
   });
 
+  it("carries the box in his arms on the way to the pile", () => {
+    director.apply(timed("livingArea", "movingOut", 4, 0.9, { pace: HOUR / 1000, until: start.time + 1.5 * HOUR }));
+    director.tick(0);
+    run(director, 1);
+    expect(director.mandoClip).toBe("walkCarry");
+    expect(visibleProps(director)).toEqual(["box@gripFront"]);
+  });
+
   it("holds what the action's part needs once settled: the takeout box when the food comes", () => {
     director.apply(timed("livingArea", "orderTakeout", 0.5, 0.4));
     director.tick(0);
-    expect(visibleProps(director)).toEqual(["takeoutBox@gripRight"]);
+    expect(visibleProps(director)).toEqual(expect.arrayContaining(["takeoutBox@gripLeft", "fork@gripRight"]));
     expect(director.mando.pieces.phone!.visible).toBe(false);
   });
 
@@ -678,7 +686,7 @@ describe("the director, as an action goes on", () => {
     }
     expect(walked).toBeGreaterThan(30);
     run(director, 2);
-    expect(visibleProps(director)).toEqual(["foodPlate@gripRight"]);
+    expect(visibleProps(director)).toEqual(expect.arrayContaining(["foodPlate@gripLeft", "fork@gripRight"]));
   });
 
   it("leaves the controller on the table until he sits down to play", () => {

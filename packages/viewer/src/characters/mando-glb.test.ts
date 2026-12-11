@@ -3,12 +3,12 @@
 // his faces, and that sitting and lying put him where the seat and bed
 // heights expect.
 
-import { AnimationMixer, Box3, Mesh, Quaternion, Vector3, type Material, type Object3D } from "three";
+import { AnimationMixer, Box3, Line3, Mesh, Quaternion, Vector3, type Material, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { CLIP_NAMES, degrees, faceName, MANDO_MOODS, VISUALS, type ClipName } from "../config/visuals";
+import { CLIP_NAMES, degrees, faceName, MANDO_MOODS, VISUALS, type ClipName, type PropHold, type PropName } from "../config/visuals";
 import { createMandoFace } from "./mando-face";
 import { loadMando, type MandoModel } from "./load-mando";
-import { GRIPS } from "./props";
+import { createHeldProps, GRIPS, type HeldProps } from "./props";
 
 const fs = (await import("node:fs" as string)) as { readFileSync(path: URL): Uint8Array };
 const mando = VISUALS.characters.mando;
@@ -25,13 +25,13 @@ function boneOf(mesh: Object3D): string {
   return "";
 }
 
-/** The box around every mesh pinned to one of these bones (faces left out), in the room's frame. */
+/** The box around every mesh pinned to one of these bones (faces and what he holds left out), in the room's frame. */
 function boxOf(model: MandoModel, bones: (bone: string) => boolean): Box3 {
   model.root.updateMatrixWorld(true);
   const box = new Box3();
   model.root.traverse((part) => {
     if (!(part instanceof Mesh) || !bones(boneOf(part))) return;
-    for (let at: Object3D | null = part; at; at = at.parent) if (at.name.startsWith("face")) return;
+    for (let at: Object3D | null = part; at; at = at.parent) if (at.name.startsWith("face") || at.name.startsWith("prop:")) return;
     // Exactly, point by point: a turned piece's own box would stick out past it.
     box.expandByObject(part, true);
   });
@@ -46,6 +46,7 @@ function pose(model: MandoModel, clip: ClipName, seconds: number): void {
 }
 
 let model: MandoModel;
+let held: HeldProps;
 beforeAll(async () => {
   // Loading in Node: the face pictures can't be decoded here (no browser
   // images), which three reports and carries on from. Shapes are all that's measured.
@@ -58,6 +59,7 @@ beforeAll(async () => {
   } finally {
     vi.restoreAllMocks();
   }
+  held = createHeldProps(model, VISUALS);
 });
 
 describe("the Blender Mando file", () => {
@@ -102,19 +104,6 @@ describe("the Blender Mando file", () => {
     expect(Math.abs(front.x)).toBeLessThan(0.03);
     expect(front.y).toBeCloseTo(0.78, 1);
     expect(front.z).toBeGreaterThan(0.28); // clear of his belly, which reaches 0.22
-  });
-
-  it("holds the controller in both claws while gaming", () => {
-    for (const seconds of [0, 0.2, 0.4, 0.6]) {
-      pose(model, "sitGaming", seconds);
-      model.root.updateMatrixWorld(true);
-      const controller = placeOf(model.pieces.gripFront!);
-      // Its handles are 7 cm to each side of its middle.
-      for (const [side, x] of [["Left", 0.07], ["Right", -0.07]] as const) {
-        const handle = controller.clone().add(new Vector3(x, 0, 0));
-        expect(placeOf(model.pieces[`grip${side}`]!).distanceTo(handle), `${side} at ${seconds} s`).toBeLessThan(0.05);
-      }
-    }
   });
 
   it("has the middle of his head where Kimi's place is measured from, lying down too", () => {
@@ -205,5 +194,160 @@ describe("the Blender Mando file", () => {
     expect(torso.min.y).toBeCloseTo(-mando.lieLift, 2);
     // Nothing hangs more than a little below his back (arms and head lie on the bed too).
     expect(all.min.y).toBeGreaterThan(-mando.lieLift - 0.03);
+  });
+});
+
+// What each clip is for: his claws on the things he holds and at the places
+// they work, and big enough movements to see from the audience's camera.
+describe("what his clips do", () => {
+  const { looks } = mando;
+  const clipOf = (name: ClipName) => model.clips.find((each) => each.name === name)!;
+  /** Times through a clip, `steps` of them. */
+  const through = (clip: ClipName, steps = 12): number[] => Array.from({ length: steps }, (_, step) => (step / steps) * clipOf(clip).duration);
+  /** Puts him `seconds` into a clip, holding these things the way the viewer hangs them. */
+  function act(clip: ClipName, seconds: number, holds: readonly PropHold[] = []): void {
+    pose(model, clip, seconds);
+    held.show(holds);
+    model.root.updateMatrixWorld(true);
+    held.update();
+    model.root.updateMatrixWorld(true);
+  }
+  const bone = (name: string): Vector3 => model.root.getObjectByName(`mixamorig${name}`)!.getWorldPosition(new Vector3());
+  const grip = (side: "Right" | "Left"): Vector3 => model.pieces[`grip${side}`]!.getWorldPosition(new Vector3());
+  /** The tip of his middle claw (13 cm from the wrist, as the script builds it). */
+  const claw = (side: "Right" | "Left"): Vector3 => {
+    const points: Vector3[] = [];
+    model.root.traverse((part) => {
+      if (part instanceof Mesh && part.name.startsWith(`${side}Hand_claw`)) points.push(...cornersOf(part));
+    });
+    const wrist = bone(`${side}Hand`);
+    const far = points.reduce((best, point) => (point.distanceTo(wrist) > best.distanceTo(wrist) ? point : best));
+    return far;
+  };
+  /** Every point of a shape, in the room. */
+  function cornersOf(part: Mesh): Vector3[] {
+    const at = part.geometry.getAttribute("position");
+    return Array.from({ length: at.count }, (_, index) => part.localToWorld(new Vector3().fromBufferAttribute(at, index)));
+  }
+  /** The shown prop's parts. */
+  function partsOf(prop: PropName): Mesh[] {
+    const parts: Mesh[] = [];
+    for (const name of GRIPS) {
+      const found = model.pieces[name]!.children.find((each) => each.name === `prop:${prop}` && each.visible);
+      found?.traverse((part) => part instanceof Mesh && parts.push(part));
+    }
+    expect(parts.length, prop).toBeGreaterThan(0);
+    return parts;
+  }
+  /** How near a point is to the nearest of these parts (to the block each fits in; 0 inside it). */
+  const gapTo = (point: Vector3, parts: readonly Mesh[]): number =>
+    Math.min(
+      ...parts.map((part) => {
+        part.geometry.computeBoundingBox();
+        const nearest = part.geometry.boundingBox!.clampPoint(part.worldToLocal(point.clone()), new Vector3());
+        return part.localToWorld(nearest).distanceTo(point);
+      }),
+    );
+  /** How far apart the furthest two of these points are. */
+  const spanOf = (points: readonly Vector3[]): number => Math.max(...points.flatMap((a) => points.map((b) => a.distanceTo(b))));
+  const mouth = (): Vector3 => model.pieces.head!.localToWorld(new Vector3(0.01, 0.115, 0.23));
+  const skull = (): Vector3 => model.pieces.head!.localToWorld(new Vector3(0, mando.headMiddle, 0));
+
+  it("stirs: wide circles over the pan, the blade down in it, the other claws on the counter", () => {
+    const hands: Vector3[] = [];
+    for (const seconds of through("stir")) {
+      act("stir", seconds, looks.cookMeal.holds);
+      hands.push(grip("Right"));
+      const blade = new Box3();
+      for (const part of partsOf("spatula")) blade.expandByObject(part, true);
+      // The food's top is 0.84 up, the pan's bottom 0.76; the pan's middle is 0.2 to his right and 0.42 ahead.
+      expect(blade.min.y, `at ${seconds}`).toBeGreaterThan(0.76);
+      expect(blade.min.y, `at ${seconds}`).toBeLessThan(0.85);
+      expect(Math.hypot(grip("Right").x + 0.2, grip("Right").z - 0.4), `at ${seconds}`).toBeLessThan(0.13);
+      expect(claw("Left").y).toBeLessThan(0.82);
+    }
+    expect(spanOf(hands)).toBeGreaterThan(0.16);
+  });
+
+  it("scrubs: the sponge stays on the plate, both hands together, quicker than stirring", () => {
+    const hands: Vector3[] = [];
+    for (const seconds of through("scrub")) {
+      act("scrub", seconds, looks.doDishes.holds);
+      hands.push(grip("Right"));
+      const plate = partsOf("plate");
+      const sponge = new Vector3();
+      partsOf("sponge")[0]!.getWorldPosition(sponge);
+      expect(gapTo(sponge, plate), `sponge at ${seconds}`).toBeLessThan(0.07);
+      expect(gapTo(grip("Left"), plate), `left at ${seconds}`).toBeLessThan(0.05);
+    }
+    expect(spanOf(hands)).toBeGreaterThan(0.14);
+    expect(clipOf("scrub").duration).toBeLessThan(clipOf("stir").duration * 0.7);
+  });
+
+  it("washes: elbows up either side of his head, no claw inside it, then his belly", () => {
+    for (const seconds of through("wash", 24)) {
+      act("wash", seconds);
+      for (const side of ["Right", "Left"] as const) {
+        expect(claw(side).distanceTo(skull()), `${side} at ${seconds}`).toBeGreaterThan(0.25);
+        if (seconds < 1.5) expect(bone(`${side}ForeArm`).y, `${side} elbow at ${seconds}`).toBeGreaterThan(bone(`${side}Arm`).y + 0.05);
+      }
+    }
+    act("wash", 2.5);
+    expect(claw("Right").y).toBeLessThan(0.75);
+  });
+
+  it("mops: the mop's head on the floor all the way along a wide sweep, both claws on the handle", () => {
+    const heads: Vector3[] = [];
+    for (const seconds of through("mop")) {
+      act("mop", seconds, looks.deepClean.holds);
+      const [handle, head] = partsOf("mop");
+      const box = new Box3().expandByObject(head!, true);
+      expect(box.min.y, `at ${seconds}`).toBeGreaterThan(-0.02);
+      expect(box.min.y, `at ${seconds}`).toBeLessThan(0.03);
+      heads.push(box.getCenter(new Vector3()));
+      // The handle is 1.1 m between the middles of its round ends.
+      const [low, high] = [-0.55, 0.55].map((y) => handle!.localToWorld(new Vector3(0, y, 0)));
+      const along = new Line3(low, high);
+      for (const side of ["Right", "Left"] as const) {
+        const near = along.closestPointToPoint(grip(side), true, new Vector3());
+        expect(near.distanceTo(grip(side)), `${side} at ${seconds}`).toBeLessThan(0.04);
+      }
+    }
+    expect(spanOf(heads)).toBeGreaterThan(0.5);
+  });
+
+  it.each(["carry", "walkCarry"] as const)("%s: both claws at the box, leaning back from it", (clip) => {
+    for (const seconds of through(clip)) {
+      act(clip, seconds, looks.movingOut.holds);
+      const box = partsOf("box");
+      for (const side of ["Right", "Left"] as const) expect(gapTo(claw(side), box), `${side} at ${seconds}`).toBeLessThan(0.07);
+      expect(bone("Neck").z, `at ${seconds}`).toBeLessThan(bone("Spine").z);
+    }
+  });
+
+  it.each([
+    ["fork", looks.eatFromFridge.holds],
+    ["chopsticks", looks.eatInstantNoodles.holds],
+  ] as const)("eats: the %s dips to the food, then is at his mouth while he chews", (tool, holds) => {
+    const food = holds!.find((hold) => hold.hand === "left")!.prop;
+    for (const seconds of [0.9, 1.1, 1.3]) {
+      act("eat", seconds, holds);
+      expect(gapTo(mouth(), partsOf(tool)), `at ${seconds}`).toBeLessThan(0.04);
+    }
+    act("eat", 0.1, holds);
+    const tip = partsOf(tool).at(-1)!.localToWorld(new Vector3(0, 0.02, 0));
+    expect(gapTo(tip, partsOf(food))).toBeLessThan(0.12);
+    expect(tip.distanceTo(mouth())).toBeGreaterThan(0.1);
+  });
+
+  it("holds the controller in both claws while gaming, swinging with it", () => {
+    const middles: Vector3[] = [];
+    for (const seconds of through("sitGaming")) {
+      act("sitGaming", seconds, looks.gamingMarathon.holds);
+      const controller = partsOf("controller");
+      for (const side of ["Right", "Left"] as const) expect(gapTo(grip(side), controller), `${side} at ${seconds}`).toBeLessThan(0.05);
+      middles.push(controller[0]!.getWorldPosition(new Vector3()));
+    }
+    expect(spanOf(middles)).toBeGreaterThan(0.08);
   });
 });

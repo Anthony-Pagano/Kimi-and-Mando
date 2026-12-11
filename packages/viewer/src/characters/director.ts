@@ -211,7 +211,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // A new action also drops a stop still ahead for the one before it, even if it ends at the same spot.
     else if (now.target !== target || via || (started && errand)) walkTo(now.target, via);
     else playClip();
-    held.show(settled ? now.holds : []);
+    held.show(settled ? now.holds : now.walkHolds);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.

@@ -15,8 +15,10 @@ export interface MandoNow {
   readonly target: Target;
   /** What he plays once settled there; null for his pose's basic clip. */
   readonly clip: ClipName | null;
-  /** What he plays walking. */
+  /** What he plays walking, and holds on the way. */
   readonly walkClip: ClipName;
+  readonly walkHolds: readonly PropHold[];
+  /** What he holds once he's there. */
   readonly holds: readonly PropHold[];
   /** His phone: in his hand, lying by him (at `phoneRest`), or not shown (in his pocket, or hidden by Kimi). */
   readonly phone: "hand" | "rest" | "none";
@@ -99,7 +101,8 @@ export function mandoNow(
   return {
     target,
     clip,
-    walkClip: look?.walkClip ?? "walk",
+    walkClip: stop?.walkClip ?? "walk",
+    walkHolds: stop?.walkHolds ?? [],
     holds: target === "away" ? [] : holds,
     phone,
     phoneRest: phone === "rest" ? (spot?.phoneRest ?? null) : null,

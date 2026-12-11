@@ -6,7 +6,7 @@
 // are in degrees where written as `turn` or `fov`, and in radians elsewhere
 // (converted with `degrees(…)`). Positions are [x, y, z] with y pointing up.
 
-import { KIMI_MOODS, MANDO_MOODS, type KimiActionName, type KimiMood, type MandoActionName, type MandoMood, type Room } from "@kimi-mando/shared";
+import { KIMI_MOODS, MANDO_MOODS, type KimiActionName, type KimiMood, type MandoActionName, type MandoMood, type Needs, type Room } from "@kimi-mando/shared";
 
 /** A position or direction: [x, y, z], with y pointing up. */
 export type Vec3 = readonly [x: number, y: number, z: number];
@@ -116,6 +116,28 @@ export interface FurnitureSpec {
   readonly restsOn?: string;
   readonly turn?: number;
   readonly parts: readonly Part[];
+}
+
+/**
+ * How one of Mando's needs is coloured in the stats panel: good, then
+ * "warning" once he starts to feel it, then "bad". The lines are the design's
+ * thresholds (docs/design/needs-and-actions.md, the Thresholds column), so a
+ * bar changes colour when his prompt starts to describe the feeling. They're
+ * copied here because the viewer can't read the simulation's dials: if the
+ * design's thresholds change, change them here too. Strict, like the design:
+ * "below 40" means under 40.
+ */
+export interface NeedBandSpec {
+  /** What the bar is called. */
+  readonly label: string;
+  /** False for hunger, cleanliness and energy (100 = satisfied); true for boredom (100 = unbearable). */
+  readonly highIsBad: boolean;
+  /** Past this line it's a warning: below it, or above it if high is bad. */
+  readonly warning: number;
+  /** Past this line it's bad; null if the design has no second line. */
+  readonly bad: number | null;
+  /** The design's word for each, shown beside the number so colour is never the only sign. */
+  readonly words: { readonly warning: string; readonly bad: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -1346,6 +1368,52 @@ export const VISUALS = {
     timeZone: "Australia/Sydney",
     /** Events left out because the turn above them already says the same (he started scrolling his phone). */
     hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished"] as readonly string[],
+  },
+
+  /**
+   * Mando's stats panel, bottom left, for the author only (`?stats` in the
+   * address): his needs as bars, each with a little line of the last game
+   * day, and the other numbers that drive him. Its paper and text colours are
+   * the history panel's. Sizes in CSS pixels.
+   */
+  stats: {
+    /** Gap between the panel and the page's bottom-left corner. */
+    inset: 16,
+    width: 300,
+    /** Text size; the panel's padding and gaps are in proportion to it. */
+    fontSize: 13,
+    /** Height of a need's bar. */
+    barHeight: 8,
+    /** How far back the little lines go: one game day (24 game hours), in milliseconds. */
+    windowMs: 24 * 60 * 60 * 1000,
+    /**
+     * The most samples kept for the lines, oldest dropped first. The world
+     * sends about one update per 5 game minutes (288 a day), so this only
+     * matters if updates come much faster.
+     */
+    sampleLimit: 2000,
+    /**
+     * Each need's little line. Its scale is always 0 to 100 and its width
+     * always one game day, ending now, so the lines can be compared. The
+     * line is 2 px (the dataviz guidance) and today's value is a dot.
+     * `round` is the rounding of the faint box behind it.
+     */
+    trend: { width: 96, height: 22, lineWidth: 2, dotRadius: 3, round: 4 },
+    /**
+     * Bar and dot colours by how good a need is. Good is the art style's leaf
+     * green; warning and bad are deeper steps of its hibiscus yellow and
+     * Mando's coral, because the palette's own pair were too alike to tell
+     * apart at a glance and the yellow too pale on the panel's paper.
+     */
+    colors: { good: "#4FA37A", warning: "#E9A93A", bad: "#E0603A" },
+    needs: {
+      hunger: { label: "Hunger", highIsBad: false, warning: 40, bad: 15, words: { warning: "hungry", bad: "starving" } },
+      cleanliness: { label: "Cleanliness", highIsBad: false, warning: 40, bad: null, words: { warning: "wants a shower", bad: "" } },
+      energy: { label: "Energy", highIsBad: false, warning: 30, bad: 15, words: { warning: "tired", bad: "exhausted" } },
+      boredom: { label: "Boredom (high = bad)", highIsBad: true, warning: 50, bad: 75, words: { warning: "restless", bad: "resists work" } },
+    } as Readonly<Record<keyof Needs, NeedBandSpec>>,
+    /** Fortune runs 0 to 1; shown with this many decimals. */
+    fortuneDecimals: 2,
   },
 
   /** Telling a click on a character from a drag that turns the camera. */

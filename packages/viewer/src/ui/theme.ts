@@ -3,9 +3,9 @@
 
 import type { Visuals } from "../config/visuals";
 
-/** The CSS variables for the bubbles and the history panel, by name. */
+/** The CSS variables for the bubbles, the history panel and the stats panel, by name. */
 export function themeVariables(visuals: Visuals): Record<string, string> {
-  const { bubbles, history } = visuals;
+  const { bubbles, history, stats } = visuals;
   const px = (value: number): string => `${value}px`;
   const variables: Record<string, string> = {
     "--bubble-font-size": px(bubbles.fontSize),
@@ -23,6 +23,13 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--history-background": history.background,
     "--history-text": history.text,
     "--history-muted": history.muted,
+    "--stats-inset": px(stats.inset),
+    "--stats-width": px(stats.width),
+    "--stats-font-size": px(stats.fontSize),
+    "--stats-bar-height": px(stats.barHeight),
+    "--stats-good": stats.colors.good,
+    "--stats-warning": stats.colors.warning,
+    "--stats-bad": stats.colors.bad,
   };
   for (const who of ["mando", "kimi"] as const) {
     const colors = bubbles[who];

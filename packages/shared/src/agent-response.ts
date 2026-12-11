@@ -47,3 +47,13 @@ export const kimiResponseSchema = z.object({
 });
 
 export type KimiResponse = z.infer<typeof kimiResponseSchema>;
+
+/**
+ * A weekly reflection: 2 to 3 sentences looking back on the week, in the
+ * agent's own words (docs/design/memory.md). The length limit is a dial, so the
+ * agents package checks it.
+ */
+export const reflectionSchema = z.object({
+  reflection: z.string().trim().min(1, "the reflection is empty"),
+});
+export type ReflectionResponse = z.infer<typeof reflectionSchema>;

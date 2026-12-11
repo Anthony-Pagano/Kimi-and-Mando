@@ -41,6 +41,9 @@ export const KIMI_PLACEHOLDERS = [
   "available_actions_with_costs",
 ] as const;
 
+/** The placeholders in prompts/reflection-mando.md and prompts/reflection-kimi.md. */
+export const REFLECTION_PLACEHOLDERS = ["week", "how_it_ended", "recent_memories", "long_term_memories"] as const;
+
 export type MandoPlaceholder = (typeof MANDO_PLACEHOLDERS)[number];
 export type KimiPlaceholder = (typeof KIMI_PLACEHOLDERS)[number];
 export type PromptValues = Readonly<Record<string, string>>;

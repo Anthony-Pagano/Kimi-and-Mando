@@ -92,7 +92,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** viewer step 7 (bubbles and history). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** viewer step 8 (moods). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -134,7 +134,13 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - The placeholder plays stand-in clips made of keyframes in the config. A real model dropped in at `packages/viewer/public/models/mando.glb` replaces it, with its own clips and bones found by the names in the config.
   - Review: every clip after the first was being thrown away by the zero-length step after each update, so he walked without moving his legs. Fixed, with tests that check what actually plays.
 
-**Next:** step 7, speech and thought bubbles, and click a character for their history.
+- Step 7, bubbles and history (2026-12-12):
+  - Speech and thought bubbles float over each character's head: a cloud for thoughts, a rounded box for speech. Mando's are coral, Kimi's blue and purple. Kimi's notes are dashed and unheard words faded. After a reading time they shrink to a small "…" puff.
+  - Clicking a character or their bubble opens their history from the right (tabs Mando, Kimi and Both): each turn's thought, speech and what became of it, the action or why it was refused, weekly reflections, and world events.
+  - Every update goes through the history first; only new entries pop up bubbles or catch Kimi's attention, so a re-sent update never replays old lines. The AIs' words are only ever shown as plain text.
+  - Review: bubbles could cover the open panel and catch its clicks; fixed. Entries are now recognised by who and when, any outcome but "started" reads as not happening, and only a left click picks.
+
+**Next:** step 8, moods: Mando's face (bored, smug, guilty, excited) and Kimi's smoke (frustrated) and flame (fed up).
 
 **Open (viewer):**
 
@@ -143,7 +149,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
 - `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger); the author's later overnight instruction to rig Mando in Blender is recorded in `decisions.md` (Viewer). Update the art style's animation plan if the author agrees.
-- **Before step 7 (bubbles):** a late visitor's backlog and a re-sent latest update would replay old lines; bubbles and Kimi's attention need one rule for "is this line new" (by its time, `mind.at`).
+- **The live server source (after the backend's steps 6–8 land):** connect to ws://127.0.0.1:8787/ (not localhost); put the hello's backlog into the history with `addBacklog` (no bubbles); an update with an empty log only means the clock changed.
 - **Step 9 (real Mando):** walk clips must be "in place" (no forward drift); real sitting and lying clips lower his hips themselves, so the seat and lying heights get measured for that model and its clips.
 - **Step 10 (real Kimi):** her animator overwrites her body's scale and lean and her head's rotation; a GLB's pieces may carry their own resting rotation or scale, so capture those and animate on top of them.
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.

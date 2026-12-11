@@ -663,8 +663,16 @@ const CHARACTERS = {
   },
   kimi: {
     model: KIMI_MODEL,
-    /** Where she hovers beside his shoulder: right, up and forward of it, in metres. */
-    shoulderOffset: vec3(0.28, 0.05, 0.05),
+    /**
+     * Where she hovers beside his shoulder, by his pose: right, up and forward
+     * of it, in metres (turned with him; "up" stays up). Higher when he lies
+     * down, so she floats above him instead of sitting on him.
+     */
+    shoulderOffset: {
+      stand: vec3(0.28, 0.05, 0.05),
+      sit: vec3(0.28, 0.05, 0.05),
+      lie: vec3(0.3, 0.35, 0),
+    } as Readonly<Record<Pose, Vec3>>,
     /** Height above the floor she flies at when not beside him (above the 1 m inside walls). */
     flyHeight: 1.25,
     /** Degrees per second she turns. */

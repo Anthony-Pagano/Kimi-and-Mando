@@ -5,7 +5,7 @@
 
 import type { WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type FloorPoint, type Visuals } from "../config/visuals";
+import { degrees, type FloorPoint, type Pose, type Visuals } from "../config/visuals";
 import type { WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import { createKimi, createMando, poseMando, type CharacterModel } from "./models";
@@ -47,6 +47,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
   let target: Target | null = null;
   /** True once he's reached `target` and settled into its pose. */
   let settled = false;
+  /** His pose right now (standing while he walks). */
+  let mandoPose: Pose = "stand";
 
   function settle(): void {
     settled = true;
@@ -55,6 +57,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
       return;
     }
     const spot = config.spots[target!];
+    mandoPose = spot.pose;
     poseMando(mando, spot.pose, spot.seat ?? 0, visuals);
   }
 
@@ -80,6 +83,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
       const from = config.spots[target].from;
       if (from) points.push(from);
     }
+    mandoPose = "stand";
     poseMando(mando, "stand", 0, visuals);
 
     const spot = next === "away" ? null : config.spots[next];
@@ -140,7 +144,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
   function kimiGoal(): Vector3 {
     if (aim.kind === "mando") {
       mando.root.updateMatrixWorld(true);
-      const offset = new Vector3(...config.kimi.shoulderOffset).applyAxisAngle(UP, degrees(walker.facing));
+      const offset = new Vector3(...config.kimi.shoulderOffset[mandoPose]).applyAxisAngle(UP, degrees(walker.facing));
       return mando.pieces.shoulder!.getWorldPosition(new Vector3()).add(offset);
     }
     if (aim.kind === "spot") return new Vector3(aim.at[0], floor + config.kimi.flyHeight, aim.at[1]);

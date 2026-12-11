@@ -1,6 +1,7 @@
 import { MANDO_ACTIONS, type MandoActionName, type MandoState, type Room } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { VISUALS, type SpotName } from "../config/visuals";
+import { mockStartState } from "../data/mock-script";
 import { spotFor } from "./spots";
 
 const { spots, roomSpots } = VISUALS.characters;
@@ -29,14 +30,10 @@ const WHERE: Record<MandoActionName, readonly Room[] | "away"> = {
   searchForItem: ROOMS,
 };
 
+/** Mando in a room doing an action: the mock's starting Mando, so new shared fields don't break this. */
+const START = mockStartState(Date.parse(VISUALS.mock.firstMidnight)).mando;
 function mando(location: MandoState["location"], action: MandoActionName | null): MandoState {
-  return {
-    location,
-    activity: action === null ? null : { action, startedAt: 0, endsAt: 1 },
-    wokeAt: null,
-    needs: { hunger: 50, cleanliness: 50, energy: 50, boredom: 50 },
-    belief: 50,
-  };
+  return { ...START, location, activity: action === null ? null : { action, startedAt: 0, endsAt: 1 } };
 }
 
 describe("spotFor", () => {

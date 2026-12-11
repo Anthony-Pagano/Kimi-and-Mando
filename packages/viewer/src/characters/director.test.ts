@@ -129,6 +129,15 @@ describe("the director", () => {
     expect(floorPointOf(director)[0]).toBeCloseTo(spots.livingIdle.at[0]);
   });
 
+  it("floats Kimi above him, not on him, when he lies down", () => {
+    director.apply(update("bedroom", "sleep"));
+    director.tick(0);
+    run(director, 2);
+    const shoulder = shoulderOf(director);
+    // Her feet are clear above his shoulder.
+    expect(kimiPosition(director).y - shoulder.y).toBeGreaterThan(0.25);
+  });
+
   it("keeps Kimi at his shoulder as he moves", () => {
     director.apply(update("livingArea", null));
     director.tick(0);

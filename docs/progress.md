@@ -214,9 +214,18 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - One look table for every action (`MANDO_LOOKS`, `KIMI_LOOKS` in `visuals.ts`): where he does it, what he plays, what he holds. It replaces four separate lists. Some actions move through stops (a deep clean goes round every room) or parts (takeout: on the phone, then eating).
   - Props: twelve small things he can hold (a spatula, the controller, a box, a spray bottle and cloth, takeout…), hung on three grips in both models (each hand and in front of him). The Blender Mando has the grips too. His phone rests on the nightstand while he sleeps and on the couch's arm while he naps; the controller lies on the coffee table unless he's gaming or Kimi hid it.
   - The made-up day now changes the world as the simulation would, written out by hand: coins after a shift, mess, Kimi's note, and where the phone and controller are. A check makes sure each day ends the world as it found it, so it can loop. New beats: Kimi hides his phone at night and he searches for it in the morning; noodles for lunch; a deep clean; Kimi hides the controller and he finds it (and knows it was her); a late takeout.
-  - Next milestones (1b to 5 in the design): the room reacting, Mando's new clips and faces, Kimi's looks, the room's state, then the blind test.
+  - Review (fix first): everything he held floated away from his hands in the Blender model, because the grips were all at the floor's middle; props tipped with his hand; the shown time could jump back and walk him back with it; the made-up day's clean was nearly all walking; the napping phone was buried in the couch's arm. All fixed, with tests that fail if they come back.
 
-**Next:** the actions milestones 1b to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
+- Actions, milestone 1b: the room reacts (2026-12-12). Plan: `plans/2026-12-12-viewer-actions-1b.md`.
+  - The furniture answers what he does, and is off otherwise: the TV shows a slow show or a fast bright game and lights the room in its colours; the burner glows under a pan; the tap runs, foam fills the sink and clean plates pile up as the dishes go on; the ring light and the camera's red light come on while he films (the ring softly once Kimi has set the camera up); a laptop is open on the desk while he works at night.
+  - The fridge has a door, shelves with food and a light. It opens for Mando on his way to eat or cook (he now goes by it first) and for Kimi when she preps a meal.
+  - Soft particles, all from one emitter: cooking steam, dish bubbles, shower water and steam, noodle steam, "Z"s for sleep and fewer, smaller ones for a nap, and Kimi's smoke and flame.
+  - What's on is decided by one small function of the world (`src/characters/room-now.ts`), and shows only once he has settled at the spot. The studio page (`/studio.html`) shows it all too.
+  - Left for later: the phone's glow and screen (its clips are being redone), and the final tuning of how each effect reads from the default camera (the furniture and camera are about to move).
+  - The new lights make each frame about a third slower to draw, measured with software drawing (290 to 390 ms); not measured on a real graphics card yet.
+  - On the couch, one arm pokes through the back while he naps; that belongs to the lying-down clip.
+
+**Next:** the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**
 

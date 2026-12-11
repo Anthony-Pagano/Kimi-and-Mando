@@ -201,6 +201,14 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - A test checks the file: pieces, face, size, pivots, resting pose, where her snout is, and that her motion moves her.
   - Review: no problems; added tests for falling back to the placeholder (no file, no answer, a file missing a piece) and that each piece hangs from her body.
 
+- Mando's stats panel (2026-12-12), for the author:
+  - Add `?stats` to the address (with the mock day or `?live`) to see Mando's stats bottom left, updated with every world update. Visitors don't see it.
+  - His four needs as bars with their numbers. Boredom is labelled "Boredom (high = bad)". Each bar is green, yellow when he starts to feel it, or coral when it's bad, at the design's thresholds (hungry below 40, starving below 15, and so on), with the feeling's word beside the number.
+  - Beside each bar, a little line of that need over the last 24 game hours. The page keeps what it has seen since it opened, so the lines start empty and fill in.
+  - What he's doing and how long it has left in game time, and the other numbers: belief, coins, followers, unposted videos, shifts today, Kimi's points, fortune, weeks survived and evictions.
+  - Checked by eye on the mock day and the scripted server (free, no AI). On a narrow screen it steps aside while the history is open.
+  - The thresholds are copied from `design/needs-and-actions.md` into `visuals.ts`: if the design changes them, change them there too.
+
 **Next:** nothing left in the viewer brief. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**

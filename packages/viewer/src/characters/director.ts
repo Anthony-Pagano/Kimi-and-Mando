@@ -82,11 +82,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
       walker.placeAt(config.walking.outside, facingOf(config.walking.outside, doorHinge));
       points = [config.walking.outside];
       mando.root.visible = true;
-    } else if (target !== "away" && target !== null) {
-      // Get up and step out of the furniture first: when settled in it, or
-      // caught on the last step into it (standing somewhere the grid calls blocked).
-      const from = config.spots[target].from;
-      if (from && (settled || !grid.isFree(walker.position))) points.push(from);
+    } else if (!grid.isFree(walker.position)) {
+      // He's in furniture (seated, or on the step into or out of a seat):
+      // get up and step out the way that seat is entered first.
+      const seat = seatAround(walker.position);
+      if (seat) points.push(seat);
     }
     mandoPose = "stand";
     poseMando(mando, "stand", 0, visuals);
@@ -99,6 +99,21 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
     walker.setRoute(points, spot ? spot.facing : lastLeg);
     target = next;
     settled = false;
+  }
+
+  /**
+   * The way in (`from`) of the seat he's in: the seat whose short step from
+   * `from` to `at` passes nearest his position.
+   */
+  function seatAround(position: FloorPoint): FloorPoint | null {
+    let best: FloorPoint | null = null;
+    let bestDistance = Infinity;
+    for (const spot of Object.values(config.spots)) {
+      if (!spot.from) continue;
+      const distance = distanceToLeg(position, spot.from, spot.at);
+      if (distance < bestDistance) [best, bestDistance] = [spot.from, distance];
+    }
+    return best;
   }
 
   function moveMando(seconds: number): void {
@@ -225,4 +240,14 @@ export function createDirector(apartment: Apartment, visuals: Visuals, random: (
       if (kimiPlaced) moveKimi(seconds);
     },
   };
+}
+
+/** The distance from a point to the straight leg from a to b. */
+export function distanceToLeg(point: FloorPoint, a: FloorPoint, b: FloorPoint): number {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  const lengthSquared = dx * dx + dz * dz;
+  // How far along the leg the nearest point is (0 = a, 1 = b).
+  const t =
+    lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dz) / lengthSquared));
+  return Math.hypot(point[0] - (a[0] + dx * t), point[1] - (a[1] + dz * t));
 }

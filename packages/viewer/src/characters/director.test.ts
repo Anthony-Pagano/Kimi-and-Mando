@@ -1,13 +1,12 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
-import { Box3 } from "three";
-import { Vector3 } from "three";
+import { Box3, Vector3 } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import type { WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createNavGrid } from "./nav-grid";
-import { createDirector, type Director } from "./director";
+import { createDirector, distanceToLeg, type Director } from "./director";
 
 const { spots, walking, kimi: kimiConfig } = VISUALS.characters;
 const floor = VISUALS.apartment.floorThickness;
@@ -241,16 +240,9 @@ describe("the director", () => {
 
   it("never walks through furniture or walls, apart from stepping into and out of a seat", () => {
     const grid = createNavGrid(createApartment(VISUALS), VISUALS);
-    /** Distance from a point to the short leg between a spot's `from` and `at`. */
+    /** On the short step between some seat's `from` and `at`. */
     const nearSeatLeg = (point: FloorPoint): boolean =>
-      Object.values(spots).some((spot) => {
-        if (!spot.from) return false;
-        const [ax, az] = spot.from;
-        const [bx, bz] = spot.at;
-        const length = Math.hypot(bx - ax, bz - az);
-        const t = Math.max(0, Math.min(1, ((point[0] - ax) * (bx - ax) + (point[1] - az) * (bz - az)) / (length * length)));
-        return Math.hypot(point[0] - (ax + (bx - ax) * t), point[1] - (az + (bz - az) * t)) < 0.05;
-      });
+      Object.values(spots).some((spot) => spot.from !== undefined && distanceToLeg(point, spot.from, spot.at) < 0.05);
     const trips: [MandoLocation, MandoActionName | null][] = [
       ["bedroom", "sleep"],
       ["kitchen", "cookMeal"],
@@ -267,6 +259,25 @@ describe("the director", () => {
         if (!director.mando.root.visible) return;
         const point = floorPointOf(director);
         if (!grid.isFree(point)) expect(nearSeatLeg(point), `${action} at ${point.join(", ")}`).toBe(true);
+      });
+    }
+  });
+
+  it("steps out of the seat he's in even if plans change again while he's getting up", () => {
+    const grid = createNavGrid(createApartment(VISUALS), VISUALS);
+    for (const delay of [0.1, 0.3, 0.6]) {
+      const fresh = createDirector(createApartment(VISUALS), VISUALS);
+      fresh.apply(update("livingArea", "watchTv"));
+      fresh.tick(0);
+      fresh.apply(update("kitchen", "eatFromFridge"));
+      run(fresh, delay);
+      fresh.apply(update("bedroom", "sleep"));
+      run(fresh, 30, () => {
+        const point = floorPointOf(fresh);
+        if (grid.isFree(point)) return;
+        const onCouchStep = distanceToLeg(point, spots.couch.from!, spots.couch.at) < 0.05;
+        const onBedStep = distanceToLeg(point, spots.bed.from!, spots.bed.at) < 0.05;
+        expect(onCouchStep || onBedStep, `after ${delay} s, at ${point.join(", ")}`).toBe(true);
       });
     }
   });

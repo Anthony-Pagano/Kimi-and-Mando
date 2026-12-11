@@ -122,7 +122,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** viewer step 9 (the real Mando, from Blender). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** the live world source (the backend's step 8 done bar), then viewer step 10 (Kimi's model). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -177,7 +177,15 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - The prompts don't ask for moods yet, so only the mock day shows them for now. At the default camera distance they're small; they read when you zoom in.
   - Review: two numbers were outside the config; the face test couldn't catch a part sunk inside his head; the particles relied on their parent staying put. All fixed, with tests.
 
-**Next:** step 9, the real Mando from a Blender script (Mixamo-named skeleton, hand-keyed clips, painted mood faces).
+- Step 9, the real Mando (2026-12-12):
+  - Made in Blender by a script in the repo (`packages/viewer/blender/build_mando.py`, run headless; its README says how), no Mixamo account needed. It writes `packages/viewer/public/models/mando.glb` (1.4 MB), which the viewer now loads instead of the placeholder.
+  - The same look as the placeholder, smoother: rounded pieces each pinned to a bone of a skeleton with Mixamo's names, in a T-pose, so Mixamo or Quaternius clips could be used later.
+  - Eight hand-keyed clips, looping and in place. Sitting and lying keep the placeholder's heights, so he rests on seats and the bed.
+  - His four mood faces are painted pictures on thin shells over his face; only the current one shows.
+  - A test checks the real file: pieces, clips, faces, his height, walking in place, every clip looping cleanly, and the sitting and lying heights.
+  - Review: a Python cache file had been committed; the face pictures had dark edges; clips started one frame late; there was no test for a file without faces. All fixed.
+
+**Next:** the live world source (built on `viewer-live-source`, in review), then step 10, Kimi's model.
 
 **Open (viewer):**
 
@@ -186,7 +194,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - The scoreboard in `design/viewer.md` (weeks survived, evictions) isn't in the viewer brief's steps; the backend's step 6 adds `record { weeksSurvived, evictions }` to the world, so it can be shown once that's on main.
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
-- `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger); the author's later overnight instruction to rig Mando in Blender is recorded in `decisions.md` (Viewer). Update the art style's animation plan if the author agrees.
+- `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger). Mando was instead rigged and animated by a Blender script, with no Mixamo upload, as the author asked ("try do it all yourself first"); see `decisions.md` (Viewer). Update the art style's animation plan if the author agrees. If better clips are wanted later, the skeleton uses Mixamo's names, so Mixamo clips could be added with the author's account.
 - **The live server source (after the backend's steps 6–8 land):** connect to ws://127.0.0.1:8787/ (not localhost); put the hello's backlog into the history with `addBacklog` (no bubbles); an update with an empty log only means the clock changed.
 - **Step 9 (real Mando):** walk clips must be "in place" (no forward drift); real sitting and lying clips lower his hips themselves, so the seat and lying heights get measured for that model and its clips.
 - **Step 10 (real Kimi):** her animator overwrites her body's scale and lean and her head's rotation; a GLB's pieces may carry their own resting rotation or scale, so capture those and animate on top of them.

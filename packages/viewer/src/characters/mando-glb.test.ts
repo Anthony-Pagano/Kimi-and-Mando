@@ -84,9 +84,13 @@ describe("the Blender Mando file", () => {
 
   it("has see-through face shells, so only the painted face shows over his head", () => {
     for (const mood of MANDO_MOODS) {
+      let shells = 0;
       model.pieces[faceName(mood)]!.traverse((part) => {
-        if (part instanceof Mesh && part.name.startsWith("face")) expect((part.material as Material).transparent, mood).toBe(true);
+        if (!(part instanceof Mesh) || !part.name.startsWith("face")) return;
+        shells++;
+        expect((part.material as Material).transparent, mood).toBe(true);
       });
+      expect(shells, mood).toBe(1);
     }
   });
 

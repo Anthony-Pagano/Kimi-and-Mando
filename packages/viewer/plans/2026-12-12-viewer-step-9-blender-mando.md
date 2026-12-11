@@ -43,4 +43,4 @@ The viewer loads it in place of the placeholder. Built only with free tools (Ble
 - [x] Loader: faces as pieces.
 - [x] Test of the real file: height, feet on the floor, every piece and clip found, four faces, sitting puts the seat of his shorts at `sitBottom`, lying puts his back at `lieLift`.
 - [x] Screenshots: every clip and every face in the viewer.
-- [ ] Hook up: checks, review, merge.
+- [x] Hook up: checks, review, merge.

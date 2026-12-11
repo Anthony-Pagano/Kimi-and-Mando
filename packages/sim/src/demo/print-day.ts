@@ -27,7 +27,8 @@ function shouldBeAsleep(world: WorldState): boolean {
 }
 
 function printRow(world: WorldState): void {
-  const { needs, asleep } = world.mando;
+  const { needs } = world.mando;
+  const asleep = world.mando.activity !== null;
   const hoursToRent = Math.round((nextRentDue(world.time) - world.time) / MS_PER_HOUR);
   const cells = [
     toSydneyTime(world.time).label.padEnd(16),
@@ -42,15 +43,23 @@ function printRow(world: WorldState): void {
   console.log(cells.join(" "));
 }
 
+/** Demo stand-in: a sleep activity during the night, none during the day. */
+function withDemoSleep(world: WorldState): WorldState {
+  const activity = shouldBeAsleep(world)
+    ? { action: "sleep" as const, startedAt: world.time, endsAt: world.time + MS_PER_HOUR }
+    : null;
+  return { ...world, mando: { ...world.mando, activity } };
+}
+
 let world = createWorld(DEMO_START);
 console.log("Sydney time      state   hunger clean. energy boredom  mess rent in h");
 
 for (let hour = 0; hour <= DEMO_HOURS; hour++) {
-  world = { ...world, mando: { ...world.mando, asleep: shouldBeAsleep(world) } };
+  world = withDemoSleep(world);
   printRow(world);
   if (hour === DEMO_HOURS) break;
   for (let t = 0; t < TICKS_PER_HOUR; t++) {
-    world = { ...world, mando: { ...world.mando, asleep: shouldBeAsleep(world) } };
+    world = withDemoSleep(world);
     world = tick(world);
   }
 }

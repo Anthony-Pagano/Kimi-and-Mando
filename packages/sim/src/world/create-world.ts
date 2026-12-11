@@ -12,7 +12,9 @@ export function createWorld(startTime: EpochMs): WorldState {
     mando: {
       // He usually starts the day in bed with his phone.
       location: "bedroom",
-      asleep: false,
+      activity: null,
+      wokeAt: null,
+      belief: start.belief,
       needs: {
         hunger: start.hunger,
         cleanliness: start.cleanliness,
@@ -25,5 +27,10 @@ export function createWorld(startTime: EpochMs): WorldState {
       fridge: { meals: start.fridgeMeals, preppedMeals: 0 },
     },
     items: { controller: "livingArea", phone: "withMando" },
+    content: {
+      unpostedVideos: 0,
+      followers: start.followers,
+      followersAtLastCheck: start.followers,
+    },
   };
 }

@@ -31,12 +31,85 @@ export interface Needs {
   readonly boredom: number;
 }
 
+/**
+ * Mando's actions (docs/design/needs-and-actions.md). "Talk to Kimi" and
+ * "search for a missing item" arrive with Kimi in step 4.
+ */
+export type MandoActionName =
+  | "workShift"
+  | "lateNightGrind"
+  | "filmContent"
+  | "gamingMarathon"
+  | "sleep"
+  | "deepClean"
+  | "groceryRun"
+  | "eatFromFridge"
+  | "cookMeal"
+  | "orderTakeout"
+  | "shower"
+  | "scrollPhone"
+  | "watchTv"
+  | "nap"
+  | "postContent"
+  | "checkFollowerStats"
+  | "doDishes";
+
+/**
+ * Asking to do an action. `minutes` is needed for actions whose length Mando
+ * chooses (like sleep, 360 to 540) and left out for fixed-length ones.
+ */
+export interface ActionRequest {
+  readonly action: MandoActionName;
+  readonly minutes?: number;
+}
+
+/** The action Mando is in the middle of. It can't be interrupted. */
+export interface Activity {
+  readonly action: MandoActionName;
+  readonly startedAt: EpochMs;
+  readonly endsAt: EpochMs;
+}
+
 /** Everything about Mando the world tracks. */
 export interface MandoState {
   readonly location: MandoLocation;
-  readonly asleep: boolean;
+  /** What he's doing right now, or null when idle. Asleep = doing sleep or a nap. */
+  readonly activity: Activity | null;
+  /** When he last woke from sleep (not a nap), for morning grogginess. Null before the first sleep. */
+  readonly wokeAt: EpochMs | null;
   readonly needs: Needs;
+  /** 0 to 100: how sure he is that "it'll work itself out". */
+  readonly belief: number;
 }
+
+/** Mando's content and followers. */
+export interface ContentStats {
+  /** Videos filmed but not posted yet. */
+  readonly unpostedVideos: number;
+  readonly followers: number;
+  /** Followers when he last checked his stats, so the next check can compare. */
+  readonly followersAtLastCheck: number;
+}
+
+/** How a posted video did. */
+export type ContentOutcome = "flop" | "decent" | "viral";
+
+/** Something that happened, for logs and (later) for waking the agents up. */
+export type WorldEvent =
+  | {
+      readonly type: "actionStarted";
+      readonly at: EpochMs;
+      readonly action: MandoActionName;
+      readonly minutes: number;
+    }
+  | { readonly type: "actionFinished"; readonly at: EpochMs; readonly action: MandoActionName }
+  | {
+      readonly type: "contentPosted";
+      readonly at: EpochMs;
+      readonly outcome: ContentOutcome;
+      readonly coins: number;
+      readonly followers: number;
+    };
 
 /** The fridge, counted in meals. Prepped meals are ones Kimi made ready to eat. */
 export interface Fridge {
@@ -59,4 +132,5 @@ export interface WorldState {
   readonly mando: MandoState;
   readonly apartment: Apartment;
   readonly items: Readonly<Record<ItemName, ItemLocation>>;
+  readonly content: ContentStats;
 }

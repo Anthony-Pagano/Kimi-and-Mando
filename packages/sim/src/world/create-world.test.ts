@@ -11,7 +11,9 @@ describe("createWorld", () => {
     expect(w.coins).toBe(DIALS.start.coins);
     expect(w.mando).toEqual({
       location: "bedroom",
-      asleep: false,
+      activity: null,
+      wokeAt: null,
+      belief: DIALS.start.belief,
       needs: {
         hunger: DIALS.start.hunger,
         cleanliness: DIALS.start.cleanliness,
@@ -24,5 +26,10 @@ describe("createWorld", () => {
       fridge: { meals: DIALS.start.fridgeMeals, preppedMeals: 0 },
     });
     expect(w.items).toEqual({ controller: "livingArea", phone: "withMando" });
+    expect(w.content).toEqual({
+      unpostedVideos: 0,
+      followers: DIALS.start.followers,
+      followersAtLastCheck: DIALS.start.followers,
+    });
   });
 });

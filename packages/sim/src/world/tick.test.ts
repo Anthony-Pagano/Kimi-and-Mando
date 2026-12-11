@@ -31,7 +31,8 @@ describe("tick", () => {
   it("mess doesn't build while Mando is away or asleep", () => {
     const w = createWorld(START);
     const away: WorldState = { ...w, mando: { ...w.mando, location: "away" } };
-    const asleep: WorldState = { ...w, mando: { ...w.mando, asleep: true } };
+    const sleeping = { action: "sleep" as const, startedAt: START, endsAt: START + 8 * 3_600_000 };
+    const asleep: WorldState = { ...w, mando: { ...w.mando, activity: sleeping } };
     expect(runTicks(away, TICKS_PER_HOUR).apartment.mess).toBe(DIALS.start.apartmentMess);
     expect(runTicks(asleep, TICKS_PER_HOUR).apartment.mess).toBe(DIALS.start.apartmentMess);
   });

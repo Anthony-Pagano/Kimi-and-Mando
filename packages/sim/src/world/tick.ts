@@ -6,6 +6,7 @@ import type { WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { applyNeedRates } from "../needs/apply-need-rates";
 import { clamp } from "../util/clamp";
+import { isAsleep } from "./status";
 
 const MS_PER_MINUTE = 60 * 1000;
 
@@ -20,7 +21,8 @@ export function tick(world: WorldState): WorldState {
   const minutes = DIALS.time.tickMinutes;
   const { mando, apartment } = world;
 
-  const awakeAtHome = !mando.asleep && mando.location !== "away";
+  const asleep = isAsleep(world);
+  const awakeAtHome = !asleep && mando.location !== "away";
   const messRules = DIALS.apartment.mess;
   const mess = awakeAtHome
     ? clamp(apartment.mess + (messRules.perHourAwakeAtHome * minutes) / 60, messRules.min, messRules.max)
@@ -29,7 +31,7 @@ export function tick(world: WorldState): WorldState {
   return {
     ...world,
     time: world.time + minutes * MS_PER_MINUTE,
-    mando: { ...mando, needs: applyNeedRates(mando.needs, mando.asleep, minutes) },
+    mando: { ...mando, needs: applyNeedRates(mando.needs, asleep, minutes) },
     apartment: { ...apartment, mess },
   };
 }

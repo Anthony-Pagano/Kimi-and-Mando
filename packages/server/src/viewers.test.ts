@@ -31,6 +31,11 @@ async function viewer(port: number) {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
+/** Waits until `check` is true (polling), so a busy machine can't make a test fail by being slow. */
+async function waitFor(check: () => boolean): Promise<void> {
+  while (!check()) await new Promise((resolve) => setTimeout(resolve, 10));
+}
+
 describe("the viewer server", () => {
   it("listens only on this machine (127.0.0.1), not on the network", async () => {
     server = await startViewerServer({ port: 0, hello: () => ({ type: "update" }) as unknown as ServerMessage, onSetSpeed: () => {} });
@@ -66,13 +71,14 @@ describe("the viewer server", () => {
     a.socket.send(JSON.stringify({ type: "setSpeed", speed: "ludicrous" }));
     a.socket.send(JSON.stringify({ type: "say", words: "Mando, Kimi hid your phone" }));
     a.socket.send(JSON.stringify({ type: "setSpeed", speed: "paused" }));
-    await settle();
+    await waitFor(() => speeds.length >= 1); // one socket's messages arrive in order, so the junk came first
     expect(speeds).toEqual(["paused"]);
     const big = await viewer(server.port);
+    const bigClosed = new Promise((resolve) => big.socket.once("close", resolve));
     big.socket.send("x".repeat(100_000)); // too big: this viewer is cut off, nobody else is
-    await settle();
+    await bigClosed;
     a.socket.send(JSON.stringify({ type: "setSpeed", speed: "realTime" }));
-    await settle();
+    await waitFor(() => speeds.length >= 2);
     expect(speeds).toEqual(["paused", "realTime"]);
     a.socket.close();
   });

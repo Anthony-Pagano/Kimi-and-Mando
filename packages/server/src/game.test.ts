@@ -59,5 +59,5 @@ describe("a game", () => {
     expect(unbroken.world().record.weeksSurvived + unbroken.world().record.evictions).toBe(1);
     expect(second.saved()).toEqual(unbroken.saved());
     expect(second.hello()).toEqual(unbroken.hello());
-  }, 30_000); // two whole game days of steps: slow when the machine is busy
+  });
 });

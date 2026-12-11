@@ -20,4 +20,4 @@ Thumbs.db
 .idea/
 
 # The world server's saved game (packages/server)
-data/
+/data/

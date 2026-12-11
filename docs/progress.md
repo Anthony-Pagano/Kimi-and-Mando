@@ -2,10 +2,22 @@
 
 ## While you were away (autonomous run, brief: `plans/autonomous-run.md`)
 
-In progress: this section is rewritten when the run ends.
-
-- **Done and merged into `main`:** step 5 (fast-forward), step 6 (weekly cycle) and step 7 (memory and relationships). Step 8 (the world server) is reviewed, fixed and merged; its last check, a live fast-forward shown end to end in the viewer, is in progress with the viewer session.
-- **Prompt suggestions waiting:** 4, in `prompt-suggestions.md`.
+- **Done and merged into `main`** (fast-forward only, nothing pushed; each step reviewed by a fresh reviewer, its Critical and Important findings fixed test-first):
+  - **Step 5, fast-forward:** the shift limit and your early-week line.
+  - **Step 6, weekly cycle:** rent at 12am Monday or the harsh eviction, weekly luck under the cap, fortune and belief, instant noodles, both agents seeing the week, the viewer protocol.
+  - **Step 7, memory and relationships:** long-term memory, weekly reflections, lies uncovered. The live run showed week 1 shaping week 2 (see "Done" below).
+  - **Step 8, the world server:** `npm run server`, real time, saving and restarting, live updates to viewers. Left: seeing a live fast-forward in the viewer end to end, which needs the viewer session's WebSocket client (in progress).
+- **What the reviewers decided:** all in `decisions.md`, marked "(provisional: made while the author was away)". The ones that most change how the game feels:
+  - **Rent is strict at 12am Monday:** a shift still running then pays after the rent is settled. The agents see the exact time left, never rounded up.
+  - **An eviction moves them at midnight:** Kimi's help is left behind; memories carry over.
+  - **A "lie" is her very next line after he asks about a missing item.** Code never judges it; Mando reads her words if he works out she hid it. Kimi is never told he found out.
+  - **Prompts show 15 key moments plus 5 routine ones**, and the last 8 reflections.
+  - **The server saves a JSON file for now** (Postgres isn't installed here), listens on this machine only, and backs off while the AI fails.
+- **Waiting for you:**
+  - **Prompt suggestions:** 4 in `prompt-suggestions.md`. #4 is new: the two reflection prompts (`prompts/reflection-mando.md`, `prompts/reflection-kimi.md`) are my drafts and need your voice. The reviewer also suggests checking the code-made lines Mando remembers ("Kimi guilt-tripped you: …", "When you asked about the X, Kimi told you: … She'd hidden it herself."), which set the tone of his resentment.
+  - **The biggest balance finding: three evictions in four live rent days.** In both two-week runs Kimi ran out of points by Thursday or Friday and was silent on the Sundays that decide rent ("my points stayed locked until midnight", her week-2 reflection). Mando drifts early in the week and orders takeout a lot (15 coins against 8 for a grocery run). Your call: more points, cheaper talk, a free line at 0, or cheaper food.
+  - **Questions the reviewers left for you:** whether Kimi should ever learn what kind of week it is; whether a shift crossing midnight on Sunday should count toward rent; once the apartment is public, whether audience viewers may change the speed; and whether catch-up after long downtime needs a cost cap (today it replays every missed tick with the AI).
+- **Spent on live runs:** $2.38 of $3. The key's usage was $1.42 at the start and is now $3.80.
 - **Stuck on:** nothing.
 
 ## Current step

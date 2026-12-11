@@ -41,21 +41,21 @@
 - `createReactions(apartment, visuals): { show(amounts), update(seconds) }`. If two reactions use one piece, the larger amount wins.
 
 Tests (`reactions.test.ts`, `apartment-config.test.ts`):
-- [ ] `every reaction's pieces exist`
-- [ ] `everything is off to begin with: hidden, dark or shut`
-- [ ] `a glowing piece lights with its amount and goes dark again`
-- [ ] `a growing piece shows a share of its parts`
-- [ ] `a hinged piece swings at its speed and shuts again`
-- [ ] `two reactions on one piece: the stronger wins`
+- [x] `every reaction's pieces exist`
+- [x] `everything is off to begin with: hidden, dark or shut`
+- [x] `a glowing piece lights with its amount and goes dark again`
+- [x] `a growing piece shows a share of its parts`
+- [x] `a hinged piece swings at its speed and shuts again`
+- [x] `two reactions on one piece: the stronger wins`
 
 ### Task 2: Moving pictures
 
 New `scene/pictures.ts`: `createPicture(visuals): { texture, average, paint(name, seconds) }`.
 
-- [ ] `the game changes much faster than the show` (average change per colour over a tenth of a second)
-- [ ] `the game is brighter and more colourful than the show`
-- [ ] `the average is the colour of what was painted`
-- [ ] in `reactions.test.ts`: `the TV's light follows its picture`
+- [x] `the game changes much faster than the show` (average change per colour over a tenth of a second)
+- [x] `the game is brighter and more colourful than the show`
+- [x] `the average is the colour of what was painted`
+- [x] in `reactions.test.ts`: `the TV's light follows its picture`
 
 ### Task 3: One particle emitter for everything
 
@@ -65,11 +65,11 @@ New `scene/particles.ts`; `characters/kimi-particles.ts` goes, and its tests mov
 - `createParticles(findPlace, visuals, random): { group, show(names), update(seconds), live(name) }`.
 - Kimi's mood picks `kimiSmoke`, `kimiFlame` or nothing, from a config table.
 
-- [ ] every case of the old `kimi-particles.test.ts`, on the new emitter
-- [ ] `every effect has a shape and a sane set size`
-- [ ] `two effects run side by side, each from its own place`
-- [ ] `a stopped effect's particles finish their lives`
-- [ ] `flat shapes face the camera`
+- [x] every case of the old `kimi-particles.test.ts`, on the new emitter
+- [x] `every effect has a shape and a sane set size`
+- [x] `two effects run side by side, each from its own place`
+- [x] `a stopped effect's particles finish their lives`
+- [x] `flat shapes face the camera`
 
 ### Task 4: What the room shows now
 
@@ -77,30 +77,30 @@ New `scene/particles.ts`; `characters/kimi-particles.ts` goes, and its tests mov
 
 - `roomNow(world, mando: MandoNow, where: { settled, mando, kimi }, kimiMood, visuals): { reactions, effects }`.
 
-- [ ] `cooking lights the burner, shows the pan and steams`, and one case for each action that uses the room
-- [ ] `nothing shows until he has settled`
-- [ ] `the plates grow with the action`
-- [ ] `the ring light is soft when the camera is set up, full when filming, dark otherwise`
-- [ ] director: `the TV is dark until he sits down, and dark again when he stops`
-- [ ] director: `a new action at the same spot changes the picture at once`
-- [ ] director: `a page opened mid-dishes shows the plates so far`
+- [x] `cooking lights the burner, shows the pan and steams`, and one case for each action that uses the room
+- [x] `nothing shows until he has settled`
+- [x] `the plates grow with the action`
+- [x] `the ring light is soft when the camera is set up, full when filming, dark otherwise`
+- [x] director: `the TV is dark until he sits down, and dark again when he stops`
+- [x] director: `a new action at the same spot changes the picture at once`
+- [x] director: `a page opened mid-dishes shows the plates so far`
 
 ### Task 5: The fridge
 
 - `MandoLook.usesFridge?`, `MandoLook.via?`, `KimiLook.usesFridge?`; a new spot `fridge` for Mando.
 
-- [ ] `the fridge opens for Mando eating or cooking and for Kimi prepping, only when near`
-- [ ] `he stops by the fridge on his way to eat`
-- [ ] `no trip when the page opens mid-meal`
-- [ ] `a change of plan drops the trip`
-- [ ] `the open door and where they stand don't overlap`
+- [x] `the fridge opens for Mando eating or cooking and for Kimi prepping, only when near`
+- [x] `he stops by the fridge on his way to eat`
+- [x] `no trip when the page opens mid-meal`
+- [x] `a change of plan drops the trip`
+- [x] `the open door and where they stand don't overlap`
 
 ### Task 6: The phone's glow and screen (only if it fits cleanly)
 
-In the Blender model the phone's edge points at his face while he scrolls, so a screen needs the phone turned in his claws first.
+Left out. In the Blender model the phone's edge points at his face while he scrolls, so a screen needs the phone turned in his claws first, and its clips are about to be redone.
 
 ### Task 7: Look at it
 
-- [ ] Pictures of every effect from the default camera and closer; fix what doesn't read.
-- [ ] Frame time before and after (the new lights cost something).
-- [ ] `docs/decisions.md`, `docs/progress.md`.
+- [x] Pictures of every effect from the default camera and closer. Final tuning for the default camera waits until the furniture and camera have moved (round 2).
+- [x] Frame time before and after (the new lights cost something).
+- [x] `docs/decisions.md`, `docs/progress.md`.

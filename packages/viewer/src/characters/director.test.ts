@@ -1,7 +1,7 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3, type Mesh, type MeshStandardMaterial } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
-import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
+import { EFFECT_NAMES, VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import type { LogEntry, Words, WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
@@ -787,6 +787,15 @@ describe("the director, as an action goes on", () => {
     run(director, 0.1);
     const plates = apartment.pieces["sink.cleanPlates"]!.children;
     expect(plates.filter((each) => each.visible)).toHaveLength(Math.ceil(plates.length / 2));
+  });
+
+  it("finds what every effect comes from", () => {
+    const { pieces, furniture } = apartment;
+    for (const name of EFFECT_NAMES) {
+      const { of, name: from } = VISUALS.effects[name].from;
+      const source = of === "furniture" ? (pieces[from] ?? furniture[from]) : director[of].pieces[from];
+      expect(source, name).toBeDefined();
+    }
   });
 
   it("steams over the pan while he cooks, and stops letting any out when he's done", () => {

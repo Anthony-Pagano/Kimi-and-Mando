@@ -542,7 +542,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
         pivot: [0, 1.02, 0.02],
         parts: [{ shape: "torus", radius: 0.22, tube: 0.03, at: [0, 0, 0], color: "#D9D2C8", glow: "#FFF1DA" }],
         on: "glow",
-        light: { at: [0, 0.1, 0.35], color: "#FFF1DA", intensity: 2.2, reach: 2.6 },
+        light: { at: [0, 0.1, 0.35], color: "#FFF1DA", intensity: 1.1, reach: 2.6 },
       },
     ],
   },
@@ -628,7 +628,7 @@ export interface ParticleShape {
 const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
   ball: { parts: [{ shape: "sphere", radius: 1, at: [0, 0, 0], color: "#FFFFFF" }] },
   // A falling drop, drawn long by its speed.
-  drop: { parts: [{ shape: "capsule", radius: 0.14, length: 1.7, at: [0, 0, 0], color: "#FFFFFF" }] },
+  drop: { parts: [{ shape: "capsule", radius: 0.2, length: 1.6, at: [0, 0, 0], color: "#FFFFFF" }] },
   zed: {
     facesCamera: true,
     parts: [
@@ -640,8 +640,8 @@ const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
 };
 
 /**
- * What an effect comes from: a piece of furniture, or one of a character's
- * pieces, by `name`. `at` is measured from it and turns with it; `above` is
+ * What an effect comes from, by `name`: furniture ("shower") or one of its
+ * switchable pieces ("stove.pan"), or one of a character's pieces. `at` is measured from it and turns with it; `above` is
  * metres straight up on top of that, whichever way it's turned.
  */
 export interface EffectSource {
@@ -711,7 +711,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   // Grey steam off the pan, rising past his head: he cooks with his back to the audience.
   cookSteam: {
     shape: "ball",
-    from: { of: "furniture", name: "stove", at: [0.2, 1.1, 0.13] },
+    from: { of: "furniture", name: "stove.pan", at: [0, 0.12, 0] },
     spread: [0.06, 0.02, 0.05],
     colors: ["#F1EEEC", "#DEDADA"],
     every: 0.14,
@@ -725,7 +725,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   // Pastel soap bubbles floating up from the sink: no steam here, so it can't be taken for cooking.
   dishBubbles: {
     shape: "ball",
-    from: { of: "furniture", name: "sink", at: [0, 1.04, 0.02] },
+    from: { of: "furniture", name: "sink.water", at: [0, 0.09, 0.02] },
     spread: [0.28, 0.02, 0.1],
     colors: ["#BFE3F2", "#F7C6D9", "#D9CCF5", "#FFFFFF"],
     every: 0.16,
@@ -740,9 +740,9 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   showerWater: {
     shape: "drop",
     from: { of: "furniture", name: "shower", at: [0, 2, 0] },
-    spread: [0.2, 0.04, 0.2],
+    spread: [0.26, 0.1, 0.26],
     colors: ["#BFE3F2", "#9BD3F0", "#FFFFFF"],
-    every: 0.012,
+    every: 0.01,
     life: 0.72,
     velocity: [0, -2.6, 0],
     drift: 0.12,

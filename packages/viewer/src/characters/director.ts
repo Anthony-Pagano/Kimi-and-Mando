@@ -275,7 +275,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   // His face and her smoke or flame. Only new turns come in (see follow-world.ts).
   const face = createMandoFace(mando);
   const particles = createParticles(
-    ({ of, name }) => (of === "furniture" ? apartment.furniture[name] : of === "mando" ? mando.pieces[name] : kimi.pieces[name])!,
+    ({ of, name }) => (of === "furniture" ? (apartment.pieces[name] ?? apartment.furniture[name]) : of === "mando" ? mando.pieces[name] : kimi.pieces[name])!,
     visuals,
     random,
   );

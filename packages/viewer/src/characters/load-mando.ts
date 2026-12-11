@@ -39,7 +39,11 @@ export async function loadMando(glb: ArrayBuffer, visuals: Visuals): Promise<Man
   model.updateMatrixWorld(true);
   model.position.y -= new Box3().setFromObject(model).min.y;
   model.traverse((part) => {
-    if (part instanceof Mesh) part.castShadow = true;
+    if (part instanceof Mesh) {
+      // Like the placeholder's parts: casts shadows and shows those falling on it.
+      part.castShadow = true;
+      part.receiveShadow = true;
+    }
   });
 
   const root = new Group();
@@ -69,6 +73,9 @@ export async function loadMando(glb: ArrayBuffer, visuals: Visuals): Promise<Man
     renamed.name = name;
     clips.push(renamed);
   }
+  // Idle is what every missing clip falls back to: without it he'd stand in
+  // the file's T-pose, so the file counts as broken.
+  if (!clips.some((clip) => clip.name === "idle")) throw new Error(`the file has no idle clip ("${config.glb.clipNames.idle}")`);
   if (missing.length > 0) console.warn(`Mando's file has no clip for ${missing.join(", ")}: idle plays instead`);
 
   return { root, pieces, clips };
@@ -81,7 +88,8 @@ export async function loadMando(glb: ArrayBuffer, visuals: Visuals): Promise<Man
 export async function findMando(visuals: Visuals): Promise<MandoModel> {
   const path = visuals.characters.mando.glb.path;
   try {
-    const response = await fetch(path);
+    // Don't leave the page blank waiting on a server that never answers.
+    const response = await fetch(path, { signal: AbortSignal.timeout(visuals.characters.mando.glb.waitSeconds * 1000) });
     const bytes = response.ok ? await response.arrayBuffer() : null;
     // A GLB file starts with the letters "glTF". (A missing file can come
     // back as the page itself, so the status alone isn't enough.)

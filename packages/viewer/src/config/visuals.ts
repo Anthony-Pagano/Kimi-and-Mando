@@ -845,11 +845,14 @@ const CHARACTERS = {
     /**
      * The real model (step 9), if the file exists: it replaces the placeholder.
      * three.js drops ":", ".", "/" and brackets from node names when it loads
-     * a file, so "mixamorig:Head" is found as "mixamorigHead".
+     * a file, and turns spaces into "_": "mixamorig:Head" is found as
+     * "mixamorigHead", "Phone Mesh" as "Phone_Mesh".
      */
     glb: {
       /** Where the file is served from (packages/viewer/public/...). */
       path: "/models/mando.glb",
+      /** How long to wait for the file before giving up and using the placeholder, in seconds. */
+      waitSeconds: 10,
       /** The clip name inside the file for each of the viewer's clips. */
       clipNames: {
         idle: "idle",
@@ -864,7 +867,8 @@ const CHARACTERS = {
       /** The file's node for each piece the viewer needs: Kimi looks at his head and hovers by his shoulder; the phone shows or hides. */
       pieces: {
         head: "mixamorigHead",
-        shoulder: "mixamorigLeftShoulder",
+        // The upper-arm bone starts at the real shoulder joint (the "Shoulder" bone is the collarbone, by his neck).
+        shoulder: "mixamorigLeftArm",
         phone: "Phone",
       } as Readonly<Record<"head" | "shoulder" | "phone", string>>,
     },

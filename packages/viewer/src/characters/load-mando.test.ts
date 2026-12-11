@@ -96,9 +96,15 @@ describe("loading Mando from a GLB file", () => {
     expect([...animator.weights().keys()]).toEqual(["idle"]);
   });
 
+  it("refuses a file without an idle clip: everything falls back to it", async () => {
+    const visuals = withGlb({ clipNames: { ...VISUALS.characters.mando.glb.clipNames, idle: "noIdleHere" } });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(loadMando(glb, visuals)).rejects.toThrow(/noIdleHere/);
+  });
+
   it("refuses a file without a piece the viewer needs, naming it", async () => {
-    await expect(loadMando(glb, withGlb({ pieces: { head: "head", shoulder: "mixamorigLeftShoulder", phone: "phone" } }))).rejects.toThrow(
-      /mixamorigLeftShoulder/,
+    await expect(loadMando(glb, withGlb({ pieces: { head: "head", shoulder: "mixamorigLeftArm", phone: "phone" } }))).rejects.toThrow(
+      /mixamorigLeftArm/,
     );
   });
 });

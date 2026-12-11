@@ -432,14 +432,34 @@ describe("the director", () => {
     expect(director.mandoClip).toBe("sit");
   });
 
+  it("really swings his legs on every walk, not just the first", () => {
+    director.apply(update("livingArea", "watchTv"));
+    director.tick(0);
+    for (const [room, action] of [["bedroom", "sleep"], ["kitchen", "cookMeal"]] as const) {
+      director.apply(update(room, action));
+      let widest = 0;
+      run(director, 3, () => {
+        widest = Math.max(widest, Math.abs(director.mando.pieces.legLeft!.rotation.x));
+      });
+      expect(widest, `walking to the ${room}`).toBeGreaterThan(degrees(15));
+      run(director, 30);
+    }
+  });
+
   it("changes clip where he is when only his action changes", () => {
     director.apply(update("livingArea", "watchTv"));
     director.tick(0);
     const seat = floorPointOf(director);
     // The couch is also where he scrolls his phone in the living area.
     director.apply(update("livingArea", "scrollPhone"));
+    // Half way through the blend: lifting his phone, not snapping to it.
+    run(director, VISUALS.characters.mando.clips.blendSeconds / 2);
+    const phoneArm = director.mando.pieces.armRight!.rotation.x;
+    expect(phoneArm).toBeLessThan(degrees(-45));
+    expect(phoneArm).toBeGreaterThan(degrees(-80));
     run(director, 2);
     expect(director.mandoClip).toBe("sitPhone");
+    expect(director.mando.pieces.armRight!.rotation.x).toBeLessThan(degrees(-85));
     expect(floorPointOf(director)).toEqual(seat);
     // Talking to Kimi from the couch: he stays seated.
     director.apply(update("livingArea", "talkToKimi"));

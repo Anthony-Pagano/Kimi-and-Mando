@@ -44,6 +44,18 @@ describe("Mando's animator", () => {
     expect(mando.pieces.legs!.rotation.x).toBeCloseTo(degrees(-90));
   });
 
+  it("keeps a new clip through a frame with no time in it", () => {
+    // The director moves everything on by 0 seconds right after each update.
+    const { animator, run } = setUp();
+    animator.play("idle");
+    run(1);
+    animator.play("sit");
+    animator.update(0);
+    expect(animator.weights().has("sit")).toBe(true);
+    run(blendSeconds + FRAME);
+    expect([...animator.weights().keys()]).toEqual(["sit"]);
+  });
+
   it("keeps the weights adding up to 1 when a third clip starts mid-blend", () => {
     const { animator, run, total } = setUp();
     animator.play("idle");

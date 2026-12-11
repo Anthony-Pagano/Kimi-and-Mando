@@ -56,8 +56,10 @@ export function createMandoAnimator(root: Object3D, clips: readonly AnimationCli
       const step = blendSeconds > 0 ? seconds / blendSeconds : 1;
       for (const [name, entry] of active) {
         entry.weight = name === current ? Math.min(1, entry.weight + step) : Math.max(0, entry.weight - step);
-        if (entry.weight === 0) {
-          // Faded out: stop it, so it no longer costs anything.
+        // Faded out: stop it, so it no longer costs anything. Never the
+        // clip he's blending into: it starts at 0, and a frame with no time
+        // in it must not throw it away.
+        if (entry.weight === 0 && name !== current) {
           entry.action.stop();
           active.delete(name);
         }

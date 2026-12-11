@@ -60,6 +60,6 @@ for (let hour = 0; hour <= DEMO_HOURS; hour++) {
   if (hour === DEMO_HOURS) break;
   for (let t = 0; t < TICKS_PER_HOUR; t++) {
     world = withDemoSleep(world);
-    world = tick(world);
+    world = tick(world).world;
   }
 }

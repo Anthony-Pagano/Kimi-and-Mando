@@ -141,6 +141,7 @@ export const DIALS = {
   // "How effects combine"). Effect keys:
   //   hunger / energy / cleanliness / boredom / mess: one-off change.
   //   boredomPerHour: replaces the idle boredom rate while doing the action.
+  //   energyPerHour: replaces the awake or asleep energy rate while doing it.
   //   coins: money gained (positive) or spent (negative).
   //   fridgeMeals: meals added to (positive) or taken from (negative) the fridge.
   //   asleep: true = asleep rates apply during it.
@@ -243,6 +244,7 @@ export const DIALS = {
       asleep: true,
       /** Flat bonus, in place of the per-hour sleep gain. No boredom reset after a nap. */
       energy: 15,
+      energyPerHour: 0,
       boredomPerHour: 0,
     },
     postContent: {

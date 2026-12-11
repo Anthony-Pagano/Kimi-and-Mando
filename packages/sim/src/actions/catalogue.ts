@@ -41,7 +41,7 @@ export type EffectKey = "hunger" | "energy" | "cleanliness" | "boredom" | "mess"
  * shift has `coins`, a shower doesn't), so here every effect is optional. That
  * lets one function read any of them, with `?? 0` for the ones that are missing.
  */
-interface ActionDial extends Partial<Record<EffectKey | "boredomPerHour", number>> {
+interface ActionDial extends Partial<Record<EffectKey | "boredomPerHour" | "energyPerHour", number>> {
   readonly big: boolean;
   readonly minutes: number | Range;
   readonly asleep?: boolean;
@@ -59,6 +59,11 @@ export function effect(action: MandoActionName, key: EffectKey): number {
 /** The action's own boredom rate per hour, if it has one (it replaces the idle rate). */
 export function boredomRate(action: MandoActionName): number | undefined {
   return dial(action).boredomPerHour;
+}
+
+/** The action's own energy rate per hour, if it has one (a nap's is 0). */
+export function energyRate(action: MandoActionName): number | undefined {
+  return dial(action).energyPerHour;
 }
 
 /** Whether Mando is asleep while doing it (sleep, nap). */

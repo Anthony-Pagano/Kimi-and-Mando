@@ -54,19 +54,23 @@ describe("applyNeedRates", () => {
 
   describe("with an action's own boredom rate", () => {
     it("a 4-hour shift (+15 an hour) adds 60: 40 -> 100", () => {
-      expect(applyNeedRates(needs({ boredom: 40 }), false, 240, 15).boredom).toBeCloseTo(100);
+      expect(applyNeedRates(needs({ boredom: 40 }), false, 240, { boredomPerHour: 15 }).boredom).toBeCloseTo(100);
     });
 
     it("3 hours of gaming (-25 an hour) takes 90 back to about 15", () => {
-      expect(applyNeedRates(needs({ boredom: 90 }), false, 180, -25).boredom).toBeCloseTo(15);
+      expect(applyNeedRates(needs({ boredom: 90 }), false, 180, { boredomPerHour: -25 }).boredom).toBeCloseTo(15);
     });
 
     it("a rate of 0 holds boredom steady while awake", () => {
-      expect(applyNeedRates(needs({ boredom: 70 }), false, 60, 0).boredom).toBe(70);
+      expect(applyNeedRates(needs({ boredom: 70 }), false, 60, { boredomPerHour: 0 }).boredom).toBe(70);
     });
 
     it("the rate replaces the hold while asleep too", () => {
-      expect(applyNeedRates(needs({ boredom: 70 }), true, 60, -10).boredom).toBeCloseTo(60);
+      expect(applyNeedRates(needs({ boredom: 70 }), true, 60, { boredomPerHour: -10 }).boredom).toBeCloseTo(60);
     });
+  });
+
+  it("an action's energy rate replaces the asleep gain (a nap)", () => {
+    expect(applyNeedRates(needs({ energy: 50 }), true, 60, { energyPerHour: 0 }).energy).toBe(50);
   });
 });

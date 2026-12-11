@@ -1,0 +1,19 @@
+{
+  "name": "@kimi-mando/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kimi-mando/agents": "*",
+    "@kimi-mando/shared": "*",
+    "@kimi-mando/sim": "*",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

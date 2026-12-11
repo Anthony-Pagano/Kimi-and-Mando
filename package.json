@@ -6,6 +6,7 @@
     "packages/shared",
     "packages/sim",
     "packages/agents",
+    "packages/server",
     "packages/viewer"
   ],
   "engines": {

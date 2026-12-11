@@ -1,0 +1,81 @@
+// One game: the run between steps, its dice, the speed, and the feed the
+// viewers get. `step` moves the world one tick (the very first step is the
+// opening turns) and returns the update to send. `saved` is everything needed to
+// open the same game again later and carry on exactly where it stopped.
+//
+// Nothing here is reachable by a viewer except `hello` and `setSpeed`: the
+// agents' prompts are built in `stepRun` from their own minds only.
+
+import {
+  createFeed,
+  diceFromSeed,
+  diceFromStates,
+  diceOptions,
+  diceStates,
+  startRun,
+  stepRun,
+  type Agent,
+  type ChatClient,
+  type PromptSet,
+  type RunState,
+  type TurnRecord,
+} from "@kimi-mando/agents";
+import type { ServerMessage, Speed, WorldState } from "@kimi-mando/shared";
+import { SAVE_VERSION, type SavedGame } from "./store";
+
+export type Update = Extract<ServerMessage, { type: "update" }>;
+export type Hello = Extract<ServerMessage, { type: "hello" }>;
+
+/** The two agents: their AI clients and their prompts. */
+export interface Agents extends PromptSet {
+  readonly mandoClient: ChatClient;
+  readonly kimiClient: ChatClient;
+}
+
+export interface Game {
+  /** One step: the opening turns at first, then one tick and the turns it leads to. */
+  step(): Promise<Update>;
+  /** What a viewer gets on connecting. */
+  hello(): Hello;
+  speed(): Speed;
+  setSpeed(speed: Speed): void;
+  world(): WorldState;
+  /** Everything needed to carry on later, as plain data. */
+  saved(): SavedGame;
+}
+
+/** A new game from a world and a seed for its dice. */
+export function newGame(world: WorldState, seed: number, speed: Speed): SavedGame {
+  return { version: SAVE_VERSION, speed, run: startRun(world), dice: diceStates(diceFromSeed(seed)), history: [] };
+}
+
+export function openGame(saved: SavedGame, agents: Agents): Game {
+  let run: RunState = saved.run;
+  const dice = diceFromStates(saved.dice);
+  const feed = createFeed(saved.speed, saved.history);
+  let speed = saved.speed;
+  const options = {
+    ...agents,
+    ...diceOptions(dice),
+    onTick: feed.tick,
+    onTurn: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => feed.turn(who, record, spoken, world),
+    onReflection: feed.reflection,
+  };
+
+  return {
+    async step() {
+      run = await stepRun(run, options);
+      const update = feed.flush();
+      // A step always makes a tick or turns, so there's an update; this is only a safe default.
+      return update ?? { type: "update", state: run.world, clock: feed.hello(run.world).clock, log: [] };
+    },
+    hello: () => feed.hello(run.world),
+    speed: () => speed,
+    setSpeed(next) {
+      speed = next;
+      feed.setSpeed(next);
+    },
+    world: () => run.world,
+    saved: () => ({ version: SAVE_VERSION, speed, run, dice: diceStates(dice), history: feed.history() }),
+  };
+}

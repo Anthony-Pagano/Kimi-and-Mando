@@ -1,0 +1,53 @@
+import { fakeClient, loadPromptSet } from "@kimi-mando/agents";
+import { PROTOCOL_VERSION } from "@kimi-mando/shared";
+import { createWorld } from "@kimi-mando/sim";
+import { describe, expect, it } from "vitest";
+import { newGame, openGame, type Agents } from "./game";
+import type { SavedGame } from "./store";
+
+const SUNDAY_MORNING = Date.parse("2026-12-19T21:00:00Z"); // Sun 20 Dec 08:00 Sydney
+const agents = (): Agents => ({
+  ...loadPromptSet(),
+  mandoClient: fakeClient(JSON.stringify({ thought: "Eh.", speech: "Later.", action: "scrollPhone", minutes: 30, reflection: "A week." })),
+  kimiClient: fakeClient(JSON.stringify({ thought: "Hm.", speech: "One shift?", action: "talkToMando", reflection: "He drifts." })),
+});
+
+describe("a game", () => {
+  it("starts with the opening turns, then gives one update per tick, in protocol shape", async () => {
+    const game = openGame(newGame(createWorld(SUNDAY_MORNING), 7, "fastForward"), agents());
+    const opening = await game.step();
+    expect(opening.type).toBe("update");
+    expect(opening.state.time).toBe(SUNDAY_MORNING);
+    expect(opening.log.map((e) => (e.kind === "mind" ? e.mind.who : e.kind))).toEqual(["mando", "kimi"]);
+    const next = await game.step();
+    expect(next.state.time).toBe(SUNDAY_MORNING + 5 * 60_000);
+    expect(next.clock).toEqual({ speed: "fastForward", rentDueAt: Date.parse("2026-12-20T13:00:00Z"), week: 1 });
+    const hello = game.hello();
+    expect(hello).toMatchObject({ type: "hello", protocol: PROTOCOL_VERSION, state: next.state });
+    expect(hello.backlog).toEqual([...opening.log, ...next.log]);
+  });
+
+  it("a speed change shows in the next clock and in the save", async () => {
+    const game = openGame(newGame(createWorld(SUNDAY_MORNING), 7, "fastForward"), agents());
+    game.setSpeed("paused");
+    expect(game.speed()).toBe("paused");
+    expect((await game.step()).clock.speed).toBe("paused");
+    expect(game.saved().speed).toBe("paused");
+  });
+
+  it("saved halfway and opened again, it ends exactly as if it had never stopped", async () => {
+    const steps = 1 + (24 * 60) / 5; // a whole day, through the rent deadline
+    const unbroken = openGame(newGame(createWorld(SUNDAY_MORNING), 42, "fastForward"), agents());
+    for (let i = 0; i < steps; i++) await unbroken.step();
+
+    const first = openGame(newGame(createWorld(SUNDAY_MORNING), 42, "fastForward"), agents());
+    for (let i = 0; i < 100; i++) await first.step();
+    const saved = JSON.parse(JSON.stringify(first.saved())) as SavedGame;
+    const second = openGame(saved, agents());
+    for (let i = 100; i < steps; i++) await second.step();
+
+    expect(unbroken.world().record.weeksSurvived + unbroken.world().record.evictions).toBe(1);
+    expect(second.saved()).toEqual(unbroken.saved());
+    expect(second.hello()).toEqual(unbroken.hello());
+  });
+});

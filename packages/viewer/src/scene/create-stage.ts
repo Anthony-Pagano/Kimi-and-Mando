@@ -5,6 +5,7 @@
 import {
   Color,
   DirectionalLight,
+  Fog,
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
@@ -27,17 +28,14 @@ export interface Stage {
   readonly testBlock: Mesh;
 }
 
-/**
- * A matte material, like soft vinyl or felt (docs/design/art-style.md):
- * fully rough, so light spreads instead of making shiny highlights.
- */
-function matte(color: string): MeshStandardMaterial {
-  return new MeshStandardMaterial({ color, roughness: 1, metalness: 0 });
-}
-
 export function createStage(visuals: Visuals): Stage {
+  /** A matte material, like soft vinyl or felt (docs/design/art-style.md). */
+  const matte = (color: string): MeshStandardMaterial =>
+    new MeshStandardMaterial({ color, ...visuals.matte });
+
   const scene = new Scene();
   scene.background = new Color(visuals.background);
+  scene.fog = new Fog(visuals.background, visuals.fog.near, visuals.fog.far);
 
   const { hemisphere: hemi, key: keyConfig } = visuals.lights;
   const hemisphere = new HemisphereLight(hemi.sky, hemi.ground, hemi.intensity);

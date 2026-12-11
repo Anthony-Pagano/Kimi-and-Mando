@@ -73,3 +73,16 @@ Newest first. Each entry: the decision and why. Details live in the design files
 | 2026-12-11 | Luck baseline is a moving average (weight 0.1) plus random spikes and droughts; weekly luck always below rent | Gradual long-term drift with week-to-week drama; Mando must always take at least one real action |
 | 2026-12-11 | Evictions reset with a fail count; memories carry over; evictions hurt both | Never-ending project with shared history and real stakes |
 | 2026-12-11 | Kimi is a guardian angel; only Mando can earn money | Splits motivation from ability, so persuasion is the core mechanic |
+
+## Viewer
+
+Decisions for the 3D viewer (`packages/viewer`), kept in their own table so viewer and simulation work don't edit the same lines. Newest first.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-11 | The viewer is built in parallel with the simulation, on its own branches (`viewer-step-N-…`) in a separate worktree | The author asked for it; separate branches and folders keep the two sessions from changing each other's files |
+| 2026-12-11 | Thoughts and speech reach the viewer as a viewer-only feed message built from shared types (for example `{ who, at, response: MandoResponse }`); `packages/shared` stays unchanged | The shared types have no thought or speech event yet. Keeping the shape in the viewer avoids merge conflicts with the simulation work; it can move into `shared` when the world server is built |
+| 2026-12-11 | While Mando is away, Kimi wanders the apartment's rooms like a pet; when he's home she hovers at his shoulder | The author's choice. `KimiState` has no location, so this is a viewer-only rule |
+| 2026-12-11 | Viewer plans live in `packages/viewer/plans/`; viewer decisions in this section; viewer progress in the "Frontend" section of `progress.md` | The viewer brief keeps viewer work inside its package, apart from the art style, progress and decisions |
+| 2026-12-11 | Soft lighting is a hemisphere fill light plus one warm key light with blurred PCF shadows, Neutral tone mapping, and fog in the background colour. Every value is in `src/config/visuals.ts` | Matches the art style's "soft lighting with gentle shadows" with the fewest lights; three.js 0.187 blurs PCF shadows by the light's shadow radius. Neutral tone mapping keeps the palette's hex colours close to true (filmic shifts them); the fog hides the floor's far edge |
+| 2026-12-11 | The orbit camera pans along the floor only, and can't tilt below 80° from straight up | Keeps the camera above the floor whatever the viewer drags |

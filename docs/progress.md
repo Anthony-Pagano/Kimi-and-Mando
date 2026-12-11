@@ -62,6 +62,29 @@
 
 The 21 questions from setup are settled. The author answered rent: it's taken automatically, and money left over goes to wants, things for the apartment like a gaming chair (designed later). The author asked Claude to set every other number for balance. All are in `dials.ts`, the design files and `decisions.md`. They're starting values to tune in fast-forward.
 
+## Frontend (viewer)
+
+Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
+
+**Current step:** viewer step 1 (setup), built and waiting for the author's review.
+
+**Done:**
+
+- Step 0, art style (2026-12-11): `docs/design/art-style.md` holds the author's spec word for word; `packages/viewer/CLAUDE.md` holds the viewer's rules.
+- Step 1, setup (2026-12-11):
+  - `packages/viewer`: a Vite + TypeScript three.js app in the workspaces. `npm run dev -w @kimi-mando/viewer` opens it at http://localhost:5173.
+  - An empty stage: cream floor, one rounded test block, soft hemisphere fill and a warm key light with blurred shadows. Drag to orbit, scroll to zoom, right-drag to slide along the floor; the camera can't go under the floor. The floor's far edge fades into the background.
+  - Every visual number is in `src/config/visuals.ts`. Tests check the stage is built from the config, that shadows reach every floor corner, and that the camera limits make sense.
+  - Reviewed by a fresh reviewer against the brief: no rule breaks. Fixed: panning could sink the camera under the floor; the shadow area missed two floor corners (and its test checked the wrong thing); filmic tone mapping would have shifted the palette colours; the matte material's numbers were outside the config.
+
+**Next:** step 2, mock data: a mock source of world states, events, thoughts and speech that matches the shared types, swappable for the real server later.
+
+**Open (viewer):**
+
+- Moods (Mando's expressions, Kimi's smoke and flame) aren't in the shared types; the mock will drive them until the design says what causes them.
+- The scoreboard in `design/viewer.md` (weeks survived, evictions) isn't in the viewer brief's steps, and the shared types don't track weeks or evictions yet.
+- `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
+
 ## Still open, for later steps
 
 - **Wants:** the list of things Mando can buy, their costs and effects (in `open-questions.md`).

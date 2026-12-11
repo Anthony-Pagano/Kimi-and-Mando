@@ -1,4 +1,4 @@
-import { Color, Vector3 } from "three";
+import { Color, Fog, MeshStandardMaterial, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { createStage } from "./create-stage";
@@ -10,6 +10,14 @@ describe("createStage", () => {
 
   it("paints the background in the config colour", () => {
     expect(stage.scene.background).toEqual(new Color(VISUALS.background));
+  });
+
+  it("fades the far floor into the background colour", () => {
+    const fog = stage.scene.fog;
+    expect(fog).toBeInstanceOf(Fog);
+    expect((fog as Fog).color).toEqual(new Color(VISUALS.background));
+    expect((fog as Fog).near).toBe(VISUALS.fog.near);
+    expect((fog as Fog).far).toBe(VISUALS.fog.far);
   });
 
   it("adds the soft fill light with the config colours and strength", () => {
@@ -31,13 +39,25 @@ describe("createStage", () => {
     expect(stage.key.shadow.mapSize.toArray()).toEqual([key.shadowMapSize, key.shadowMapSize]);
   });
 
-  it("covers the whole floor with the key light's shadow area", () => {
-    const camera = stage.key.shadow.camera;
+  it("reaches every corner of the floor with the key light's shadows", () => {
+    // The shadow map is a picture taken from the light. A floor point gets
+    // shadows only if it lands inside that picture: 0 to 1 across and up.
+    stage.key.updateMatrixWorld();
+    stage.key.target.updateMatrixWorld();
+    stage.key.shadow.updateMatrices(stage.key);
     const half = VISUALS.floor.size / 2;
-    expect(camera.left).toBeLessThanOrEqual(-half);
-    expect(camera.right).toBeGreaterThanOrEqual(half);
-    expect(camera.bottom).toBeLessThanOrEqual(-half);
-    expect(camera.top).toBeGreaterThanOrEqual(half);
+    for (const [x, z] of [
+      [-half, -half],
+      [-half, half],
+      [half, -half],
+      [half, half],
+    ] as const) {
+      const inShadowMap = new Vector3(x, 0, z).applyMatrix4(stage.key.shadow.matrix);
+      expect(inShadowMap.x).toBeGreaterThanOrEqual(0);
+      expect(inShadowMap.x).toBeLessThanOrEqual(1);
+      expect(inShadowMap.y).toBeGreaterThanOrEqual(0);
+      expect(inShadowMap.y).toBeLessThanOrEqual(1);
+    }
   });
 
   it("lays a flat floor that catches shadows", () => {
@@ -46,6 +66,12 @@ describe("createStage", () => {
     // Lying flat: the floor's "up" points along +y.
     const up = new Vector3(0, 0, 1).applyQuaternion(stage.floor.quaternion);
     expect(up.y).toBeCloseTo(1);
+  });
+
+  it("makes surfaces matte, with the config's roughness and metalness", () => {
+    const material = stage.floor.material as MeshStandardMaterial;
+    expect(material.roughness).toBe(VISUALS.matte.roughness);
+    expect(material.metalness).toBe(VISUALS.matte.metalness);
   });
 
   it("stands the rounded test block on the floor, casting a shadow", () => {
@@ -64,5 +90,10 @@ describe("createStage", () => {
     stage.camera.getWorldDirection(forward);
     const toTarget = stage.cameraTarget.clone().sub(stage.camera.position).normalize();
     expect(forward.dot(toTarget)).toBeCloseTo(1);
+  });
+
+  it("builds from any config, not just the default one", () => {
+    const other = createStage({ ...VISUALS, background: "#000000" });
+    expect(other.scene.background).toEqual(new Color("#000000"));
   });
 });

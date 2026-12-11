@@ -1,4 +1,4 @@
-// The stage: the scene, its lights, the floor and the camera. Plain three.js
+// The stage: the scene, its lights, the ground and the camera. Plain three.js
 // objects with no browser needed, so tests can check them in Node. Drawing
 // them on screen is main.ts's job.
 
@@ -14,7 +14,6 @@ import {
   Scene,
   Vector3,
 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Visuals } from "../config/visuals";
 
 export interface Stage {
@@ -25,7 +24,6 @@ export interface Stage {
   readonly hemisphere: HemisphereLight;
   readonly key: DirectionalLight;
   readonly floor: Mesh;
-  readonly testBlock: Mesh;
 }
 
 export function createStage(visuals: Visuals): Stage {
@@ -65,21 +63,6 @@ export function createStage(visuals: Visuals): Stage {
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const block = visuals.testBlock;
-  const testBlock = new Mesh(
-    new RoundedBoxGeometry(
-      block.size,
-      block.size,
-      block.size,
-      block.cornerSegments,
-      block.cornerRadius,
-    ),
-    matte(block.color),
-  );
-  testBlock.position.set(...block.position);
-  testBlock.castShadow = true;
-  testBlock.receiveShadow = true;
-  scene.add(testBlock);
 
   const { camera: cameraConfig } = visuals;
   const camera = new PerspectiveCamera(cameraConfig.fov, 1, cameraConfig.near, cameraConfig.far);
@@ -87,5 +70,5 @@ export function createStage(visuals: Visuals): Stage {
   const cameraTarget = new Vector3(...cameraConfig.target);
   camera.lookAt(cameraTarget);
 
-  return { scene, camera, cameraTarget, hemisphere, key, floor, testBlock };
+  return { scene, camera, cameraTarget, hemisphere, key, floor };
 }

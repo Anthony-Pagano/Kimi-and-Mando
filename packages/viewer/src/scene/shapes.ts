@@ -1,0 +1,83 @@
+// Turns one rounded part from the config into a three.js mesh. Every model
+// (furniture now, placeholder characters later) is a list of these parts.
+// Only rounded shapes exist here, so nothing can have a sharp edge
+// (art-style.md: "no sharp edges anywhere").
+
+import {
+  CapsuleGeometry,
+  LatheGeometry,
+  Mesh,
+  MeshStandardMaterial,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+  type BufferGeometry,
+} from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import type { Part, Visuals } from "../config/visuals";
+
+const degrees = (deg: number): number => (deg * Math.PI) / 180;
+
+/**
+ * A cylinder with rounded rims. three.js's own cylinder has sharp edges, so
+ * this one is drawn as an outline (from the centre of the bottom, out and up
+ * the side, back in across the top, with a quarter circle at each rim) and
+ * spun around the upright axis, like a pot on a potter's wheel.
+ */
+function roundedCylinder(radius: number, height: number, visuals: Visuals): BufferGeometry {
+  const { cylinderRim, rimSegments, curveSegments } = visuals.rounding;
+  // The rim can't curve further than half the height or the whole radius.
+  const rim = Math.min(radius * cylinderRim, height / 2);
+  const half = height / 2;
+  const outline: Vector2[] = [new Vector2(0, -half)];
+  // Bottom rim: a quarter circle from the base up onto the side.
+  for (let i = 0; i <= rimSegments; i++) {
+    const angle = -Math.PI / 2 + (i / rimSegments) * (Math.PI / 2);
+    outline.push(new Vector2(radius - rim + rim * Math.cos(angle), -half + rim + rim * Math.sin(angle)));
+  }
+  // Top rim: a quarter circle from the side over onto the top.
+  for (let i = 0; i <= rimSegments; i++) {
+    const angle = (i / rimSegments) * (Math.PI / 2);
+    outline.push(new Vector2(radius - rim + rim * Math.cos(angle), half - rim + rim * Math.sin(angle)));
+  }
+  outline.push(new Vector2(0, half));
+  return new LatheGeometry(outline, curveSegments);
+}
+
+function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
+  const { rounding } = visuals;
+  switch (part.shape) {
+    case "box": {
+      const [width, height, depth] = part.size;
+      // The corners can't be rounder than half the thinnest side.
+      const round = Math.min(part.round ?? rounding.box, Math.min(width, height, depth) / 2);
+      return new RoundedBoxGeometry(width, height, depth, rounding.boxSegments, round);
+    }
+    case "cylinder":
+      return roundedCylinder(part.radius, part.height, visuals);
+    case "sphere":
+      return new SphereGeometry(part.radius, rounding.curveSegments, rounding.curveSegments / 2);
+    case "capsule":
+      return new CapsuleGeometry(part.radius, part.length, rounding.rimSegments, rounding.curveSegments);
+    case "torus":
+      return new TorusGeometry(part.radius, part.tube, rounding.rimSegments * 2, rounding.curveSegments);
+  }
+}
+
+/** Builds one part as a matte mesh that casts and catches shadows. */
+export function makePart(part: Part, visuals: Visuals): Mesh {
+  const material = new MeshStandardMaterial({ color: part.color, ...visuals.matte });
+  if (part.glow !== undefined) {
+    material.emissive.set(part.glow);
+    material.emissiveIntensity = visuals.glowIntensity;
+  }
+  const mesh = new Mesh(geometryFor(part, visuals), material);
+  mesh.position.set(...part.at);
+  if (part.shape === "sphere" && part.stretch) mesh.scale.set(...part.stretch);
+  if (part.shape !== "sphere" && part.turn) {
+    mesh.rotation.set(degrees(part.turn[0]), degrees(part.turn[1]), degrees(part.turn[2]));
+  }
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}

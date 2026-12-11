@@ -6,6 +6,7 @@ import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from 
 import { VISUALS } from "./config/visuals";
 import { createMockSource } from "./data/mock-source";
 import { MOCK_DAY } from "./data/mock-script";
+import { createApartment } from "./scene/apartment";
 import { createOrbit } from "./scene/orbit";
 import { createStage } from "./scene/create-stage";
 
@@ -28,6 +29,7 @@ renderer.outputColorSpace = SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
 const stage = createStage(VISUALS);
+stage.scene.add(createApartment(VISUALS).group);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 
 function fitToWindow(): void {

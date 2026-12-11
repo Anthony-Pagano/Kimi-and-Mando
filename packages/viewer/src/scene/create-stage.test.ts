@@ -74,12 +74,6 @@ describe("createStage", () => {
     expect(material.metalness).toBe(VISUALS.matte.metalness);
   });
 
-  it("stands the rounded test block on the floor, casting a shadow", () => {
-    expect(stage.scene.children).toContain(stage.testBlock);
-    expect(stage.testBlock.castShadow).toBe(true);
-    expect(stage.testBlock.position.toArray()).toEqual([...VISUALS.testBlock.position]);
-  });
-
   it("points the camera from the config position at the config target", () => {
     const { camera } = VISUALS;
     expect(stage.camera.fov).toBe(camera.fov);

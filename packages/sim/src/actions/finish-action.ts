@@ -5,6 +5,7 @@
 import type { Needs, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
+import { rollPayout } from "../content/roll-payout";
 import { effect } from "./catalogue";
 
 /** A new world, plus what happened on the way. */
@@ -23,11 +24,6 @@ export function finishAction(world: WorldState, random: () => number): StepResul
   if (activity === null) throw new Error("finishAction called while Mando is idle");
   const { action } = activity;
   const { needs: needRules, apartment: apartmentRules } = DIALS;
-
-  if (action === "postContent") {
-    void random; // posting arrives in Task 6
-    throw new Error("Posting content isn't built yet");
-  }
 
   /** A need plus the action's one-off effect on it, kept within 0 to 100. */
   const plus = (value: number, key: keyof Needs) =>
@@ -68,5 +64,30 @@ export function finishAction(world: WorldState, random: () => number): StepResul
     },
   };
 
-  return { world: next, events: [{ type: "actionFinished", at: world.time, action }] };
+  const finished: WorldEvent = { type: "actionFinished", at: world.time, action };
+  if (action !== "postContent") return { world: next, events: [finished] };
+  return postContent(next, random, finished);
+}
+
+/**
+ * Posting: roll the payout, add coins and followers, and let the result move
+ * Mando's belief that it'll all work out (economy-and-luck.md, "Belief").
+ * Kimi's content idea arrives in step 4, so it's never used yet.
+ */
+function postContent(world: WorldState, random: () => number, finished: WorldEvent): StepResult {
+  const payout = rollPayout(random, false);
+  const { change, min, max } = DIALS.belief;
+  const beliefChange =
+    payout.outcome === "viral" ? change.viralPost : payout.outcome === "decent" ? change.decentPost : 0;
+  const posted: WorldState = {
+    ...world,
+    coins: world.coins + payout.coins,
+    mando: { ...world.mando, belief: clamp(world.mando.belief + beliefChange, min, max) },
+    content: {
+      ...world.content,
+      unpostedVideos: world.content.unpostedVideos - 1,
+      followers: world.content.followers + payout.followers,
+    },
+  };
+  return { world: posted, events: [finished, { type: "contentPosted", at: world.time, ...payout }] };
 }

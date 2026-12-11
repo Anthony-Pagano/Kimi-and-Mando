@@ -14,6 +14,8 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Spike frequency | 20% of weeks (about 1 in 5) | How often Mando gets proven right |
 | Drought frequency | 15% of weeks | How often Kimi gets proven right |
 | Small luck event | 20% chance per day | How lucky a typical week is |
+| Luck event hours | 08:00 to 22:00 (Sydney) | When events land, so he's usually awake to notice |
+| Spike event window | First 6 days of a spike week | When a spike week's big windfall can land |
 | Kimi's weekly points | 35 + 25 × fortune (about 50 at start) | How much she can do |
 | Starting fortune | 0.6 | Where points, persuadability and the luck cap begin |
 | Mando's persuadability | 1.5 − fortune (0.9× at start) | Recovery strength (must outweigh lost points) |

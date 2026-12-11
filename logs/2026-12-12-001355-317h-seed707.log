@@ -1,0 +1,21 @@
+Running Mando and Kimi for 317 game hours on deepseek/deepseek-v4.1-flash (fast-forward).
+Seed 707: it fixes the world's dice (posting, finding things, Kimi's check-ins, the week's luck), not what the AI says.
+Prompts: mando.md 8db2b941, kimi.md 1bb8c1a3.
+Repeat with: npm run live -- --hours 317 --seed 707
+Log: logs/2026-12-12-001355-317h-seed707.log
+
+Wed 16 Dec 07:00  MANDO  [the day begins]
+  (thinks) Rent's not due for ages, I've got 30 coins, it'll sort itself out. Just gonna lie here and scroll for a bit.
+  says: "Just gonna have a scroll."
+  does: scrollPhone 20 min
+
+Wed 16 Dec 07:00  KIMI (49 points left)  [the day begins]
+  (thinks) He's barely awake and already retreating into the phone. I won't push hard yet, but if I can get one shift on the board today, the rest of the week gets easier.
+  says: "Morning. Have your scroll. When you're done, let's get one shift in before lunch — that's one less thing hanging over Sunday."
+  does: talkToMando
+Wed 16 Dec 07:05  · Kimi finished talkToMando
+
+Wed 16 Dec 07:15  KIMI (49 points left)  [heartbeat]
+  (thinks) He's only five minutes into his scroll and already said he'd do it. Jumping in now would just annoy him — better to let him finish, then catch him the moment he's up.
+  does: wait
+Wed 16 Dec 07:20  · Mando finished scrollPhone

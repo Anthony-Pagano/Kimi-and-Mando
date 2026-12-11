@@ -38,10 +38,10 @@ Numbers such as needs, belief and fatigue become feelings in the prompt ("you're
 
 ## When they think
 
-- **Immediately:** a big action finishes, the other one speaks to them, a need crosses a threshold, a world event happens, or Mando arrives home.
+- **Immediately:** a big action finishes, the other one speaks to them, a need crosses a threshold, a world event happens (rent day, a windfall or a bill), or Mando arrives home.
 - **Heartbeat:** every \~15 minutes while awake and idle or doing small actions.
 - **Never:** during big actions or while asleep. In practice, only while idle: any action can't be interrupted, so a thought during one couldn't lead anywhere. Any finished action (not just big ones) triggers thinking, so he decides what's next straight away.
-- **Kimi:** she thinks right away when Mando speaks to her, when her own action finishes, when he gets home, finishes a big action or finds something, and when a new week starts. Her heartbeat is every 15 minutes while he can hear her.
+- **Kimi:** she thinks right away when Mando speaks to her, when her own action finishes, when he gets home, finishes a big action or finds something, on rent day, when something happens to him (a windfall or a bill), and when a new week starts. Her heartbeat is every 15 minutes while he can hear her.
 - **Kimi while Mando is away:** a slower check every 30 to 60 minutes. This also applies while he's in a big action, since she can't talk to him then. While he sleeps she checks every 2 to 3 hours: nothing changes until he wakes.
 - **Kimi after talking:** finishing her own talking action doesn't call her again while he's in the middle of something; he can't answer until he's done.
 - **Turn order:** each tick, Mando goes first, then Kimi, so she reacts to what he just did. What she says reaches him on a later tick.

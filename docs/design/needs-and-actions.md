@@ -52,12 +52,14 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Sleep | Bedroom | 6 to 9h, Mando chooses | Energy up a lot |
 | Deep clean | Whole apartment | 1.5h | Mess −60, boredom up |
 | Grocery run | Away | 1h | Costs 8 coins, fills the fridge (12 meals) |
+| Moving out (forced) | Living area | 4h | Never chosen: starts the moment he's free after an eviction (usually when he wakes on Monday). Energy −30, cleanliness −20, boredom +15 per hour |
 
 ### Mando: small actions
 
 | Action | Where | Time | Effects |
 | --- | --- | --- | --- |
 | Eat from fridge | Kitchen | 15m | Hunger +35 (+60 for Kimi's prepped meal), uses 1 meal, mess +3 |
+| Eat instant noodles | Kitchen | 10m | Hunger +20, free. Only when the fridge is empty and he has fewer coins than a grocery run costs (the food floor) |
 | Cook a meal | Kitchen | 30m | Hunger +60, uses 1 meal, mess +6, boredom +5 |
 | Order takeout | Anywhere | 30m | Hunger +60, costs 15 coins, mess +4 |
 | Shower | Bathroom | 15m | Cleanliness restored |

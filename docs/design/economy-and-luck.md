@@ -52,6 +52,18 @@ What an eviction does, all at 12am Monday:
 | Unposted videos | Kept | They're on his phone |
 | Belief and fortune | Belief −30; fortune moves as in "Baseline" | Already designed |
 
+**Rent day, step by step** (built in step 6) (provisional: made while the author was away):
+
+1. At 12am Monday the rent is taken, or he's evicted. An action that ends exactly at midnight finishes and pays first.
+2. Fortune moves with the week's result.
+3. Kimi's points reset from the new fortune, so her budget follows the result.
+4. The new week's luck is rolled.
+
+- **The scoreboard:** both agents see it in their perception ("Weeks you've made rent: 7. Times evicted: 3.").
+- **Moving out:** if he's asleep or busy at midnight, it starts when he's next free. While it's pending he can't start anything else.
+- **Kimi's help:** her help in place (a note, a plan, a set-up camera, an idea, laid-out clothes) is left behind in the move.
+- **Wants:** they aren't designed yet, so leaving them behind does nothing for now.
+
 **Food floor: instant noodles.** Whenever the fridge is empty and he has fewer coins than a grocery run costs (8), he can eat instant noodles: free, 10 minutes, +20 hunger (a fridge meal gives +35). It's always there when he's broke, not just after an eviction, so a poverty spiral can never trap them with no money and no food.
 
 ## Luck
@@ -75,7 +87,14 @@ The week's result is 1 for a survived week and 0 for an eviction. A higher weigh
 - **Droughts:** dry spells, ideally landing when Kimi's warnings are most justified.
 - Spikes and droughts are pure chance, independent of the baseline.
 
-Each Monday the week is rolled: a spike week (20%, about 1 in 5), a drought week (15%) or a typical week. In typical and spike weeks, each day has a 20% chance of a small event, which averages about 16% of rent a week. A spike week also gets one spike event. A drought week has no positive events, and each day has a 15% chance of a cost event. Positive luck stops once it reaches the weekly cap.
+Each Monday the week is rolled: a spike week (20%, about 1 in 5), a drought week (15%) or a typical week.
+
+How the events land (step 6) (provisional: made while the author was away):
+- **Timing:** each day is rolled at Sydney midnight, and an event that comes up happens at a random 5-minute mark between 08:00 and 22:00, so he's usually awake to notice. A spike week's spike event lands in a waking hour of its first six days.
+- **The first week:** a new game's first, partial week is a typical one.
+- **The cap:** an event worth more than what's left under the weekly cap pays only what's left, and one with nothing left doesn't happen.
+- **Costs:** a drought cost takes what he has; coins never go below 0.
+- **Who knows:** neither agent is told what kind of week it is. Mando hears each event as something that happened ("found 7 coins down the back of the couch"), and Kimi sees the same about him. In typical and spike weeks, each day has a 20% chance of a small event, which averages about 16% of rent a week. A spike week also gets one spike event. A drought week has no positive events, and each day has a 15% chance of a cost event. Positive luck stops once it reaches the weekly cap.
 
 ### Luck events
 

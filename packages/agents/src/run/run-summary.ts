@@ -4,6 +4,7 @@
 import type { WorldEvent, WorldState } from "@kimi-mando/shared";
 import type { RuleBreak } from "@kimi-mando/sim";
 import type { TurnRecord } from "../brain/mando-turn";
+import type { ReflectionRecord } from "../brain/reflect";
 import type { Agent } from "../brain/run-both";
 
 type Outcome = TurnRecord["outcome"];
@@ -21,6 +22,8 @@ export interface RunStats {
   readonly weeksRolled: readonly string[];
   /** Each luck event, like "parkingFine -10". */
   readonly happened: readonly string[];
+  /** Weekly reflections: saved, or not (an invalid reply or a failed call). */
+  readonly reflections: { readonly saved: number; readonly notSaved: number };
 }
 
 const NO_OUTCOMES: Readonly<Record<Outcome, number>> = { started: 0, rejected: 0, invalid: 0, failed: 0 };
@@ -34,7 +37,13 @@ export function emptyStats(): RunStats {
     rentDays: { paid: 0, evicted: 0 },
     weeksRolled: [],
     happened: [],
+    reflections: { saved: 0, notSaved: 0 },
   };
+}
+
+export function countReflection(stats: RunStats, record: ReflectionRecord): RunStats {
+  const { saved, notSaved } = stats.reflections;
+  return { ...stats, reflections: record.outcome === "saved" ? { saved: saved + 1, notSaved } : { saved, notSaved: notSaved + 1 } };
 }
 
 const plus = (counts: Counts, key: string): Counts => ({ ...counts, [key]: (counts[key] ?? 0) + 1 });
@@ -102,6 +111,9 @@ export function summaryLines(stats: RunStats, start: WorldState, end: WorldState
       ? "Rent days: none yet."
       : `Rent days: ${stats.rentDays.paid} paid, ${stats.rentDays.evicted} evicted. Weeks rolled: ${stats.weeksRolled.join(", ")}.`,
     `Things that happened to him: ${stats.happened.length === 0 ? "none" : stats.happened.join(", ")}.`,
+    stats.reflections.saved + stats.reflections.notSaved === 0
+      ? "Reflections: none yet."
+      : `Reflections: ${stats.reflections.saved} saved, ${stats.reflections.notSaved} not saved.`,
     ...broken,
     `Real time: ${minutes}m ${seconds}s.`,
   ];

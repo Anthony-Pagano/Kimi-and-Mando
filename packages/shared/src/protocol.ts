@@ -33,8 +33,20 @@ export type MindEntry =
   | (MindCommon & { readonly who: "mando"; readonly response: MandoResponse | null })
   | (MindCommon & { readonly who: "kimi"; readonly response: KimiResponse | null });
 
+/** A weekly reflection one of them wrote at the rent deadline (only saved ones are sent). */
+export interface ReflectionEntry {
+  readonly who: "mando" | "kimi";
+  readonly at: EpochMs;
+  /** The week it looks back on, counting from 1. */
+  readonly week: number;
+  readonly text: string;
+}
+
 /** One line of the shared history, in time order. */
-export type LogEntry = { readonly kind: "event"; readonly event: WorldEvent } | { readonly kind: "mind"; readonly mind: MindEntry };
+export type LogEntry =
+  | { readonly kind: "event"; readonly event: WorldEvent }
+  | { readonly kind: "mind"; readonly mind: MindEntry }
+  | { readonly kind: "reflection"; readonly reflection: ReflectionEntry };
 
 /** The clock as the viewer needs it. */
 export interface Clock {

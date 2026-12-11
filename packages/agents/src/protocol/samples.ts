@@ -7,7 +7,7 @@ import { createWorld, seededRandom } from "@kimi-mando/sim";
 import { scriptedClient } from "../brain/fake-client";
 import { runBoth } from "../brain/run-both";
 import { loadPrompt } from "../prompt/load-prompt";
-import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile } from "../prompt/prompt-file";
+import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, REFLECTION_PLACEHOLDERS } from "../prompt/prompt-file";
 import { createFeed } from "./feed";
 
 type Update = Extract<ServerMessage, { type: "update" }>;
@@ -28,12 +28,25 @@ const MANDO_SCRIPT = [
   say({ thought: "Might as well post something while I'm on a roll.", speech: "", action: "postContent", mood: "excited" }),
   say({ thought: "Right, nothing filmed. Scroll it is.", speech: "", action: "scrollPhone", minutes: 30, mood: "bored" }),
   say({ thought: "One episode, then bed.", speech: "", action: "watchTv", minutes: 60 }),
-  say({ thought: "Done. Rent's in the jar.", speech: "Night, Kimi.", action: "sleep", minutes: 480, mood: "smug" }),
+  say({
+    thought: "Done. Rent's in the jar.",
+    speech: "Night, Kimi.",
+    action: "sleep",
+    minutes: 480,
+    mood: "smug",
+    // Read at the rent deadline, when he writes his weekly reflection.
+    reflection: "Made rent without breaking a sweat, mostly. Kimi fussed all week, but she wasn't wrong.",
+  }),
 ];
 const KIMI_SCRIPT = [
   say({ thought: "Rent's at midnight. Does he actually have it?", speech: "Rent's due at midnight. You've got it?", action: "talkToMando", mood: "calm" }),
   say({ thought: "Tomorrow needs a plan, or it'll be Sunday night again.", speech: "Monday: one shift, then film something.", action: "makePlan", mood: "calm" }),
-  say({ thought: "Nothing more to do tonight.", speech: "", action: "wait" }),
+  say({
+    thought: "Nothing more to do tonight.",
+    speech: "",
+    action: "wait",
+    reflection: "He made it, but only because Sunday scared him. Next week the plan starts on Monday.",
+  }),
 ];
 
 const scripted = (script: readonly string[]) => scriptedClient((call) => script[Math.min(call, script.length - 1)] ?? "");
@@ -48,9 +61,12 @@ export async function sampleRun(): Promise<{ hello: Hello; updates: Update[] }> 
     kimiClient: scripted(KIMI_SCRIPT),
     mandoPrompt: parsePromptFile(loadPrompt("mando"), MANDO_PLACEHOLDERS),
     kimiPrompt: parsePromptFile(loadPrompt("kimi"), KIMI_PLACEHOLDERS),
+    mandoReflectionPrompt: parsePromptFile(loadPrompt("reflection-mando"), REFLECTION_PLACEHOLDERS),
+    kimiReflectionPrompt: parsePromptFile(loadPrompt("reflection-kimi"), REFLECTION_PLACEHOLDERS),
     random: seededRandom(SAMPLE_SEED),
     onTick: (w, events) => feed.tick(w, events),
     onTurn: (who, record, w, spoken) => feed.turn(who, record, spoken, w),
+    onReflection: (record) => feed.reflection(record),
   });
   const last = feed.flush();
   const updates = [...feed.take(), ...(last === null ? [] : [last])];

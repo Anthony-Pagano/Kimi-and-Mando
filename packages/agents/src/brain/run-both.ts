@@ -20,6 +20,7 @@ import { heardKimi, heardMando, NO_WATCH, syncWatch, uncovered } from "../memory
 import { rememberAction, type ShortTermMemory } from "../memory/short-term";
 import type { PromptFile } from "../prompt/prompt-file";
 import { eventForKimi, eventForMando } from "./describe-event";
+import { reflect, type ReflectionRecord } from "./reflect";
 import { kimiTurn, NEW_KIMI_MIND, type KimiMind } from "./kimi-turn";
 import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
 import { kimiTrigger, thinkingTrigger } from "./triggers";
@@ -34,6 +35,9 @@ export interface RunOptions {
   /** The author's prompt templates (prompts/mando.md and prompts/kimi.md), already parsed. */
   readonly mandoPrompt: PromptFile;
   readonly kimiPrompt: PromptFile;
+  /** The weekly reflection prompts (prompts/reflection-mando.md and reflection-kimi.md), already parsed. */
+  readonly mandoReflectionPrompt: PromptFile;
+  readonly kimiReflectionPrompt: PromptFile;
   readonly display?: NeedsDisplay;
   /** Dice for posting results (and everything else, unless the two below are given). */
   readonly random?: () => number;
@@ -45,6 +49,8 @@ export interface RunOptions {
   readonly luckRandom?: () => number;
   readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => void;
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
+  /** After each weekly reflection call, saved or not. */
+  readonly onReflection?: (record: ReflectionRecord, world: WorldState) => void;
   /** After each tick, before anyone's turn. */
   readonly onTick?: (world: WorldState, events: readonly WorldEvent[]) => void;
 }
@@ -61,7 +67,7 @@ const remember = (memory: ShortTermMemory, at: number, text: string | null) =>
 const keepBig = (memory: LongTermMemory, at: number, text: string | null) => (text === null ? memory : rememberBig(memory, { at, text }));
 
 export async function runBoth(start: WorldState, options: RunOptions): Promise<RunResult> {
-  const { mandoClient, kimiClient, mandoPrompt, kimiPrompt, onTurn, onEvent, onTick } = options;
+  const { mandoClient, kimiClient, mandoPrompt, kimiPrompt, onTurn, onEvent, onTick, onReflection } = options;
   const display = options.display ?? AGENT_SETTINGS.needsDisplay;
   const random = options.random ?? Math.random;
   const findRandom = options.findRandom ?? random;
@@ -159,6 +165,18 @@ export async function runBoth(start: WorldState, options: RunOptions): Promise<R
       if (event.type === "itemFound" && event.caughtKimi) mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, uncovered(lies, event.item)) };
     }
     lies = syncWatch(lies, world);
+
+    // At the rent deadline each looks back on the week that just ended, before anyone's turn.
+    const rentDay = step.events.find((e) => e.type === "rentPaid" || e.type === "evicted");
+    if (rentDay !== undefined) {
+      const week = world.record.weeksSurvived + world.record.evictions;
+      const his = await reflect("mando", mando, mandoClient, options.mandoReflectionPrompt, world, week, eventForMando(rentDay, world) ?? "");
+      mando = { ...mando, longTerm: his.longTerm };
+      onReflection?.(his.record, world);
+      const hers = await reflect("kimi", kimi, kimiClient, options.kimiReflectionPrompt, world, week, eventForKimi(rentDay) ?? "");
+      kimi = { ...kimi, longTerm: hers.longTerm };
+      onReflection?.(hers.record, world);
+    }
 
     const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
     if (mandoReason !== null) await mandoTakesTurn(mandoReason);

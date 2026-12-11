@@ -18,6 +18,7 @@ import {
 } from "@kimi-mando/shared";
 import { DIALS, nextRentDue, WRITING_ACTIONS } from "@kimi-mando/sim";
 import type { TurnRecord } from "../brain/mando-turn";
+import type { ReflectionRecord } from "../brain/reflect";
 import type { Agent } from "../brain/run-both";
 
 type Update = Extract<ServerMessage, { type: "update" }>;
@@ -51,7 +52,11 @@ export function clockFor(world: WorldState, speed: Speed): Clock {
   return { speed, rentDueAt: nextRentDue(world.time), week: weeksSurvived + evictions + 1 };
 }
 
-const entryTime = (entry: LogEntry) => (entry.kind === "event" ? entry.event.at : entry.mind.at);
+function entryTime(entry: LogEntry): number {
+  if (entry.kind === "event") return entry.event.at;
+  if (entry.kind === "mind") return entry.mind.at;
+  return entry.reflection.at;
+}
 
 export function createFeed(initialSpeed: Speed) {
   let speed = initialSpeed;
@@ -88,6 +93,11 @@ export function createFeed(initialSpeed: Speed) {
       if (current === null) current = { state: world, log: [] };
       current.state = world;
       add({ kind: "mind", mind: mindEntry(who, record, spoken) });
+    },
+    /** After each weekly reflection: a saved one joins this tick's update; one that wasn't saved is left out. */
+    reflection(record: ReflectionRecord): void {
+      if (record.text === null) return;
+      add({ kind: "reflection", reflection: { who: record.who, at: record.at, week: record.week, text: record.text } });
     },
     /** The updates finished so far (each tick's, once the next tick starts), taken only once. */
     take(): Update[] {

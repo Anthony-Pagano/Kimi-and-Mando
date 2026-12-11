@@ -78,3 +78,16 @@ describe("createFeed", () => {
     expect(hello.backlog).toEqual([{ kind: "event", event: recent }]);
   });
 });
+
+describe("createFeed: reflections", () => {
+  it("adds a saved reflection to the tick's update and the history; one that wasn't saved never reaches the viewer", () => {
+    const feed = createFeed("fastForward");
+    const world = createWorld(START);
+    feed.tick(world, []);
+    feed.reflection({ who: "kimi", at: START, week: 1, text: "He tried, a bit.", outcome: "saved", reason: null });
+    feed.reflection({ who: "mando", at: START, week: 1, text: null, outcome: "failed", reason: "AI request failed: 429" });
+    const entry = { kind: "reflection", reflection: { who: "kimi", at: START, week: 1, text: "He tried, a bit." } };
+    expect(feed.flush()?.log).toEqual([entry]);
+    expect(feed.hello(world).backlog).toEqual([entry]);
+  });
+});

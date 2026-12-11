@@ -6,16 +6,18 @@ import { sampleRun } from "./samples";
 const sample = (name: string) => readFileSync(fileURLToPath(new URL(`../../../../docs/design/protocol-samples/${name}`, import.meta.url)), "utf8");
 
 describe("sampleRun: a scripted Sunday night, no AI", () => {
-  it("shows what the viewer has to handle: speech, a note, a refusal and rent day", async () => {
+  it("shows what the viewer has to handle: speech, a note, a refusal, rent day and both reflections", async () => {
     const { hello, updates } = await sampleRun();
     const log = updates.flatMap((u) => u.log);
-    const kinds = log.map((e) => (e.kind === "event" ? e.event.type : e.mind.outcome));
+    const kinds = log.map((e) => (e.kind === "event" ? e.event.type : e.kind === "mind" ? e.mind.outcome : e.kind));
     expect(kinds).toContain("rentPaid");
     expect(kinds).toContain("newWeek");
     expect(kinds).toContain("rejected");
     const words = log.flatMap((e) => (e.kind === "mind" ? [e.mind.words] : []));
     expect(words).toContain("aloud");
     expect(words).toContain("written");
+    const reflections = log.flatMap((e) => (e.kind === "reflection" ? [e.reflection.who] : []));
+    expect(reflections).toEqual(["mando", "kimi"]);
     expect(hello.backlog).toEqual(log);
   });
 

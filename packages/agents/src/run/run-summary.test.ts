@@ -1,7 +1,7 @@
 import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import type { TurnRecord } from "../brain/mando-turn";
-import { addRuleBreaks, countEvent, countTurn, emptyStats, freshBreaks, summaryLines } from "./run-summary";
+import { addRuleBreaks, countEvent, countReflection, countTurn, emptyStats, freshBreaks, summaryLines } from "./run-summary";
 
 const START = Date.parse("2026-12-15T20:00:00Z");
 const turn = (action: string, outcome: TurnRecord["outcome"] = "started"): TurnRecord => ({
@@ -75,6 +75,14 @@ describe("summaryLines", () => {
     const lines = summaryLines(stats, start, end, 1);
     expect(lines).toContain("Rent days: 1 paid, 1 evicted. Weeks rolled: drought.");
     expect(lines).toContain("Things that happened to him: findsMoneyInCouch +7, parkingFine -10.");
+  });
+
+  it("counts the weekly reflections, saved or not", () => {
+    expect(summaryLines(emptyStats(), start, end, 1)).toContain("Reflections: none yet.");
+    const reflection = { who: "mando" as const, at: START, week: 1, reason: null };
+    let stats = countReflection(emptyStats(), { ...reflection, text: "Fine week.", outcome: "saved" });
+    stats = countReflection(stats, { ...reflection, who: "kimi", text: null, outcome: "invalid", reason: "empty" });
+    expect(summaryLines(stats, start, end, 1)).toContain("Reflections: 1 saved, 1 not saved.");
   });
 
   it("real time never reads 60 seconds", () => {

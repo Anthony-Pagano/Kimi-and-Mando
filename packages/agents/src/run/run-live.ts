@@ -18,6 +18,7 @@ import { createWorld, ruleBreaks, seededRandom, toSydneyTime } from "@kimi-mando
 import { createOpenRouterClient } from "../ai/client";
 import { eventForLog } from "../brain/describe-event";
 import type { TurnRecord } from "../brain/mando-turn";
+import type { ReflectionRecord } from "../brain/reflect";
 import { runBoth, type Agent } from "../brain/run-both";
 import { MODEL_SETTINGS } from "../config/model";
 import { AGENT_SETTINGS } from "../config/settings";
@@ -27,8 +28,8 @@ import { kimiPromptValues } from "../perception/kimi-view";
 import { mandoPromptValues } from "../perception/mando-view";
 import { buildPrompt } from "../prompt/build-prompt";
 import { loadPrompt } from "../prompt/load-prompt";
-import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, type PromptFile } from "../prompt/prompt-file";
-import { addRuleBreaks, countEvent, countTurn, emptyStats, freshBreaks, summaryLines, type RunStats } from "./run-summary";
+import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, REFLECTION_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
+import { addRuleBreaks, countEvent, countReflection, countTurn, emptyStats, freshBreaks, summaryLines, type RunStats } from "./run-summary";
 
 /** Start: Wednesday 16 December 2026, 07:00 Sydney time, as in the sim demo. */
 const START = Date.parse("2026-12-15T20:00:00Z");
@@ -64,17 +65,32 @@ function seedArgument(args: readonly string[]): number {
   return seed;
 }
 
-/** Reads and checks an agent's prompt file, or stops with a message saying what to fix. */
-function promptFile(who: Agent): PromptFile {
+type PromptName = "mando" | "kimi" | "reflection-mando" | "reflection-kimi";
+const PLACEHOLDERS_FOR: Readonly<Record<PromptName, readonly string[]>> = {
+  mando: MANDO_PLACEHOLDERS,
+  kimi: KIMI_PLACEHOLDERS,
+  "reflection-mando": REFLECTION_PLACEHOLDERS,
+  "reflection-kimi": REFLECTION_PLACEHOLDERS,
+};
+
+/** Reads and checks a prompt file, or stops with a message saying what to fix. */
+function promptFile(name: PromptName): PromptFile {
   try {
-    return parsePromptFile(loadPrompt(who), who === "mando" ? MANDO_PLACEHOLDERS : KIMI_PLACEHOLDERS);
+    return parsePromptFile(loadPrompt(name), PLACEHOLDERS_FOR[name]);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
 }
 
 /** A short fingerprint of a prompt file, so a log says exactly which version of the prompt it ran with. */
-const fingerprint = (who: Agent) => createHash("sha256").update(loadPrompt(who)).digest("hex").slice(0, 8);
+const fingerprint = (name: PromptName) => createHash("sha256").update(loadPrompt(name)).digest("hex").slice(0, 8);
+
+/** A weekly reflection as a log line. */
+function reflectionLine(record: ReflectionRecord, w: WorldState): string {
+  const who = record.who.toUpperCase();
+  if (record.text !== null) return `${time(w)}  ${who} looks back on week ${record.week}: "${record.text}"`;
+  return `${time(w)}  ${who}'s reflection on week ${record.week} wasn't saved (${record.outcome}): ${record.reason ?? ""}`;
+}
 
 /** logs/2026-12-11-143005-24h-seed1234.log, stamped with the real (local) time the run started. */
 function logPath(hours: number, seed: number): string {
@@ -135,6 +151,8 @@ async function main(): Promise<void> {
 
   const mandoPrompt = promptFile("mando");
   const kimiPrompt = promptFile("kimi");
+  const mandoReflectionPrompt = promptFile("reflection-mando");
+  const kimiReflectionPrompt = promptFile("reflection-kimi");
   const hours = hoursArgument(args);
   const seed = seedArgument(args);
   const client = createOpenRouterClient(apiKey);
@@ -149,7 +167,10 @@ async function main(): Promise<void> {
 
   say(`Running Mando and Kimi for ${hours} game hours on ${MODEL_SETTINGS.model} (fast-forward).`);
   say(`Seed ${seed}: it fixes the world's dice (posting, finding things, Kimi's check-ins, the week's luck), not what the AI says.`);
-  say(`Prompts: mando.md ${fingerprint("mando")}, kimi.md ${fingerprint("kimi")}.`);
+  say(
+    `Prompts: mando.md ${fingerprint("mando")}, kimi.md ${fingerprint("kimi")}, ` +
+      `reflection-mando.md ${fingerprint("reflection-mando")}, reflection-kimi.md ${fingerprint("reflection-kimi")}.`,
+  );
   say(`Repeat with: npm run live -- --hours ${hours} --seed ${seed}`);
   say(`Log: ${relative(REPO_ROOT, logFile)}`);
 
@@ -172,6 +193,8 @@ async function main(): Promise<void> {
     kimiClient: client,
     mandoPrompt,
     kimiPrompt,
+    mandoReflectionPrompt,
+    kimiReflectionPrompt,
     random: seededRandom(seed),
     findRandom: seededRandom((seed ^ FIND_DICE_SALT) >>> 0),
     kimiRandom: seededRandom((seed ^ KIMI_DICE_SALT) >>> 0),
@@ -185,6 +208,10 @@ async function main(): Promise<void> {
     onEvent: (event, w) => {
       say(`${time(w)}  · ${eventForLog(event)}`);
       stats = countEvent(stats, event);
+    },
+    onReflection: (record, w) => {
+      say(reflectionLine(record, w));
+      stats = countReflection(stats, record);
     },
   });
 

@@ -2,14 +2,21 @@ import type { WorldState } from "@kimi-mando/shared";
 import { createWorld, nextRentDue, ruleBreaks } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { loadPrompt } from "../prompt/load-prompt";
-import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile } from "../prompt/prompt-file";
+import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, REFLECTION_PLACEHOLDERS } from "../prompt/prompt-file";
 import { fakeClient, kimiReply, reply, scriptedClient } from "./fake-client";
+import type { ReflectionRecord } from "./reflect";
 import { runBoth } from "./run-both";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const MANDO_PROMPT = parsePromptFile(loadPrompt("mando"), MANDO_PLACEHOLDERS);
 const KIMI_PROMPT = parsePromptFile(loadPrompt("kimi"), KIMI_PLACEHOLDERS);
-const prompts = { mandoPrompt: MANDO_PROMPT, kimiPrompt: KIMI_PROMPT, random: () => 0.5 };
+const prompts = {
+  mandoPrompt: MANDO_PROMPT,
+  kimiPrompt: KIMI_PROMPT,
+  mandoReflectionPrompt: parsePromptFile(loadPrompt("reflection-mando"), REFLECTION_PLACEHOLDERS),
+  kimiReflectionPrompt: parsePromptFile(loadPrompt("reflection-kimi"), REFLECTION_PLACEHOLDERS),
+  random: () => 0.5,
+};
 
 describe("runBoth: privacy", () => {
   it("neither agent's thoughts ever reach the other's prompt, and Mando never sees points, luck or hiding", async () => {
@@ -39,7 +46,8 @@ describe("runBoth: privacy through rent day", () => {
     const world = { ...start, items: { ...start.items, controller: "hidden" as const } };
     const mandoActions = [reply("talkToKimi", undefined, "", "Where's the controller?"), reply("scrollPhone", 30), reply("searchForItem"), reply("watchTv", 60)];
     const kimiActions = [kimiReply("talkToMando", "Rent's at midnight."), kimiReply("guiltTrip", "You promised."), kimiReply("hidePhone"), kimiReply("wait")];
-    const withThought = (json: string, thought: string) => JSON.stringify({ ...JSON.parse(json), thought, mood: "smug" });
+    const withThought = (json: string, thought: string) =>
+      JSON.stringify({ ...JSON.parse(json), thought, mood: "smug", reflection: thought.replace("THOUGHT", "REFLECTION") });
     const mandoClient = scriptedClient((n) => withThought(mandoActions[n % mandoActions.length] ?? "", `MANDO-THOUGHT-${n}`));
     const kimiClient = scriptedClient((n) => withThought(kimiActions[n % kimiActions.length] ?? "", `KIMI-THOUGHT-${n}`));
     const seen: string[] = [];
@@ -55,9 +63,10 @@ describe("runBoth: privacy through rent day", () => {
 
     expect(seen).toContain("evicted");
     expect(seen).toContain("luckEvent");
-    for (const p of kimiClient.prompts) expect(p.system + p.user).not.toContain("MANDO-THOUGHT");
+    expect(mandoClient.prompts.some((p) => p.user.includes("MANDO-REFLECTION"))).toBe(true);
+    for (const p of kimiClient.prompts) expect(p.system + p.user).not.toMatch(/MANDO-(THOUGHT|REFLECTION)/);
     for (const p of mandoClient.prompts) {
-      expect(p.system + p.user).not.toContain("KIMI-THOUGHT");
+      expect(p.system + p.user).not.toMatch(/KIMI-(THOUGHT|REFLECTION)/);
       expect(p.user).not.toMatch(/points?\b|fortune|luck|hidden|hid\b|spike|drought/i);
     }
   });
@@ -216,6 +225,34 @@ describe("runBoth: lies uncovered", () => {
     expect(result.mando.longTerm.events.map((e) => e.text)).toContain(lie);
     expect(mandoClient.prompts.at(-1)?.user).toContain(lie);
     expect(result.kimi.longTerm.events.map((e) => e.text).join("\n")).not.toContain("hidden it herself");
+  });
+});
+
+describe("runBoth: weekly reflections", () => {
+  it("at the rent deadline each writes one reflection on the week, which their own later prompts show", async () => {
+    const sundayEvening = Date.parse("2026-12-20T09:00:00Z"); // Sun 20:00 Sydney
+    const withReflection = (json: string, reflection: string) => JSON.stringify({ ...JSON.parse(json), reflection });
+    const mandoClient = fakeClient(withReflection(reply("scrollPhone", 30), "Rough one. Kimi never let up."));
+    const kimiClient = fakeClient(withReflection(kimiReply("wait"), "He slid again. I'm tired."));
+    const reflections: ReflectionRecord[] = [];
+    await runBoth({ ...createWorld(sundayEvening), coins: 150 }, {
+      ...prompts,
+      minutes: 6 * 60,
+      mandoClient,
+      kimiClient,
+      onReflection: (record) => reflections.push(record),
+    });
+
+    expect(reflections.map((r) => [r.who, r.week, r.outcome, r.text])).toEqual([
+      ["mando", 1, "saved", "Rough one. Kimi never let up."],
+      ["kimi", 1, "saved", "He slid again. I'm tired."],
+    ]);
+    expect(reflections[0]?.at).toBe(Date.parse("2026-12-20T13:00:00Z"));
+    const reflectionCalls = [...mandoClient.prompts, ...kimiClient.prompts].filter((p) => p.system.includes("A week has just ended"));
+    expect(reflectionCalls).toHaveLength(2);
+    expect(reflectionCalls[0]?.user).toContain("Week 1 is over. rent came out");
+    expect(mandoClient.prompts.at(-1)?.user).toContain('Week 1: "Rough one. Kimi never let up."');
+    expect(kimiClient.prompts.at(-1)?.user).toContain(`Week 1: "He slid again. I'm tired."`);
   });
 });
 

@@ -358,6 +358,24 @@
       }
     },
     {
+      "kind": "reflection",
+      "reflection": {
+        "who": "mando",
+        "at": 1797771600000,
+        "week": 1,
+        "text": "Made rent without breaking a sweat, mostly. Kimi fussed all week, but she wasn't wrong."
+      }
+    },
+    {
+      "kind": "reflection",
+      "reflection": {
+        "who": "kimi",
+        "at": 1797771600000,
+        "week": 1,
+        "text": "He made it, but only because Sunday scared him. Next week the plan starts on Monday."
+      }
+    },
+    {
       "kind": "mind",
       "mind": {
         "at": 1797771600000,

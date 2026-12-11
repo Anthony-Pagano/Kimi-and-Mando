@@ -18,23 +18,17 @@ export interface SydneyTime {
   readonly label: string;
 }
 
-const ISO_WEEKDAY: Readonly<Record<string, number>> = {
-  Mon: 1,
-  Tue: 2,
-  Wed: 3,
-  Thu: 4,
-  Fri: 5,
-  Sat: 6,
-  Sun: 7,
-};
+/** Day names for labels, indexed by ISO weekday - 1 (Monday first). */
+const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
 // Formatters are built once; building one is slow compared with using it.
+// Only numbers are read from Intl. Names like "Tue" vary between Node versions,
+// so the weekday is worked out from the date instead (see isoWeekdayOf).
 const numericFormat = new Intl.DateTimeFormat("en-AU", {
   timeZone: DIALS.time.timeZone,
-  weekday: "short",
   year: "numeric",
   month: "numeric",
   day: "numeric",
@@ -65,21 +59,28 @@ function localParts(time: EpochMs): LocalParts {
     if (part === undefined) throw new Error(`Intl gave no "${type}" for ${time}`);
     return part.value;
   };
-  const isoWeekday = ISO_WEEKDAY[get("weekday")];
-  if (isoWeekday === undefined) throw new Error(`Unknown weekday "${get("weekday")}"`);
+  const year = Number(get("year"));
+  const month = Number(get("month"));
+  const day = Number(get("day"));
   return {
-    year: Number(get("year")),
-    month: Number(get("month")),
-    day: Number(get("day")),
+    year,
+    month,
+    day,
     hour: Number(get("hour")),
     minute: Number(get("minute")),
-    isoWeekday,
+    isoWeekday: isoWeekdayOf(year, month, day),
   };
+}
+
+/** 1 = Monday ... 7 = Sunday, for a calendar date. UTC is used only as a calendar here. */
+function isoWeekdayOf(year: number, month: number, day: number): number {
+  const jsDay = new Date(Date.UTC(year, month - 1, day)).getUTCDay(); // 0 = Sunday
+  return jsDay === 0 ? 7 : jsDay;
 }
 
 export function toSydneyTime(time: EpochMs): SydneyTime {
   const p = localParts(time);
-  const weekdayName = Object.keys(ISO_WEEKDAY)[p.isoWeekday - 1];
+  const weekdayName = WEEKDAY_NAMES[p.isoWeekday - 1];
   const monthName = monthNameFormat.format(time);
   const hh = String(p.hour).padStart(2, "0");
   const mm = String(p.minute).padStart(2, "0");
@@ -126,14 +127,11 @@ export function nextRentDue(time: EpochMs): EpochMs {
   // Look at today and the next 7 days: the deadline is always among them.
   for (let daysAhead = 0; daysAhead <= 7; daysAhead++) {
     const date = new Date(todayDate + daysAhead * DAY_MS);
-    const weekday = date.getUTCDay() === 0 ? 7 : date.getUTCDay();
-    if (weekday !== dueWeekday) continue;
-    const deadline = sydneyWallClockToEpoch(
-      date.getUTCFullYear(),
-      date.getUTCMonth() + 1,
-      date.getUTCDate(),
-      dueHour,
-    );
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth() + 1;
+    const day = date.getUTCDate();
+    if (isoWeekdayOf(year, month, day) !== dueWeekday) continue;
+    const deadline = sydneyWallClockToEpoch(year, month, day, dueHour);
     if (deadline > time) return deadline;
   }
   throw new Error(`No rent deadline found after ${time}`); // can't happen

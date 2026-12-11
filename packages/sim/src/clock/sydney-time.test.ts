@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { DIALS } from "../config/dials";
 import { nextRentDue, toSydneyTime } from "./sydney-time";
 
 /** Turns an ISO time like "2026-12-20T13:00:00Z" into EpochMs. */
@@ -40,5 +41,32 @@ describe("nextRentDue", () => {
 
   it("a minute before the deadline, it's that same deadline", () => {
     expect(nextRentDue(utc("2026-12-20T12:59:00Z"))).toBe(utc("2026-12-20T13:00:00Z"));
+  });
+});
+
+describe("safety checks", () => {
+  it("tests run in a time zone other than Sydney's", () => {
+    // If tests ran on Sydney time, code that wrongly used the computer's own
+    // clock would still pass. vitest.config.ts sets a foreign time zone.
+    expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).not.toBe(DIALS.time.timeZone);
+  });
+
+  it("doesn't depend on how Intl spells weekday names", () => {
+    // Some locale data spells Tuesday "Tues". The weekday must come from the date itself.
+    const real = Intl.DateTimeFormat.prototype.formatToParts;
+    const spy = vi
+      .spyOn(Intl.DateTimeFormat.prototype, "formatToParts")
+      .mockImplementation(function (this: Intl.DateTimeFormat, date) {
+        return real
+          .call(this, date)
+          .map((p) => (p.type === "weekday" ? { ...p, value: p.value + "s" } : p));
+      });
+    try {
+      // 15 Dec 2026 23:00 UTC is Wednesday 10:00 in Sydney.
+      expect(toSydneyTime(utc("2026-12-15T23:00:00Z")).isoWeekday).toBe(3);
+      expect(nextRentDue(utc("2026-12-15T23:00:00Z"))).toBe(utc("2026-12-20T13:00:00Z"));
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

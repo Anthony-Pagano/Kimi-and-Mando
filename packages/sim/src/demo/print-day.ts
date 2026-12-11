@@ -1,65 +1,94 @@
-// Demo: prints one simulated day, hour by hour, so you can watch the clock tick
-// and the needs change. Run it with `npm run day`.
+// Demo: one scripted day of Mando's actions, printed as a log. Run it with
+// `npm run day`.
 //
-// Nothing here is simulation logic. Until the sleep action arrives in step 2,
-// the demo puts Mando to bed itself, using the two demo-only hours below.
+// The script stands in for the AI, which arrives in step 3: it's a fixed list
+// of requests, each at a Sydney time. Nothing here is simulation logic; the
+// simulation decides whether each request is possible and what it does.
 
-import type { WorldState } from "@kimi-mando/shared";
+import type { ActionRequest, WorldEvent, WorldState } from "@kimi-mando/shared";
+import { startAction } from "../actions/start-action";
+import { toSydneyTime } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
-import { nextRentDue, toSydneyTime } from "../clock/sydney-time";
 import { createWorld } from "../world/create-world";
 import { tick } from "../world/tick";
 
-/** Demo stand-in for the sleep action: asleep from 23:00 to 07:00 Sydney time. */
-const DEMO_BEDTIME_HOUR = 23;
-const DEMO_WAKE_HOUR = 7;
-
-/** Start: Wednesday 16 December 2026, 07:00 Sydney time. */
+/** Start: Wednesday 16 December 2026, 07:00 Sydney time. Run for one day. */
 const DEMO_START = Date.parse("2026-12-15T20:00:00Z");
-const DEMO_HOURS = 24;
+const DEMO_START_MINUTE_OF_DAY = 7 * 60;
+const DEMO_MINUTES = 24 * 60;
 
-const MS_PER_HOUR = 60 * 60 * 1000;
-const TICKS_PER_HOUR = 60 / DIALS.time.tickMinutes;
+/** Mando's day, as the AI might choose it. Times are Sydney time. */
+const SCRIPT: readonly (ActionRequest & { readonly at: string })[] = [
+  { at: "07:00", action: "scrollPhone", minutes: 30 },
+  { at: "07:30", action: "shower" },
+  { at: "07:45", action: "eatFromFridge" },
+  { at: "08:00", action: "workShift" },
+  { at: "12:00", action: "cookMeal" },
+  { at: "12:30", action: "watchTv", minutes: 60 },
+  { at: "13:30", action: "filmContent" },
+  { at: "15:30", action: "postContent" },
+  { at: "15:35", action: "gamingMarathon", minutes: 180 },
+  { at: "18:40", action: "cookMeal" },
+  { at: "19:10", action: "doDishes" },
+  { at: "19:30", action: "groceryRun" },
+  { at: "20:30", action: "eatFromFridge" },
+  { at: "20:45", action: "watchTv", minutes: 60 },
+  { at: "21:45", action: "checkFollowerStats" },
+  { at: "23:00", action: "sleep", minutes: 480 },
+];
 
-function shouldBeAsleep(world: WorldState): boolean {
-  const { hour } = toSydneyTime(world.time);
-  return hour >= DEMO_BEDTIME_HOUR || hour < DEMO_WAKE_HOUR;
+/** "HH:MM" as minutes after the demo's start (times before 07:00 are the next morning). */
+function minutesAfterStart(at: string): number {
+  const [hours = 0, minutes = 0] = at.split(":").map(Number);
+  return (hours * 60 + minutes - DEMO_START_MINUTE_OF_DAY + DEMO_MINUTES) % DEMO_MINUTES;
 }
 
-function printRow(world: WorldState): void {
-  const { needs } = world.mando;
-  const asleep = world.mando.activity !== null;
-  const hoursToRent = Math.round((nextRentDue(world.time) - world.time) / MS_PER_HOUR);
-  const cells = [
-    toSydneyTime(world.time).label.padEnd(16),
-    (asleep ? "asleep" : "awake").padEnd(7),
-    String(Math.round(needs.hunger)).padStart(6),
-    String(Math.round(needs.cleanliness)).padStart(6),
-    String(Math.round(needs.energy)).padStart(6),
-    String(Math.round(needs.boredom)).padStart(7),
-    world.apartment.mess.toFixed(1).padStart(5),
-    String(hoursToRent).padStart(9),
-  ];
-  console.log(cells.join(" "));
+function describe(event: WorldEvent): string {
+  switch (event.type) {
+    case "actionStarted":
+      return `starts ${event.action} (${event.minutes} min)`;
+    case "actionFinished":
+      return `finishes ${event.action}`;
+    case "contentPosted":
+      return `post was a ${event.outcome}: +${event.coins} coins, +${event.followers} followers`;
+  }
 }
 
-/** Demo stand-in: a sleep activity during the night, none during the day. */
-function withDemoSleep(world: WorldState): WorldState {
-  const activity = shouldBeAsleep(world)
-    ? { action: "sleep" as const, startedAt: world.time, endsAt: world.time + MS_PER_HOUR }
-    : null;
-  return { ...world, mando: { ...world.mando, activity } };
+function status(world: WorldState): string {
+  const n = world.mando.needs;
+  const r = Math.round;
+  return (
+    `hunger ${r(n.hunger)}, clean ${r(n.cleanliness)}, energy ${r(n.energy)}, boredom ${r(n.boredom)}` +
+    ` | coins ${world.coins}, mess ${world.apartment.mess.toFixed(1)}, fridge ${world.apartment.fridge.meals}`
+  );
+}
+
+function log(world: WorldState, text: string): void {
+  console.log(`${toSydneyTime(world.time).label}  ${text.padEnd(48)} ${status(world)}`);
 }
 
 let world = createWorld(DEMO_START);
-console.log("Sydney time      state   hunger clean. energy boredom  mess rent in h");
+let next = 0;
+log(world, "the day begins");
 
-for (let hour = 0; hour <= DEMO_HOURS; hour++) {
-  world = withDemoSleep(world);
-  printRow(world);
-  if (hour === DEMO_HOURS) break;
-  for (let t = 0; t < TICKS_PER_HOUR; t++) {
-    world = withDemoSleep(world);
-    world = tick(world).world;
+for (let elapsed = 0; elapsed <= DEMO_MINUTES; elapsed += DIALS.time.tickMinutes) {
+  // When Mando is free and the script's next request is due, ask for it.
+  const request = SCRIPT[next];
+  if (request !== undefined && world.mando.activity === null && elapsed >= minutesAfterStart(request.at)) {
+    next++;
+    const result = startAction(world, request);
+    if (result.ok) {
+      world = result.world;
+      log(world, describe(result.event));
+    } else {
+      log(world, `can't ${request.action}: ${result.reason}`);
+    }
   }
+  if (elapsed === DEMO_MINUTES) break;
+
+  const step = tick(world);
+  world = step.world;
+  for (const event of step.events) log(world, describe(event));
 }
+
+log(world, "the day ends");

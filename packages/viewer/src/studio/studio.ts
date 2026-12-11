@@ -1,0 +1,96 @@
+// The studio: one action at a time, on the real stage with the real models,
+// for judging how it looks without waiting for its turn in the day. A
+// development page only (`npm run dev`, then /studio.html); the built site
+// doesn't include it. What the address can ask for:
+//
+//   mando=cookMeal   his action (left out: none), at=0.5 how far through it
+//   kimi=leaveNote   hers, kimiAt=0.5
+//   room=bedroom     where he is (left out: where the action happens)
+//   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
+//   help=note,plan,contentIdea,cameraSetUp,workStuffLaidOut
+//   still            time waits for `studio.advance(seconds)` (for screenshots);
+//                    otherwise the action plays from start to end, over and over
+//   cam=x,y,z&look=x,y,z   the camera and what it looks at
+
+import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
+import { createDirector } from "../characters/director";
+import { findKimi } from "../characters/load-kimi";
+import { findMando } from "../characters/load-mando";
+import { VISUALS } from "../config/visuals";
+import { MINUTE_MS } from "../data/mock-script";
+import { createApartment } from "../scene/apartment";
+import { createStage } from "../scene/create-stage";
+import { createOrbit } from "../scene/orbit";
+import { studioState } from "./studio-state";
+
+declare global {
+  interface Window {
+    /** For the screenshot script: moves everything on by game-free real seconds, then draws. */
+    studio?: { advance(seconds: number): void; view(cam: readonly number[], look: readonly number[]): void };
+  }
+}
+
+const address = new URLSearchParams(location.search);
+const still = address.has("still");
+
+const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFShadowMap;
+renderer.toneMapping = NeutralToneMapping;
+renderer.toneMappingExposure = VISUALS.renderer.exposure;
+renderer.outputColorSpace = SRGBColorSpace;
+document.getElementById("app")!.appendChild(renderer.domElement);
+
+const stage = createStage(VISUALS);
+const apartment = createApartment(VISUALS);
+stage.scene.add(apartment.group);
+const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
+const director = createDirector(apartment, VISUALS, { mando, kimi });
+stage.scene.add(director.group);
+const orbit = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
+
+function fit(): void {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  stage.camera.aspect = window.innerWidth / window.innerHeight;
+  stage.camera.updateProjectionMatrix();
+}
+fit();
+window.addEventListener("resize", fit);
+
+function draw(): void {
+  orbit.update();
+  renderer.render(stage.scene, stage.camera);
+}
+function advance(seconds: number): void {
+  const step = VISUALS.studio.stepSeconds;
+  for (let done = 0; done < seconds; done += step) director.tick(step);
+  draw();
+}
+function view(cam: readonly number[], look: readonly number[]): void {
+  stage.camera.position.set(cam[0]!, cam[1]!, cam[2]!);
+  stage.cameraTarget.set(look[0]!, look[1]!, look[2]!);
+  draw();
+}
+const numbers = (name: string): number[] | null => address.get(name)?.split(",").map(Number) ?? null;
+view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? stage.cameraTarget.toArray());
+
+if (still) {
+  director.apply({ state: studioState(address), log: [], pace: 0 });
+  window.studio = { advance, view };
+} else {
+  // From its start to its end over a few seconds, then again.
+  const { actionMinutes, actionSeconds } = VISUALS.studio;
+  const pace = (actionMinutes * MINUTE_MS) / (actionSeconds * 1000);
+  const fromStart = new URLSearchParams(address);
+  fromStart.set("at", "0");
+  fromStart.set("kimiAt", "0");
+  const play = (): void => director.apply({ state: studioState(fromStart), log: [], pace });
+  play();
+  setInterval(play, actionSeconds * 1000);
+  const timer = new Timer();
+  renderer.setAnimationLoop((now) => {
+    timer.update(now);
+    director.tick(Math.min(timer.getDelta(), VISUALS.characters.maxFrameSeconds));
+    draw();
+  });
+}

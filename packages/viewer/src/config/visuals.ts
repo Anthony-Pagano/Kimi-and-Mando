@@ -1503,6 +1503,16 @@ export const VISUALS = {
     target: vec3(0, 1, 0),
   },
 
+  /** The studio page, which shows one action at a time (src/studio/studio.ts). */
+  studio: {
+    /** How long every action lasts there, in game minutes. Only shares of it matter. */
+    actionMinutes: 60,
+    /** Real seconds to play an action from start to end. */
+    actionSeconds: 40,
+    /** The length of a frame when a still is moved on, in seconds. */
+    stepSeconds: 1 / 30,
+  },
+
   orbit: {
     /** Closest and farthest zoom, from the target. */
     minDistance: 4,

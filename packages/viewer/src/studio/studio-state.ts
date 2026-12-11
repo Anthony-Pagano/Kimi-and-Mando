@@ -1,0 +1,81 @@
+// The world the studio page shows: the mock's morning, changed to whatever
+// the page's address asks for (studio.ts lists the options). Only for
+// looking at one action at a time; nothing here is part of the real viewer.
+
+import {
+  KIMI_ACTIONS,
+  MANDO_ACTIONS,
+  type KimiActionName,
+  type MandoActionName,
+  type MandoLocation,
+  type Room,
+  type WorldState,
+} from "@kimi-mando/shared";
+import { VISUALS } from "../config/visuals";
+import { MINUTE_MS, mockStartState } from "../data/mock-script";
+
+/** Finds the action named in the address, or stops with a message naming the bad one. */
+function actionNamed<Name extends string>(name: string | null, known: readonly Name[]): Name | null {
+  if (name === null) return null;
+  const found = known.find((action) => action === name);
+  if (!found) throw new Error(`The studio knows no action called "${name}". Try one of: ${known.join(", ")}`);
+  return found;
+}
+
+/** The first room the action's look has a spot in; the living area when the look works anywhere. */
+function roomFor(action: MandoActionName | null): MandoLocation {
+  if (action === null) return "livingArea";
+  if (action === "workShift" || action === "groceryRun") return "away";
+  const { where } = VISUALS.characters.mando.looks[action];
+  if (typeof where === "object" && "spots" in where) return (Object.keys(where.spots)[0] as Room | undefined) ?? "livingArea";
+  return "livingArea";
+}
+
+export function studioState(address: URLSearchParams): WorldState {
+  const mandoAction = actionNamed(address.get("mando"), MANDO_ACTIONS);
+  const kimiAction = actionNamed<KimiActionName>(address.get("kimi"), KIMI_ACTIONS);
+  const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+  const { time } = start;
+  const length = VISUALS.studio.actionMinutes * MINUTE_MS;
+  /** When an action began, for `time` to fall the asked share of the way through it. */
+  const times = (share: string | null) => {
+    const startedAt = time - Number(share ?? 0.5) * length;
+    return { startedAt, endsAt: startedAt + length };
+  };
+  const listed = (name: string): readonly string[] => (address.get(name) ?? "").split(",");
+  const hidden = listed("hidden");
+  const help = listed("help");
+  const prepped = Number(address.get("prepped") ?? 0);
+
+  return {
+    ...start,
+    mando: {
+      ...start.mando,
+      location: (address.get("room") as MandoLocation | null) ?? roomFor(mandoAction),
+      activity: mandoAction && {
+        action: mandoAction,
+        ...times(address.get("at")),
+        boosts: { preppedMeal: listed("boosts").includes("preppedMeal") },
+      },
+    },
+    kimi: {
+      ...start.kimi,
+      activity: kimiAction && { action: kimiAction, ...times(address.get("kimiAt")), words: "…" },
+    },
+    items: {
+      phone: hidden.includes("phone") ? "hidden" : "withMando",
+      controller: hidden.includes("controller") ? "hidden" : "livingArea",
+    },
+    help: {
+      note: help.includes("note") ? "…" : null,
+      plan: help.includes("plan") ? { text: "…", madeAt: time } : null,
+      contentIdea: help.includes("contentIdea") ? "…" : null,
+      cameraSetUp: help.includes("cameraSetUp"),
+      workStuffLaidOut: help.includes("workStuffLaidOut"),
+    },
+    apartment: {
+      mess: Number(address.get("mess") ?? 0),
+      fridge: { meals: start.apartment.fridge.meals, preppedMeals: prepped },
+    },
+  };
+}

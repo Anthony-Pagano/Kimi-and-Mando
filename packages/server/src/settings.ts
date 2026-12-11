@@ -1,0 +1,13 @@
+// Settings for running the server. These are about the machine, not the game,
+// so they live here rather than in the sim's dials.
+
+export const SERVER_SETTINGS = {
+  /** The WebSocket port while developing (docs/design/server-protocol.md). */
+  port: 8787,
+  /** Where the game is saved, from the repo root. Git-ignored. */
+  savePath: "data/game.json",
+  /** The longest the loop sleeps at once, so a speed change or a stop is noticed quickly. */
+  idleCheckMs: 1000,
+  /** The biggest message a viewer may send; a setSpeed is about 50 bytes. */
+  maxViewerMessageBytes: 1024,
+} as const;

@@ -1,0 +1,71 @@
+import { fakeClient, loadPromptSet } from "@kimi-mando/agents";
+import { createWorld } from "@kimi-mando/sim";
+import { describe, expect, it } from "vitest";
+import { newGame, openGame, type Update } from "./game";
+import { nextStepDelay, runGame } from "./pace";
+
+const T = Date.parse("2026-12-15T21:00:00Z");
+const MIN = 60_000;
+
+describe("nextStepDelay", () => {
+  it("paused: no step at all", () => {
+    expect(nextStepDelay({ worldTime: T, begun: true }, "paused", T + 60 * MIN)).toBeNull();
+  });
+
+  it("fast-forward: no waiting", () => {
+    expect(nextStepDelay({ worldTime: T, begun: true }, "fastForward", T - 60 * MIN)).toBe(0);
+  });
+
+  it("real time: the next tick waits until the real clock reaches it; a game that's behind catches up at once", () => {
+    expect(nextStepDelay({ worldTime: T, begun: false }, "realTime", T)).toBe(0); // the opening turns happen now
+    expect(nextStepDelay({ worldTime: T, begun: true }, "realTime", T + 2 * MIN)).toBe(3 * MIN);
+    expect(nextStepDelay({ worldTime: T, begun: true }, "realTime", T + 5 * MIN)).toBe(0);
+    expect(nextStepDelay({ worldTime: T, begun: true }, "realTime", T + 3 * 60 * MIN)).toBe(0);
+  });
+});
+
+describe("runGame", () => {
+  const agents = () => ({
+    ...loadPromptSet(),
+    mandoClient: fakeClient(JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 })),
+    kimiClient: fakeClient(JSON.stringify({ thought: "Hm.", speech: "", action: "wait" })),
+  });
+
+  it("in real time, a game 12 minutes behind catches up (opening turns and two ticks), then waits, saving after every step", async () => {
+    const game = openGame(newGame(createWorld(T), 1, "realTime"), agents());
+    const updates: Update[] = [];
+    const saves: number[] = [];
+    const waits: number[] = [];
+    await runGame(game, {
+      now: () => T + 12 * MIN,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+      stopped: () => waits.length > 0,
+      onUpdate: (u) => updates.push(u),
+      save: (saved) => saves.push(saved.run.world.time),
+    });
+    expect(updates.map((u) => u.state.time)).toEqual([T, T + 5 * MIN, T + 10 * MIN]);
+    expect(saves).toEqual([T, T + 5 * MIN, T + 10 * MIN]);
+    expect(waits[0]).toBeGreaterThan(0);
+    expect(waits[0]).toBeLessThanOrEqual(3 * MIN);
+  });
+
+  it("while paused it only waits, and a speed change is picked up", async () => {
+    const game = openGame(newGame(createWorld(T), 1, "paused"), agents());
+    let sleeps = 0;
+    const updates: Update[] = [];
+    await runGame(game, {
+      now: () => T,
+      sleep: async () => {
+        sleeps++;
+        if (sleeps === 3) game.setSpeed("fastForward");
+      },
+      stopped: () => updates.length >= 2,
+      onUpdate: (u) => updates.push(u),
+      save: () => {},
+    });
+    expect(sleeps).toBe(3);
+    expect(updates.map((u) => u.clock.speed)).toEqual(["fastForward", "fastForward"]);
+  });
+});

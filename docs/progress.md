@@ -92,7 +92,7 @@ The 21 questions from setup are settled. The author answered rent: it's taken au
 
 Built in parallel with the simulation, from the author's viewer brief, one step at a time with a review stop after each. Branches `viewer-step-N-…`; plans in `packages/viewer/plans/`; rules in `packages/viewer/CLAUDE.md`; look in `docs/design/art-style.md`.
 
-**Current step:** viewer step 3 (apartment). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
+**Current step:** viewer step 5 (Kimi's animation). Each step is reviewed by a fresh reviewer, fixed, and merged into the local `main` (the author asked for this instead of stopping after each step).
 
 **Done:**
 
@@ -106,7 +106,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - Step 2, mock data (2026-12-11):
   - `src/data/feed.ts`: what any source sends. Each update is the world state plus an ordered log of events and turns (thought, speech, action, and whether it went ahead and how the words went: aloud, written or unheard). `WorldSource` is the interface a live server connection will implement later.
   - `src/data/mock-script.ts`: a hand-written day (wake, scroll, shower, breakfast, shift, gaming, filming, posting, dinner, TV, bed), with a refused action, a written idea and words he doesn't hear. Checked against the shared reply schemas.
-  - `src/data/mock-source.ts`: plays the day one beat every 4 seconds and loops. It never simulates; it only ends actions when their time is up.
+  - `src/data/mock-source.ts`: plays the day one beat every few seconds (10 since step 4) and loops. It never simulates; it only ends actions when their time is up.
   - The viewer logs each update to the browser console for now.
 
 - Step 3, apartment (2026-12-11):
@@ -114,14 +114,22 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Rounded toy furniture: couch, TV, coffee table, rug, front door; counter with stove and sink, fridge, table and stool; bed, nightstand with a glowing lamp, desk with camera and ring light facing into the room, stool; shower, basin, toilet.
   - Everything is config data (`VISUALS.apartment`): rooms, walls with doorways, furniture as lists of rounded parts. Tests check each piece sits in its room and on what holds it up, each wall runs along its line, and each doorway is open edge to edge.
 
-**Next:** step 4, placeholder characters moving to the right spot for each action.
+- Step 4, placeholder characters (2026-12-12):
+  - Mando (about 1.55 m, big head, coral hibiscus shirt, khaki shorts, teal slides, phone in his right claws) and Kimi (a small blue dragon, about three quarters of his head's height) are built from rounded parts in the config. The pieces later steps move (legs, arms, head, wings, tail) are named.
+  - A spot table says where he goes for each action in each room: the bed to sleep, the couch for TV and gaming, the stove, sink, kitchen stool, shower, the desk stool to film (facing the viewer), the toilet or bed edge or couch for his phone. Talking keeps him where he is; anything unknown uses the room's idle spot.
+  - He walks there around furniture: the floor is a 10 cm grid and an A* search finds the way through doorways, smoothed into straight legs. He gets up out of seats the way he got in, turns to face the right way, then sits or lies down. For away actions he walks out of the front door, which swings open, and comes back the same way.
+  - Kimi hovers at his shoulder (above him when he lies down), flies to her own spots for her actions (desk, camera, fridge, front door), and wanders the rooms like a pet while he's away.
+  - The mock now plays a beat every 10 s, so he has time to get there.
+  - Review: settling before he'd finished turning (he lay down backwards), a misleading lying comment, an unknown Kimi action sending her outside, and leaving a seat through the coffee table when plans changed twice were all fixed, with tests that fail if they come back.
+
+**Next:** step 5, Kimi's procedural animation (bob, wing flaps, squash and stretch, tilting toward speakers).
 
 **Open (viewer):**
 
-- Moods (Mando's expressions, Kimi's smoke and flame) aren't in the shared types; the mock will drive them until the design says what causes them.
-- The scoreboard in `design/viewer.md` (weeks survived, evictions) isn't in the viewer brief's steps, and the shared types don't track weeks or evictions yet.
+- Moods (Mando's expressions, Kimi's smoke and flame): the backend will add an optional `mood` to the agents' replies, but the agents only fill it once the author's prompts ask for it (the backend session is drafting a suggestion for the author). Until then the mock drives them.
+- The scoreboard in `design/viewer.md` (weeks survived, evictions) isn't in the viewer brief's steps; the backend's step 6 adds `record { weeksSurvived, evictions }` to the world, so it can be shown once that's on main.
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
-- **Before step 7 (history):** a visitor who arrives late gets only the latest update. A live server will need to send recent history too (a backlog message or a `history()` on the source).
+- **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
 - `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger); the author's later overnight instruction to rig Mando in Blender is recorded in `decisions.md` (Viewer). Update the art style's animation plan if the author agrees.
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.
 

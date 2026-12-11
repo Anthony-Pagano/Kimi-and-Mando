@@ -6,7 +6,7 @@
   - **Step 5, fast-forward:** the shift limit and your early-week line.
   - **Step 6, weekly cycle:** rent at 12am Monday or the harsh eviction, weekly luck under the cap, fortune and belief, instant noodles, both agents seeing the week, the viewer protocol.
   - **Step 7, memory and relationships:** long-term memory, weekly reflections, lies uncovered. The live run showed week 1 shaping week 2 (see "Done" below).
-  - **Step 8, the world server:** `npm run server`, real time, saving and restarting, live updates to viewers. Left: seeing a live fast-forward in the viewer end to end, which needs the viewer session's WebSocket client (in progress).
+  - **Step 8, the world server:** `npm run server`, real time, saving and restarting, live updates to viewers. A live fast-forward now shows end to end in the viewer.
 - **What the reviewers decided:** all in `decisions.md`, marked "(provisional: made while the author was away)". The ones that most change how the game feels:
   - **Rent is strict at 12am Monday:** a shift still running then pays after the rent is settled. The agents see the exact time left, never rounded up.
   - **An eviction moves them at midnight:** Kimi's help is left behind; memories carry over.
@@ -22,7 +22,7 @@
 
 ## Current step
 
-**Step 8: The world server.** Merged into `main` (plan `plans/2026-12-12-step-8-world-server.md`). Left: the end-to-end check with the viewer, once it connects to the server.
+**Steps 1 to 8 are done.** Next is your call: the balance findings and the prompt suggestions above, then Postgres for saving and going public (see `design/roadmap.md`). The viewer's live connection is on its branch `viewer-live-source`, waiting for its review.
 
 ## Done
 
@@ -100,6 +100,7 @@
   - **When the AI fails** it waits 5 s, doubling up to 5 min, and says why once.
   - The stepper (`stepRun`) replaces the run loop, so the server and `npm run live` run the same code.
   - Checked by hand: a scripted server stopped with Ctrl+C and started again carried on from the saved time and speed. A test client connected to a scripted server got the hello and the updates, and its `setSpeed` came straight back as an update with the new clock. A short real-AI fast-forward (seed 909, under $0.01) ran through the server: both agents talked, their turns reached the client, and it carried on from 02:30 after a restart. The key appeared in neither the console nor the save.
+  - **End to end with the viewer** (the viewer session, its branch `viewer-live-source`, scripted server on port 8790): the hello filled the history and placed both characters; updates drove the bubbles, walking (out the front door for a shift and back) and the history; Pause stopped the world and Fast-forward resumed it; with the server killed the viewer showed "Connecting…", retried every 3 s, and reconnected after a restart without `--new`.
   - **Left for later, from the review:** startup errors other than a busy port (a failed save, a bug in a step) still end in a stack trace; nothing stops two servers on different ports writing the same save; a stalled viewer's queued messages aren't limited; `--step-ms` also slows real-time catch-up; saves aren't flushed to disk (a power cut, unlike a crash, could lose the last one); the restart tests don't cover the lie watch; the 60 000 cap on `--step-ms` belongs in `SERVER_SETTINGS`.
 
 ## Next
@@ -111,7 +112,7 @@
 5. ~~**Fast-forward:** run a whole simulated day in a few minutes and read the log.~~ Done.
 6. ~~**Weekly cycle:** rent, eviction, weekly luck, fortune and belief.~~ Done.
 7. ~~**Memory and relationships:** long-term memory, weekly reflections, lies uncovered.~~ Done.
-8. ~~**The world server:** real time, saving, live updates.~~ Done, apart from the end-to-end check with the viewer.
+8. ~~**The world server:** real time, saving, live updates.~~ Done.
 
 ## Setup questions: answered (2026-12-11)
 

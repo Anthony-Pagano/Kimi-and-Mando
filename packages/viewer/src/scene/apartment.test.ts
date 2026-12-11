@@ -1,7 +1,7 @@
 import type { Room } from "@kimi-mando/shared";
 import { Box3, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { VISUALS } from "../config/visuals";
+import { VISUALS, type FurnitureSpec } from "../config/visuals";
 import { createApartment } from "./apartment";
 
 const apartment = createApartment(VISUALS);
@@ -11,6 +11,15 @@ const roomNames = Object.keys(rooms) as Room[];
 
 /** The box an object fills in the world, from its actual meshes. */
 const boundsOf = (object: Parameters<Box3["setFromObject"]>[0]): Box3 => new Box3().setFromObject(object);
+
+/** The same for a piece of furniture, leaving out what's only there while it's switched on (a laptop on the desk). */
+function boundsOfAlways(spec: FurnitureSpec): Box3 {
+  const sometimes = new Set((spec.pieces ?? []).filter((each) => each.on === "show" || each.on === "grow").map((each) => each.name));
+  const box = new Box3();
+  for (const child of apartment.furniture[spec.name]!.children) if (!sometimes.has(child.name)) box.expandByObject(child);
+  return box;
+}
+const specOf = (name: string): FurnitureSpec => VISUALS.apartment.furniture.find((each) => each.name === name)!;
 
 describe("createApartment", () => {
   it("lays a floor for each room, inside the room's bounds, at floor height", () => {
@@ -49,9 +58,9 @@ describe("createApartment", () => {
     // Within a centimetre: a sink sits slightly into the counter top.
     const touching = 0.01;
     for (const spec of VISUALS.apartment.furniture) {
-      const bottom = boundsOf(apartment.furniture[spec.name]!).min.y;
+      const bottom = boundsOfAlways(spec).min.y;
       const support = spec.restsOn
-        ? boundsOf(apartment.furniture[spec.restsOn]!).max.y
+        ? boundsOfAlways(specOf(spec.restsOn)).max.y
         : floorThickness;
       expect(Math.abs(bottom - support), `${spec.name} on ${spec.restsOn ?? "the floor"}`).toBeLessThanOrEqual(
         touching,

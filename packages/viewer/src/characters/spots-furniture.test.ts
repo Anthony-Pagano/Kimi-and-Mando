@@ -14,9 +14,9 @@ const { spots } = VISUALS.characters;
 const floor = VISUALS.apartment.floorThickness;
 const furniture = Object.values(apartment.furniture);
 
-/** Height of the top surface of the furniture at a point, above the room's floor (0 if bare floor). */
-function surfaceAt([x, z]: FloorPoint): number {
-  const ray = new Raycaster(new Vector3(x, 10, z), new Vector3(0, -1, 0));
+/** Height of the top surface of the furniture at a point, above the room's floor (0 if bare floor), looking down from `above`. */
+function surfaceAt([x, z]: FloorPoint, above = 10): number {
+  const ray = new Raycaster(new Vector3(x, above, z), new Vector3(0, -1, 0));
   const hit = ray.intersectObjects(furniture, true)[0];
   return hit ? hit.point.y - floor : 0;
 }
@@ -47,7 +47,8 @@ describe("spots on their furniture", () => {
   });
 
   it("stands him on the shower tray, at its height", () => {
-    expect(Math.abs(surfaceAt(spots.shower.at) - (spots.shower.seat ?? 0))).toBeLessThan(0.02);
+    // Looking down from below the shower head, which hangs over him.
+    expect(Math.abs(surfaceAt(spots.shower.at, 1) - (spots.shower.seat ?? 0))).toBeLessThan(0.02);
   });
 
   it("faces him towards what he uses: the stove, the sink, the desk camera, the kitchen table", () => {

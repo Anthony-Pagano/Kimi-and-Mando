@@ -22,8 +22,8 @@ export const degrees = (deg: number): number => (deg * Math.PI) / 180;
  * cushions). Only rounded shapes exist, so nothing can have a sharp edge
  * (art-style.md). Positions are the part's centre, in metres, relative to the
  * model's own origin on the floor. `turn` is a rotation in degrees around
- * x, y and z. `glow` makes a part give off its own light (a TV screen, the
- * ring light).
+ * x, y and z. `glow` makes a part give off its own light, in that
+ * colour (a lamp, or a TV screen while it's switched on).
  */
 export type Part =
   | {
@@ -100,6 +100,37 @@ export interface WallSpec {
 }
 
 /**
+ * A movable piece of a character or of furniture: parts around a pivot (a joint), turned
+ * `turn` degrees around x, y and z, with smaller pieces hanging off it.
+ * `pivot` is measured from the parent's pivot (or the character's feet, or the furniture's origin); the
+ * parts are measured from this pivot. Code finds pieces by `name` to move them
+ * (Kimi's wings, Mando's legs when he sits).
+ */
+export interface PartGroup {
+  readonly name: string;
+  readonly pivot: Vec3;
+  readonly turn?: Vec3;
+  readonly parts: readonly Part[];
+  readonly children?: readonly PartGroup[];
+}
+
+/**
+ * A piece of furniture's switchable piece (a TV's screen, a fridge's door),
+ * and what being on means for it:
+ * - "show": it's there only while it's on;
+ * - "glow": its parts with a `glow` light up; dark while off;
+ * - "hinge": it swings to `openAngle` degrees about the upright axis;
+ * - "grow": its parts appear one after another, the more it's on.
+ * Every piece starts off. `light` is light it throws on what's around it
+ * while it's on: from `at` (measured like its parts), reaching `reach` metres.
+ */
+export interface FurniturePiece extends PartGroup {
+  readonly on: "show" | "glow" | "hinge" | "grow";
+  readonly openAngle?: number;
+  readonly light?: { readonly at: Vec3; readonly color: string; readonly intensity: number; readonly reach: number };
+}
+
+/**
  * One piece of furniture: rounded parts around its own origin, placed at `at`
  * on the floor plan and turned `turn` degrees around the upright axis. Parts
  * are measured from the room's floor, so a part at y 0.4 sits 0.4 m up.
@@ -116,6 +147,8 @@ export interface FurnitureSpec {
   readonly restsOn?: string;
   readonly turn?: number;
   readonly parts: readonly Part[];
+  /** The pieces that can be switched on (by the reactions, below). */
+  readonly pieces?: readonly FurniturePiece[];
 }
 
 /**
@@ -178,6 +211,7 @@ const WOOD = { light: "#E0BE98", mid: "#C9A27E", dark: "#B88F6B" };
 const PORCELAIN = "#FFFFFF";
 const METAL = "#BFC7CC";
 const GADGET = "#4A4A5A";
+const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4" };
 
 /** Four rounded legs under a table top, `x` and `z` out from the middle. */
 function legs(x: number, z: number, height: number, radius: number, color: string): Part[] {
@@ -241,7 +275,16 @@ const FURNITURE: readonly FurnitureSpec[] = [
     parts: [
       { shape: "box", size: [0.4, 0.06, 0.2], round: 0.03, at: [0, 0.48, 0], color: GADGET },
       { shape: "box", size: [1.5, 0.88, 0.1], round: 0.05, at: [0, 0.95, 0], color: GADGET },
-      { shape: "box", size: [1.36, 0.74, 0.02], round: 0.01, at: [0, 0.95, 0.05], color: "#2E3A55", glow: "#3B4F7A" },
+    ],
+    pieces: [
+      {
+        // Dark unless he watches or plays; then it shows a moving picture and lights the room in its colours.
+        name: "screen",
+        pivot: [0, 0.95, 0.05],
+        parts: [{ shape: "box", size: [1.36, 0.74, 0.02], round: 0.01, at: [0, 0, 0], color: "#262B3A", glow: "#FFFFFF" }],
+        on: "glow",
+        light: { at: [0, 0, 0.5], color: "#FFFFFF", intensity: 3, reach: 4 },
+      },
     ],
   },
   {
@@ -281,6 +324,29 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.955, 0.13], color: "#3A3640" },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.955, 0.13], color: "#3A3640" },
     ],
+    pieces: [
+      {
+        // The front right burner, wider than the pan so its glow shows around it.
+        name: "burner",
+        pivot: [0.2, 0.965, 0.13],
+        parts: [{ shape: "torus", radius: 0.14, tube: 0.018, at: [0, 0, 0], turn: [90, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
+        on: "glow",
+        light: { at: [0, 0.12, 0.2], color: "#FF8A3D", intensity: 0.5, reach: 1.2 },
+      },
+      {
+        // His dinner in a pan, its handle towards the room.
+        name: "pan",
+        pivot: [0.2, 0.975, 0.13],
+        parts: [
+          { shape: "cylinder", radius: 0.13, height: 0.06, at: [0, 0.03, 0], color: GADGET },
+          { shape: "sphere", radius: 0.1, stretch: [1, 0.25, 1], at: [0, 0.06, 0], color: "#E9A93A" },
+          { shape: "sphere", radius: 0.03, at: [0.04, 0.08, 0.02], color: "#E0603A" },
+          { shape: "sphere", radius: 0.03, at: [-0.04, 0.08, -0.03], color: "#4FA37A" },
+          { shape: "capsule", radius: 0.016, length: 0.16, at: [0.2, 0.05, 0.06], turn: [0, -17, 90], color: WOOD.dark },
+        ],
+        on: "show",
+      },
+    ],
   },
   {
     // Sits in the counter top.
@@ -293,16 +359,80 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "capsule", radius: 0.03, length: 0.25, at: [0, 1.08, -0.2], color: METAL },
       { shape: "capsule", radius: 0.025, length: 0.15, at: [0, 1.2, -0.12], turn: [90, 0, 0], color: METAL },
     ],
+    pieces: [
+      {
+        // Water running from the tap, and a heap of foam in the bowl.
+        name: "water",
+        pivot: [0, 0.95, 0],
+        parts: [
+          { shape: "capsule", radius: 0.014, length: 0.2, at: [0, 0.12, -0.03], color: "#BFE3F2" },
+          { shape: "sphere", radius: 0.12, stretch: [1.3, 0.5, 1], at: [-0.12, 0.035, 0.04], color: PORCELAIN },
+          { shape: "sphere", radius: 0.1, stretch: [1.2, 0.6, 1], at: [0.12, 0.035, 0.06], color: PORCELAIN },
+          { shape: "sphere", radius: 0.08, stretch: [1, 0.7, 1], at: [0.02, 0.04, 0.12], color: "#F1FAFD" },
+          { shape: "sphere", radius: 0.07, stretch: [1, 0.7, 1], at: [0.22, 0.025, -0.06], color: "#F1FAFD" },
+        ],
+        on: "show",
+      },
+      {
+        // Clean plates on the counter beside it, one more at a time.
+        name: "cleanPlates",
+        pivot: [0.58, 0.935, 0.04],
+        parts: Array.from({ length: 8 }, (_, plate) => ({
+          shape: "sphere" as const,
+          radius: 0.14,
+          stretch: vec3(1, 0.13, 1),
+          // Each a little off the one below, like a real stack.
+          at: vec3(plate % 2 === 0 ? 0.008 : -0.008, plate * 0.034, plate % 3 === 0 ? 0.008 : -0.004),
+          color: plate % 2 === 0 ? "#FFF6E8" : "#BFD7EA",
+        })),
+        on: "grow",
+      },
+    ],
   },
   {
+    // A box open at the front, with a door hinged on its left: the default
+    // camera looks from the front right, so it sees in past the open door.
     name: "fridge",
     room: "kitchen",
     at: [4.7, -3.5],
     parts: [
-      { shape: "box", size: [0.85, 1.9, 0.8], round: 0.12, at: [0, 0.95, 0], color: "#BFE0E6" },
-      { shape: "box", size: [0.8, 0.03, 0.03], round: 0.012, at: [0, 1.25, 0.4], color: "#A9CDD4" },
-      { shape: "capsule", radius: 0.03, length: 0.35, at: [-0.3, 1.55, 0.43], color: PORCELAIN },
-      { shape: "capsule", radius: 0.03, length: 0.35, at: [-0.3, 0.8, 0.43], color: PORCELAIN },
+      { shape: "box", size: [0.85, 1.9, 0.12], round: 0.05, at: [0, 0.95, -0.34], color: FRIDGE.shell },
+      { shape: "box", size: [0.1, 1.9, 0.7], round: 0.05, at: [-0.375, 0.95, -0.05], color: FRIDGE.shell },
+      { shape: "box", size: [0.1, 1.9, 0.7], round: 0.05, at: [0.375, 0.95, -0.05], color: FRIDGE.shell },
+      { shape: "box", size: [0.85, 0.14, 0.7], round: 0.05, at: [0, 1.83, -0.05], color: FRIDGE.shell },
+      { shape: "box", size: [0.85, 0.14, 0.7], round: 0.05, at: [0, 0.07, -0.05], color: FRIDGE.shell },
+      // What's inside: food on the shelves (only seen with the door open).
+      { shape: "box", size: [0.14, 0.26, 0.12], round: 0.03, at: [-0.16, 1.5, 0.05], color: PORCELAIN },
+      { shape: "box", size: [0.145, 0.07, 0.125], round: 0.03, at: [-0.16, 1.52, 0.05], color: "#7FB3AE" },
+      { shape: "sphere", radius: 0.08, at: [0.12, 1.45, 0.08], color: "#F28C5B" },
+      { shape: "sphere", radius: 0.1, stretch: [1.2, 0.9, 1], at: [-0.1, 1.04, 0.08], color: "#4FA37A" },
+      { shape: "cylinder", radius: 0.06, height: 0.18, at: [0.15, 1.04, 0.08], color: "#E0603A" },
+      { shape: "box", size: [0.3, 0.12, 0.25], round: 0.04, at: [0.05, 0.58, 0.05], color: "#F2C14E" },
+    ],
+    pieces: [
+      {
+        // The lit lining and shelves.
+        name: "inside",
+        pivot: [0, 0, 0],
+        parts: [
+          { shape: "box", size: [0.7, 1.7, 0.03], round: 0.012, at: [0, 0.95, -0.26], color: "#F4FAFB", glow: "#FFF4DC" },
+          ...[0.5, 0.94, 1.36].map((height): Part => ({ shape: "box", size: [0.68, 0.025, 0.5], round: 0.01, at: [0, height, 0], color: "#E4F1F4", glow: "#BFB49C" })),
+        ],
+        on: "glow",
+        light: { at: [0, 1.5, 0.45], color: "#FFF1D6", intensity: 1.6, reach: 2.2 },
+      },
+      {
+        name: "door",
+        pivot: [-0.425, 0, 0.3],
+        parts: [
+          { shape: "box", size: [0.85, 1.9, 0.1], round: 0.05, at: [0.425, 0.95, 0.05], color: FRIDGE.shell },
+          { shape: "box", size: [0.8, 0.03, 0.03], round: 0.012, at: [0.425, 1.25, 0.09], color: FRIDGE.line },
+          { shape: "capsule", radius: 0.03, length: 0.35, at: [0.73, 1.55, 0.13], color: PORCELAIN },
+          { shape: "capsule", radius: 0.03, length: 0.35, at: [0.73, 0.8, 0.13], color: PORCELAIN },
+        ],
+        on: "hinge",
+        openAngle: -105,
+      },
     ],
   },
   {
@@ -355,6 +485,23 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "box", size: [1.2, 0.06, 0.6], round: 0.03, at: [0, 0.74, 0], color: WOOD.light },
       ...legs(0.54, 0.24, 0.71, 0.04, WOOD.mid),
     ],
+    pieces: [
+      {
+        // His laptop, open on the desk only while he works at it. The little
+        // light on the back of its lid is what shows from the default camera.
+        name: "laptop",
+        pivot: [0, 0.77, 0.17],
+        parts: [
+          { shape: "box", size: [0.36, 0.024, 0.22], round: 0.011, at: [0, 0.012, 0.02], color: "#D5DADF" },
+          { shape: "box", size: [0.3, 0.008, 0.11], round: 0.004, at: [0, 0.026, 0.01], color: GADGET },
+          { shape: "box", size: [0.36, 0.25, 0.02], round: 0.01, at: [0, 0.14, -0.12], turn: [-14, 0, 0], color: "#D5DADF" },
+          { shape: "box", size: [0.32, 0.2, 0.012], round: 0.005, at: [0, 0.142, -0.109], turn: [-14, 0, 0], color: "#2E3A55", glow: "#CFE6FF" },
+          { shape: "sphere", radius: 0.035, stretch: [1, 1, 0.25], at: [0, 0.14, -0.132], color: PORCELAIN, glow: "#CFE6FF" },
+        ],
+        on: "show",
+        light: { at: [0, 0.2, 0.15], color: "#BFDCFF", intensity: 0.8, reach: 1.6 },
+      },
+    ],
   },
   {
     // On a little tripod on the desk, pointing at the stool.
@@ -368,6 +515,15 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "box", size: [0.2, 0.13, 0.12], round: 0.03, at: [0, 1.02, 0.05], color: GADGET },
       { shape: "cylinder", radius: 0.045, height: 0.08, at: [0, 1.02, 0.15], turn: [90, 0, 0], color: "#2E2E38" },
     ],
+    pieces: [
+      {
+        // The red light that says it's recording, on top where every side can see it.
+        name: "recordLight",
+        pivot: [0.06, 1.1, 0.05],
+        parts: [{ shape: "sphere", radius: 0.022, at: [0, 0, 0], color: "#6B3A3A", glow: "#FF3B30" }],
+        on: "glow",
+      },
+    ],
   },
   {
     // Around the camera, facing the stool.
@@ -377,8 +533,17 @@ const FURNITURE: readonly FurnitureSpec[] = [
     turn: -90,
     restsOn: "desk",
     parts: [
-      { shape: "torus", radius: 0.22, tube: 0.03, at: [0, 1.02, 0.02], color: "#FFF8EE", glow: "#FFF1DA" },
       { shape: "capsule", radius: 0.015, length: 0.03, at: [0, 0.8, 0.02], color: GADGET },
+    ],
+    pieces: [
+      {
+        // Dark until he films, or Kimi has set the camera up (then it's soft).
+        name: "ring",
+        pivot: [0, 1.02, 0.02],
+        parts: [{ shape: "torus", radius: 0.22, tube: 0.03, at: [0, 0, 0], color: "#D9D2C8", glow: "#FFF1DA" }],
+        on: "glow",
+        light: { at: [0, 0.1, 0.35], color: "#FFF1DA", intensity: 2.2, reach: 2.6 },
+      },
     ],
   },
   {
@@ -400,9 +565,10 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [-4.85, 1.65],
     parts: [
       { shape: "box", size: [1.1, 0.1, 1.1], round: 0.05, at: [0, 0.05, 0], color: "#CFE6EA" },
-      { shape: "cylinder", radius: 0.025, height: 1.9, at: [-0.45, 1, -0.45], color: METAL },
-      { shape: "capsule", radius: 0.02, length: 0.15, at: [-0.38, 1.95, -0.45], turn: [0, 0, 90], color: METAL },
-      { shape: "sphere", radius: 0.1, stretch: [1, 0.4, 1], at: [-0.28, 1.93, -0.45], color: METAL },
+      // The pipe up the corner, and an arm holding the head over him.
+      { shape: "cylinder", radius: 0.025, height: 2.1, at: [-0.45, 1.08, -0.45], color: METAL },
+      { shape: "capsule", radius: 0.02, length: 0.6, at: [-0.23, 2.12, -0.23], turn: [0, -45, 90], color: METAL },
+      { shape: "sphere", radius: 0.14, stretch: [1, 0.4, 1], at: [0, 2.08, 0], color: METAL },
       { shape: "capsule", radius: 0.015, length: 1, at: [0.53, 1.88, 0], turn: [90, 0, 0], color: METAL },
       { shape: "box", size: [0.04, 1.7, 0.5], round: 0.02, at: [0.53, 1.02, -0.3], color: "#F7C6D9" },
     ],
@@ -432,22 +598,40 @@ const FURNITURE: readonly FurnitureSpec[] = [
   },
 ];
 
-// --- Characters -------------------------------------------------------------
+/** What the furniture can do in answer to them (which pieces each switches on is in `REACTIONS`). */
+export const REACTION_NAMES = [
+  "tvSoft",
+  "tvGame",
+  "stoveOn",
+  "sinkOn",
+  "cleanPlates",
+  "ringLight",
+  "cameraLight",
+  "laptop",
+  "fridgeOpen",
+] as const;
+export type ReactionName = (typeof REACTION_NAMES)[number];
 
-/**
- * A movable piece of a character: parts around a pivot (a joint), turned
- * `turn` degrees around x, y and z, with smaller pieces hanging off it.
- * `pivot` is measured from the parent's pivot (or the character's feet); the
- * parts are measured from this pivot. Code finds pieces by `name` to move them
- * (Kimi's wings, Mando's legs when he sits).
- */
-export interface PartGroup {
-  readonly name: string;
-  readonly pivot: Vec3;
-  readonly turn?: Vec3;
-  readonly parts: readonly Part[];
-  readonly children?: readonly PartGroup[];
+/** One reaction: the furniture's pieces it switches on, each as "furniture.piece". */
+export interface ReactionSpec {
+  readonly pieces: readonly string[];
+  /** It grows with the action (a share of its pieces' parts for how far through it is), instead of being simply on. */
+  readonly growing?: boolean;
 }
+
+const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
+  tvSoft: { pieces: ["tv.screen"] },
+  tvGame: { pieces: ["tv.screen"] },
+  stoveOn: { pieces: ["stove.burner", "stove.pan"] },
+  sinkOn: { pieces: ["sink.water"] },
+  cleanPlates: { pieces: ["sink.cleanPlates"], growing: true },
+  ringLight: { pieces: ["ringLight.ring"] },
+  cameraLight: { pieces: ["camera.recordLight"] },
+  laptop: { pieces: ["desk.laptop"] },
+  fridgeOpen: { pieces: ["fridge.door", "fridge.inside"] },
+};
+
+// --- Characters -------------------------------------------------------------
 
 /** Mando's palette (art-style.md). */
 const MANDO_COLORS = {
@@ -1542,6 +1726,15 @@ export const VISUALS = {
       thickness: 0.16,
       round: 0.06,
     },
+  },
+
+  /** What the furniture does in answer to them: which of its pieces each reaction switches on. */
+  reactions: REACTIONS,
+  reactionMotion: {
+    /** Seconds a light or screen takes to come up to full, or go dark. */
+    fadeSeconds: 0.4,
+    /** Degrees per second a hinged piece (the fridge's door) swings. */
+    swingSpeed: 160,
   },
 
   characters: CHARACTERS,

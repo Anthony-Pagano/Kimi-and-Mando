@@ -9,6 +9,7 @@ import { degrees, type ClipName, type FloorPoint, type Pose, type Visuals } from
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
+import { createReactions } from "../scene/reactions";
 import { createKimiAnimator } from "./kimi-motion";
 import { placeholderMando, type MandoModel } from "./load-mando";
 import { createKimiParticles } from "./kimi-particles";
@@ -92,6 +93,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const held = createHeldProps(mando, visuals);
   const roomProps = createRoomProps(visuals);
   group.add(roomProps.group);
+  // The furniture that answers what they do (the TV, the stove…): all off until something uses it.
+  const reactions = createReactions(apartment, visuals);
   // How high his body is lifted (onto a seat, a bed): moving from `liftFrom`
   // to `liftTo` over the same time as the clips blend, so getting up or
   // lying down never jumps.
@@ -377,6 +380,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       refresh();
       moveMando(seconds);
       swingDoor(seconds);
+      reactions.update(seconds);
       if (kimiPlaced) moveKimi(seconds);
       particles.update(seconds);
     },

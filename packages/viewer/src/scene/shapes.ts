@@ -5,6 +5,7 @@
 
 import {
   CapsuleGeometry,
+  Group,
   LatheGeometry,
   Mesh,
   MeshStandardMaterial,
@@ -12,9 +13,10 @@ import {
   TorusGeometry,
   Vector2,
   type BufferGeometry,
+  type Object3D,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { degrees, type Part, type Visuals } from "../config/visuals";
+import { degrees, type Part, type PartGroup, type Visuals } from "../config/visuals";
 
 /**
  * A cylinder with rounded rims. three.js's own cylinder has sharp edges, so
@@ -80,4 +82,16 @@ export function makePart(part: Part, visuals: Visuals): Mesh {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** Builds a part group (and its smaller ones) as three.js groups, keeping each by name in `pieces`. */
+export function buildGroup(spec: PartGroup, pieces: Record<string, Object3D>, visuals: Visuals): Group {
+  const group = new Group();
+  group.name = spec.name;
+  group.position.set(...spec.pivot);
+  if (spec.turn) group.rotation.set(degrees(spec.turn[0]), degrees(spec.turn[1]), degrees(spec.turn[2]));
+  for (const part of spec.parts) group.add(makePart(part, visuals));
+  for (const child of spec.children ?? []) group.add(buildGroup(child, pieces, visuals));
+  pieces[spec.name] = group;
+  return group;
 }

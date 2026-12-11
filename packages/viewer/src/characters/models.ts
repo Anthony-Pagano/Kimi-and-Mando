@@ -3,26 +3,14 @@
 // smaller joints. Pieces are kept by name so code can move them.
 
 import { Group, type Object3D } from "three";
-import { degrees, type PartGroup, type Visuals } from "../config/visuals";
-import { makePart } from "../scene/shapes";
+import type { PartGroup, Visuals } from "../config/visuals";
+import { buildGroup } from "../scene/shapes";
 
 export interface CharacterModel {
   /** Place and turn this to move the character. Its origin is under the feet. */
   readonly root: Group;
   /** Every named piece (body, head, legs, wings…). */
   readonly pieces: Readonly<Record<string, Object3D>>;
-}
-
-/** Builds a part group (and its smaller ones) as three.js groups, keeping each by name in `pieces`. */
-export function buildGroup(spec: PartGroup, pieces: Record<string, Object3D>, visuals: Visuals): Group {
-  const group = new Group();
-  group.name = spec.name;
-  group.position.set(...spec.pivot);
-  if (spec.turn) group.rotation.set(degrees(spec.turn[0]), degrees(spec.turn[1]), degrees(spec.turn[2]));
-  for (const part of spec.parts) group.add(makePart(part, visuals));
-  for (const child of spec.children ?? []) group.add(buildGroup(child, pieces, visuals));
-  pieces[spec.name] = group;
-  return group;
 }
 
 function buildCharacter(name: string, spec: PartGroup, visuals: Visuals): CharacterModel {

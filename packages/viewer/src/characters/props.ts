@@ -5,7 +5,8 @@
 
 import { Group, type Object3D } from "three";
 import { degrees, PROP_NAMES, type PhoneRest, type PropHold, type Visuals } from "../config/visuals";
-import { buildGroup, type CharacterModel } from "./models";
+import { buildGroup } from "../scene/shapes";
+import type { CharacterModel } from "./models";
 
 /** The three places on him that props hang from, named the same in both models. */
 export const GRIPS = ["gripRight", "gripLeft", "gripFront"] as const;

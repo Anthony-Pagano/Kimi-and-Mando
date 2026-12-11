@@ -4,7 +4,13 @@
 // phone and starting to eat) need the time in between. Each update says how
 // fast game time runs (`pace`) and how far it may run before the next update
 // (`until`); this works out the time from those and the real time since.
-// It decides nothing about the world: the next update always wins.
+//
+// The shown time can run a little past the world's (up to `until`), and then
+// the world sends a time before it: a pause or a reconnection repeats the
+// last one, and a slow step comes late. Going back would walk him back to
+// the stop he just left, so within one action the shown time waits where it
+// is until the world catches up. A new action, or a new game (whose time is
+// before the last update's), takes the world's time at once.
 
 import type { EpochMs } from "@kimi-mando/shared";
 import type { WorldUpdate } from "./feed";
@@ -17,16 +23,32 @@ export interface DisplayClock {
 }
 
 export function createDisplayClock(): DisplayClock {
-  let last: { readonly time: EpochMs; readonly pace: number; readonly until: EpochMs; readonly realMs: number } | null = null;
+  let last: {
+    readonly time: EpochMs;
+    readonly pace: number;
+    readonly until: EpochMs;
+    readonly realMs: number;
+    /** The earliest time to show: what was already shown, within the same action. */
+    readonly from: EpochMs;
+    /** Which action of Mando's it was in (what, and since when). */
+    readonly action: string;
+  } | null = null;
+
+  function now(realMs: number): EpochMs | null {
+    if (last === null) return null;
+    const ran = last.time + Math.max(0, realMs - last.realMs) * last.pace;
+    return Math.max(last.from, Math.min(last.until, ran));
+  }
+
   return {
     receive({ state, pace, until }, realMs) {
+      const activity = state.mando.activity;
+      const action = activity ? `${activity.action} ${activity.startedAt}` : "none";
+      const goesOn = last !== null && last.action === action && state.time >= last.time;
+      const from = goesOn ? Math.max(state.time, now(realMs)!) : state.time;
       // No pace given: the time stays where the update put it.
-      last = { time: state.time, pace: pace ?? 0, until: until ?? Infinity, realMs };
+      last = { time: state.time, pace: pace ?? 0, until: until ?? Infinity, realMs, from, action };
     },
-    now(realMs) {
-      if (last === null) return null;
-      const ran = last.time + Math.max(0, realMs - last.realMs) * last.pace;
-      return Math.max(last.time, Math.min(last.until, ran));
-    },
+    now,
   };
 }

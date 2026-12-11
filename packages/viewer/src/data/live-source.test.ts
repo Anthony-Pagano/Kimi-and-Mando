@@ -261,5 +261,54 @@ describe("the live world source", () => {
     last().says(update([], "realTime"));
     expect(updates.at(-1)).toMatchObject({ pace: 1, until: limit });
   });
-});
 
+  describe("the pace in fast-forward", () => {
+    /** Says an update at `minutes` past the start, arriving at `seconds` of real time. */
+    function tick(socket: FakeSocket, minutes: number, seconds: number, speed: Clock["speed"] = "fastForward"): void {
+      realNow = seconds * 1000;
+      socket.says(JSON.stringify({ type: "update", state: { ...state, time: state.time + minutes * 60_000 }, clock: { ...clock, speed }, log: [] }));
+    }
+
+    it("is measured from the updates as they arrive", () => {
+      const { source, updates, last } = setUp();
+      source.start();
+      last().opens();
+      last().says(hello());
+      tick(last(), 5, 1);
+      expect(updates.at(-1)!.pace).toBe(300);
+      // Twice as slow from here on: once the quick ones are out of the sample, so is the pace.
+      for (const step of [1, 2, 3, 4]) tick(last(), 5 + 5 * step, 1 + 2 * step);
+      expect(updates.at(-1)!.pace).toBe(150);
+    });
+
+    it("leaves out the time it was paused", () => {
+      const { source, updates, last } = setUp();
+      source.start();
+      last().opens();
+      last().says(hello());
+      tick(last(), 5, 1);
+      tick(last(), 5, 2, "paused");
+      expect(updates.at(-1)!.pace).toBe(0);
+      // A minute later, on again: nothing to measure yet, then the real pace straight away.
+      tick(last(), 5, 60);
+      expect(updates.at(-1)!.pace).toBe(0);
+      tick(last(), 10, 61);
+      expect(updates.at(-1)!.pace).toBe(300);
+    });
+
+    it("leaves out the time it was disconnected", () => {
+      const { source, updates, last } = setUp();
+      source.start();
+      last().opens();
+      last().says(hello());
+      tick(last(), 5, 1);
+      last().drops();
+      vi.advanceTimersByTime(3000);
+      realNow = 60_000;
+      last().opens();
+      last().says(hello());
+      tick(last(), 5, 61);
+      expect(updates.at(-1)!.pace).toBe(300);
+    });
+  });
+});

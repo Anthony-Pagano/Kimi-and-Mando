@@ -119,6 +119,8 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
   let greeted = false;
   /** The latest updates' arrival times, for measuring fast-forward's pace. */
   let arrivals: Arrival[] = [];
+  /** The speed they were measured at. */
+  let measured: Speed | null = null;
   const realNow = options.realNow ?? (() => performance.now());
 
   function setConnection(next: Connection): void {
@@ -141,6 +143,9 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
 
   /** How fast the shown time runs after this update, and how far it may go. */
   function timing(state: WorldState, speed: Speed): Pick<WorldUpdate, "pace" | "until"> {
+    // A new speed is measured afresh, so time spent paused never counts.
+    if (speed !== measured) arrivals = [];
+    measured = speed;
     arrivals = [...arrivals, { gameMs: state.time, realMs: realNow() }].slice(-options.displayClock.paceSamples);
     return {
       pace: livePace(arrivals, speed),

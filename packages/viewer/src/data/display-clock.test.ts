@@ -46,4 +46,39 @@ describe("the display clock", () => {
     clock.receive(at(start.time, { pace: 0 }), 1_000);
     expect(clock.now(2_000)).toBe(start.time);
   });
+
+  /** The same, with Mando partway through an action begun at `startedAt`. */
+  const cleaning = (time: number, startedAt: number, extra: { pace?: number; until?: number } = {}): WorldUpdate => ({
+    log: [],
+    ...extra,
+    state: { ...start, time, mando: { ...start.mando, activity: { action: "deepClean", startedAt, endsAt: startedAt + 90 * MINUTE } } },
+  });
+
+  it("never goes back within an action: it waits for the world to catch up", () => {
+    const clock = createDisplayClock();
+    clock.receive(cleaning(start.time, start.time, { pace: 60, until: start.time + 10 * MINUTE }), 0);
+    expect(clock.now(8_000)).toBe(start.time + 8 * MINUTE);
+    // Paused (or reconnected): the world resends the last tick's time.
+    clock.receive(cleaning(start.time, start.time, { pace: 0 }), 8_000);
+    expect(clock.now(9_000)).toBe(start.time + 8 * MINUTE);
+    // A slow step: the next tick is still behind what's shown. Held, then on once the world passes it.
+    clock.receive(cleaning(start.time + 5 * MINUTE, start.time, { pace: 60, until: start.time + 15 * MINUTE }), 10_000);
+    expect(clock.now(11_000)).toBe(start.time + 8 * MINUTE);
+    expect(clock.now(14_000)).toBe(start.time + 9 * MINUTE);
+  });
+
+  it("takes the world's time when he starts something new", () => {
+    const clock = createDisplayClock();
+    clock.receive(cleaning(start.time, start.time, { pace: 60 }), 0);
+    const next = start.time + 5 * MINUTE;
+    clock.receive(cleaning(next, next, { pace: 0 }), 8_000);
+    expect(clock.now(8_000)).toBe(next);
+  });
+
+  it("starts again for a new game, whose time is before the last update's", () => {
+    const clock = createDisplayClock();
+    clock.receive(cleaning(start.time + 60 * MINUTE, start.time, { pace: 60 }), 0);
+    clock.receive(cleaning(start.time + 30 * MINUTE, start.time, { pace: 0 }), 1_000);
+    expect(clock.now(2_000)).toBe(start.time + 30 * MINUTE);
+  });
 });

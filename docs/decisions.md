@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-11 | Mando's prompt says he never picks up a shift on his own; rent being close makes Kimi's argument land harder rather than motivating him alone. Filming and posting stay things he does willingly | In the first full-day run he took a shift with no one persuading him, which removes Kimi's purpose. A full-day run after the change had no shifts |
 | 2026-12-11 | Everything except secrets may be committed, including `prompts/`; prompt changes still need the author's request or a yes | The author asked for it; secrets stay out of git for safety |
 | 2026-12-11 | OpenRouter, model `deepseek/deepseek-v4.1-flash`, routed only to zero-data-retention hosts that don't train on prompts, excluding DeepSeek's own API, and only hosts that support JSON mode | One key for many models; privacy enforced on every request, as the design asks |
 | 2026-12-11 | Mando thinks only while idle; any finished action triggers thinking, as do feeling changes and the 15-minute heartbeat | Actions can't be interrupted, so thinking during one is wasted money; deciding right after finishing keeps him from idling |

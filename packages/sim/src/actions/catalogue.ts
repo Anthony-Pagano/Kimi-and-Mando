@@ -1,0 +1,73 @@
+// Facts about each of Mando's actions: where it happens, and its numbers from
+// the dials. See docs/design/needs-and-actions.md, "Mando: big actions" and
+// "Mando: small actions".
+
+import type { MandoActionName, MandoLocation } from "@kimi-mando/shared";
+import { DIALS, type Range } from "../config/dials";
+
+/**
+ * Where an action happens. A list of places: if Mando is already in one he
+ * stays, otherwise he goes to the first. "anywhere": he stays where he is.
+ */
+export type Place = readonly MandoLocation[] | "anywhere";
+
+export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
+  workShift: ["away"],
+  lateNightGrind: ["bedroom"],
+  filmContent: ["bedroom", "livingArea"],
+  gamingMarathon: ["livingArea"],
+  sleep: ["bedroom"],
+  // "Whole apartment" in the design; he ends up in the living area.
+  deepClean: ["livingArea"],
+  groceryRun: ["away"],
+  eatFromFridge: ["kitchen"],
+  cookMeal: ["kitchen"],
+  orderTakeout: "anywhere",
+  shower: ["bathroom"],
+  scrollPhone: "anywhere",
+  watchTv: ["livingArea"],
+  // "Bedroom or couch" in the design; the couch is in the living area.
+  nap: ["bedroom", "livingArea"],
+  postContent: "anywhere",
+  checkFollowerStats: "anywhere",
+  doDishes: ["kitchen"],
+};
+
+/** The one-off effects an action can have (see the key list in dials.ts). */
+export type EffectKey = "hunger" | "energy" | "cleanliness" | "boredom" | "mess" | "coins" | "fridgeMeals";
+
+/**
+ * The shape every action's dial entry shares. Each entry has different keys (a
+ * shift has `coins`, a shower doesn't), so here every effect is optional. That
+ * lets one function read any of them, with `?? 0` for the ones that are missing.
+ */
+interface ActionDial extends Partial<Record<EffectKey | "boredomPerHour", number>> {
+  readonly big: boolean;
+  readonly minutes: number | Range;
+  readonly asleep?: boolean;
+}
+
+function dial(action: MandoActionName): ActionDial {
+  return DIALS.mandoActions[action];
+}
+
+/** An action's one-off effect on `key`, or 0 if it has none. */
+export function effect(action: MandoActionName, key: EffectKey): number {
+  return dial(action)[key] ?? 0;
+}
+
+/** The action's own boredom rate per hour, if it has one (it replaces the idle rate). */
+export function boredomRate(action: MandoActionName): number | undefined {
+  return dial(action).boredomPerHour;
+}
+
+/** Whether Mando is asleep while doing it (sleep, nap). */
+export function sleepsDuring(action: MandoActionName): boolean {
+  return dial(action).asleep === true;
+}
+
+/** How long the action can last, in minutes. A fixed length gives min = max. */
+export function lengthRange(action: MandoActionName): Range {
+  const minutes = dial(action).minutes;
+  return typeof minutes === "number" ? { min: minutes, max: minutes } : minutes;
+}

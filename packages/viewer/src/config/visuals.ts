@@ -5483,9 +5483,9 @@ function pileKeys(index: number): readonly CloudKey[] {
     { at: from + 0.92, on: "set", ...inPile(index, 0) },
     ...BOX_PILE_LEANS.map(([at, lean]): CloudKey => ({ at, on: "set", ...inPile(index, lean) })),
     { at: falls, on: "set", ...last },
-    { at: falls + 0.2, on: "set", to: [last.to[0] + 0.3, last.to[1] - 0.02, BOX_PILE.at[1]], turn: [0, 0, -50 - index * 4], by: "evenly" },
-    { at: falls + 0.7, on: "set", to: [1.2 + index * 0.02, -0.5, BOX_PILE.at[1]], turn: [0, 0, -170 - index * 12], by: "down" },
-    { at: falls + 0.71, on: "set", to: [1.2, -0.5, BOX_PILE.at[1]], size: NONE, by: "jump" },
+    { at: falls + 0.2, on: "set", to: [last.to[0] + 0.08, last.to[1] - 0.08, BOX_PILE.at[1]], turn: [0, 0, -50 - index * 4], by: "evenly" },
+    { at: falls + 0.7, on: "set", to: [0.98 + index * 0.02, -0.5, BOX_PILE.at[1]], turn: [0, 0, -170 - index * 12], by: "down" },
+    { at: falls + 0.71, on: "set", to: [0.98, -0.5, BOX_PILE.at[1]], size: NONE, by: "jump" },
   ];
 }
 

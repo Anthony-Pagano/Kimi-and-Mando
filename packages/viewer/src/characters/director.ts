@@ -91,6 +91,8 @@ export interface DirectorOptions {
   readonly random?: () => number;
   /** The neon sign is off (the studio page, unless asked for). Default: it's on. */
   readonly signOff?: boolean;
+  /** Says whether whoever is watching asked their browser for less motion: then his cloud stays where it is, and nobody has a gag. Asked every frame, so it can change. Default: never. */
+  readonly calm?: () => boolean;
 }
 
 // A scratch vector reused every frame, so finding his head creates no garbage.
@@ -103,8 +105,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const floor = visuals.apartment.floorThickness;
   const random = options.random ?? Math.random;
   const mando = options.mando ?? placeholderMando(visuals);
+  const calm = options.calm ?? (() => false);
   // Copied from him before he's given anything to hold.
-  const cloud = createCloud(mando, visuals);
+  const cloud = createCloud(mando, visuals, calm);
   const mandoAnimator = createMandoAnimator(mando.root, mando.clips, visuals);
   const kimi = options.kimi ?? createKimi(visuals);
   const group = new Group();
@@ -504,7 +507,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back, mayStart: cloud.atStart, ready: true, throughLines: true } : hisChance();
     const fits = Object.keys(visuals.gags.kimi).filter((name) => !visuals.gags.kimi[name]!.needsCloud || his !== null);
     const hers: Chance | null = flight.alone ? { gags: fits, seconds: back - config.kimi.door.waitsFor, mayStart: true, ready: flight.atGag === turns.on?.name, throughLines: speaker !== "kimi" } : herChance();
-    turns.update(seconds, { speaking: elapsed < attentionUntil, atHome: world!.mando.location !== "away", mando: his, kimi: hers });
+    // For someone who asked for less motion they just go on with what they're doing.
+    turns.update(seconds, { speaking: elapsed < attentionUntil, atHome: world!.mando.location !== "away", mando: calm() ? null : his, kimi: calm() ? null : hers });
     // Any other cloud after this one comes the usual way.
     if (atOnce && wanted !== null) outFor = visuals.cloud.comesAfter;
     cloud.update(seconds, { wanted, atOnce, gag: turns.on?.who === "mando" ? turns.on.name : null, time: clock.now(elapsed * 1000) });

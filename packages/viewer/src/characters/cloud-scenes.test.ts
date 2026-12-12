@@ -128,6 +128,41 @@ describe("the cloud he's in while he's out", () => {
     }
   }, 60_000);
 
+  it("stands still, with no gags in it or at home, for someone who asked for less motion, and goes by that at once", () => {
+    let calm = true;
+    const opened = (update: ReturnType<typeof world>): Director => {
+      const director = createDirector(apartment, VISUALS, { random: () => 0.5, calm: () => calm });
+      director.apply(update);
+      return director;
+    };
+    const [out, home] = [opened(world("away", "workShift", { seconds: 600, gone: 20 })), opened(world("livingArea", "watchTv", { seconds: 600, gone: 20 }))];
+    /** Every height the cloud was at, and the gags there were, in this many seconds. */
+    const seen = (seconds: number) => {
+      const [heights, gags] = [new Set<string>(), new Set<string>()];
+      for (let t = 0; t < seconds; t += FRAME) {
+        for (const director of [out, home]) {
+          director.tick(FRAME);
+          if (director.gag) gags.add(director.gag.who + (director === out ? " out" : " home"));
+        }
+        heights.add(out.cloud.scene.children.find((each) => each.type === "Group")!.position.y.toFixed(6));
+      }
+      return { heights: heights.size, gags };
+    };
+    expect(seen(40)).toEqual({ heights: 1, gags: new Set() });
+    expect(out.cloud.there).toBe(true);
+    calm = false;
+    const lively = seen(40);
+    expect(lively.heights).toBeGreaterThan(50);
+    expect(lively.gags).toContain("mando out");
+    expect([...lively.gags].some((each) => each.endsWith("home"))).toBe(true);
+    // One that's on ends there and then.
+    for (let t = 0; t < 60 && !out.gag; t += FRAME) out.tick(FRAME);
+    expect(out.gag).not.toBeNull();
+    calm = true;
+    out.tick(FRAME);
+    expect(out.gag).toBeNull();
+  }, 120_000);
+
   it("leaves out a gag whose clip his model doesn't have", () => {
     const mando = placeholderMando(VISUALS);
     const gags = VISUALS.cloud.scenes.workShift!.gags;

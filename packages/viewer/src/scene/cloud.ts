@@ -153,7 +153,8 @@ interface Built {
   readonly hidden: readonly Object3D[];
 }
 
-export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
+/** `calm` says whether whoever is watching asked their browser for less motion: then it doesn't drift. */
+export function createCloud(mando: MandoModel, visuals: Visuals, calm: () => boolean = () => false): Cloud {
   const config = visuals.cloud;
   const scene = new Scene();
   scene.name = "cloud";
@@ -239,7 +240,8 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
   /** How much of it is there, from 0 to 1, and which way it's going. */
   let there = 0;
   let coming = false;
-  let seconds = 0;
+  /** The real seconds it has drifted for. */
+  let drifted = 0;
 
   function setUp(next: CloudSceneName): void {
     on = next;
@@ -260,7 +262,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
     const left = 1 - there;
     const up = coming ? 1 - (over + 1) * left ** 3 + over * left ** 2 : 1 - left ** 2;
     const size = Math.max(1e-4, 1 - left ** 2);
-    const drift = config.drift.height * Math.sin((2 * Math.PI * seconds) / config.drift.seconds);
+    const drift = config.drift.height * Math.sin((2 * Math.PI * drifted) / config.drift.seconds);
     all.scale.setScalar(size);
     all.position.copy(middle).multiplyScalar(1 - size);
     all.position.y += drift - from * (1 - up);
@@ -318,7 +320,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
         act = null;
         return;
       }
-      seconds += frame;
+      if (!calm()) drifted += frame;
       const built = scenes.get(on!)!;
       act = (gag === null ? undefined : built.spec.gags[gag]) ?? built.spec.plain;
       animator.play(act.clip);

@@ -66,12 +66,13 @@ stage.scene.add(apartment.group);
 // The real Mando and Kimi if their model files are there, else the
 // placeholders (the console says which). Everything that moves waits for them.
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
-const director = createDirector(apartment, VISUALS, { mando, kimi });
+// Someone who asked their browser for less motion gets a beach and a cloud that stand still, and no gags.
+const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const calm = (): boolean => lessMotion.matches;
+const director = createDirector(apartment, VISUALS, { mando, kimi, calm });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
-// Someone who asked their browser for less motion gets a beach that stands still.
-const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const beach = createBeach(stage, VISUALS, () => lessMotion.matches);
+const beach = createBeach(stage, VISUALS, calm);
 const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
 /** The latest world, for the sign. */

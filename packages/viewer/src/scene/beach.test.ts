@@ -225,6 +225,9 @@ describe("the beach behind the home", () => {
   it("is on the real page, at the time the home's light is at", () => {
     // main.ts can't run in a test (it draws), so this only reads it.
     expect(pageCode).toContain("beach.show(daylight.at, seconds,");
+    // Less motion is for the beach and the director alike.
     expect(pageCode).toContain("prefers-reduced-motion: reduce");
+    expect(pageCode).toContain("createBeach(stage, VISUALS, calm)");
+    expect(pageCode).toContain("{ mando, kimi, calm }");
   });
 });

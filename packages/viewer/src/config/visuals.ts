@@ -2299,6 +2299,8 @@ export const CLIP_NAMES = [
   "quitsTheGame",
   "arguesWithTv",
   "nodsOffAtTv",
+  "sinksScrolling",
+  "heartByAccident",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2491,6 +2493,8 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   quitsTheGame: DRAWN_STAND_INS.sitGaming,
   arguesWithTv: DRAWN_STAND_INS.sit,
   nodsOffAtTv: DRAWN_STAND_INS.sit,
+  sinksScrolling: DRAWN_STAND_INS.sitPhone,
+  heartByAccident: DRAWN_STAND_INS.sitPhone,
 };
 
 /**
@@ -7141,6 +7145,13 @@ const CLAP: readonly Part[] = [0, 45, 90, 135, 180, 225, 270, 315].map((turn): P
   return { shape: "capsule", radius: 0.012, length: 0.06, at: [-x * 0.15, y * 0.15, 0], turn: [0, 0, turn], color: "#FFF3B0", glow: "#FFE27A" };
 });
 
+/** His phone with its screen lit as while he scrolls, so it can leave the place he holds it in, and where that is. */
+const PHONE_SCROLLING: readonly Part[] = PROPS.phone.parts.map((part) => ("glow" in part ? { ...part, glow: PHONE_GLOW.scroll } : part));
+const PHONE_SCROLLS = { on: "right", to: vec3(0.02, 0.06, 0.02), turn: vec3(25, -20, 0) } as const;
+
+/** A heart off his screen: two round ends meeting in a point. */
+const HEART: readonly Part[] = [1, -1].map((side): Part => ({ shape: "capsule", radius: 0.062, length: 0.085, at: [side * 0.033, 0, 0], turn: [0, 0, side * -42], color: "#E8506A", glow: "#8A1F36" }));
+
 /** A second helping for the couch and the bed, so the same gags don't come round too soon. */
 const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
   // --- Gaming ---
@@ -7234,6 +7245,70 @@ const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 4.65, face: "smug" },
       { at: 6, face: "bored" },
     ],
+  },
+  // --- Scrolling on his phone ---
+  // With every swipe he sinks a bit lower, until he's on the rug with his knees up. Only where there's a couch to slide off.
+  sinksScrolling: {
+    during: "scrollPhone",
+    spots: ["couch"],
+    seconds: 6.8,
+    clip: "sinksScrolling",
+    faces: [
+      { at: 3.02, face: "excited" },
+      { at: 3.5, face: "bored" },
+      { at: 4.6, face: "guilty" },
+      { at: 5.9, face: "bored" },
+    ],
+  },
+  // A heart by accident. He claps the phone to his belly: nobody saw that. He peeks, and there's another.
+  heartByAccident: {
+    during: "scrollPhone",
+    seconds: 6.5,
+    clip: "heartByAccident",
+    faces: [
+      { at: 0.95, face: "excited" },
+      { at: 2.1, face: "guilty" },
+      { at: 2.4, face: "bored" },
+      { at: 3.7, face: "guilty" },
+      { at: 4.45, face: "excited" },
+      { at: 4.85, face: "guilty" },
+      { at: 5.95, face: "bored" },
+    ],
+    things: {
+      phone: {
+        parts: PHONE_SCROLLING,
+        keys: [
+          { at: 0, ...PHONE_SCROLLS },
+          { at: 2, ...PHONE_SCROLLS },
+          { at: 2.18, on: "right", to: [0.05, 0.02, -0.045], turn: [-6, 0, 20] },
+          { at: 3.7, on: "right", to: [0.05, 0.02, -0.045], turn: [-6, 0, 20] },
+          { at: 4.1, on: "right", to: [0.05, 0.03, -0.01], turn: [38, 0, 20] },
+          { at: 4.42, on: "right", to: [0.05, 0.03, -0.01], turn: [38, 0, 20] },
+          { at: 4.56, on: "right", to: [0.05, 0.02, -0.045], turn: [-6, 0, 20] },
+          { at: 5.9, on: "right", to: [0.05, 0.02, -0.045], turn: [-6, 0, 20] },
+          { at: 6.4, ...PHONE_SCROLLS },
+        ],
+      },
+      heart: {
+        parts: HEART,
+        keys: [
+          { at: 0.84, on: "right", to: [0.02, 0.15, 0.04], turn: [0, -50, 0], size: [0.1, 0.1, 0.1] },
+          { at: 1.05, on: "right", to: [0.04, 0.34, 0.08], turn: [0, -50, 0], size: [1.25, 1.25, 1.25] },
+          { at: 1.2, on: "right", to: [0.04, 0.36, 0.08], turn: [0, -50, 0], size: [1, 1, 1] },
+          { at: 1.95, on: "right", to: [0.04, 0.46, 0.08], turn: [0, -50, 12], size: [1, 1, 1] },
+          { at: 2.12, on: "right", to: [0.04, 0.5, 0.06], turn: [0, -50, 12], size: [0, 0, 0] },
+        ],
+      },
+      secondHeart: {
+        parts: HEART,
+        keys: [
+          { at: 4.12, on: "right", to: [0.05, 0.12, 0.04], turn: [0, -50, 0], size: [0.1, 0.1, 0.1] },
+          { at: 4.35, on: "right", to: [0.06, 0.36, 0.14], turn: [0, -50, -8], size: [1.1, 1.1, 1.1] },
+          { at: 4.5, on: "right", to: [0.06, 0.42, 0.14], turn: [0, -50, -8], size: [1, 1, 1] },
+          { at: 4.75, on: "right", to: [0.06, 0.6, 0.1], turn: [0, -50, 8], size: [0, 0, 0] },
+        ],
+      },
+    },
   },
 };
 // --- His second helping of gags in the kitchen, and while he talks or searches ---
@@ -8477,6 +8552,8 @@ const CHARACTERS = {
         quitsTheGame: "sit",
         arguesWithTv: "sit",
         nodsOffAtTv: "sit",
+        sinksScrolling: "sit",
+        heartByAccident: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -8587,6 +8664,8 @@ const CHARACTERS = {
         quitsTheGame: "quitsTheGame",
         arguesWithTv: "arguesWithTv",
         nodsOffAtTv: "nodsOffAtTv",
+        sinksScrolling: "sinksScrolling",
+        heartByAccident: "heartByAccident",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

@@ -12,7 +12,7 @@ describe("the bubble and panel theme", () => {
   it("gives the style sheet every variable it reads, and nothing it doesn't", () => {
     const read = new Set([...css.matchAll(/var\((--[a-z-]+)\)/g)].map((match) => match[1]!));
     // Set inside the style sheet itself: per character, per need (how good it is), and by how wide the window is.
-    for (const own of ["--fill", "--edge", "--thought-fill", "--thought-edge", "--ink", "--band", "--picture", "--bar", "--rent-bar"]) read.delete(own);
+    for (const own of ["--fill", "--edge", "--thought-fill", "--thought-edge", "--ink", "--band", "--picture", "--bar", "--rent-bar", "--line"]) read.delete(own);
     expect([...read].sort()).toEqual(Object.keys(themeVariables(VISUALS)).sort());
   });
 

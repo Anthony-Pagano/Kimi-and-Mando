@@ -8,7 +8,7 @@
 // (CLAUDE.md). When this moves into packages/shared for the world server,
 // keep it in a viewer-only module.
 
-import type { Clock, EpochMs, LogEntry, MindEntry, ReflectionEntry, WorldState } from "@kimi-mando/shared";
+import type { Clock, EpochMs, LogEntry, MindEntry, Needs, ReflectionEntry, WorldState } from "@kimi-mando/shared";
 
 // The world server's own types for a turn, a reflection and a history line
 // (packages/shared/src/protocol.ts), under the names the viewer uses.
@@ -22,6 +22,12 @@ export type Mind = MindEntry;
 /** A character's private look back at the week, written at the rent deadline. */
 export type Reflection = ReflectionEntry;
 
+/** Mando's needs at one moment of game time. */
+export interface NeedSample {
+  readonly at: EpochMs;
+  readonly needs: Needs;
+}
+
 /** One step of the world: the new state and what happened to get there. */
 export interface WorldUpdate {
   /** The whole world as it is now. The latest update is always the truth. */
@@ -33,6 +39,12 @@ export interface WorldUpdate {
    * first, which replaces whatever the page had. `log` is then empty.
    */
   readonly backlog?: readonly LogEntry[];
+  /**
+   * Only on the first update, when the source knows it: how his needs went
+   * over the day before, oldest first, for their graphs. The mock does; the
+   * server doesn't send it, so there they fill in as the page is watched.
+   */
+  readonly needsBefore?: readonly NeedSample[];
   /**
    * What happened since the previous update, in the order it happened. A
    * turn comes just before the event its action caused (the thought, then

@@ -8928,7 +8928,7 @@ const fluff = (balls: number, radius: number, ball: number, upright: boolean): r
 const FLUFFY_HEAD: readonly Part[] = [...fluff(18, 0.27, 0.115, true), { shape: "sphere", radius: 0.3, at: [0, 0, -0.1], color: MANDO_COLORS.fur }];
 const FLUFFY_BELLY: readonly Part[] = [...fluff(16, 0.27, 0.12, false), ...fluff(14, 0.24, 0.115, false).map((part): Part => ({ ...part, at: [part.at[0], part.at[1] - 0.17, part.at[2]] }))];
 /** When the fluff pops out, and when the water has it flat again. */
-const fluffed = (on: "head" | "set", to: Vec3): readonly CloudKey[] => [
+const fluffsUp = (on: "head" | "set", to: Vec3): readonly CloudKey[] => [
   { at: 2.48, on, to, size: [0.5, 0.5, 0.5] },
   { at: 2.6, on, to, size: [1.22, 1.22, 1.22], by: "up" },
   { at: 2.74, on, to, size: [0.95, 0.95, 0.95] },
@@ -9229,8 +9229,8 @@ const MANDO_BUSY_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
     ],
     things: {
       ...dropsOffHim(),
-      fluffyHead: { parts: FLUFFY_HEAD, keys: fluffed("head", [0, 0.24, -0.05]) },
-      fluffyBelly: { parts: FLUFFY_BELLY, keys: fluffed("set", [0, 0.86, 0]) },
+      fluffyHead: { parts: FLUFFY_HEAD, keys: fluffsUp("head", [0, 0.24, -0.05]) },
+      fluffyBelly: { parts: FLUFFY_BELLY, keys: fluffsUp("set", [0, 0.86, 0]) },
     },
   },
   // He sits down on his box for a moment. It gives way very slowly.
@@ -11210,23 +11210,29 @@ export const VISUALS = {
     /** How long a change ("+15") floats before it's gone, and how long a bad need's picture takes to rock once, in seconds. */
     changeSeconds: 1.8,
     rockSeconds: 1.6,
-    /** How far back the little lines go: one game day (24 game hours), in milliseconds. */
+    /** How far back the graphs go: one game day (24 game hours), in milliseconds. */
     windowMs: 24 * 60 * 60 * 1000,
     /**
-     * The most samples kept for the lines, oldest dropped first. The world
+     * The most samples kept for the graphs, oldest dropped first. The world
      * sends about one update per 5 game minutes (288 a day), so this only
      * matters if updates come much faster.
      */
     sampleLimit: 2000,
     /**
-     * Each need's little line. Its scale is always 0 to 100 and its width
-     * always one game day, ending now, so the lines can be compared. The
-     * line is 2 px (the dataviz guidance) and today's value is a dot.
-     * `round` is the rounding of the faint box behind it.
+     * Each need's graph, on the card that opens under it. Its scale is always
+     * 0 to 100 and its width always one game day, ending now, so the graphs
+     * can be compared. `left` and `bottom` are the room for the numbers and
+     * the words along its edges, and `fontSize` their size. Now is a dot, with
+     * a ring of the card's paper round it. The line and the dot are the bar's
+     * colour, `ink` of it and the rest the text's, or the yellow would be too
+     * pale on the paper; `fill` is how strong the colour under the line is
+     * (1: solid). `labelGap` is between the numbers and the graph, `labelLift`
+     * from the bottom edge to the words. Until it covers `underHours` there's
+     * hardly a line to see, so a hint says why, as high up as the value `at`.
      */
-    trend: { width: 150, height: 40, lineWidth: 2, dotRadius: 3, round: 4 },
+    trend: { width: 220, height: 92, left: 26, bottom: 17, fontSize: 10, lineWidth: 2, dotRadius: 4, ring: 2, ink: 0.7, fill: 0.22, grid: [0, 50, 100], labelGap: 6, labelLift: 2, hint: { at: 25, underHours: 3 } },
     /**
-     * Bar and dot colours by how good a need is. Good is the art style's leaf
+     * The colours of a bar and its graph by how good the need is now. Good is the art style's leaf
      * green; warning and bad are deeper steps of its hibiscus yellow and
      * Mando's coral, because the palette's own pair were too alike to tell
      * apart at a glance and the yellow too pale on the panel's paper.
@@ -11288,6 +11294,8 @@ export const VISUALS = {
     firstMidnight: "2026-12-09T00:00:00+11:00",
     /** The first rent deadline after it: 12am Monday, Sydney time. */
     firstRentDue: "2026-12-14T00:00:00+11:00",
+    /** How many game minutes apart the graphs' points are for the day before the page opens. */
+    needsEveryMinutes: 10,
     /** Real seconds between beats of the script: long enough for Mando to walk to his spot and settle, and to see what he does there. A beat can ask for longer. */
     secondsPerBeat: 20,
     /**

@@ -669,8 +669,17 @@
 }
 .needs .head {
   display: flex;
+  align-items: baseline;
   gap: 0.5em;
   margin-bottom: 0.3em;
+}
+.needs .name {
+  font-weight: 700;
+}
+/* His number now, big: it's what most people look for. */
+.needs .value {
+  font-size: 1.7em;
+  line-height: 1;
 }
 /* How he feels about it, if it isn't good. */
 .needs .feeling {
@@ -684,22 +693,32 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* The little line in muted grey; only the dot at now wears the band's colour. */
+/* The graph: the bar's colour for the line (a little darker, to show on the paper), and faintly under it; everything behind it in grey. */
 .needs .trend {
+  --line: color-mix(in srgb, var(--band) var(--stats-trend-ink), var(--history-text));
   display: block;
-  overflow: visible;
 }
-.needs .trend .day {
-  fill: rgb(0 0 0 / 4%);
+.needs .trend text {
+  fill: var(--history-muted);
+  font-size: var(--stats-trend-font-size);
+  font-variant-numeric: tabular-nums;
+}
+.needs .trend .grid {
+  stroke: rgb(0 0 0 / 8%);
+}
+.needs .trend polygon {
+  fill: var(--band);
+  opacity: var(--stats-trend-fill);
 }
 .needs .trend polyline {
   fill: none;
-  stroke: var(--history-muted);
+  stroke: var(--line);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .needs .trend circle {
-  fill: var(--band);
+  fill: var(--line);
+  stroke: var(--history-background);
 }
 .counts .value {
   font-size: 1.2em;

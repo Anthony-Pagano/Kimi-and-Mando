@@ -1,0 +1,184 @@
+# Mando's real Instagram
+
+**Status: proposed, waiting for the author's approval.** Nothing here is built. Lines marked **(proposed)** are suggestions the author hasn't decided; everything else is the author's decision or a fact about the project.
+
+## What it is and why
+
+Mando makes real videos, starring his own 3D figure in his own apartment, and posts them to a real Instagram account. He writes the script, edits the video, and writes the title and caption himself. Real views and followers come back into his world.
+
+**Why:** he already comes up with video ideas all the time, and the author wants to see how they'd actually do with real people. How he takes real flops and real wins is part of the experiment.
+
+## Goals
+
+- He makes every creative choice: idea, script, shots, edits, title, caption, when to post, or whether to bin it.
+- It's cheap: the picture costs nothing to make, and the voice is free, or about a cent or less a video if a paid one is chosen.
+- Once the branch is complete and the server is up, it runs by itself. The author approves nothing and looks after nothing.
+- Nothing is posted to Instagram until the deployed server is up.
+
+## Not part of this
+
+- Reading or answering comments, messages or tags. Only numbers are ever read from Instagram, so nobody online can talk to either agent.
+- Any platform other than Instagram.
+- AI-generated video clips.
+- Deploying the server. This branch only makes sure posting stays off until that's done.
+
+## What would make it a failure
+
+- A video reaches Instagram from a development computer, a test or a fast-forward.
+- The same video is posted twice.
+- A problem with a video, Instagram or the voice stops or slows the world.
+- The author has to step in during a normal week.
+
+## Making a video
+
+1. **Film** (2 hours, as today). When it finishes, Mando writes a **shot list**, which is saved as a draft. Kimi's content idea, if he has one, is shown to him as he writes. (Today her words are thrown away when filming starts, so they need to be kept with the filming.)
+2. **Edit** (a new action, as often as he likes). He reads the draft back as text with timings, then sends back a changed shot list: lines rewritten, shots cut or reordered, angles, words on screen, sounds and speed changed. He can also bin it.
+   - **(proposed)** 30 to 60 minutes (he chooses), at the bedroom desk, energy −5, boredom −5 an hour, a small action. In the viewer he types at the laptop, which already exists.
+3. **Post** (5 minutes, as today). He picks which draft. It's checked, made into a video and uploaded in the background while the world carries on.
+
+He can't truly watch his video: the model reads text. He gets it read back, shot by shot.
+
+### The shot list
+
+An example (made up here, not from his prompt):
+
+```
+TITLE    I got evicted and learned nothing
+SHOT 1   desk, close-up, smug     "So. Funny story."
+SHOT 2   living room, vlog pose   "Turns out rent is every week."
+         on screen: EVERY. WEEK.  slow zoom, record scratch
+SHOT 3   couch, lying down        "Anyway, follow for tips."
+CAPTION  day 1 of my comeback #sydney
+```
+
+- **Each shot:** a place and pose, an angle, a face, the line he says (may be empty), words on screen, one camera move, one sound effect, and a speed. Everything but the words comes from a fixed menu, checked with Zod like every other AI reply. The menu lives in one file so it can grow.
+- **The first menu** uses movements he already has: talking at the desk, vlogging in the living room, lying on the bed or couch, gaming, cooking, scrolling, and cheering or slumping while seated.
+- **(proposed) Limits:** 1 to 12 shots, 5 to 60 seconds in all, captions up to 2,200 characters and 30 hashtags (Instagram's own limits), at most 5 drafts at once.
+- **The title** appears on screen at the start and on the cover. Instagram has no separate title for Reels.
+- **A bad reply:** one retry. If filming still gives nothing usable, the footage was no good: no draft, and the energy is spent. If editing does, the draft stays as it was.
+
+### His prompts
+
+He needs two new prompts, one for writing a shot list and one for editing, plus the new action in `prompts/mando.md`. The author writes the prompts, so the builder drafts them in `docs/prompt-suggestions.md` and asks before adding anything to `prompts/`.
+
+### The finished video
+
+- Upright 9:16, 720 × 1280, 24 frames a second, MP4 (H.264 video, AAC sound).
+- Made from the viewer's own apartment and figure. The studio page (`packages/viewer/src/studio`) already plays any action from any angle, one step at a time, which is the starting point.
+- The desk camera, ring light and interface (bubbles, stats) are hidden. From the desk camera's spot they block the shot.
+- The apartment looks as it did when he filmed: time of day and mess.
+- Kimi floats about in the background. He doesn't direct her, and she says nothing.
+- **Voice:** a stock synthetic voice, never a copy of a real person's. The author picks it from samples in build step 1. The samples come from free voices that run on the computer itself, following the viewer's "free only" rule. Paid voices are tried only if none of those suit, and only after asking. The provider and voice are one setting. Each shot lasts as long as its line, plus a short pause.
+- **Mouth:** opens and closes with the loudness of his voice. He has no such movement today.
+- **Captions:** what he says, always on screen.
+
+**How long it takes:** in a test on the author's computer without a graphics card, one 720 × 1280 frame took about 3 seconds, so a 30-second video would take about 37 minutes. That's fine in the background: videos are made one at a time, only when posted, and go up when ready. **(proposed)** Aim for within 2 hours of him posting.
+
+## Posting is off until the server is up
+
+There are two modes, and **practice** is the default.
+
+| | Practice | Live |
+| --- | --- | --- |
+| When | Always, unless every condition on the right is met | The server's environment has `INSTAGRAM_POSTING=live`, the game runs in real time, and the agents are the real AI |
+| Videos | Saved to `data/videos/` to watch. None are made in fast-forward unless asked for | Uploaded to Instagram |
+| Results | The dice, as today, straight away | Real numbers |
+| Everything else: the safety check, the limits, refused drafts | The same | The same |
+
+- `INSTAGRAM_POSTING=live` is set only on the deployed server. It's never in the repo or in `.env.example` as a live value.
+- Practice mode makes no request to Instagram at all, and a test checks this.
+- **Going live starts a new game:** no memories, drafts or coins carried over, so everything he remembers about his videos is true.
+- **A game is practice or live for good**, set when it starts and stored in its save. A live game never falls back to dice, and viewers can't change its speed.
+- **Catching up** after the server was off replays the missed time quickly. He can film and edit then, but posting isn't offered until the game is back at real time, so old posts never go up in a burst.
+- Videos from practice are never uploaded later. Only what he posts after the switch goes up.
+- The posting code is built and tested against a fake Instagram. The first real post happens on the deployed server.
+
+**Where the server can run.** The author plans to use Vercel. It suits the 3D website. It doesn't suit the world server as built: that runs all the time, keeps a connection open to every viewer and saves to a file, and videos take over half an hour to make, while Vercel's functions stop after 5 minutes on the free plan and 13 on the paid one (30 in beta). The world server and video maker need a small machine that's always on. The lock works the same wherever it runs, so this can be decided at deployment.
+
+## Uploading
+
+The author's three steps, through the Instagram API with Instagram Login (`graph.instagram.com`, v27.0):
+
+1. `POST /<IG_USER_ID>/media` with `media_type: REELS`, `video_url`, `caption`, `share_to_feed: true`, and `is_ai_generated: true`, Instagram's AI label.
+2. `GET /<CONTAINER_ID>?fields=status_code` every 10 seconds until `FINISHED` or `ERROR`.
+3. `POST /<IG_USER_ID>/media_publish` with the `creation_id`.
+
+- **`video_url` must be public**, so the video first goes to online storage, with a random name. **(proposed)** Cloudflare R2, whose free allowance (10 GB) is plenty, deleting each file a week after it's posted.
+- **The account** is a professional one whose bio says Mando is an AI character. An app that only serves its owner's account needs no Meta app review.
+- **(proposed) At most 2 uploads in a real Sydney day**, his natural limit. After that the action isn't offered until tomorrow.
+
+## Running by itself
+
+- **Safety check before every upload**, since nobody reviews posts. It covers the title, caption, lines and words on screen:
+  - fixed rules in code: lengths, a list of banned words, no links and no @ tags;
+  - a separate AI call with a checklist: hate, sexual content, violence, self-harm, anything illegal, real people, attacks on real companies, politics, medical or money advice, asking for money, and claiming to be a real human.
+  - If it fails, the video isn't made. The draft goes back to Mando with the reason, as "Instagram wouldn't take it". If the check itself can't run, nothing is posted and it tries again later.
+  - It lowers the risk but can't remove it. Some posts the author wouldn't have chosen may go up.
+- **The login** lasts 60 days. The server renews it every week.
+- **Failures:** each step is retried with growing waits for up to 24 hours, then the draft goes back to him as "the upload failed". The world never waits for any of it.
+- **Restarts:** each video's progress is saved, so a restart carries on. If the server doesn't know whether a publish went through, it looks at the account's latest posts before trying again, so nothing is posted twice.
+- **(proposed) Spending cap:** $3 a month on checks, and on the voice if it's a paid one. Beyond it, posting stops until the next month.
+- **While posting is stopped**, for whatever reason, the action isn't offered and he's told "Instagram isn't working at the moment". He can still film and edit, up to his 5 drafts. Results he's waiting for arrive when the numbers can be read again.
+- **What can't fix itself:** Meta locking the account, or a login that expired while the server was off for weeks. Posting then stops, the server says so once in its log, and the world carries on.
+
+**The author's one-time setup**, at deployment: the Instagram account, the Meta app and its first login, the storage and voice keys, and the server. All keys stay in the server's environment.
+
+## Real numbers in his world
+
+In live mode, real numbers replace the dice. In practice mode, the dice, the followers they bring and the eviction's 20% stay as they are today.
+
+- **Followers** are the account's real count, read every hour. He'll probably start from 0. An eviction no longer costs him 20% of them.
+- **Checking his stats** shows real followers and each recent video's real views and likes.
+- **Coins:** three results, nothing in between. The tiers and the coins for the first two are the author's, who left the viral amount open: 25 is the builder's pick. **(proposed)** Each video is decided once, 48 hours after posting, because Meta's numbers can be up to 48 hours late, from these view counts:
+
+  | Result | Coins | Views after 48 hours | Belief |
+  | --- | --- | --- | --- |
+  | Dead | 0 | Under 1,000 | No change |
+  | Eh | 1 | 1,000 to 9,999 | +2, as a decent post today |
+  | Viral | 25 | 10,000 or more | +20, as today |
+
+- **Weekly cap: 60 coins from videos**, counted from one rent deadline to the next. A video past the cap pays only what's left. So videos alone can never pay the 100-coin rent, even with faked views, and Kimi always has something to push for.
+- **Practice uses the same coins and cap (proposed).** The dice only pick which of the three it is, with today's chances, so what we learn about the balance in practice holds when it's live. A post then earns about 1 coin on average, down from about 2.
+
+- **No numbers:** if Instagram answers but has none for a video after 7 days, it counts as dead.
+- **What follows from that:** a video posted on Saturday or Sunday can't help with that week's rent.
+- **The result is a new event.** It makes each of them think if they're free, as rent day does; if he's busy or asleep, he hears it when he's next free. (Posting itself wakes neither of them today.) A viral one is a big memory.
+- **Kimi's content ideas** no longer raise the viral chance. They help only if they're good.
+- **Kimi sees** his titles, lines, captions and results, because they're public. She never sees his thoughts, and the script-writing call, like any of his, holds only his own memories.
+- **His own past videos and how they did** are shown to him when he writes and edits, so he can learn from them.
+
+## What changes in the project
+
+- **World state:** drafts and posted videos replace the `unpostedVideos` and `ideaVideos` counts. Old saves are refused, as the project already does when the save's shape changes.
+- **World rules** stay free of AI and network calls. Writing scripts belongs with the agents; making and uploading videos belongs with the server.
+- **Viewer protocol:** new fields and events, so its version goes up, with new samples.
+- **Numbers** go in `packages/sim/src/config/dials.ts` and `dials.md`. Addresses, retries and caps go in the server's settings.
+- **Once approved,** `needs-and-actions.md`, `economy-and-luck.md`, `server-protocol.md`, `dials.md`, `tech-stack.md` and `roadmap.md` are updated to match, saying which mode each number is for. The account question leaves `open-questions.md`, and `decisions.md` records that posts go up without the author's approval, unlike the roadmap's early idea.
+
+## Ways considered
+
+**What's in the videos:** the author chose his own 3D figure in his apartment. AI-generated clips could show almost any idea, but cost $0.20 to $0.50 for 10 seconds, and he might look different each time. The cost of this choice: every video is him doing what he can already do, so a cooking idea becomes him talking about cooking.
+
+**How he makes them:** the author chose the small studio.
+
+| Way | Trade-off |
+| --- | --- |
+| One go: the shot list is final when filmed | Smallest to build, but he can't change his mind |
+| **A small studio: drafts he can reopen and change** (chosen) | A few more AI calls a video, well under a cent each, and more to build. Every choice is his, from a menu that can grow |
+| Total freedom: he writes real editing code | Breaks often, and runs code an AI wrote on the author's computer |
+
+**What results count:** the author chose real numbers. Keeping the dice would leave the balance alone, but he might celebrate going viral on a video that got 9 views.
+
+## Build order
+
+Each one stops for the author's review, as `docs/workflow.md` says.
+
+1. **One video:** a hand-written shot list becomes a video with voice, mouth and captions. The author picks the voice.
+2. **Mando writes his own:** filming produces drafts, and posting runs the safety check and makes the video in practice mode.
+3. **Editing:** the new action, and binning a draft.
+4. **Instagram:** storage, upload, login renewal, retries and the lock, tested against a fake Instagram.
+5. **Real numbers:** followers, views, the 48-hour result, and what changes for Kimi and evictions.
+
+## Left to the builder
+
+How frames become a video file, how the mouth shapes are drawn, the exact menu of angles, moves and sounds, the wording of what he reads back, how many past videos he's shown, and how he names a draft in his reply.

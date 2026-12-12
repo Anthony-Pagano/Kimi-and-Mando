@@ -4,6 +4,13 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-12 | Mando gets a real Instagram account, Instagram only, and posts videos with his own titles and captions. He can't read or answer comments. Built on the branch `step-9-instagram` (`design/instagram.md`, waiting for approval) | The author wants to see how his ideas do with real people |
+| 2026-12-12 | The videos star his own 3D figure in his apartment, talking to the camera, not AI-generated clips | He's always himself, the set already exists, and the picture costs nothing |
+| 2026-12-12 | He gets a small studio: filming makes a draft he can reopen, rewrite, cut, reorder and bin before posting, all through a shot list | Every creative choice is his, without running code written by a model |
+| 2026-12-12 | Once the branch is complete the author does nothing: posts go up without approval, after an automatic safety check. This replaces the approval queue in the roadmap's early idea | The author doesn't want to look after it |
+| 2026-12-12 | Nothing is posted to Instagram until the deployed server is up. Until then videos are only saved to a folder | The author's rule |
+| 2026-12-12 | Real views and followers replace the dice once it's live, and going live starts a new game | It's honest, and everything he remembers about his videos is true |
+| 2026-12-12 | Videos pay in three tiers: dead 0 coins, eh 1, viral 25, and at most 60 coins a week (the author set the tiers and the cap and left the viral amount open) | Videos alone can never pay the rent, so the conflict with Kimi stays |
 | 2026-12-12 | Rent day order: rent taken or eviction, then fortune moves, then Kimi's points reset from the new fortune, then the week's luck is rolled (provisional: made while the author was away) | Her budget has to follow the week's result, and the new week's luck belongs to the new week |
 | 2026-12-12 | Scoreboard is `world.record` (weeks survived, evictions); both agents see it in their perception (provisional: made while the author was away) | Memories carry over, so the record is shared history; the viewer shows it too |
 | 2026-12-12 | Moving out starts when he's next free after an eviction (usually Monday morning, since he's asleep at midnight); nothing else can start while it's pending (provisional: made while the author was away) | Actions can't be interrupted; this still costs him "the first morning" as designed |

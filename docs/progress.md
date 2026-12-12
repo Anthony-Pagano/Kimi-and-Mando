@@ -1,5 +1,10 @@
 # Progress
 
+## Step 9, Mando's real Instagram (branch `step-9-instagram`)
+
+- **Now:** the design (`design/instagram.md`) is written and waits for the author's approval. Nothing is built.
+- **Next, once approved:** update the other design files to match, then plan build step 1: a hand-written shot list becomes one video with a voice.
+
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening): start here
 
 - **Done and merged into `main`** (fast-forward only, nothing pushed, each batch reviewed first). Each round: find what doesn't read, write the spec, build it, review it. The details are in the Frontend section, rounds 4 to 6.

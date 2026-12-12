@@ -51,8 +51,8 @@ VIDEO_ACTIONS = ["postContent", "editVideo"]                 // the ones where h
 ```
 Events: `videoEdited { video, was }`, `videoLeftAlone { video }`, `videoBinned { video }`, `uploadFailed { video }`.
 
-- [ ] Tests: editing keeps the draft in his list and is answered only once he's done; a change replaces the list and clears the refusal, keeping `filmedAt`, mess and whose idea it was; the same list again is left alone and still refused; keep and bin; a refused one comes back in its old place with the reason and can't be posted, only edited; a failed upload can be posted again; no posting the one being edited; no second edit while one waits; filming counts everything he has; needs and length from the dials; a rule break when the draft he's editing isn't there.
-- [ ] Watch them fail, build it, watch them pass.
+- [x] Tests: editing keeps the draft in his list and is answered only once he's done; a change replaces the list and clears the refusal, keeping `filmedAt`, mess and whose idea it was; the same list again is left alone and still refused; keep and bin; a refused one comes back in its old place with the reason and can't be posted, only edited; a failed upload can be posted again; no posting the one being edited; no second edit while one waits; filming counts everything he has; needs and length from the dials; a rule break when the draft he's editing isn't there.
+- [x] Watch them fail, build it, watch them pass.
 
 ### Task 2: What he reads and what he answers
 
@@ -60,32 +60,32 @@ Events: `videoEdited { video, was }`, `videoLeftAlone { video }`, `videoBinned {
 
 **Produces:** `readBack(list): string`; `editVideo(client, prompts, draft, memories): Promise<Answer<VideoEdit>>`; `videoEditSchema = { decision: "change" | "keep" | "bin" }`; `VideoPrompts.edit`.
 
-- [ ] Tests: the read-back has every word and choice, when each shot starts and how long it is in all; the prompt holds the draft, why it was refused and his memories; change, keep and bin; a change past the limits is asked for again with the reason; two bad replies and an unreachable AI. The menu, limits and rules are word for word the same in `video-script.md` and `video-edit.md`.
-- [ ] Watch them fail, build it, watch them pass.
+- [x] Tests: the read-back has every word and choice, when each shot starts and how long it is in all; the prompt holds the draft, why it was refused and his memories; change, keep and bin; a change past the limits is asked for again with the reason; two bad replies and an unreachable AI. The menu, limits and rules are word for word the same in `video-script.md` and `video-edit.md`.
+- [x] Watch them fail, build it, watch them pass.
 
 ### Task 3: The loop and the memories
 
 **Files:** `brain/video-work.ts`, `brain/describe-event.ts`, `memory/long-term.ts`, `run/run-summary.ts` and their tests.
 
-- [ ] Tests: filmed, edited and posted in one run, with both memories following it; binned, and neither remembers it as waiting; refused, fixed and posted; AI down, then back; given up on after a day; Kimi's prompts never hold its title or words; restart halfway.
-- [ ] Watch them fail, build it, watch them pass.
+- [x] Tests: filmed, edited and posted in one run, with both memories following it; binned, and neither remembers it as waiting; refused, fixed and posted; AI down, then back; given up on after a day; Kimi's prompts never hold its title or words; restart halfway.
+- [x] Watch them fail, build it, watch them pass.
 
 ### Task 4: He chooses to
 
 **Files:** `brain/mando-turn.ts`, `perception/mando-view.ts`, `prompts/mando.md` and tests.
 
-- [ ] Tests: `editVideo` is offered with his videos by number; posting lists only the ones that can go up; he's told which was refused and why, and when he's full; the chosen one is edited.
-- [ ] Watch them fail, build it, watch them pass.
+- [x] Tests: `editVideo` is offered with his videos by number; posting lists only the ones that can go up; he's told which was refused and why, and when he's full; the chosen one is edited.
+- [x] Watch them fail, build it, watch them pass.
 
 ### Task 5: The viewer, the server and the docs
 
 **Files:** viewer `visuals.ts` (he types at the laptop), `sign-words.ts`, `describe.ts`, `behind-scenes.ts`; server versions and `scripted.ts`; samples; docs.
 
-- [ ] Tests: every action has a look and a sign; the new events read well; scripts stay out of what viewers get; versions and fingerprints.
-- [ ] Watch them fail, build it, watch them pass.
+- [x] Tests: every action has a look and a sign; the new events read well; scripts stay out of what viewers get; versions and fingerprints.
+- [x] Watch them fail, build it, watch them pass.
 
 ### Task 6: Check it for real, and hand over
 
-- [ ] Live edits with the real AI: a weak draft, a good one, a refused one. Read before and after.
-- [ ] A live fast-forward run: does he ever choose to edit, and not too much?
-- [ ] Full tests and typecheck; one fresh review; fix what matters; docs; stop for the author.
+- [x] Live edits with the real AI: a weak draft, a good one, a refused one. Read before and after.
+- [x] A live fast-forward run: does he ever choose to edit, and not too much?
+- [x] Full tests and typecheck; one fresh review; fix what matters; docs; stop for the author.

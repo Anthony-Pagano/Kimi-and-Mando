@@ -3926,6 +3926,19 @@ const BUBBLE_POPS_AT: Vec3 = [-0.22, 1.4, 0.48];
 
 /** The fork's turn as he eats with it (TO_MOUTH's), turned in the order the things in a gag are. */
 const FORK_AT_PLATE: Vec3 = [-51, 59, -49];
+/** Where the fork has been on its flight: the gag's second, and the place, from the floor under him. */
+const FORK_TRAIL: readonly (readonly [number, Vec3])[] = [
+  [1.5, [-0.51, 1.39, 0.21]],
+  [1.8, [-0.56, 1.32, 0.14]],
+  [2.05, [-0.5, 1.18, 0.24]],
+  [2.3, [-0.4, 1.22, 0.36]],
+  [2.55, [-0.38, 1.41, 0.34]],
+  [2.8, [-0.48, 1.46, 0.22]],
+  [3.05, [-0.54, 1.3, 0.18]],
+  [3.35, [-0.5, 1.27, 0.3]],
+  [3.65, [-0.47, 1.34, 0.37]],
+  [3.95, [-0.43, 1.28, 0.41]],
+];
 
 const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
   // --- Cooking ---
@@ -4221,6 +4234,20 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
     ],
     holds: [{ prop: "foodPlate", hand: "left" }],
     things: {
+      // White puffs behind it, each staying where it was left.
+      ...Object.fromEntries(
+        FORK_TRAIL.map(([at, to], index) => [
+          `puff${index}`,
+          {
+            parts: [{ shape: "sphere", radius: 0.042, at: [0, 0, 0], color: "#FFFFFF", glow: "#6E6A64" }] satisfies Part[],
+            keys: [
+              { at: at + 0.06, on: "set", to, size: [0.3, 0.3, 0.3], by: "jump" },
+              { at: at + 0.25, on: "set", to },
+              { at: at + 1.1, on: "set", to: [to[0], to[1] + 0.05, to[2]], size: [0, 0, 0] },
+            ] satisfies CloudKey[],
+          },
+        ]),
+      ),
       fork: {
         parts: [...PROPS.fork.parts, { shape: "sphere", radius: 0.035, stretch: [1.1, 0.9, 1], at: [0, 0.165, 0], color: "#E9A93A" }],
         // It points the way it flies.

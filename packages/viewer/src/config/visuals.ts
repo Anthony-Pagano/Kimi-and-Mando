@@ -11790,6 +11790,9 @@ export const VISUALS = {
     gagWait: 60,
   },
 
+  /** On a touch screen each small button can be touched this far across and down, in CSS pixels, though it looks no bigger and takes no more room (ui/ui.css). */
+  touch: 44,
+
   orbit: {
     /** Closest and farthest zoom, from the target. */
     minDistance: 4,

@@ -194,9 +194,11 @@
   font: var(--history-font-size) / 1.4 system-ui, sans-serif;
   box-shadow: -0.3em 0 1.3em rgb(0 0 0 / 12%);
   border-radius: var(--history-round) 0 0 var(--history-round);
-  transition: transform var(--history-slide) ease, visibility var(--history-slide);
+  transition: transform var(--history-slide) ease;
 }
 .history[hidden] {
+  /* Out of sight only once it has slid away; on its way in it's there at once, for the keyboard. */
+  transition: transform var(--history-slide) ease, visibility var(--history-slide);
   display: flex;
   transform: translateX(105%);
   visibility: hidden;
@@ -374,12 +376,20 @@
   }
 }
 
-/* The who's-who card, bottom left, and the small button that brings it back in the same place. */
+/* The who's-who card, bottom left, and in the same place the small button that brings it back, with the history's beside it. */
 .who-card,
-.who-button {
+.corner-buttons {
   position: absolute;
   left: var(--who-edge);
   bottom: var(--who-edge);
+}
+.corner-buttons {
+  display: flex;
+  gap: 0.5em;
+}
+.who-card,
+.who-button,
+.history-button {
   font: var(--history-font-size) / 1.4 system-ui, sans-serif;
   background: var(--history-background);
   color: var(--history-text);
@@ -447,7 +457,8 @@
   margin-top: 0.5em;
 }
 .who-card button,
-.who-button {
+.who-button,
+.history-button {
   border: 0;
   border-radius: 999px;
   padding: 0.45em 1em;
@@ -460,7 +471,29 @@
   color: inherit;
   background: rgb(0 0 0 / 8%);
 }
+.history-button {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding-left: 0.75em;
+}
+.history-button svg {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The card has the whole corner, but on a tall window, where it's higher up. */
+@media (orientation: landscape) {
+  .who-card:not([hidden]) ~ .corner-buttons {
+    display: none;
+  }
+}
 .who-card button:focus-visible,
+.history-button:focus-visible,
 .who-button:focus-visible {
   outline: 0.2em solid var(--kimi-speech-edge);
   outline-offset: 0.15em;
@@ -503,7 +536,7 @@
 /* Up to a tablet's width there's no room for them beside the open history: they step aside, like the counts. */
 @media (max-width: 60em) {
   .history:not([hidden]) ~ .who-card,
-  .history:not([hidden]) ~ .who-button {
+  .history:not([hidden]) ~ .corner-buttons {
     display: none;
   }
 }
@@ -855,9 +888,27 @@
   gap: 0.35em;
 }
 
-/* Up to a tablet's width the counts have no room between the needs and the open history: they step aside. */
+/* Up to a tablet's width there's only room for the needs and the counts beside the open history if they're as small as on a phone… */
 @media (max-width: 60em) {
+  :has(> .history:not([hidden])) > :is(.needs, .counts) {
+    --picture: var(--stats-picture-narrow);
+    --bar: var(--stats-bar-narrow);
+    --rent-bar: var(--stats-rent-bar-narrow);
+    gap: 0.4em;
+  }
+}
+/* …and in a window narrower than that, none for the counts: they step aside. */
+@media (max-width: 47.9em) {
   :has(> .history:not([hidden])) > .counts {
+    display: none;
+  }
+}
+/* On a narrow screen the history's button is only its picture. */
+@media (max-width: 44em) {
+  .history-button {
+    padding: 0.45em 0.6em;
+  }
+  .history-button span {
     display: none;
   }
 }

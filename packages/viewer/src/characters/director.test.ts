@@ -658,6 +658,29 @@ describe("the director", () => {
       expect(comeOut()).toEqual({});
     });
 
+    const staysFor = (entry: LogEntry): number => VISUALS.popReactions[popsFor([entry])[0]!].seconds;
+
+    it("doesn't burst while he's out of the home", () => {
+      director.apply(update("away", "workShift"));
+      run(director, 0.5);
+      director.apply(withLog(update("away", "workShift"), [posted("viral"), checked(4)]));
+      expect(comeOut()).toEqual({});
+    });
+
+    it("doesn't keep him if he's still on his way when the news comes", () => {
+      const idle = VISUALS.characters.spots.kitchenIdle.at;
+      const fromHome = (): number => Math.hypot(floorPointOf(director)[0] - idle[0], floorPointOf(director)[1] - idle[1]);
+      director.apply(update("kitchen", null));
+      run(director, 0.5);
+      director.apply(update("livingArea", "postContent"));
+      run(director, 2);
+      expect(fromHome()).toBeGreaterThan(0.5);
+      director.apply(withLog(update("kitchen", null), [posted("flop")]));
+      // Straight back, in less time than the news would have kept him.
+      run(director, staysFor(posted("flop")) - 0.1);
+      expect(fromHome()).toBeLessThan(0.1);
+    });
+
     /** Every kind of news, and what he should do about it. */
     const NEWS: readonly [LogEntry, ClipName | null][] = [
       [posted("viral"), "cheer"],
@@ -667,7 +690,6 @@ describe("the director", () => {
       [checked(-4), "slump"],
       [checked(0), null],
     ];
-    const staysFor = (entry: LogEntry): number => VISUALS.popReactions[popsFor([entry])[0]!].seconds;
 
     it("cheers or slumps from the moment of the burst, or just looks if there's nothing to react to, and only then goes on", () => {
       for (const [entry, reaction] of NEWS) {

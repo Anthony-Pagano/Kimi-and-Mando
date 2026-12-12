@@ -1,11 +1,12 @@
 // The light goes by the shown game time and nothing else.
 
-import { Color, Fog, Vector3 } from "three";
+import { Color, Fog, Vector3, type Mesh, type MeshStandardMaterial } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { createApartment } from "./apartment";
 import { createStage, type Stage } from "./create-stage";
-import { createDaylight, hourOf, lampsAt, type Daylight } from "./daylight";
+import pageCode from "../main.ts?raw";
+import { createDaylight, hourOf, lampsAt, lookAt, type Daylight } from "./daylight";
 
 const MIDNIGHT = Date.parse("2026-12-09T00:00:00+11:00");
 const at = (hour: number): number => MIDNIGHT + hour * 3_600_000;
@@ -84,6 +85,23 @@ describe("the light of the time of day", () => {
         }
       }
     }
+  });
+
+  it("colours the window's glass: pale by day, dark by night", () => {
+    const glass = (): string[] =>
+      apartment.furniture.window!.children
+        .map((each) => ((each as Mesh).material as MeshStandardMaterial).emissive.getHexString())
+        .filter((color) => color !== "000000");
+    for (const hour of [12, 23]) {
+      daylight.show(at(hour));
+      const { from } = lookAt(at(hour), VISUALS);
+      expect(glass()).toEqual([new Color(from.window).getHexString()]);
+    }
+  });
+
+  it("is shown on the real page, at the time the characters are shown at", () => {
+    // main.ts can't run in a test (it draws), so this only reads it.
+    expect(pageCode).toContain("daylight.show(director.time);");
   });
 
   it("leaves the light alone until the world has said what time it is", () => {

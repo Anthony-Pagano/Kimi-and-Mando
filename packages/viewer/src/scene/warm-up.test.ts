@@ -1,9 +1,14 @@
 import { PerspectiveCamera, PointLight, Scene, Vector4 } from "three";
+import type { WorldState } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
+import { createDirector } from "../characters/director";
 import { VISUALS } from "../config/visuals";
+import { mockStartState } from "../data/mock-script";
 import { createApartment } from "./apartment";
 import { createReactions } from "./reactions";
 import { warmUp } from "./warm-up";
+
+const HOUR = 3_600_000;
 
 describe("warming up the graphics card", () => {
   it("draws a dot with every number of lights that can be on together, then leaves everything as it was", () => {
@@ -50,5 +55,37 @@ describe("warming up the graphics card", () => {
     expect([...compiled!].sort()).toEqual(every);
     expect([...drawn!].sort()).toEqual(every);
     expect(lights.map((light) => light.visible)).toEqual(lights.map((_, index) => index === 0));
+  });
+
+  it("gets ready for as many lights as are ever on together: after dark, whatever the two of them do", () => {
+    const apartment = createApartment(VISUALS);
+    const lights = Object.values(apartment.lights);
+    const morning = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+    const time = Date.parse("2026-12-09T22:00:00+11:00");
+    const hers = [null, "prepMeal", "setUpCamera"] as const;
+    const his = [["livingArea", "watchTv"], ["kitchen", "cookMeal"], ["kitchen", "eatFromFridge"], ["bedroom", "lateNightGrind"], ["bedroom", "filmContent"]] as const;
+    let most = 0;
+    for (const [location, action] of his) {
+      for (const kimi of hers) {
+        const director = createDirector(apartment, VISUALS);
+        const during = { startedAt: time - HOUR, endsAt: time + HOUR };
+        const state: WorldState = {
+          ...morning,
+          time,
+          help: { ...morning.help, cameraSetUp: true },
+          mando: { ...morning.mando, location, activity: { action, ...during } },
+          kimi: { ...morning.kimi, activity: kimi && { action: kimi, ...during, words: "" } },
+        };
+        // What she does with the fridge comes and goes through her action.
+        for (const share of [0, 0.5, 0.9]) {
+          director.apply({ state: { ...state, time: time + (share * 2 - 1) * HOUR * 0.9 }, log: [] });
+          for (let frame = 0; frame < 60; frame++) {
+            director.tick(1 / 20);
+            most = Math.max(most, lights.filter((light) => light.visible).length);
+          }
+        }
+      }
+    }
+    expect(VISUALS.mostLightsOn).toBe(most);
   });
 });

@@ -418,30 +418,43 @@ const MESS: readonly MessHeap[] = [
     ],
   },
   {
-    // Laundry in a heap by the bed: khaki, coral and teal, and a sock.
+    // Laundry in a heap by the bed: khaki shorts with their legs sprawled, a coral shirt thrown over them with its sleeves out, a teal shirt half under it all, and a sock. Flat cloth, not round lumps.
     name: "messLaundry",
     level: 62,
     room: "bedroom",
-    at: [-5.1, -1.5],
+    at: [-4.97, -1.5],
     parts: [
-      { shape: "sphere", radius: 0.26, stretch: [1.1, 0.6, 0.9], at: [0, 0.15, 0], color: "#D9C7A0" },
-      { shape: "sphere", radius: 0.2, stretch: [1, 0.6, 1], at: [0.2, 0.14, 0.1], color: "#F28C5B" },
-      { shape: "sphere", radius: 0.16, stretch: [1.2, 0.6, 1], at: [-0.12, 0.27, 0.05], color: "#9CCBC4" },
-      { shape: "capsule", radius: 0.05, length: 0.16, at: [0.34, 0.05, 0.24], turn: [0, 50, 90], color: "#FFF8F0" },
+      { shape: "box", size: [0.46, 0.1, 0.4], round: 0.045, at: [-0.14, 0.05, 0.12], turn: [0, 25, 0], color: "#3E8E9B" },
+      { shape: "box", size: [0.22, 0.08, 0.17], round: 0.035, at: [-0.38, 0.04, 0.3], turn: [0, -30, 0], color: "#3E8E9B" },
+      { shape: "box", size: [0.4, 0.12, 0.26], round: 0.05, at: [0.08, 0.13, -0.08], turn: [0, -15, 6], color: "#D9C7A0" },
+      { shape: "box", size: [0.2, 0.1, 0.34], round: 0.045, at: [0.06, 0.1, 0.16], turn: [14, 12, 0], color: "#D9C7A0" },
+      { shape: "box", size: [0.2, 0.1, 0.34], round: 0.045, at: [0.28, 0.09, 0.1], turn: [14, 38, 0], color: "#D9C7A0" },
+      { shape: "box", size: [0.36, 0.1, 0.36], round: 0.045, at: [-0.06, 0.2, -0.04], turn: [8, 35, -6], color: "#F28C5B" },
+      { shape: "box", size: [0.22, 0.08, 0.16], round: 0.035, at: [0.15, 0.16, 0.06], turn: [0, 10, -22], color: "#F28C5B" },
+      { shape: "box", size: [0.22, 0.08, 0.16], round: 0.035, at: [-0.16, 0.16, 0.15], turn: [0, 75, -22], color: "#F28C5B" },
+      // The sock: its leg, and its foot.
+      { shape: "capsule", radius: 0.045, length: 0.14, at: [0.36, 0.045, 0.34], turn: [0, 50, 90], color: "#FFF8F0" },
+      { shape: "capsule", radius: 0.045, length: 0.07, at: [0.45, 0.045, 0.31], turn: [0, -30, 90], color: "#FFF8F0" },
     ],
   },
   {
-    // A full rubbish bag, tied with two ears. Pale and squashed: round and dark, it looked like a cartoon bomb.
+    // A full rubbish bag: slumped, gathered to a narrow neck, tied, and its open top spread out above the knot, with a can and a carton that didn't fit. Two ears on top made it an animal; round and dark, it was a cartoon bomb.
     name: "messBag",
     level: 78,
     room: "kitchen",
     at: [5.2, -2.85],
     parts: [
-      { shape: "sphere", radius: 0.27, stretch: [1, 0.78, 0.95], at: [0, 0.205, 0], color: "#C3BBD0" },
-      { shape: "sphere", radius: 0.16, stretch: [1, 0.7, 1], at: [0.05, 0.375, 0.02], color: "#C3BBD0" },
-      { shape: "cylinder", radius: 0.06, height: 0.03, at: [0.05, 0.465, 0.01], color: "#F28C5B" },
-      { shape: "capsule", radius: 0.035, length: 0.1, at: [-0.03, 0.515, 0], turn: [0, 0, 35], color: "#C3BBD0" },
-      { shape: "capsule", radius: 0.035, length: 0.1, at: [0.12, 0.515, 0], turn: [0, 0, -35], color: "#C3BBD0" },
+      { shape: "sphere", radius: 0.29, stretch: [1, 0.62, 0.95], at: [0, 0.17, 0], color: "#8C98A6" },
+      { shape: "sphere", radius: 0.2, stretch: [1, 0.95, 1], at: [0.02, 0.3, 0], color: "#8C98A6" },
+      { shape: "cylinder", radius: 0.06, height: 0.12, at: [0.03, 0.49, 0], color: "#8C98A6" },
+      { shape: "cylinder", radius: 0.075, height: 0.035, at: [0.03, 0.49, 0], color: "#F2C14E" },
+      // Its open top, in folds all round.
+      ...[0, 72, 144, 216, 288].map((turn): Part => {
+        const [x, z] = [Math.sin(degrees(turn)), Math.cos(degrees(turn))];
+        return { shape: "sphere", radius: 0.07, stretch: [1, 0.75, 1], at: [0.03 + x * 0.06, 0.565, z * 0.06], color: "#A3AEBA" };
+      }),
+      { shape: "cylinder", radius: 0.055, height: 0.15, at: [-0.34, 0.055, 0.2], turn: [0, 35, 90], color: "#E0603A" },
+      { shape: "box", size: [0.2, 0.13, 0.16], round: 0.012, at: [-0.3, 0.065, -0.08], turn: [0, 20, 0], color: "#FFF8EE" },
     ],
   },
 ];
@@ -1320,8 +1333,9 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     life: 2.2,
     velocity: [0.3, -0.12, 0.02],
     drift: 0,
-    size: [0.13, 0.2],
-    opacity: [1, 0.5],
+    // Big and solid enough to see after dark: it's the main sign that a post flopped.
+    size: [0.2, 0.32],
+    opacity: [1, 0.8],
     glow: 0.15,
   },
   // New followers: green arrows up, one after another.

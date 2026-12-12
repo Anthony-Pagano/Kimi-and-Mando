@@ -67,6 +67,12 @@ export function addWhoCard(container: HTMLElement, { visuals, storage, covered }
     }
   }
 
+  /** The focus shows as a ring only for someone who uses the keyboard: not as the page opens, nor after a click of the mouse (a key's click has no `detail`). */
+  const quiet = (on: boolean): void => {
+    for (const button of [close, reopen]) button.classList.toggle("quiet", on);
+  };
+  const clicked = ({ detail }: MouseEvent): void => quiet(detail > 0);
+
   /** Opens or closes it. The focus goes along, unless it's on something else on the page. */
   function show(open: boolean): void {
     const follows = open || card.contains(page.activeElement);
@@ -78,15 +84,23 @@ export function addWhoCard(container: HTMLElement, { visuals, storage, covered }
     show(false);
     remember();
   }
-  close.addEventListener("click", shut);
-  reopen.addEventListener("click", () => show(true));
+  close.addEventListener("click", (event) => {
+    clicked(event);
+    shut();
+  });
+  reopen.addEventListener("click", (event) => {
+    clicked(event);
+    show(true);
+  });
   const onKey = (event: KeyboardEvent): void => {
+    quiet(false);
     if (event.key === "Escape" && !card.hidden && !covered()) shut();
   };
   // Heard before the history hears it: that closes on Escape too, and would already look closed.
   page.addEventListener("keydown", onKey, { capture: true });
 
   container.append(card, reopen);
+  quiet(true);
   if (seen()) [card.hidden, reopen.hidden] = [true, false];
   else show(true);
   return () => page.removeEventListener("keydown", onKey, { capture: true });

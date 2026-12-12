@@ -86,6 +86,8 @@ export type Part =
       readonly size: Vec3;
       /** Corner rounding; leave out for the default (`VISUALS.rounding.box`). */
       readonly round?: number;
+      /** How round its corners are seen from above, for something flat (a rug, a table top): `round` can only be half its thickness. Leave out for the same as `round`. */
+      readonly corner?: number;
       readonly at: Vec3;
       readonly color: string;
       readonly turn?: Vec3;
@@ -355,6 +357,17 @@ function legs(x: number, z: number, height: number, radius: number, color: strin
   }));
 }
 
+/** A plate: a wide, shallow bowl with a rim. `at` is the middle of it. */
+const plate = (at: Vec3, color: string): Part => ({ shape: "bowl", size: [0.29, 0.034, 0.29], wall: 0.012, curve: 0.07, at, color });
+
+/** The front of a drawer, [width, height], standing a little proud of the piece it's in, and its brass knob. `at` is the middle of it; it faces +z. */
+function drawer([x, y, z]: Vec3, [width, height]: readonly [number, number]): Part[] {
+  return [
+    { shape: "box", size: [width, height, 0.04], round: 0.018, at: [x, y, z], color: WOOD.light },
+    { shape: "sphere", radius: 0.028, at: [x, y, z + 0.035], color: BRASS },
+  ];
+}
+
 /** A kitchen cupboard standing on the floor, from one x to another, with a handle near its top on the side of the audience. */
 function cupboard(from: number, to: number, height: number): Part[] {
   const middle = (from + to) / 2;
@@ -393,10 +406,10 @@ const MESS: readonly MessHeap[] = [
     restsOn: "counter",
     height: 0.7,
     parts: [
-      { shape: "sphere", radius: 0.15, stretch: [1, 0.16, 1], at: [0, 0.02, 0], color: "#E9DCC4" },
-      { shape: "sphere", radius: 0.14, stretch: [1, 0.16, 1], at: [0.02, 0.06, 0.01], color: "#BFD7EA" },
-      { shape: "sphere", radius: 0.15, stretch: [1, 0.16, 1], at: [-0.02, 0.1, 0], color: "#E9DCC4" },
-      { shape: "cylinder", radius: 0.06, height: 0.12, at: [0, 0.17, 0], turn: [0, 0, 8], color: "#E0603A" },
+      plate([0, 0.017, 0], "#E9DCC4"),
+      plate([0.02, 0.047, 0.01], "#BFD7EA"),
+      plate([-0.02, 0.077, 0], "#E9DCC4"),
+      { shape: "bowl", size: [0.13, 0.13, 0.13], wall: 0.014, curve: 0.015, at: [0, 0.15, 0], turn: [0, 0, 8], color: "#E0603A" },
       { shape: "capsule", radius: 0.012, length: 0.2, at: [0.12, 0.14, 0.03], turn: [0, 0, 60], color: METAL },
     ],
   },
@@ -527,7 +540,12 @@ const FURNITURE: readonly FurnitureSpec[] = [
     name: "rug",
     room: "livingArea",
     at: [1.5, 1.7],
-    parts: [{ shape: "box", size: [3, 0.03, 2], round: 0.015, at: [0, 0.015, 0], color: "#F4CDBE" }],
+    // A dark edge all round, and a band across each end.
+    parts: [
+      { shape: "box", size: [3, 0.026, 2], round: 0.013, corner: 0.3, at: [0, 0.013, 0], color: "#E8A48C" },
+      { shape: "box", size: [2.8, 0.03, 1.8], round: 0.01, corner: 0.22, at: [0, 0.015, 0], color: "#F8DDD0" },
+      ...[-1.12, 1.12].map((x): Part => ({ shape: "box", size: [0.12, 0.008, 1.8], round: 0.004, at: [x, 0.027, 0], color: "#E8A48C" })),
+    ],
   },
   {
     // Its back against the low wall to the bathroom, facing across the room (+x): he sits side-on to the camera, never with his back to it.
@@ -550,8 +568,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [1.22, 1.85],
     turn: 95,
     parts: [
-      { shape: "box", size: [1.1, 0.12, 0.6], round: 0.05, at: [0, 0.4, 0], color: WOOD.light },
-      ...legs(0.45, 0.2, 0.34, 0.05, WOOD.mid),
+      { shape: "box", size: [1.1, 0.12, 0.6], round: 0.05, corner: 0.2, at: [0, 0.4, 0], color: WOOD.light },
+      ...legs(0.42, 0.18, 0.34, 0.05, WOOD.mid),
     ],
   },
   {
@@ -559,7 +577,12 @@ const FURNITURE: readonly FurnitureSpec[] = [
     room: "livingArea",
     at: [4.05, -1.08],
     turn: -14,
-    parts: [{ shape: "box", size: [1.6, 0.36, 0.45], round: 0.08, at: [0, 0.18, 0], color: WOOD.mid }],
+    // On two feet, with two drawers.
+    parts: [
+      { shape: "box", size: [1.6, 0.29, 0.45], round: 0.07, at: [0, 0.215, 0], color: WOOD.mid },
+      ...[-0.6, 0.6].map((x): Part => ({ shape: "box", size: [0.1, 0.14, 0.36], round: 0.04, at: [x, 0.07, 0], color: WOOD.dark })),
+      ...[-0.36, 0.36].flatMap((x) => drawer([x, 0.215, 0.225], [0.66, 0.17])),
+    ],
   },
   {
     // Turned a little to the couch, and still to the camera, so the audience sees what's on.
@@ -591,7 +614,11 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [5.42, 2.1],
     parts: [
       { shape: "box", size: [0.08, 2.1, 1], round: 0.04, at: [0, 1.05, 0.5], color: "#E8A87C" },
-      { shape: "sphere", radius: 0.05, at: [-0.06, 1, 0.88], color: "#F2C14E" },
+      // On both sides at once, as each goes right through it: a panel, a round window and its frame, and the knob.
+      { shape: "box", size: [0.1, 0.78, 0.68], round: 0.045, at: [0, 0.56, 0.5], color: "#F0BB93" },
+      { shape: "cylinder", radius: 0.19, height: 0.09, at: [0, 1.55, 0.5], turn: [0, 0, 90], color: "#BFE3F2" },
+      { shape: "torus", radius: 0.2, tube: 0.05, at: [0, 1.55, 0.5], turn: [0, 90, 0], color: "#F0BB93" },
+      { shape: "capsule", radius: 0.045, length: 0.088, at: [-0.012, 1.05, 0.88], turn: [0, 0, 90], color: BRASS },
     ],
   },
   // --- Kitchen ---------------------------------------------------------------
@@ -607,7 +634,12 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "box", size: [2, 0.06, 0.68], round: 0.03, at: [-0.55, 0.67, 0], color: "#D9C7A0" },
       { shape: "box", size: [0.4, 0.06, 0.68], round: 0.03, at: [1.35, 0.67, 0], color: "#D9C7A0" },
       // Each cupboard, from one x to another, and its handle.
-      ...[[-1.5, -0.85], [-0.85, -0.2], [-0.2, 0.45], [1.15, 1.5]].flatMap(([from, to]) => cupboard(from!, to!, 0.65)),
+      ...[[-1.5, -1.17], [-0.33, 0.45], [1.15, 1.5]].flatMap(([from, to]) => cupboard(from!, to!, 0.65)),
+      // The oven, under the stove: a white front with a dark window, a long handle and a row of knobs.
+      { shape: "box", size: [0.84, 0.65, 0.64], round: 0.05, at: [-0.75, 0.325, 0], color: PORCELAIN },
+      { shape: "box", size: [0.6, 0.27, 0.03], round: 0.014, corner: 0.06, at: [-0.75, 0.23, 0.315], color: GADGET },
+      { shape: "capsule", radius: 0.022, length: 0.5, at: [-0.75, 0.43, 0.34], turn: [0, 0, 90], color: METAL },
+      ...[-0.24, -0.08, 0.08, 0.24].map((x): Part => ({ shape: "cylinder", radius: 0.035, height: 0.04, at: [-0.75 + x, 0.54, 0.33], turn: [90, 0, 0], color: GADGET })),
     ],
   },
   {
@@ -618,7 +650,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
     turn: 180,
     restsOn: "counter",
     parts: [
-      { shape: "box", size: [0.8, 0.03, 0.55], round: 0.012, at: [0, 0.715, 0], color: "#5A5560" },
+      { shape: "box", size: [0.84, 0.03, 0.6], round: 0.014, corner: 0.07, at: [0, 0.715, 0], color: PORCELAIN },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, -0.13], color: "#3A3640" },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, -0.13], color: "#3A3640" },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, 0.13], color: "#3A3640" },
@@ -628,7 +660,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
       {
         // The burner nearest his right hand, wider than the pan so its glow shows around it.
         name: "burner",
-        pivot: [0.2, 0.745, 0.13],
+        pivot: [0.2, 0.738, 0.13],
         parts: [{ shape: "torus", radius: 0.14, tube: 0.018, at: [0, 0, 0], turn: [90, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
         on: "glow",
         // Low over the pan, clear of his belly, or it bleaches his shirt.
@@ -639,10 +671,10 @@ const FURNITURE: readonly FurnitureSpec[] = [
         name: "pan",
         pivot: [0.2, 0.755, 0.13],
         parts: [
-          { shape: "cylinder", radius: 0.13, height: 0.06, at: [0, 0.03, 0], color: GADGET },
-          { shape: "sphere", radius: 0.1, stretch: [1, 0.25, 1], at: [0, 0.06, 0], color: "#E9A93A" },
-          { shape: "sphere", radius: 0.03, at: [0.04, 0.08, 0.02], color: "#E0603A" },
-          { shape: "sphere", radius: 0.03, at: [-0.04, 0.08, -0.03], color: "#4FA37A" },
+          { shape: "bowl", size: [0.28, 0.07, 0.28], wall: 0.018, curve: 0.03, at: [0, 0.035, 0], color: GADGET },
+          { shape: "sphere", radius: 0.105, stretch: [1, 0.25, 1], at: [0, 0.04, 0], color: "#E9A93A" },
+          { shape: "sphere", radius: 0.03, at: [0.045, 0.065, 0.02], color: "#E0603A" },
+          { shape: "sphere", radius: 0.03, at: [-0.04, 0.065, -0.035], color: "#4FA37A" },
           { shape: "capsule", radius: 0.016, length: 0.16, at: [0.2, 0.05, 0.06], turn: [0, -17, 90], color: WOOD.dark },
         ],
         on: "show",
@@ -652,7 +684,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
         name: "pot",
         pivot: [0.2, 0.755, 0.13],
         parts: [
-          { shape: "cylinder", radius: 0.13, height: 0.1, at: [0, 0.05, 0], color: "#CFE6EA" },
+          { shape: "bowl", size: [0.27, 0.12, 0.27], wall: 0.018, curve: 0.03, at: [0, 0.06, 0], color: "#CFE6EA" },
           { shape: "torus", radius: 0.035, tube: 0.012, at: [0.145, 0.075, 0], turn: [90, 0, 0], color: "#7FB4C4" },
           { shape: "torus", radius: 0.035, tube: 0.012, at: [-0.145, 0.075, 0], turn: [90, 0, 0], color: "#7FB4C4" },
           { shape: "sphere", radius: 0.115, stretch: [1, 0.12, 1], at: [0, 0.098, 0], color: NOODLES.soup },
@@ -711,14 +743,10 @@ const FURNITURE: readonly FurnitureSpec[] = [
         // Clean plates on the counter beside it, one more at a time.
         name: "cleanPlates",
         pivot: [0.58, 0.715, 0.04],
-        parts: Array.from({ length: 8 }, (_, plate) => ({
-          shape: "sphere" as const,
-          radius: 0.14,
-          stretch: vec3(1, 0.13, 1),
+        parts: Array.from({ length: 8 }, (_, which) =>
           // Each a little off the one below, like a real stack.
-          at: vec3(plate % 2 === 0 ? 0.008 : -0.008, plate * 0.034, plate % 3 === 0 ? 0.008 : -0.004),
-          color: plate % 2 === 0 ? "#FFF6E8" : "#BFD7EA",
-        })),
+          plate(vec3(which % 2 === 0 ? 0.008 : -0.008, which * 0.034 + 0.002, which % 3 === 0 ? 0.008 : -0.004), which % 2 === 0 ? "#FFF6E8" : "#BFD7EA"),
+        ),
         on: "grow",
       },
     ],
@@ -838,9 +866,12 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [-4.2, -2.8],
     parts: [
       { shape: "box", size: [1.6, 0.3, 2.15], round: 0.1, at: [0, 0.15, 0], color: WOOD.mid },
-      { shape: "box", size: [1.7, 1, 0.16], round: 0.08, at: [0, 0.5, -1.08], color: WOOD.dark },
+      // The headboard: a slab stood up on its edge, so its top corners are wide and round.
+      { shape: "box", size: [1.7, 0.16, 1], round: 0.07, corner: 0.28, at: [0, 0.5, -1.08], turn: [90, 0, 0], color: WOOD.dark },
       { shape: "box", size: [1.5, 0.22, 2], round: 0.1, at: [0, 0.41, 0.02], color: "#FFF8F0" },
-      { shape: "box", size: [1.54, 0.08, 1.3], round: 0.04, at: [0, 0.55, 0.35], color: BLANKET },
+      // His duvet, hanging down over the mattress on three sides, folded back at the top.
+      { shape: "box", size: [1.57, 0.27, 1.38], round: 0.07, at: [0, 0.455, 0.365], color: BLANKET },
+      { shape: "box", size: [1.59, 0.2, 0.22], round: 0.07, at: [0, 0.5, -0.27], color: BLANKET_FOLD },
       { shape: "box", size: [0.9, 0.16, 0.4], round: 0.08, at: [0, 0.58, -0.72], color: PORCELAIN },
     ],
     pieces: [
@@ -864,8 +895,11 @@ const FURNITURE: readonly FurnitureSpec[] = [
     room: "bedroom",
     at: [-3, -3.6],
     parts: [
-      { shape: "box", size: [0.45, 0.5, 0.4], round: 0.06, at: [0, 0.25, 0], color: WOOD.light },
-      { shape: "cylinder", radius: 0.06, height: 0.2, at: [0, 0.6, 0], color: "#F2C14E" },
+      { shape: "box", size: [0.45, 0.5, 0.4], round: 0.06, at: [0, 0.25, 0], color: WOOD.mid },
+      ...[0.14, 0.36].flatMap((height) => drawer([0, height, 0.2], [0.35, 0.18])),
+      // The lamp's foot and its round belly, up clear of the phone he leaves beside it.
+      { shape: "cylinder", radius: 0.055, height: 0.05, at: [0, 0.52, 0], color: BRASS },
+      { shape: "sphere", radius: 0.085, at: [0, 0.62, 0], color: BRASS },
     ],
     pieces: [
       {
@@ -886,8 +920,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [-1.45, -2.4],
     turn: -90,
     parts: [
-      { shape: "box", size: [1.2, 0.06, 0.6], round: 0.03, at: [0, 0.74, 0], color: WOOD.light },
-      ...legs(0.54, 0.24, 0.71, 0.04, WOOD.mid),
+      { shape: "box", size: [1.2, 0.06, 0.6], round: 0.03, corner: 0.12, at: [0, 0.74, 0], color: WOOD.light },
+      ...legs(0.53, 0.23, 0.71, 0.04, WOOD.mid),
     ],
     pieces: [
       {
@@ -1002,9 +1036,15 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [-5.05, 3.3],
     turn: -90,
     parts: [
-      { shape: "cylinder", radius: 0.22, height: 0.38, at: [0, 0.19, -0.05], color: PORCELAIN },
-      { shape: "torus", radius: 0.17, tube: 0.04, at: [0, 0.4, -0.05], turn: [90, 0, 0], color: "#F7F2EA" },
-      { shape: "box", size: [0.4, 0.4, 0.18], round: 0.06, at: [0, 0.55, 0.28], color: PORCELAIN },
+      // Its foot, the bowl, and the seat round the rim.
+      { shape: "box", size: [0.3, 0.3, 0.46], round: 0.05, corner: 0.15, at: [0, 0.15, 0.06], color: PORCELAIN },
+      { shape: "bowl", size: [0.43, 0.3, 0.46], wall: 0.06, curve: 0.11, at: [0, 0.26, -0.045], color: PORCELAIN },
+      { shape: "torus", radius: 0.17, tube: 0.04, at: [0, 0.4, -0.06], turn: [90, 0, 0], color: WOOD.light },
+      // The tank standing on its back, with its own lid and a brass button, and the seat's lid up against it.
+      { shape: "box", size: [0.46, 0.4, 0.2], round: 0.06, at: [0, 0.51, 0.26], color: PORCELAIN },
+      { shape: "box", size: [0.5, 0.06, 0.23], round: 0.028, at: [0, 0.72, 0.25], color: PORCELAIN },
+      { shape: "cylinder", radius: 0.035, height: 0.03, at: [0, 0.755, 0.25], color: BRASS },
+      { shape: "sphere", radius: 0.19, stretch: [1, 1, 0.14], at: [0, 0.6, 0.14], color: WOOD.light },
     ],
   },
   // --- On the walls ----------------------------------------------------------------
@@ -2808,7 +2848,7 @@ const PROPS = {
   plate: {
     name: "plate",
     pivot: [0, 0, 0],
-    parts: [{ shape: "sphere", radius: 0.14, stretch: [1, 0.12, 1], at: [0, 0, 0], color: "#FFF6E8" }],
+    parts: [plate([0, 0, 0], "#FFF6E8")],
   },
   sponge: {
     name: "sponge",
@@ -2827,7 +2867,7 @@ const PROPS = {
     name: "foodPlate",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "sphere", radius: 0.14, stretch: [1, 0.12, 1], at: [0, 0.02, 0.1], color: "#FFF6E8" },
+      plate([0, 0.02, 0.1], "#FFF6E8"),
       { shape: "sphere", radius: 0.06, stretch: [1.2, 0.6, 1], at: [-0.03, 0.045, 0.085], color: "#E9A93A" },
       { shape: "sphere", radius: 0.042, at: [0.05, 0.045, 0.125], color: "#4FA37A" },
     ],
@@ -4301,6 +4341,10 @@ export const VISUALS = {
     curveSegments: 32,
     /** Points along each rounded rim or corner curve. */
     rimSegments: 6,
+    /** Parts thinner than this (from the middle to the side, in metres: a table's leg, a knob) are drawn with fewer points, as below. */
+    thin: { under: 0.06, boxSegments: 2, curveSegments: 16, rimSegments: 4 },
+    /** Parts that reach less than this from their middle in every direction, in metres (a knob, a pea), cast no shadow. */
+    shadowFrom: 0.08,
     /** Steps along a bent pipe between each two of its points. */
     pipeSegments: 6,
     /** Points along each side of a cloth: more = smoother bumps. */

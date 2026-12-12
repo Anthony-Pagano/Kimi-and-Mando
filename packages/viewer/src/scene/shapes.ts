@@ -20,7 +20,7 @@ import {
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { degrees, type Part, type PartGroup, type Visuals } from "../config/visuals";
 import { clothGeometry } from "./cloth";
-import { bowlGeometry, pipeGeometry } from "./soft-shapes";
+import { bowlGeometry, pipeGeometry, slabGeometry } from "./soft-shapes";
 
 /**
  * A cylinder with rounded rims. three.js's own cylinder has sharp edges, so
@@ -64,6 +64,39 @@ function slice({ radius, height, angle, round }: Extract<Part, { shape: "slice" 
   return geometry.translate(0, 0, -thick / 2).rotateX(-Math.PI / 2);
 }
 
+/** How far it is from a part's middle to its farthest side. */
+function reachOf(part: Part): number {
+  switch (part.shape) {
+    case "cylinder":
+      return Math.max(part.radius, part.height / 2);
+    case "sphere":
+      return part.radius * Math.max(...(part.stretch ?? [1]));
+    case "capsule":
+      return part.radius + part.length / 2;
+    case "torus":
+      return part.radius + part.tube;
+    case "slice":
+      return part.radius;
+    case "pipe":
+      return part.radius + Math.max(...part.path.map((point) => Math.hypot(...point)));
+    default:
+      return Math.max(...part.size) / 2;
+  }
+}
+
+/**
+ * How finely a part is drawn: a thin one (a table's leg, a knob) with fewer
+ * points, as nobody gets near enough to see the difference, and there are
+ * many. Not a pipe, whose bends show.
+ */
+function detailFor(part: Part, visuals: Visuals): Visuals {
+  const { thin, curveSegments } = visuals.rounding;
+  const across = "size" in part ? Math.max(...part.size) / 2 : part.shape === "pipe" ? Infinity : part.radius;
+  // Particles are drawn with fewer points already.
+  if (across >= thin.under || curveSegments <= thin.curveSegments) return visuals;
+  return { ...visuals, rounding: { ...visuals.rounding, ...thin } };
+}
+
 function makeGeometry(part: Part, visuals: Visuals): BufferGeometry {
   const { rounding } = visuals;
   switch (part.shape) {
@@ -71,6 +104,7 @@ function makeGeometry(part: Part, visuals: Visuals): BufferGeometry {
       const [width, height, depth] = part.size;
       // The corners can't be rounder than half the thinnest side.
       const round = Math.min(part.round ?? rounding.box, Math.min(width, height, depth) / 2);
+      if (part.corner !== undefined) return slabGeometry(part.size, round, part.corner, visuals);
       return new RoundedBoxGeometry(width, height, depth, rounding.boxSegments, round);
     }
     case "cylinder":
@@ -110,12 +144,12 @@ function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
   const shapes = made.get(visuals.rounding) ?? new Map<string, BufferGeometry>();
   made.set(visuals.rounding, shapes);
   const key = JSON.stringify(part, (name, value: unknown) => (NOT_SHAPE.includes(name) ? undefined : value));
-  const geometry = shapes.get(key) ?? makeGeometry(part, visuals);
+  const geometry = shapes.get(key) ?? makeGeometry(part, detailFor(part, visuals));
   shapes.set(key, geometry);
   return geometry;
 }
 
-/** Builds one part as a matte mesh that casts and catches shadows. */
+/** Builds one part as a matte mesh that casts and catches shadows (a knob or a pea only catches them: its own would be a speck, and cost as much to draw as the part). */
 export function makePart(part: Part, visuals: Visuals): Mesh {
   const material = new MeshStandardMaterial({ color: part.color, ...visuals.matte });
   if (part.glow !== undefined) {
@@ -128,7 +162,7 @@ export function makePart(part: Part, visuals: Visuals): Mesh {
   if (part.shape !== "sphere" && part.turn) {
     mesh.rotation.set(degrees(part.turn[0]), degrees(part.turn[1]), degrees(part.turn[2]));
   }
-  mesh.castShadow = true;
+  mesh.castShadow = reachOf(part) >= visuals.rounding.shadowFrom;
   mesh.receiveShadow = true;
   return mesh;
 }

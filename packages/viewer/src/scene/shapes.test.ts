@@ -122,6 +122,29 @@ describe("makePart", () => {
     }
   });
 
+  it("rounds a flat box's corners as wide as asked, seen from above, and keeps its size", () => {
+    const rug: Part = { shape: "box", size: [3, 0.03, 2], round: 0.015, corner: 0.3, at: [0, 0, 0], color: "#fff" };
+    expect(shapeSize(rug).toArray().map((n) => +n.toFixed(3))).toEqual([3, 0.03, 2]);
+    const mesh = makePart(rug, VISUALS);
+    const topAt = (x: number, z: number): number | undefined => new Raycaster(new Vector3(x, 5, z), new Vector3(0, -1, 0)).intersectObject(mesh)[0]?.point.y;
+    expect(topAt(0.01, 0.02)).toBeCloseTo(0.015, 4);
+    expect(topAt(1.48, 0.02)).toBeDefined();
+    // The corner of a square one would be here.
+    expect(topAt(1.45, 0.95)).toBeUndefined();
+    expect(openSides(mesh.geometry)).toEqual([]);
+  });
+
+  it("draws thin parts with fewer points than thick ones, and leaves out the shadow only of what's small every way", () => {
+    const { thin, shadowFrom } = VISUALS.rounding;
+    const ball = (radius: number) => makePart({ shape: "sphere", radius, at: [0, 0, 0], color: "#fff" }, VISUALS);
+    const points = (mesh: ReturnType<typeof ball>): number => mesh.geometry.getAttribute("position").count;
+    expect(points(ball(thin.under * 0.9))).toBeLessThan(points(ball(thin.under * 1.1)) / 2);
+    expect(ball(shadowFrom * 0.9).castShadow).toBe(false);
+    expect(ball(shadowFrom * 1.1).castShadow).toBe(true);
+    const leg = makePart({ shape: "cylinder", radius: shadowFrom / 2, height: shadowFrom * 4, at: [0, 0, 0], color: "#fff" }, VISUALS);
+    expect(leg.castShadow).toBe(true);
+  });
+
   it("bends a pipe through its points, round at both ends and closed all round", () => {
     const pipe: Part = { shape: "pipe", radius: 0.03, path: [[0, 0, 0], [0, 0.3, 0], [0, 0.3, 0.2]], at: [0, 0, 0], color: "#fff" };
     const mesh = makePart(pipe, VISUALS);

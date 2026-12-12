@@ -1,9 +1,10 @@
-// Two shapes three.js doesn't have, with nothing sharp on them: a bowl,
-// hollow and open at the top (the sinks, the toilet, a pan), and a pipe bent
-// through a few points (a tap's neck, a handle).
+// Three shapes three.js doesn't have, with nothing sharp on them: a bowl,
+// hollow and open at the top (the sinks, the toilet, a pan); a pipe bent
+// through a few points (a tap's neck, a handle); and a slab, flat with wide
+// round corners (a rug, a table top).
 
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Vector3 } from "three";
-import type { BowlPart, PipePart, Visuals } from "../config/visuals";
+import type { BowlPart, PipePart, Vec3, Visuals } from "../config/visuals";
 
 /**
  * A skin over rings of points, each ring with as many points as the one
@@ -34,6 +35,32 @@ function skin(rings: readonly (readonly Vector3[])[], start: Vector3, end: Vecto
 /** A quarter turn in `steps` steps, both ends included, in radians. */
 const quarter = (steps: number): number[] => Array.from({ length: steps + 1 }, (_, step) => (step / steps) * (Math.PI / 2));
 
+/** A ring of points at a height: a rectangle with a quarter circle at each corner, `inwards` from its full size all round. */
+function roundedRing([width, , depth]: Vec3, corner: number, inwards: number, up: number, visuals: Visuals): Vector3[] {
+  const perCorner = visuals.rounding.curveSegments / 4;
+  const round = Math.max(0, corner - inwards);
+  const [x, z] = [width / 2 - Math.max(corner, inwards), depth / 2 - Math.max(corner, inwards)];
+  // The straight sides come by themselves, from one corner's last point to the next one's first.
+  return [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([toX, toZ], which) =>
+    Array.from({ length: perCorner + 1 }, (_, step) => {
+      const turn = (which + step / perCorner) * (Math.PI / 2);
+      return new Vector3(toX! * x + round * Math.cos(turn), up, toZ! * z + round * Math.sin(turn));
+    }),
+  );
+}
+
+/** A flat box with wide round corners seen from above: `round` rounds its edges, `corner` its corners. */
+export function slabGeometry(size: Vec3, round: number, corner: number, visuals: Visuals): BufferGeometry {
+  const half = size[1] / 2;
+  const widest = Math.min(corner, size[0] / 2, size[2] / 2);
+  const edge = quarter(visuals.rounding.boxSegments / 2);
+  const rings = [
+    ...edge.map((turn) => roundedRing(size, widest, round * (1 - Math.sin(turn)), -half + round * (1 - Math.cos(turn)), visuals)),
+    ...edge.map((turn) => roundedRing(size, widest, round * (1 - Math.cos(turn)), half - round * (1 - Math.sin(turn)), visuals)),
+  ];
+  return skin(rings, new Vector3(0, -half, 0), new Vector3(0, half, 0));
+}
+
 /**
  * Drawn as an outline, from the middle of the foot, out and up the side,
  * over the rounded rim, down the inside and back in to the middle. Each
@@ -42,7 +69,7 @@ const quarter = (steps: number): number[] => Array.from({ length: steps + 1 }, (
 export function bowlGeometry(part: BowlPart, visuals: Visuals): BufferGeometry {
   const [width, height, depth] = part.size;
   const { wall, curve } = part;
-  const { rimSegments, curveSegments } = visuals.rounding;
+  const { rimSegments } = visuals.rounding;
   const corner = Math.min(part.corner ?? Infinity, width / 2, depth / 2);
   const rim = wall / 2;
   const side = height - rim;
@@ -52,18 +79,7 @@ export function bowlGeometry(part: BowlPart, visuals: Visuals): BufferGeometry {
     ...quarter(rimSegments).slice(1, -1).map((turn): [number, number] => [rim * (1 - Math.cos(turn * 2)), side + rim * Math.sin(turn * 2)]),
     ...quarter(rimSegments).reverse().map((turn): [number, number] => [wall + curve * (1 - Math.sin(turn)), wall + (side - wall) * (1 - Math.cos(turn))]),
   ];
-  const perCorner = curveSegments / 4;
-  const rings = outline.map(([inwards, up]) => {
-    const round = Math.max(0, corner - inwards);
-    const [x, z] = [width / 2 - Math.max(corner, inwards), depth / 2 - Math.max(corner, inwards)];
-    // A quarter circle at each corner; the straight sides come by themselves.
-    return [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([toX, toZ], which) =>
-      Array.from({ length: perCorner + 1 }, (_, step) => {
-        const turn = (which + step / perCorner) * (Math.PI / 2);
-        return new Vector3(toX! * x + round * Math.cos(turn), up - height / 2, toZ! * z + round * Math.sin(turn));
-      }),
-    );
-  });
+  const rings = outline.map(([inwards, up]) => roundedRing(part.size, corner, inwards, up - height / 2, visuals));
   return skin(rings, new Vector3(0, -height / 2, 0), new Vector3(0, wall - height / 2, 0));
 }
 

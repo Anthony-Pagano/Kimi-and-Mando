@@ -82,6 +82,8 @@ export function createGagStage(mando: CharacterModel, apartment: Apartment, visu
     show(gag, seconds, [x, z], facing) {
       if (shown !== gag && shown) for (const thing of things.get(shown)!.values()) thing.visible = false;
       shown = gag;
+      // With nothing in it to show, nobody has to go through it each frame.
+      group.visible = gag?.things !== undefined;
       if (!gag) return;
       for (const name of gag.hides ?? []) {
         const piece = apartment.pieces[name]!;

@@ -39,6 +39,11 @@ from toy_shapes import (  # noqa: E402
 import gag_clips_busy  # noqa: E402
 import gag_clips_couch  # noqa: E402
 import gag_clips_kitchen  # noqa: E402
+import gag_clips_more_couch  # noqa: E402
+import gag_clips_more_kitchen  # noqa: E402
+
+# Where the clips of his gags at home are written, a file for each group.
+GAG_FILES = (gag_clips_couch, gag_clips_kitchen, gag_clips_busy, gag_clips_more_couch, gag_clips_more_kitchen)
 
 OUT = sys.argv[sys.argv.index("--") + 1]
 
@@ -832,7 +837,7 @@ CLIPS = {
 
 # His gags at home: a file for each part of it. They get this file's clips and
 # helpers, to start from the pose of the action each is a moment of.
-for gags in (gag_clips_couch, gag_clips_kitchen, gag_clips_busy):
+for gags in GAG_FILES:
     CLIPS.update(gags.gag_clips(sys.modules[__name__]))
 
 # Heights the viewer lifts him by (visuals.ts: characters.mando).
@@ -879,7 +884,7 @@ BREATH = {"lieDown": [(0, 0), (2.5, 1), (5, 0)]}
 # Where his hips go and how he breathes in his gags at home: a file that needs
 # it has a `hips_moves(base)` or a `breaths(base)`, written as the two above
 # are. Every clip he sits in needs its hips at (0, base.SIT_RAISE, 0).
-for gags in (gag_clips_couch, gag_clips_kitchen, gag_clips_busy):
+for gags in GAG_FILES:
     for table, name in ((HIPS_MOVES, "hips_moves"), (BREATH, "breaths")):
         if hasattr(gags, name):
             table.update(getattr(gags, name)(sys.modules[__name__]))

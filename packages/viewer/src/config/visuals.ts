@@ -3885,6 +3885,11 @@ export interface KimiThingMoment extends Omit<CloudKey, "on"> {
   readonly on: "her" | "place" | "leftWing" | "rightWing";
 }
 
+/** A second helping for the couch and the bed, so the same gags don't come round too soon. */
+const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+/** The same for the kitchen, talking and searching. */
+const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+
 /** One of Kimi's gags inside what she's already doing. */
 export interface KimiActionGag {
   /** What she has to be doing for it. */
@@ -3939,12 +3944,15 @@ const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {};
 /** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
 const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {};
 
+/** A second helping of hers, for all she does. */
+const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {};
+
 /** Taking turns with the gags (characters/gag-turns.ts), in real seconds: how soon the first one comes, how long between two of the same one's, the pause after any of them, and how long Kimi may take to get to hers. */
 const GAGS = {
   kimi: KIMI_GAGS,
   /** The gags inside what they're doing at home, his and hers. */
-  mandoHome: { ...MANDO_COUCH_GAGS, ...MANDO_KITCHEN_GAGS, ...MANDO_BUSY_GAGS },
-  kimiHome: { ...KIMI_PERSUADING_GAGS, ...KIMI_HELPING_GAGS },
+  mandoHome: { ...MANDO_COUCH_GAGS, ...MANDO_KITCHEN_GAGS, ...MANDO_BUSY_GAGS, ...MANDO_COUCH_MORE_GAGS, ...MANDO_KITCHEN_MORE_GAGS },
+  kimiHome: { ...KIMI_PERSUADING_GAGS, ...KIMI_HELPING_GAGS, ...KIMI_MORE_GAGS },
   first: { mando: [3, 5], kimi: [7, 12] } as const,
   gap: { mando: [9, 18], kimi: [20, 40] } as const,
   between: 2,

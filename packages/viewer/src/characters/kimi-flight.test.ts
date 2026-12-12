@@ -124,6 +124,32 @@ describe("Kimi with nothing to do", () => {
       expect(Math.min(...turns)).toBeLessThan(degrees(-15));
     }
   });
+
+  it("fidgets now and then: a drift to the side, a small hop, a tilt of her head", () => {
+    const director = opened({ kimi: null });
+    const { body, head } = director.kimi.pieces;
+    const [side, up, tilt]: number[][] = [[], [], []];
+    run(director, 20, () => {
+      side!.push(body!.position.x);
+      up!.push(body!.position.y);
+      tilt!.push(head!.rotation.z);
+    });
+    const range = (values: number[]): number => Math.max(...values) - Math.min(...values);
+    expect(range(side!)).toBeGreaterThan(0.2);
+    // More than she bobs.
+    expect(range(up!)).toBeGreaterThan(0.15);
+    expect(Math.max(...tilt!)).toBeGreaterThan(degrees(15));
+  });
+
+  it("keeps still while a line is being said, as they look at each other", () => {
+    const director = opened({ kimi: null });
+    const side: number[] = [];
+    run(director, 20, () => {
+      director.hear("mando", 1);
+      side.push(director.kimi.pieces.body!.position.x);
+    });
+    expect(Math.max(...side.slice(60)) - Math.min(...side.slice(60))).toBeLessThan(0.02);
+  });
 });
 
 /** What she holds, and what of her work shows in the room. */

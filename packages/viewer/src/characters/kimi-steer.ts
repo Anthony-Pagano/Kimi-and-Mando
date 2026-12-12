@@ -14,6 +14,8 @@ export interface KimiSteering {
   look(him: { readonly head: Vector3; readonly feet: Vector3 } | null): void;
   /** Where to head for right now, to get from one point to another: written into `out`. */
   headFor(from: Vector3, to: Vector3, out: Vector3): Vector3;
+  /** Whether a point is clear of everything but Mando. */
+  free(point: Vector3): boolean;
   /** Moves a point beside Mando clear of everything: over his head, if what's in the way would push it into him. */
   clear(point: Vector3): void;
   /** Moves a point out of whatever has moved onto it: a door, or Mando. Returns whether anything had. */
@@ -217,6 +219,9 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
         past(from, aim.copy(out), box, out);
       }
       return out;
+    },
+    free(at) {
+      return solid.every((box) => box === him || room(at, box) >= keeps(box));
     },
     clear(at) {
       let moved = false;

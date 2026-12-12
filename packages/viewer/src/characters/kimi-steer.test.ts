@@ -260,3 +260,39 @@ describe.each([["at his ease", 0], ["in a hurry", 1]])("Kimi beside him as he co
     for (const [action, gap] of nearest) expect(gap, `on his way to ${action}`).toBeGreaterThan(0.4);
   });
 });
+
+describe("Kimi fidgeting beside him", () => {
+  it("stays clear of his head, the furniture and the walls, wherever he is", () => {
+    setDoors("shut");
+    const places: [MandoLocation, MandoActionName | null][] = [
+      ["livingArea", null], ["livingArea", "watchTv"], ["livingArea", "nap"], ["livingArea", "filmContent"], ["livingArea", "talkToKimi"],
+      ["kitchen", null], ["kitchen", "eatFromFridge"], ["kitchen", "cookMeal"], ["kitchen", "doDishes"], ["kitchen", "talkToKimi"],
+      ["bedroom", null], ["bedroom", "scrollPhone"], ["bedroom", "sleep"], ["bedroom", "lateNightGrind"], ["bedroom", "talkToKimi"],
+      ["bathroom", null], ["bathroom", "shower"], ["bathroom", "talkToKimi"],
+    ];
+    const through = new Set<string>();
+    const [head, feet] = [new Vector3(), new Vector3()];
+    const fidgets = new Set<string>();
+    places.forEach(([location, action], index) => {
+      const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+      const body = director.kimi.pieces.body!;
+      const rest = body.position.clone();
+      director.apply({ state: { ...start, mando: { ...start.mando, location, activity: action && { action, startedAt: index, endsAt: index + 1000 } }, kimi: { ...start.kimi, activity: null } }, log: [], pace: 0 });
+      setDoors("shut");
+      for (let t = 0; t < 34; t += FRAME * 2) {
+        director.tick(FRAME * 2);
+        // Where her feet would be, the fidgeting counted in.
+        const { position, rotation } = director.kimi.root;
+        feet.copy(body.position).sub(rest).applyEuler(rotation);
+        if (t > 5 && Math.hypot(feet.x, feet.z) > 0.1) fidgets.add([location, action].join(" ").trim());
+        const her = herself(feet.add(position));
+        for (const [name, box] of solid.still) if (box.intersectsBox(her)) through.add(`${location} ${action}: ${name}`);
+        director.mando.pieces.head!.localToWorld(head.set(0, mandoConfig.headMiddle, 0));
+        if (new Box3().setFromCenterAndSize(head, HEAD).intersectsBox(her)) through.add(`${location} ${action}: him`);
+      }
+    });
+    expect([...through]).toEqual([]);
+    // In the shower there's no room for it, so there she stays put.
+    expect(places.map((place) => place.join(" ").trim()).filter((place) => !fidgets.has(place))).toEqual(["bathroom shower"]);
+  });
+});

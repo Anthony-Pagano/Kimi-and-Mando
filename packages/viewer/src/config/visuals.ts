@@ -2096,7 +2096,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "frozen", "innocent"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "frozen", "innocent"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -2158,10 +2158,23 @@ export interface KimiGesture {
   readonly listens?: boolean;
 }
 
+const SLOW_LOOK_ROUND: KimiMove = { part: "headTurn", by: 20, shape: "swing", lasts: 6, every: 6 };
+
 const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   none: { listens: true },
   // With nothing to do: a slow look round, so she's plainly awake.
-  awake: { listens: true, moves: [{ part: "headTurn", by: 20, shape: "swing", lasts: 6, every: 6 }] },
+  awake: { listens: true, moves: [SLOW_LOOK_ROUND] },
+  // The same where she has the room for it, and now and then she fidgets: a drift to the side and back, a small hop, a tilt of her head. The times don't fit into each other, so it never looks like a loop.
+  fidget: {
+    listens: true,
+    moves: [
+      SLOW_LOOK_ROUND,
+      { part: "side", by: 0.14, shape: "swing", lasts: 3.4, every: 11, after: 2.5 },
+      { part: "roll", by: 12, shape: "swing", lasts: 3.4, every: 11, after: 2.5 },
+      { part: "up", by: 0.2, shape: "loop", lasts: 1, every: 11, after: 8.3 },
+      { part: "headTilt", by: 22, shape: "hold", lasts: 1.6, every: 7, after: 4 },
+    ],
+  },
   // Two quick hops.
   hello: { listens: true, bob: 0, moves: [{ part: "up", by: 0.12, shape: "loop", lasts: 0.8, times: 2 }] },
   // Level with him, leaning in, head bobbing in bursts as she talks, and a little closer with each.
@@ -2871,7 +2884,7 @@ const ROUND_THE_MEAL: readonly Vec3[] = [
 
 /** How each of Kimi's actions looks (packages/viewer/plans/2026-12-12-viewer-looks-kimi.md). */
 const KIMI_LOOKS = {
-  wait: all({ at: "mando", gesture: "awake" }),
+  wait: all({ at: "mando", gesture: "fidget" }),
   // The four ways she talks to him are told apart by height and by which way she's turned: her head is too small to see.
   talkToMando: all({ at: "mando", comesRound: true, turned: 0, gesture: "talk" }),
   encourageOrPraise: all({ at: "mando", comesRound: true, turned: 0, gesture: "praise", effects: ["hearts"] }),
@@ -3087,7 +3100,7 @@ const CHARACTERS = {
   kimi: {
     model: KIMI_MODEL,
     /** How each of her actions looks, and what she does with none: beside Mando, or wandering while he's away. */
-    idle: all({ at: "mando", gesture: "awake" }),
+    idle: all({ at: "mando", gesture: "fidget" }),
     looks: KIMI_LOOKS as Readonly<Record<KimiActionName, KimiLook>>,
     foundOut: KIMI_FOUND_OUT,
     /**
@@ -3384,6 +3397,13 @@ export const VISUALS = {
 
   /** How the light changes through the day (below, `lights` is by day). */
   daylight: DAYLIGHT,
+  /**
+   * When the time jumps (the made-up day goes from one thing to the next),
+   * the light goes over to it: each second it closes about this many times
+   * the gap that's left, so 1.5 takes about 2 seconds. It goes there at once
+   * if the time goes back, or jumps more than `mostHours`.
+   */
+  daylightCatchUp: { rate: 1.5, mostHours: 12 },
 
   lights: {
     /**
@@ -3397,13 +3417,6 @@ export const VISUALS = {
       intensity: DAY.soft,
     },
     /** One warm "sun" that casts the shadows, from the front left. */
-  /**
-   * When the time jumps (the made-up day goes from one thing to the next),
-   * the light goes over to it: each second it closes about this many times
-   * the gap that's left, so 1.5 takes about 2 seconds. It goes there at once
-   * if the time goes back, or jumps more than `mostHours`.
-   */
-  daylightCatchUp: { rate: 1.5, mostHours: 12 },
     key: {
       color: DAY.main,
       intensity: DAY.strength,

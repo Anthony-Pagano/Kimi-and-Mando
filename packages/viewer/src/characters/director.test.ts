@@ -393,8 +393,11 @@ describe("the director", () => {
     };
     expect(toMando()).toBeLessThan(degrees(4));
     expect(Math.abs(head.rotation.z)).toBeGreaterThan(degrees(10));
-    run(director, VISUALS.characters.kimi.motion.listen.seconds + 3);
-    expect(Math.abs(head.rotation.z)).toBeLessThan(degrees(1));
+    run(director, VISUALS.characters.kimi.motion.listen.seconds + 1);
+    // Upright again, in between her own little tilts.
+    const tilts: number[] = [];
+    run(director, 4, () => tilts.push(Math.abs(head.rotation.z)));
+    expect(Math.min(...tilts)).toBeLessThan(degrees(1));
   });
 
   it("looks him in the face, leaning in, when she's the one talking", () => {

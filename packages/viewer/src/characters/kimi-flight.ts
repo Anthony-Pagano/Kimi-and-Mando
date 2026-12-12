@@ -223,6 +223,15 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     return velocity.length();
   }
 
+  /** How far to each side she drifts as she fidgets, in metres. */
+  const drift = Math.max(...config.gestures.fidget.moves!.filter(({ part }) => part === "side").map(({ by }) => by));
+
+  /** Whether she has room to fidget where she's going to be: to her left and to her right. */
+  function roomToFidget(): boolean {
+    const angle = degrees(facing);
+    return [drift, -drift].every((by) => steering.free(aim.set(goal.x + Math.cos(angle) * by, goal.y, goal.z - Math.sin(angle) * by)));
+  }
+
   /** Which way she wants to face, in degrees. */
   function wantedFacing(stage: KimiStage, at: KimiStage["at"], view: KimiView): number {
     const { mando, speaker } = view;
@@ -324,7 +333,10 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       kimi.root.rotation.y = degrees(facing);
       // With him away, there's nobody to do it to.
       const acting = there && at === stage.at;
-      const gesture = at !== stage.at ? "none" : acting ? stage.gesture : (stage.flying ?? "none");
+      const wants = at !== stage.at ? "none" : acting ? stage.gesture : (stage.flying ?? "none");
+      const attending = view.speaker !== null && view.mando.home;
+      // While a line is being said they look at each other: no fidgeting then, nor where there's no room for it.
+      const gesture = wants === "fidget" && (attending || !roomToFidget()) ? "awake" : wants;
       // On her rounds it's only the scrubbing that lets anything out, not the look at it after.
       effects = acting && !(at === "rounds" && seconds > rounds.scrubs) ? (stage.effects ?? []) : [];
       const letGo = there && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
@@ -334,7 +346,6 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       holds = at !== stage.at || gone ? null : (stage.holds ?? null);
       ringLight = stage.ringLight === "on" || (stage.ringLight === "flickers" && there && flickerAt(partSeconds, visuals));
       things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];
-      const attending = view.speaker !== null && view.mando.home;
       animator.update(frame, {
         speed,
         lookAt: attending ? view.mando.head : null,

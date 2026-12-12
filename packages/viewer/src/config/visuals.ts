@@ -2301,6 +2301,8 @@ export const CLIP_NAMES = [
   "nodsOffAtTv",
   "sinksScrolling",
   "heartByAccident",
+  "scratchAndKick",
+  "wideAwake",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2495,6 +2497,8 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   nodsOffAtTv: DRAWN_STAND_INS.sit,
   sinksScrolling: DRAWN_STAND_INS.sitPhone,
   heartByAccident: DRAWN_STAND_INS.sitPhone,
+  scratchAndKick: DRAWN_STAND_INS.lieDown,
+  wideAwake: DRAWN_STAND_INS.lieDown,
 };
 
 /**
@@ -7310,6 +7314,20 @@ const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       },
     },
   },
+  // --- Naps ---
+  // He scratches his belly in his sleep, and his foot kicks like a dog's for as long as he does.
+  scratchAndKick: { during: "nap", seconds: 5.6, clip: "scratchAndKick" },
+  // He sits up, wide awake, remembers he has nothing to do, and lies down again.
+  wideAwake: {
+    during: "nap",
+    seconds: 5.6,
+    clip: "wideAwake",
+    faces: [
+      { at: 0.4, face: "excited" },
+      { at: 2.35, face: "bored" },
+      { at: 4, face: "asleep" },
+    ],
+  },
 };
 // --- His second helping of gags in the kitchen, and while he talks or searches ---
 // The clips are in blender/gag_clips_more_kitchen.py. Every `at` below is a
@@ -8554,6 +8572,8 @@ const CHARACTERS = {
         nodsOffAtTv: "sit",
         sinksScrolling: "sit",
         heartByAccident: "sit",
+        scratchAndKick: "lie",
+        wideAwake: "lie",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -8666,6 +8686,8 @@ const CHARACTERS = {
         nodsOffAtTv: "nodsOffAtTv",
         sinksScrolling: "sinksScrolling",
         heartByAccident: "heartByAccident",
+        scratchAndKick: "scratchAndKick",
+        wideAwake: "wideAwake",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

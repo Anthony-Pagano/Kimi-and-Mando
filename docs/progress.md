@@ -287,7 +287,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - Round 5, the goodbye and the hello at the front door (2026-12-12, waiting for review).
   - He stops for the work clothes Kimi laid out and carries them out (`viaFor` in his looks). The made-up day gives his shift 14 s more for it.
   - Kimi sees him off, and is there when he's back, if she has nothing of her own to do (`door` in her config, `src/characters/kimi-flight.ts`).
-  - Known: in the made-up day she's tidying when he comes home, so the hello shows only with the live world or on another day.
+  - In the made-up day she has done tidying at 12:30 and waits for him at the door, so the page without a live world shows the hello.
 
 - Round 6, Kimi and the room (2026-12-12, waiting for review).
   - Kimi's plan is a white sheet with blue lines and her video idea a yellow square, so the two are told apart from the camera's first place. The wall lamp is a lamp on an arm.

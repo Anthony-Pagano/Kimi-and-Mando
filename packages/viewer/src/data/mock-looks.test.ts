@@ -90,6 +90,10 @@ describe("the made-up day", () => {
     const { kimiSpots, kimi } = VISUALS.characters;
     /** Seconds settled, by action (and when it began) and spot. */
     const settled = new Map<string, number>();
+    /** Seconds Kimi has been at the front door with nothing else to do; and that and her mood, each time he came home. */
+    let atDoor = 0;
+    const homecomings: { waited: number; mood: string }[] = [];
+    let out = false;
     const step = 1 / 5;
     // Its beats, and the wait before the first: the last beat plays to its end too.
     const daySeconds = MOCK_DAY.reduce((sum, beat) => sum + (beat.realSeconds ?? VISUALS.mock.secondsPerBeat), VISUALS.mock.secondsPerBeat);
@@ -97,6 +101,11 @@ describe("the made-up day", () => {
       vi.advanceTimersByTime(step * 1000);
       director.tick(step);
       const hers = shown!.state.kimi.activity;
+      const home = shown!.state.mando.location !== "away";
+      if (out && home) homecomings.push({ waited: atDoor, mood: director.moods.kimi });
+      out = !home;
+      const { at: door } = kimiSpots.atFrontDoor;
+      atDoor = !hers && Math.hypot(director.kimi.root.position.x - door[0], director.kimi.root.position.z - door[1]) < 0.1 ? atDoor + step : 0;
       if (hers) {
         const key = `${hers.action} ${hers.startedAt}`;
         const last = kimi.looks[hers.action].stages.at(-1)!;
@@ -125,6 +134,10 @@ describe("the made-up day", () => {
     source.stop();
     const tooShort = [...settled].filter(([, seconds]) => seconds < 5).map(([key, seconds]) => `${key}: ${seconds.toFixed(1)} s`);
     expect(tooShort).toEqual([]);
+    // Back from his shift, he finds her waiting at the door, and glad to see him.
+    expect(homecomings).toHaveLength(1);
+    expect(homecomings[0]!.waited).toBeGreaterThan(2);
+    expect(homecomings[0]!.mood).toBe("calm");
     expect([...kimiFinished].filter(([, done]) => !done)).toEqual([]);
     expect(new Set([...kimiFinished.keys()].map((key) => key.split(" ")[0])).size).toBe(KIMI_ACTIONS.length - 1); // all but waiting
     // Four stops of the clean and three for each search, at least.

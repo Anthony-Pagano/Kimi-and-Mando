@@ -447,6 +447,16 @@ export const MOCK_DAY: readonly Beat[] = [
     set: { atFinish: { apartment: { mess: 16 } } },
   },
   {
+    // Done tidying, with time to get to the front door before he's back at 12:50 (time runs on as fast as while she tidied).
+    at: "12:30",
+    who: "kimi",
+    action: "wait",
+    minutes: 0,
+    realSeconds: 10,
+    thought: "All done. He'll be home any minute. Not that I'm counting.",
+    speech: "",
+  },
+  {
     at: "12:52",
     who: "mando",
     action: "eatInstantNoodles",

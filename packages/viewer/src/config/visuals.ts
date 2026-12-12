@@ -2175,8 +2175,8 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTilt", by: 22, shape: "hold", lasts: 1.6, every: 7, after: 4 },
     ],
   },
-  // Glad he's back: two high hops, wings up and fast.
-  hello: { listens: true, pose: { wingLift: 40 }, wingSpeed: 2, bob: 0, moves: [{ part: "up", by: 0.32, shape: "loop", lasts: 1.2, times: 2 }] },
+  // Glad he's back: two high hops, wings up and fast, once the door is open far enough for him to see them.
+  hello: { listens: true, pose: { wingLift: 40 }, wingSpeed: 2, bob: 0, moves: [{ part: "up", by: 0.32, shape: "loop", lasts: 1.2, times: 2, after: 0.35 }] },
   // He's back, and she's had enough of today: sunk low, head and wings hanging, and one long sigh.
   sigh: { pose: { up: -0.22, pitch: 14, nod: 26, wingLift: -35 }, wingSpeed: 0.5, wingSwing: 8 / 35, bob: 0, moves: [{ part: "up", by: -0.06, shape: "loop", lasts: 1.6 }] },
   // Not speaking to him: nose in the air, wings folded flat, tail lashing.

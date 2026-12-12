@@ -5264,7 +5264,7 @@ const slowToss = (from: number, high: number, turned: number): readonly CloudKey
   { at: from + 1, on: "set", to: [-0.4, high, 0.38], turn: [30, turned + 180, 0], by: "up" },
   { at: from + 1.75, ...HELD, turn: [16, turned + 360, 0], by: "down" },
 ];
-const floatsUp = (from: number): readonly CloudKey[] => [
+const snoreFloatsUp = (from: number): readonly CloudKey[] => [
   { at: from, on: "set", to: [0.26, 1.42, 0.36], size: NONE },
   { at: from + 0.3, on: "set", to: [0.31, 1.52, 0.36], turn: [0, 0, -8] },
   { at: from + 1.1, on: "set", to: [0.45, 1.8, 0.36], turn: [0, 0, 8], size: [1.4, 1.4, 1.4], by: "evenly" },
@@ -5370,8 +5370,8 @@ const PIZZA_SHOP_MORE_GAGS: Readonly<Record<string, CloudAct>> = {
         { at: 7.95, ...atNose(2.2), by: "up" },
         { at: 8.05, ...atNose(2.4), size: NONE, by: "evenly" },
       ],
-      snoreZ: floatsUp(3.3),
-      nextSnoreZ: floatsUp(5.3),
+      snoreZ: snoreFloatsUp(3.3),
+      nextSnoreZ: snoreFloatsUp(5.3),
     },
   },
   // He stacks the boxes, proud. It leans. So does he.

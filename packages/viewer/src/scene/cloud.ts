@@ -1,9 +1,11 @@
-// The cloud in the sky while Mando is out, like a thought bubble, with him in
-// it at what he's out for: a second, smaller stage with its own camera and
-// its own soft light, drawn over the picture of the home once that's done. So
-// it keeps its place in the window however the camera turns, nothing at home
-// is ever in front of it, and its light falls on nothing else. The Mando in
-// it is a copy of the real one: the same shapes, with clips of his own going.
+// The cloud in the sky behind the home while Mando is out, with him in it at
+// what he's out for: a second, smaller stage with its own camera and its own
+// soft light, drawn once the picture of the home is done. Everything in it
+// counts as farther off than anything at home, so the walls stand in front of
+// it, and it only covers the empty floor outside, which is what the sky is
+// made of. It keeps its place in the window however the camera turns, and its
+// light falls on nothing else. The Mando in it is a copy of the real one: the
+// same shapes, with clips of his own going.
 //
 // When it's there is decided elsewhere (characters/director.ts), and so is
 // whose turn it is for a gag (characters/gag-turns.ts). What's in it is in
@@ -25,7 +27,6 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
-  Quaternion,
   Raycaster,
   Scene,
   SphereGeometry,
@@ -42,6 +43,7 @@ import { createMandoClothes } from "../characters/mando-clothes";
 import { createMandoFace } from "../characters/mando-face";
 import type { CharacterModel } from "../characters/models";
 import { lampsAt } from "./daylight";
+import { homeIn } from "./fit-camera";
 import { buildThing, createThingMover } from "./moving-things";
 import { softPicture } from "./particles";
 import { asOne, buildGroup } from "./shapes";
@@ -49,7 +51,7 @@ import { asOne, buildGroup } from "./shapes";
 /** What he can be doing in the cloud: the actions with a scene in the config. */
 export type CloudSceneName = MandoActionName;
 
-type Drawer = Pick<WebGLRenderer, "render" | "compile" | "getViewport" | "setViewport" | "clearDepth" | "autoClear">;
+type Drawer = Pick<WebGLRenderer, "render" | "compile" | "getViewport" | "setViewport" | "autoClear">;
 
 export interface Cloud {
   /** Any of it is there: he's out of the home as long as it is. */
@@ -62,41 +64,45 @@ export interface Cloud {
   readonly scene: Scene;
   /**
    * Moves it on by `seconds` (call every frame). `wanted` is what he should be
-   * seen at in it, or null to have it go away. `atOnce`: no puffing, it's been
+   * seen at in it, or null to have it go away. `atOnce`: no rising, it's been
    * there a while. `gag` is the one that's on.
    */
   update(seconds: number, now: { readonly wanted: CloudSceneName | null; readonly atOnce?: boolean; readonly gag: string | null; readonly time: EpochMs | null }): void;
-  /** Draws it over the picture of the home, in a window (or canvas) this big, in CSS pixels. */
+  /** Draws it behind what's in the picture of the home, in a window (or canvas) this big, in CSS pixels. */
   draw(renderer: Drawer, width: number, height: number): void;
-  /** What of it is at this point of a window this big (CSS pixels from its top left): him, the rest of the cloud, or null for nothing. */
-  at(x: number, y: number, width: number, height: number): "him" | "cloud" | null;
+  /** Whether he's at this point of a window this big (CSS pixels from its top left), and nothing else of the cloud is in front of him there. Something at home may be. */
+  shows(x: number, y: number, width: number, height: number): boolean;
   /** Gets the graphics card ready for it while the page loads, so it doesn't stop the picture as it first comes. */
   warmUp(renderer: Drawer): void;
 }
 
 /**
  * Where the middle of the cloud is in a window this big (from its top left),
- * and how wide it is, all in CSS pixels. If the sky over the home has room for
- * a bigger cloud than the one beside the kitchen wall (a phone held upright),
- * it goes up there.
+ * and how wide it is, all in CSS pixels: over the back wall, as big as the
+ * sky there has room for.
  */
 export function cloudPlace(width: number, height: number, visuals: Visuals): { readonly x: number; readonly y: number; readonly width: number } {
-  const { beside, above, counts } = visuals.cloud.place;
-  // How tall the home is in the window (scene/fit-camera.ts), and how far down it starts.
-  const home = Math.min(height, width / visuals.camera.narrowestShape);
-  const sky = (height - home) / 2;
-  const size = home * beside.size;
-  const big = Math.min(width * above.size, (sky - above.under) * above.fits);
-  if (big > size) return { x: width * (1 / 2 + above.across), y: (above.under + sky) / 2, width: big };
-  const x = width / 2 + home * beside.at[0];
-  const y = height / 2 - home * beside.at[1];
-  // In a low window it would reach into the corner with his followers and coins. Left of them is the neon sign, so it goes lower instead.
-  const scale = size / visuals.cloud.width;
-  const corner = (width - counts.width - x) / scale;
-  // How far each ball that reaches under the corner goes up there.
-  const tops = visuals.cloud.puffs.map(([across, up, , radius]) => up + Math.sqrt(Math.max(0, radius ** 2 - Math.max(0, corner - across) ** 2)));
-  const under = visuals.cloud.puffs.map(([across, , , radius], index) => (across + radius > corner ? counts.foot + tops[index]! * scale : 0));
-  return { x, y: Math.max(y, ...under), width: size };
+  const { right, wall, foot, top, ends, round, most, spare, needs, counts } = visuals.cloud.place;
+  const { height: home, lower } = homeIn(width, height, visuals);
+  /** How high its middle is, so far from the left. */
+  const over = (x: number, size: number): number => height / 2 + lower - home * (wall.up + wall.rises * (right - (x - width / 2) / home)) - foot * size;
+  /** Where it would be if it were this big, and how much sky that leaves over it. */
+  function tried(size: number) {
+    let x = Math.min(width / 2 + right * home, width - ends * size);
+    // Up beside his followers and coins, his head stays left of them.
+    if (over(x, size) - counts.cap * size < counts.foot) x = Math.min(x, width - counts.width - counts.side * size);
+    const y = over(x, size);
+    const ceiling = x - round * size < needs.width ? needs.foot : spare;
+    return { x, y, sky: y - top * size - ceiling };
+  }
+  // The biggest that fits: half of what's still possible at a time.
+  let [fits, size] = [0, width * most];
+  if (tried(size).sky < 0) {
+    for (let step = size / 2; step > 0.1; step /= 2) if (tried(fits + step).sky >= 0) fits += step;
+    size = fits;
+  }
+  const { x, y } = tried(size);
+  return { x, y, width: size };
 }
 
 /** A copy of him that shares his shapes but has its own colours, so drawing it in another light doesn't get in the way of the first one's. Nothing he holds is in it. */
@@ -150,17 +156,21 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
   const middle = new Vector3(...config.middle);
   camera.position.set(middle.x, middle.y + distance * Math.sin(degrees(down)), middle.z + distance * Math.cos(degrees(down)));
   camera.lookAt(middle);
+  // All it sees is pressed into the last bit of how far off things can be, behind everything at home.
+  camera.updateProjectionMatrix();
+  camera.projectionMatrix.premultiply(new Matrix4().makeTranslation(0, 0, config.behind).scale(new Vector3(1, 1, 1 - config.behind)));
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
   // --- The cloud itself ------------------------------------------------------
-  /** Everything, drifting a little. */
+  /** Everything, drifting a little. It grows from its middle. */
   const all = new Group();
   scene.add(all);
-  const puffs = [...config.puffs, ...config.trail];
+  const { puffs } = config;
   const puffColour = new MeshStandardMaterial({ ...visuals.matte });
   const balls = new InstancedMesh(new SphereGeometry(1, visuals.rounding.curveSegments, visuals.rounding.curveSegments / 2), puffColour, puffs.length);
-  // They move and grow: never left out because of where they were at first.
-  balls.frustumCulled = false;
-  /** What grows with the cloud, from its middle: the wall, the set and him. */
+  puffs.forEach(([x, y, z, radius], index) => balls.setMatrixAt(index, new Matrix4().makeTranslation(x, y, z).scale(new Vector3().setScalar(radius))));
+  balls.position.copy(middle);
+  /** The wall behind him, the glow and the stage. */
   const inside = new Group();
   inside.position.copy(middle);
   const wallColour = new MeshBasicMaterial();
@@ -230,31 +240,16 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
     floor.position.set(-middle.x, up - middle.y, -middle.z);
   }
 
-  /** The size of something that's `share` of the way there: coming, it grows a little too big, then settles. */
-  function grown(share: number): number {
-    if (!coming) return share;
-    const { over } = config.puffing;
-    const left = share - 1;
-    return Math.max(0, 1 + (over + 1) * left ** 3 + over * left ** 2);
-  }
-
-  // Scratch values reused every frame.
-  const matrix = new Matrix4();
-  const place = new Vector3();
-  const size = new Vector3();
-  const still = new Quaternion();
-  /** Each ball one after the other, the little ones under it first, and what's inside along with them. */
-  function showPuffs(): void {
-    const { spread, from, insideFrom } = config.puffing;
-    puffs.forEach(([x, y, z, radius], index) => {
-      const order = ((index + config.trail.length) % puffs.length) / puffs.length;
-      const own = MathUtils.clamp((there - order * spread) / (1 - spread), 0, 1);
-      // From the middle outwards.
-      const out = grown(own);
-      balls.setMatrixAt(index, matrix.compose(place.set(x, y, z).multiplyScalar(Math.min(1, from + (1 - from) * out)).add(middle), still, size.setScalar(Math.max(1e-4, radius * out))));
-    });
-    balls.instanceMatrix.needsUpdate = true;
-    inside.scale.setScalar(Math.max(1e-4, grown(MathUtils.clamp((there - insideFrom) / (1 - insideFrom), 0, 1))));
+  /** Has it up in its place, or part of the way there from behind the home. */
+  function rise(): void {
+    const { from, over } = config.rises;
+    const left = 1 - there;
+    const up = coming ? 1 - (over + 1) * left ** 3 + over * left ** 2 : 1 - left ** 2;
+    const size = Math.max(1e-4, 1 - left ** 2);
+    const drift = config.drift.height * Math.sin((2 * Math.PI * seconds) / config.drift.seconds);
+    all.scale.setScalar(size);
+    all.position.copy(middle).multiplyScalar(1 - size);
+    all.position.y += drift - from * (1 - up);
   }
 
   const mover = createThingMover({ set: floor, right: him.pieces.gripRight!, left: him.pieces.gripLeft!, head: him.pieces.head! });
@@ -277,12 +272,13 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
     return { x: place.x, y: place.y, side: (place.width / config.width) * sees };
   }
   const ray = new Raycaster();
-  /** Whether the ray hits something of this that's showing. */
-  function hits(part: Object3D): boolean {
-    return ray.intersectObject(part, true).some(({ object }) => {
+  /** How far along the ray this is, or Infinity if the ray misses all of it that's showing. */
+  function hitAt(part: Object3D): number {
+    const hit = ray.intersectObject(part, true).find(({ object }) => {
       for (let node: Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
       return true;
     });
+    return hit?.distance ?? Infinity;
   }
 
   return {
@@ -313,8 +309,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
       act = (gag === null ? undefined : built.spec.gags[gag]) ?? built.spec.plain;
       animator.play(act.clip);
       animator.update(frame);
-      all.position.y = config.drift.height * Math.sin((2 * Math.PI * seconds) / config.drift.seconds);
-      showPuffs();
+      rise();
       lightUp(time);
       const into = animator.seconds;
       face.show(act.faces.findLast((each) => each.at <= into)?.face ?? act.faces[0]!.face);
@@ -328,25 +323,22 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
       const { x, y, side } = square(width, height);
       const before = renderer.getViewport(new Vector4());
       const { autoClear } = renderer;
-      // Over what's drawn already, and in front of all of it. The graphics card counts up from the bottom.
+      // Behind what's drawn already. The graphics card counts up from the bottom.
       renderer.setViewport(x - side / 2, height - y - side / 2, side, side);
       renderer.autoClear = false;
-      renderer.clearDepth();
       renderer.render(scene, camera);
       renderer.autoClear = autoClear;
       renderer.setViewport(before);
     },
-    at(x, y, width, height) {
-      if (there === 0) return null;
+    shows(x, y, width, height) {
+      if (there === 0) return false;
       const { x: middleX, y: middleY, side } = square(width, height);
       const point = new Vector2((x - middleX) / (side / 2), (middleY - y) / (side / 2));
-      if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return null;
+      if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return false;
       camera.updateMatrixWorld();
       ray.setFromCamera(point, camera);
-      if (hits(him.root)) return "him";
-      // The glow round it at night isn't something to click.
-      balls.computeBoundingSphere();
-      return hits(balls) || hits(wall) || hits(floor) ? "cloud" : null;
+      const far = hitAt(him.root);
+      return far < Infinity && hitAt(balls) > far;
     },
     warmUp(renderer) {
       const before = renderer.getViewport(new Vector4());

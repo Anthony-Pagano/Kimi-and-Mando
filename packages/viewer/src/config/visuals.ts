@@ -3764,24 +3764,24 @@ const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { w
 
 /**
  * The cloud he's in while he's out (scene/cloud.ts): a little stage of its
- * own, drawn over the picture of the home. It keeps its place in the window
- * however the camera turns. It has its own two lights, which the home's
- * things know nothing of. Its sizes are in metres on its own stage: he's as
- * big there as at home, `width` is how wide the cloud is there, and the
- * window decides how big that gets to be.
+ * own in the sky behind the home, which the back wall stands in front of. It
+ * keeps its place in the window however the camera turns. It has its own two
+ * lights, which the home's things know nothing of. Its sizes are in metres on
+ * its own stage: he's as big there as at home, `width` is how wide the middle
+ * of the cloud is there, without the low ends at its sides, and the window
+ * decides how big that gets to be.
  */
 const CLOUD = {
   scenes: CLOUD_SCENES,
   width: 2.26,
   /** Where its middle is on its stage. */
   middle: vec3(0, 1.12, 0),
-  /** Each ball it's made of: where its middle is, measured from the cloud's, and how big. Those behind him go round; those in front hide the foot of the counter. */
+  /** Each ball it's made of: where its middle is, measured from the cloud's, and how big. The first ones go round behind him, then come those in front, which hide the foot of the counter, and the low ends that reach along behind the home. */
   puffs: [
-    [-0.86, -0.06, -0.5, 0.24], [-0.76, 0.26, -0.55, 0.3], [-0.42, 0.5, -0.6, 0.27], [-0.02, 0.5, -0.62, 0.38], [0.4, 0.5, -0.6, 0.28], [0.75, 0.28, -0.55, 0.31], [0.88, -0.04, -0.5, 0.23],
+    [-0.86, -0.06, -0.5, 0.24], [-0.76, 0.26, -0.55, 0.3], [-0.42, 0.44, -0.6, 0.27], [-0.02, 0.44, -0.62, 0.38], [0.4, 0.44, -0.6, 0.28], [0.75, 0.28, -0.55, 0.31], [0.88, -0.04, -0.5, 0.23],
     [-0.84, -0.42, 0.3, 0.27], [-0.5, -0.72, 0.62, 0.27], [-0.16, -0.76, 0.7, 0.2], [0.2, -0.75, 0.66, 0.28], [0.55, -0.74, 0.64, 0.21], [0.84, -0.44, 0.3, 0.28],
+    [-1.56, 0, -0.62, 0.23], [-1.2, 0.02, -0.6, 0.31], [1.2, -0.16, -0.55, 0.33], [1.58, -0.3, -0.6, 0.25],
   ] as readonly (readonly [x: number, y: number, z: number, radius: number])[],
-  /** The two little ones under it, as under a thought. */
-  trail: [[0.84, -0.86, 0.3, 0.085], [1, -1, 0.3, 0.05]] as readonly (readonly [x: number, y: number, z: number, radius: number])[],
   /** The wall behind him: how wide and tall half of it is, and how far back. It hides behind the puffs round it. */
   wall: { half: [0.9, 0.62] as const, back: -0.62, up: -0.04 },
   /** How far it drifts up and down, in metres, and once in how many seconds. */
@@ -3790,33 +3790,42 @@ const CLOUD = {
   /** Its own camera: how far off, how far it looks down, in degrees, and how tall a piece of the stage it sees. All of it that he may throw something through. */
   camera: { distance: 7, down: 7, sees: 5.4 },
   /**
-   * Where it goes in the window. The home is as big as the window lets it
-   * be, and so is the cloud. Usually it's `beside` the home's back wall,
-   * between the neon sign and the corner with his followers and coins: `size`
-   * is its width, and `at` is how far right of the window's middle it is,
-   * and how far up, all as shares of the home's height in the window. On a
-   * phone held upright there's a lot of sky `above` the home: there it's
-   * halfway between the display along the top (its foot is `under` CSS
-   * pixels down) and the home, `size` of the window's width wide, or as wide
-   * as the sky is tall times `fits`, and `across` of the window's width to
-   * the right of its middle.
+   * Where it goes in the window: as big as there's sky for over the back
+   * wall. What's `foot` under its middle is level with the wall's edge there,
+   * and everything lower is behind the wall. What's on the home is a share of
+   * the home's height in the window, what's on the cloud a share of its
+   * width, and the rest is in CSS pixels.
    */
   place: {
-    beside: { size: 0.335, at: [0.552, 0.328] as const },
-    above: { size: 0.72, across: 0.04, under: 88, fits: 1.28 },
-    /** The corner with his followers and coins, in CSS pixels: how wide, and how far down it goes. In a low window the cloud goes lower, to stay under it. */
-    counts: { width: 196, foot: 60 },
+    /** How far right of the window's middle it is, if there's room for it there. */
+    right: 0.5,
+    /** The top of the back wall: how high over the middle of the home's picture it is at `right`, and how much higher for each bit further left. */
+    wall: { up: 0.2658, rises: 0.2526 },
+    /** How far these are from the cloud's middle: what's level with the wall's edge, its top, its ends, and the round of puffs behind him. */
+    foot: 0.225,
+    top: 0.363,
+    ends: 0.81,
+    round: 0.45,
+    /** It's never more of the window's width than this, and the sky over it is never less than this many pixels. */
+    most: 0.6,
+    spare: 5,
+    /** The corner with his needs, which it stays under: how wide it is, and how far down it goes. */
+    needs: { width: 300, foot: 92 },
+    /** The corner with his followers and coins, with room for big numbers. They may be over the puffs, but not over him: the top of his cap is `cap` over the cloud's middle, and he reaches `side` to the right of it. */
+    counts: { width: 250, foot: 56, cap: 0.19, side: 0.2 },
   },
+  /** How far off everything in it counts as being, from 0 (right at the camera) to 1 (as far as the camera sees): farther than anything at home. */
+  behind: 0.999,
 
   /** Seconds after he's out of the door that it comes, and the seconds it takes. */
   comesAfter: 0.7,
-  comes: 0.8,
+  comes: 1.2,
   /** It goes once the world has him home, and takes so long. Then he comes in. */
-  goes: 0.4,
+  goes: 0.6,
   /** It doesn't come at all if he's back within this many real seconds. */
   shortest: 5.6,
-  /** How much of the time it comes in is gone before the last puff starts to grow, and how far each grows past its size before it settles. They also move outwards as they grow, from `from` of their way. He and the shop follow the first puffs: they start to grow once `insideFrom` of the time is gone. */
-  puffing: { spread: 0.55, over: 1.6, from: 0.4, insideFrom: 0.35 },
+  /** It rises from behind the home and sinks back there: from how far under its place, in metres, growing as it comes. It goes a little too high first (`over`: more is further), and settles. */
+  rises: { from: 1.15, over: 1.1 },
 
   /** Its light: the same by day and at night, so he's as well lit as ever. */
   light: { sky: "#FFF6EA", ground: "#F0C9A0", soft: 1.75, main: "#FFEBD2", strength: 1.5, from: vec3(-3, 4, 6) },
@@ -4953,7 +4962,9 @@ export const VISUALS = {
 
   camera: {
     /** Vertical field of view in degrees (three.js measures it in degrees). */
-    fov: 28,
+    fov: 29.4,
+    /** In a wide window the whole picture is this much lower, as a share of the window's height: it leaves some sky over the back walls, for the cloud he's in while he's out. */
+    lower: 0.035,
     near: 0.1,
     far: 200,
     /** Where the camera starts: up and to the side, looking down at the apartment. */
@@ -4965,7 +4976,7 @@ export const VISUALS = {
      * framed for. In a narrower one the camera sees more, to keep the whole
      * home in view.
      */
-    narrowestShape: 1.7,
+    narrowestShape: 1.615,
   },
 
   /**

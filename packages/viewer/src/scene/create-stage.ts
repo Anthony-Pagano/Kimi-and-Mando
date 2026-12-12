@@ -61,6 +61,9 @@ export function createStage(visuals: Visuals): Stage {
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
+  // It's drawn first, and leaves no trace of how far off it is: seen from up here it's the sky too, and the cloud he's in while he's out goes over it, behind the home (scene/cloud.ts).
+  floor.renderOrder = -1;
+  floor.material.depthWrite = false;
   scene.add(floor);
 
   const { camera: cameraConfig } = visuals;

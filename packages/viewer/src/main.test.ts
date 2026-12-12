@@ -21,7 +21,6 @@ vi.mock("three", async (original) => ({
       return place;
     }
     setViewport(): void {}
-    clearDepth(): void {}
     compile(): void {}
     setAnimationLoop(frame: (now: number) => void): void {
       drawn.frame = frame;

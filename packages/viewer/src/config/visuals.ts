@@ -11158,8 +11158,8 @@ const CHARACTERS = {
     glb: {
       /** Where the file is served from (packages/viewer/public/...). */
       path: "/models/mando.glb",
-      /** How long to wait for the file before giving up and using the placeholder, in seconds. */
-      waitSeconds: 10,
+      /** How long to wait for the file before giving up and using the placeholder, in seconds. It's about 8 MB, which takes a slow connection a while. */
+      waitSeconds: 30,
       /** The clip name inside the file for each of the viewer's clips. */
       clipNames: {
         idle: "idle",
@@ -11358,7 +11358,7 @@ const CHARACTERS = {
       /** Where the file is served from (packages/viewer/public/...). */
       path: "/models/kimi.glb",
       /** How long to wait for the file before giving up and using the placeholder, in seconds. */
-      waitSeconds: 10,
+      waitSeconds: 30,
       /**
        * The pieces her motion turns, each a joint at the point it turns
        * about, named as in the placeholder. The motion sets the body's and

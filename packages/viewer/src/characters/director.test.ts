@@ -430,9 +430,10 @@ describe("the director", () => {
     run(director, 15);
     expect([director.inPlace("mando"), director.inPlace("kimi")]).toEqual([true, true]);
     // Leaving: he says it as he goes.
+    expect(director.leaving("mando")).toBe(false);
     director.apply(update("away", "workShift"));
     run(director, 0.5);
-    expect(director.inPlace("mando")).toBe(true);
+    expect([director.inPlace("mando"), director.leaving("mando")]).toEqual([true, true]);
     // Alone she just flies about: one place is as good as another.
     run(director, 12);
     expect(director.inPlace("kimi")).toBe(true);
@@ -685,6 +686,14 @@ describe("the director", () => {
         expect(director.mandoClip, name).toBe("walk");
         expect(floorPointOf(director), name).not.toEqual(from);
       }
+    });
+
+    it("isn't in place to say his next line while he's still taking the news in", () => {
+      director.apply(update("livingArea", "postContent"));
+      run(director, 0.5);
+      director.apply(withLog(update("kitchen", "cookMeal"), [posted("flop")]));
+      run(director, 1);
+      expect(director.inPlace("mando")).toBe(false);
     });
 
     it("stops reacting if he stays where he is", () => {

@@ -50,6 +50,8 @@ export interface Director {
   catchUp(entries: readonly LogEntry[]): void;
   /** Whether a character is where they'll say their next line: at their place, or on the way out (it has to come before he's gone). */
   inPlace(who: "mando" | "kimi"): boolean;
+  /** Whether a character is on the way out of the home (only Mando ever is). */
+  leaving(who: "mando" | "kimi"): boolean;
   /** Someone says a line aloud, now: Kimi pays attention to it for a while. */
   hear(who: "mando" | "kimi"): void;
   /** Takes in a world update: sets where each of them is heading. */
@@ -340,7 +342,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     catchUp(entries) {
       feel(nextMoods(DEFAULT_MOODS, entries));
     },
-    inPlace: (who) => (who === "mando" ? settled() || moves.target === "away" : flight.there),
+    // While he still takes in what came of his video, he isn't where his next line belongs.
+    inPlace: (who) => (who === "mando" ? (settled() && actionNow() === lastAction) || moves.target === "away" : flight.there),
+    leaving: (who) => who === "mando" && world?.mando.location === "away",
     hear(who) {
       speaker = who;
       attentionUntil = elapsed + config.kimi.motion.listen.seconds;

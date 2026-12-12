@@ -3473,6 +3473,8 @@ export const VISUALS = {
     readSeconds: { start: 1, perCharacter: 0.06, min: 2.5, max: 9 },
     /** After the thought, the line waits for whoever says it to get to their place: at most this many seconds more. */
     waitForPlace: 5,
+    /** On the way out of the home, the thought before a line stays at most this many seconds, so the line can be read before he's gone. */
+    leavingThought: 3,
     /** The puff: how many seconds it stays, the last `fade` of them fading away. */
     puffSeconds: { up: 3, fade: 0.6 },
   },

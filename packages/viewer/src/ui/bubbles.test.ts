@@ -17,11 +17,13 @@ const { waitForPlace, puffSeconds } = VISUALS.bubbles;
 function setUp() {
   /** Who is in place to speak, and whose lines Kimi has been told of. */
   const inPlace = { mando: true, kimi: true };
+  const leaving = { mando: false, kimi: false };
   const heard: string[] = [];
   const characters = {
     mando: placeholderMando(VISUALS),
     kimi: createKimi(VISUALS),
     inPlace: (who: "mando" | "kimi") => inPlace[who],
+    leaving: (who: "mando" | "kimi") => leaving[who],
     hear: (who: "mando" | "kimi") => heard.push(who),
   };
   characters.kimi.root.position.set(0.5, 1.2, 0);
@@ -34,7 +36,7 @@ function setUp() {
   const part = (who: "mando" | "kimi", kind: string): HTMLElement => element(who).querySelector(`.bubble.${kind}`)!;
   /** Everything open over someone's head, as text. */
   const open = (who: "mando" | "kimi"): string[] => [...element(who).querySelectorAll<HTMLElement>(".bubble")].filter((each) => !each.hidden).map((each) => each.textContent!);
-  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, heard };
+  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leaving, heard };
 }
 /** How long each stays up. */
 const reading = (text: string): number => readingSeconds(text.length, VISUALS);
@@ -111,6 +113,21 @@ describe("the bubbles", () => {
     expect(open("mando")).toEqual(["Hungry."]);
     bubbles.tick(0.1);
     expect(open("mando")).toEqual(["Lunch!"]);
+  });
+
+  it("cut a long thought short for someone on the way out, so the line can be read before they've gone", () => {
+    const { bubbles, open, leaving } = setUp();
+    leaving.mando = true;
+    const thought = "Four hours of smiling at customers. Rent's rent, I guess.";
+    bubbles.show([mandoTurn(1, thought, "Fine. One shift.", "aloud")]);
+    bubbles.tick(VISUALS.bubbles.leavingThought - 0.1);
+    expect(open("mando")).toEqual([thought]);
+    bubbles.tick(0.11);
+    expect(open("mando")).toEqual(["Fine. One shift."]);
+    // With nothing to say, there's no hurry.
+    bubbles.show([mandoTurn(2, thought)]);
+    bubbles.tick(VISUALS.bubbles.leavingThought + 0.1);
+    expect(open("mando")).toEqual([thought]);
   });
 
   describe("when time runs fast", () => {

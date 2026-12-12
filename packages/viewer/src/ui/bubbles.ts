@@ -29,6 +29,8 @@ export interface BubbleTarget {
 export interface BubbleStage extends Readonly<Record<Who, BubbleTarget>> {
   /** Whether a character is where they'll say their line. */
   inPlace(who: Who): boolean;
+  /** Whether a character is on the way out of the home. */
+  leaving(who: Who): boolean;
   /** Told when a line said aloud shows: that's when the other one hears it. */
   hear(who: Who): void;
 }
@@ -157,7 +159,8 @@ export function createBubbles(
     thought.hidden = false;
     speech.hidden = true;
     puff.hidden = true;
-    const thinking = readingSeconds(words.thought.length + refused.length, visuals);
+    let thinking = readingSeconds(words.thought.length + refused.length, visuals);
+    if (words.speech && stage.leaving(who)) thinking = Math.min(thinking, visuals.bubbles.leavingThought);
     bubbles.closesAt = now + thinking;
     bubbles.next = null;
     if (!words.speech) return;

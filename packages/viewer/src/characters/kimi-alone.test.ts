@@ -56,13 +56,15 @@ function inTheMiddleOf(name: string): Director {
 
 describe("Kimi home alone", () => {
   it("has every one of her gags in turn while he's at work, but none while he's home or she's busy", () => {
-    expect(hers(opened(world("away", "workShift", { gone: 60 })), 200)).toEqual(new Set(NAMES));
+    expect(hers(opened(world("away", "workShift", { gone: 60 })), 420)).toEqual(new Set(NAMES));
     expect(hers(opened(world("livingArea", "watchTv")), 60)).toEqual(new Set());
-    expect(hers(opened(world("away", "workShift", { gone: 60, kimi: "tidyApartment" })), 60)).toEqual(new Set());
+    // Busy, she may have one of those for what she's at, but none of these.
+    const busy = hers(opened(world("away", "workShift", { gone: 60, kimi: "tidyApartment" })), 60);
+    expect(NAMES.filter((name) => busy.has(name))).toEqual([]);
   }, 60_000);
 
   it("only looks up at the cloud when it's there", () => {
-    const shopping = hers(opened(world("away", "groceryRun", { gone: 60 })), 200);
+    const shopping = hers(opened(world("away", "groceryRun", { gone: 60 })), 420);
     expect(shopping).toEqual(new Set(NAMES.filter((name) => !gags.kimi[name]!.needsCloud)));
   }, 60_000);
 

@@ -2560,6 +2560,14 @@ const KIMI_SPOTS = {
   // A little way off the coffee table, to creep up on it; and her back to the front of the kitchen counter.
   creepingUp: { room: "livingArea", at: [1.8, 1.23], up: 0.75, facing: 306 },
   counterFront: { room: "livingArea", at: [1.45, -1.28], up: 0.2, facing: 0 },
+  // A dash away from the front door, where the audience still sees past it.
+  nearFrontDoor: { room: "livingArea", at: [4.2, 2.75], up: 0.95, facing: 90 },
+  // Over the bed, before his pillow, on the side where she doesn't hide it.
+  byPillow: { room: "bedroom", at: [-4.5, -2.72], up: 0.8, facing: 165 },
+  // Beside the lamp on the low wall, high enough to go right round it.
+  besideLamp: { room: "livingArea", at: [-1.36, 3.01], up: 1, facing: 126 },
+  // Before the left of the TV, side-on to the audience, with what's in the middle of its dark screen in front of her.
+  beforeTv: { room: "livingArea", at: [3.36, -0.5], up: 0.62, facing: 125 },
 } as const satisfies Record<string, KimiSpot>;
 
 /** The name of one of Kimi's spots. */
@@ -2574,6 +2582,8 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
   "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid", "rolledInThePlan", "stepsBackTooFar",
   "ideaFlame", "actsItOut", "findsHerself", "dazzled", "tiptoesInTheAir", "flatLikeASpy", "phoneLightsUp", "tucksPhoneIn",
+  // More of her gags home alone (`KIMI_GAGS`), and a second helping for what she does at home (`KIMI_MORE_GAGS`).
+  "listensAtDoor", "straightensPillow", "chasesTail", "heartOnTv",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3277,6 +3287,108 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "pitch", by: 30, shape: "hold", lasts: 0.5, snap: 0.2, after: 3.2 },
     ],
   },
+  // Was that him? She perks up, dashes to the front door and leans her ear on it, not breathing. Nothing. Back she goes, her back to it, sunk: she isn't waiting for anyone. Then her head comes up, and she's at the door again, faster. Still nothing.
+  listensAtDoor: {
+    wingSpeed: 1.3,
+    bob: 0.2,
+    moves: [
+      { part: "up", by: 0.16, shape: "loop", lasts: 0.5 },
+      { part: "forward", by: 0.86, shape: "hold", lasts: 3.3, snap: 0.45, after: 0.5 },
+      { part: "spin", by: -90, shape: "hold", lasts: 2.6, snap: 0.3, after: 0.8 },
+      { part: "roll", by: -26, shape: "hold", lasts: 2, snap: 0.25, after: 1.1 },
+      { part: "wingFold", by: 50, shape: "hold", lasts: 2, snap: 0.25, after: 1.1 },
+      { part: "wingLift", by: -30, shape: "hold", lasts: 2, snap: 0.25, after: 1.1 },
+      { part: "spin", by: -180, shape: "hold", lasts: 2, snap: 0.3, after: 3.1 },
+      { part: "up", by: -0.2, shape: "hold", lasts: 1.5, snap: 0.4, after: 3.4 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 1.5, snap: 0.4, after: 3.4 },
+      { part: "nod", by: 28, shape: "hold", lasts: 1.2, snap: 0.3, after: 3.4 },
+      { part: "stretch", by: -0.14, shape: "hold", lasts: 0.5, snap: 0.1, after: 4.6 },
+      { part: "forward", by: 0.86, shape: "hold", lasts: 3.1, snap: 0.3, after: 4.9 },
+      { part: "spin", by: -90, shape: "hold", lasts: 2.5, snap: 0.25, after: 5 },
+      { part: "roll", by: -30, shape: "hold", lasts: 2.1, snap: 0.2, after: 5.2 },
+      { part: "wingFold", by: 50, shape: "hold", lasts: 2.1, snap: 0.2, after: 5.2 },
+      { part: "up", by: 0.09, shape: "swing", lasts: 1.2, times: 2, after: 5.7 },
+      { part: "up", by: -0.22, shape: "hold", lasts: 1.6, snap: 0.5, after: 7.3 },
+      { part: "nod", by: 26, shape: "hold", lasts: 1.5, snap: 0.3, after: 7.3 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 1.5, snap: 0.3, after: 7.3 },
+    ],
+  },
+  // His pillow isn't straight. She looks at it from one side and from the other, pushes the end of it a little, and backs off for a look. No. She pulls it back to exactly where it was, and turns round to us, very pleased (the pillow itself is moved by `KIMI_GAGS`).
+  straightensPillow: {
+    bob: 0.3,
+    moves: [
+      { part: "roll", by: 24, shape: "hold", lasts: 0.8, snap: 0.2, after: 0.1 },
+      { part: "roll", by: -24, shape: "hold", lasts: 0.8, snap: 0.2, after: 0.8 },
+      { part: "forward", by: 0.42, shape: "hold", lasts: 1.4, snap: 0.35, after: 1.6 },
+      { part: "pitch", by: 30, shape: "hold", lasts: 1.2, snap: 0.25, after: 1.7 },
+      { part: "wingLift", by: 35, shape: "hold", lasts: 1.2, snap: 0.25, after: 1.7 },
+      { part: "forward", by: -0.2, shape: "hold", lasts: 1.9, snap: 0.3, after: 2.9 },
+      { part: "up", by: 0.12, shape: "hold", lasts: 1.9, snap: 0.3, after: 2.9 },
+      { part: "roll", by: 30, shape: "hold", lasts: 1, snap: 0.3, after: 3.1 },
+      { part: "roll", by: -30, shape: "hold", lasts: 0.8, snap: 0.25, after: 4 },
+      { part: "forward", by: 0.42, shape: "hold", lasts: 1.5, snap: 0.3, after: 4.7 },
+      { part: "pitch", by: 26, shape: "hold", lasts: 0.6, snap: 0.2, after: 4.8 },
+      { part: "pitch", by: -24, shape: "hold", lasts: 0.8, snap: 0.2, after: 5.3 },
+      { part: "spin", by: -130, shape: "hold", lasts: 1.9, snap: 0.35, after: 6.3 },
+      { part: "up", by: 0.16, shape: "hold", lasts: 1.8, snap: 0.3, after: 6.4 },
+      { part: "wingLift", by: 45, shape: "hold", lasts: 1.7, snap: 0.3, after: 6.5 },
+      { part: "nod", by: -16, shape: "hold", lasts: 1.6, snap: 0.3, after: 6.5 },
+    ],
+  },
+  // There goes her tail, and she's after it: round the lamp, faster and faster. Then she stops dead, flat as a board, and looks over at the door. Nobody. Nose up, as if she never did.
+  chasesTail: {
+    wingSpeed: 1.4,
+    bob: 0.2,
+    moves: [
+      { part: "tail", by: 60, shape: "swing", lasts: 0.8, times: 2 },
+      { part: "headTurn", by: 70, shape: "hold", lasts: 0.8, snap: 0.15, after: 0.1 },
+      { part: "spin", by: 90, shape: "hold", lasts: 4.5, snap: 0.25, after: 0.75 },
+      { part: "stretch", by: 0.3, shape: "hold", lasts: 4.1, snap: 0.5, after: 1 },
+      { part: "roll", by: 30, shape: "hold", lasts: 4.1, snap: 0.5, after: 1 },
+      // Once round each time.
+      ...([[1, 1.2], [2.2, 0.85], [3.05, 0.7], [3.75, 0.65], [4.4, 0.65]] as const).flatMap(([after, lasts]): KimiMove[] => [
+        { part: "side", by: 0.44, shape: "swing", lasts, after },
+        { part: "forward", by: 0.88, shape: "loop", lasts, after },
+        { part: "spin", by: -360, shape: "turn", lasts, after },
+      ]),
+      { part: "wingLift", by: -45, shape: "hold", lasts: 1.6, snap: 0.08, after: 5.05 },
+      { part: "wingFold", by: 60, shape: "hold", lasts: 1.6, snap: 0.08, after: 5.05 },
+      { part: "stretch", by: -0.14, shape: "hold", lasts: 1.6, snap: 0.08, after: 5.05 },
+      { part: "spin", by: -46, shape: "hold", lasts: 2.7, snap: 0.12, after: 5.5 },
+      { part: "nod", by: -26, shape: "hold", lasts: 1.6, snap: 0.3, after: 6.6 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 1.6, snap: 0.3, after: 6.6 },
+      { part: "tail", by: 40, shape: "swing", lasts: 1.6, after: 6.6 },
+    ],
+  },
+  // She leans back, huffs on the TV's dark screen, and draws a heart in it. She looks at it, swaying. Then she remembers us, stock still; and it's wiped off at once, and her nose is in the air.
+  heartOnTv: {
+    bob: 0.3,
+    moves: [
+      { part: "pitch", by: -26, shape: "hold", lasts: 1, snap: 0.4, after: 0.3 },
+      { part: "up", by: 0.12, shape: "hold", lasts: 1, snap: 0.4, after: 0.3 },
+      { part: "pitch", by: 26, shape: "hold", lasts: 0.9, snap: 0.2, after: 1.2 },
+      { part: "forward", by: 0.2, shape: "hold", lasts: 2.9, snap: 0.25, after: 1.2 },
+      // Round the heart, down one side and the other.
+      { part: "up", by: 0.12, shape: "swing", lasts: 1.2, times: 2, after: 2.4 },
+      { part: "roll", by: 14, shape: "swing", lasts: 1.2, times: 2, after: 2.4 },
+      { part: "wingsApart", by: 50, shape: "hold", lasts: 1.6, snap: 0.2, after: 2.2 },
+      { part: "forward", by: -0.12, shape: "hold", lasts: 1.6, snap: 0.3, after: 4 },
+      { part: "roll", by: 24, shape: "swing", lasts: 1.6, after: 4 },
+      { part: "side", by: 0.06, shape: "swing", lasts: 1.6, after: 4 },
+      { part: "spin", by: -70, shape: "hold", lasts: 0.9, snap: 0.12, after: 5.6 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 0.9, snap: 0.1, after: 5.6 },
+      { part: "stretch", by: -0.14, shape: "hold", lasts: 0.9, snap: 0.1, after: 5.6 },
+      { part: "forward", by: 0.24, shape: "hold", lasts: 1.2, snap: 0.15, after: 6.4 },
+      { part: "pitch", by: 20, shape: "hold", lasts: 1.2, snap: 0.15, after: 6.4 },
+      { part: "up", by: 0.14, shape: "swing", lasts: 0.9, times: 4, after: 6.5 },
+      { part: "roll", by: 20, shape: "swing", lasts: 0.9, times: 4, after: 6.5 },
+      { part: "spin", by: -76, shape: "hold", lasts: 1.5, snap: 0.25, after: 7.5 },
+      { part: "nod", by: -26, shape: "hold", lasts: 1.4, snap: 0.25, after: 7.6 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 1.4, snap: 0.25, after: 7.6 },
+      { part: "wingLift", by: 25, shape: "hold", lasts: 1.4, snap: 0.25, after: 7.6 },
+    ],
+  },
+  // --- A second helping for what she does at home (`KIMI_MORE_GAGS`) ---
 };
 
 /** The things Mando can hold while he does something (their shapes are in `PROPS`). */
@@ -4580,6 +4692,16 @@ export interface KimiGag {
   readonly turns?: MandoGag["turns"];
 }
 
+/** Where the middle of the TV's dark screen is for her as she hovers before it (`beforeTv`), and how far it's turned from her. */
+const ON_TV = { at: vec3(0, 0.26, 0.8), turn: vec3(0, -126, 0) };
+/** The heart she draws on it: from its foot up the left side to the middle, and from there down the right, as points across and up. */
+const HEART_LINE = [[0, -0.14], [-0.09, -0.05], [-0.14, 0.035], [-0.1, 0.105], [-0.035, 0.095], [0, 0.045], [0.035, 0.095], [0.1, 0.105], [0.14, 0.035], [0.09, -0.05], [0, -0.14]] as const;
+/** One stroke of a drawing of hers, from a point to the next, as across and up. */
+function stroke([x, y]: readonly [number, number], [nextX, nextY]: readonly [number, number], color: string, glow: string): Part {
+  const [across, up] = [nextX - x, nextY - y];
+  return { shape: "capsule", radius: 0.02, length: Math.hypot(across, up), at: [(x + nextX) / 2, (y + nextY) / 2, 0.02], turn: [0, 0, -Math.atan2(across, up) * (180 / Math.PI)], color, glow };
+}
+
 /** Kimi home alone, with nothing to do (her moves are in `KIMI_GESTURES`). */
 const KIMI_GAGS: Readonly<Record<string, KimiGag>> = {
   // She looks up at the cloud, sees him at work, and does one slow, proud loop.
@@ -4588,6 +4710,40 @@ const KIMI_GAGS: Readonly<Record<string, KimiGag>> = {
   hisSpot: { seconds: 9, stage: { at: "hisSeat", gesture: "hisSpot" } },
   // She plays him.
   playsHim: { seconds: 9.8, stage: { at: "hisWalk", gesture: "playsHim", holds: "hisShirt", onlyThere: true, letsGoAfter: 6.9 } },
+  // She listens at the front door for him. Nothing. A moment later, again.
+  listensAtDoor: { seconds: 8.9, stage: { at: "nearFrontDoor", gesture: "listensAtDoor" } },
+  // His pillow, a little round; and back.
+  straightensPillow: { seconds: 8.2, stage: { at: "byPillow", gesture: "straightensPillow" }, turns: { piece: "bed.pillow", keys: [[1.95, 0], [2.6, -16], [5.25, -16], [5.75, 0]] } },
+  // After her own tail, round the lamp.
+  chasesTail: { seconds: 8.2, stage: { at: "besideLamp", gesture: "chasesTail" } },
+  // A heart on the TV's dark screen, and no heart.
+  heartOnTv: {
+    seconds: 9.1,
+    stage: { at: "beforeTv", gesture: "heartOnTv" },
+    things: {
+      breath: {
+        parts: [{ shape: "sphere", radius: 0.3, stretch: [1, 0.78, 0.03], at: [0, 0, 0], color: "#BFD0E4", glow: "#4C5A6E" }],
+        keys: [
+          { at: 1.35, on: "place", to: ON_TV.at, turn: ON_TV.turn, size: [0.1, 0.1, 1] },
+          { at: 2.1, on: "place", to: ON_TV.at, turn: ON_TV.turn, by: "up" },
+          { at: 6.6, on: "place", to: ON_TV.at, turn: ON_TV.turn },
+          { at: 7.4, on: "place", to: ON_TV.at, turn: ON_TV.turn, size: [0.5, 0, 1] },
+        ],
+      },
+      ...Object.fromEntries(
+        HEART_LINE.slice(1).map((next, index) => [
+          `stroke${index}`,
+          {
+            parts: [stroke(HEART_LINE[index]!, next, "#FF7FA8", "#A8345C")],
+            keys: [
+              { at: 2.5 + index * 0.11, on: "place" as const, to: ON_TV.at, turn: ON_TV.turn },
+              { at: 6.6 + (index % 5) * 0.13, on: "place" as const, to: ON_TV.at, turn: ON_TV.turn, size: NONE, by: "jump" as const },
+            ],
+          },
+        ]),
+      ),
+    },
+  },
 };
 
 /**
@@ -5960,8 +6116,10 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   },
 };
 
+
 /** A second helping of hers, for all she does. */
-const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {};
+const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
+};
 
 /** Taking turns with the gags (characters/gag-turns.ts), in real seconds: how soon the first one comes, how long between two of the same one's, the pause after any of them, and how long Kimi may take to get to hers. */
 const GAGS = {

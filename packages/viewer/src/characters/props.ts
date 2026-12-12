@@ -3,7 +3,7 @@
 // them. All are rounded parts from the config, built once and shown or
 // hidden: what shows is decided elsewhere (look-now.ts), from the world.
 
-import { Euler, Group, Mesh, Quaternion, type MeshStandardMaterial, type Object3D } from "three";
+import { Euler, Group, Mesh, Quaternion, Vector3, type MeshStandardMaterial, type Object3D } from "three";
 import { degrees, PROP_NAMES, type PhoneRest, type PropHold, type Vec3, type Visuals } from "../config/visuals";
 import { buildGroup } from "../scene/shapes";
 import type { CharacterModel } from "./models";
@@ -31,7 +31,7 @@ export interface HeldProps {
    * Puts what he holds the way its hold says. Upright and facing the way he
    * faces, however his hand is turned, so a plate never tips; then turned
    * and moved from the grip as the hold asks. One that leans goes with his
-   * body instead. Call it every frame, with the seconds since the last one,
+   * body instead, and one with a height keeps to it. Call it every frame, with the seconds since the last one,
    * after his clip has moved him.
    */
   update(seconds: number): void;
@@ -66,7 +66,9 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
     }
   }
   let shown: readonly PropHold[] | null = null;
-  // Scratch turns reused every frame.
+  const floor = visuals.apartment.floorThickness;
+  // Scratch values reused every frame.
+  const place = new Vector3();
   const handTurn = new Quaternion();
   const bodyTurn = new Quaternion();
   return {
@@ -89,6 +91,10 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
           prop.quaternion.copy(handTurn.invert()).multiply(bodyTurn);
         }
         prop.position.set(...(hold.at ?? AT_GRIP)).applyQuaternion(prop.quaternion);
+        if (hold.height !== undefined) {
+          prop.parent!.localToWorld(place.copy(prop.position)).y = floor + hold.height;
+          prop.position.copy(prop.parent!.worldToLocal(place));
+        }
         prop.quaternion.multiply(turn);
       }
     },

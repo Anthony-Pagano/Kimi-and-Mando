@@ -2255,6 +2255,8 @@ export interface PropHold {
   readonly turn?: Vec3;
   /** It leans and turns with his body (a box against his chest) instead of staying upright. */
   readonly leans?: boolean;
+  /** It stays this high above the floor, in metres (measured at the grip), sliding through his claws as his hand goes up and down; left out: it goes with his hand. */
+  readonly height?: number;
   /** The colour its glowing part (his phone's screen) shines; left out: it's dark. */
   readonly glow?: string;
 }
@@ -2476,13 +2478,13 @@ const PROPS = {
     ],
   },
   mopUpright: {
-    // The same mop, carried: straight up and down, its head just off the floor.
+    // The same mop, carried: straight up and down, the pole through his claws and its head 45 cm below them.
     name: "mopUpright",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "capsule", radius: 0.019, length: 1.1, at: [-0.05, 0.16, 0.04], color: WOOD.mid },
-      { shape: "box", size: [0.15, 0.07, 0.3], round: 0.034, at: [-0.05, -0.42, 0.04], color: "#8CC4DE" },
-      { shape: "box", size: [0.09, 0.05, 0.16], round: 0.02, at: [-0.05, -0.375, 0.04], color: "#FFF6E8" },
+      { shape: "capsule", radius: 0.019, length: 1.1, at: [0, 0.16, 0], color: WOOD.mid },
+      { shape: "box", size: [0.15, 0.07, 0.3], round: 0.034, at: [0, -0.42, 0], color: "#8CC4DE" },
+      { shape: "box", size: [0.09, 0.05, 0.16], round: 0.02, at: [0, -0.375, 0], color: "#FFF6E8" },
     ],
   },
   phone: {
@@ -2638,8 +2640,8 @@ const front = (prop: PropName, way: HoldWay = {}): PropHold => ({ prop, hand: "f
 const TO_MOUTH: HoldWay = { turn: [0, 34, -66] };
 /** The box he carries: against his chest, leaning as he leans. */
 const BOX_IN_ARMS: PropHold = front("box", { leans: true });
-/** The mop between rooms: upright beside his right leg. */
-const MOP_AT_HIS_SIDE: PropHold = right("mopUpright");
+/** The mop between rooms: upright beside his right leg, its head 2 cm off the floor however his arm swings. */
+const MOP_AT_HIS_SIDE: PropHold = right("mopUpright", { height: 0.475 });
 /** His phone when he's only carrying it: flat along his claws, going with his hand. */
 const PHONE_IN_HAND: PropHold = right("phone", { at: [0.02, -0.03, -0.03], turn: [90, 0, 90], leans: true });
 /** His phone when he's using it, its lower part in his claws and its top tipped back, so the screen faces him. */

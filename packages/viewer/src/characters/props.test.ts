@@ -1,6 +1,6 @@
 // The things Mando holds, and the phone and controller lying in the room.
 
-import { AnimationMixer, Mesh, Quaternion, Vector3, type Object3D } from "three";
+import { AnimationMixer, Box3, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { PROP_NAMES, VISUALS } from "../config/visuals";
 import { placeholderMando } from "./load-mando";
@@ -144,6 +144,29 @@ describe("what he holds, as his hands move", () => {
         });
         expect(shown!.getWorldQuaternion(new Quaternion()).angleTo(body), `${name} at step ${step}`).toBeLessThan(0.001);
       }
+    }
+  });
+
+  it("keeps the mop he carries just off the floor, its pole through his claws, however his arm swings", () => {
+    const mando = placeholderMando(VISUALS);
+    const held = createHeldProps(mando, VISUALS);
+    mando.root.position.set(1, VISUALS.apartment.floorThickness, 2);
+    const mixer = new AnimationMixer(mando.root);
+    mixer.clipAction(mando.clips.find((clip) => clip.name === "walk")!).play();
+    const route = VISUALS.characters.mando.looks.deepClean.where;
+    if (typeof route !== "object" || !("route" in route)) throw new Error("he cleans in a round");
+    held.show(route.route[1]!.walkHolds!);
+    const grip = new Vector3();
+    for (let step = 0; step < 8; step++) {
+      mixer.update(0.1);
+      mando.root.updateMatrixWorld(true);
+      held.update(1);
+      mando.root.updateMatrixWorld(true);
+      const mop = mando.pieces.gripRight!.children.find((each) => each.name === "prop:mopUpright")!;
+      const { min } = new Box3().setFromObject(mop);
+      expect(min.y - VISUALS.apartment.floorThickness, `at step ${step}`).toBeCloseTo(0.02);
+      mando.pieces.gripRight!.getWorldPosition(grip).sub(mop.getWorldPosition(new Vector3()));
+      expect(Math.hypot(grip.x, grip.z), `at step ${step}`).toBeLessThan(1e-6);
     }
   });
 });

@@ -104,10 +104,10 @@ describe("the four ways Kimi talks to him", () => {
         show(director, { mando, kimi });
         run(director, 1);
         const beside = director.kimi.root.position.clone().sub(headOf(director));
-        // Low down beside his camera, its light keeps her a little further out.
+        // Beside his camera, its light keeps her a little further out.
         const further = beside.x * direction[0] + beside.z * direction[2] - distance;
         expect(further, `${kimi}, ${mando[1]}`).toBeGreaterThan(-0.05);
-        expect(further, `${kimi}, ${mando[1]}`).toBeLessThan(kimi === "bringUpPastFailures" ? 0.2 : 0.05);
+        expect(further, `${kimi}, ${mando[1]}`).toBeLessThan(mando[1] === "filmContent" ? 0.2 : 0.05);
         expect(Math.abs(beside.x * direction[2] - beside.z * direction[0]), `${kimi}, ${mando[1]}`).toBeLessThan(0.05);
       }
     }

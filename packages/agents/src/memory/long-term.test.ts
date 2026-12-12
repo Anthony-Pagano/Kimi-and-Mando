@@ -40,6 +40,13 @@ describe("big moments", () => {
     expect(bigMomentForKimi({ type: "itemFound", at: AT, item: "phone", searching: false, caughtKimi: true })).toBeNull();
   });
 
+  it("both keep his outings, like any big action", () => {
+    for (const action of ["beachTrip", "shoppingSpree", "arcadeTrip"]) {
+      expect(bigMomentForMando(finished(action), world)).toBe(`finished ${action}`);
+      expect(bigMomentForKimi(finished(action))).toBe(`Mando finished ${action}`);
+    }
+  });
+
   it("a guilt trip or past failures he heard are kept, quoted, by both; other talk isn't", () => {
     expect(fightMomentForMando("guiltTrip", "Rent, Mando.")).toBe('Kimi guilt-tripped you: "Rent, Mando."');
     expect(fightMomentForMando("bringUpPastFailures", "Like last week.")).toBe('Kimi brought up your past failures: "Like last week."');

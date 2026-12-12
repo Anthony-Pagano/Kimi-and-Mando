@@ -1,4 +1,5 @@
 import { kimiResponseSchema, mandoResponseSchema, reflectionSchema } from "@kimi-mando/shared";
+import { lengthRange } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { KIMI_SCRIPT, MANDO_SCRIPT, scriptedAgents } from "./scripted";
 
@@ -13,6 +14,18 @@ describe("the scripted agents", () => {
       const data: unknown = JSON.parse(line);
       expect(kimiResponseSchema.parse(data).mood).toBeDefined();
       expect(reflectionSchema.safeParse(data).success).toBe(true);
+    }
+  });
+
+  it("has Mando go on each of his outings, for a length the world allows", () => {
+    const asked = MANDO_SCRIPT.map((line) => mandoResponseSchema.parse(JSON.parse(line)));
+    for (const outing of ["beachTrip", "shoppingSpree", "arcadeTrip"] as const) {
+      const reply = asked.find(({ action }) => action === outing);
+      expect(reply, outing).toBeDefined();
+      const { min, max } = lengthRange(outing);
+      const minutes = reply!.minutes ?? (min === max ? min : 0);
+      expect(minutes, outing).toBeGreaterThanOrEqual(min);
+      expect(minutes, outing).toBeLessThanOrEqual(max);
     }
   });
 

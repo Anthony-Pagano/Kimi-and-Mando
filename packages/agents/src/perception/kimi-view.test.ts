@@ -102,6 +102,21 @@ describe("kimiOptions", () => {
   });
 });
 
+describe("what Kimi sees while he's out for fun", () => {
+  it("is what she sees on a grocery run: that he's out, the action's name and until when; she can leave a note, not talk", () => {
+    const prompts = [{ action: "groceryRun" }, { action: "shoppingSpree" }, { action: "beachTrip", minutes: 60 }, { action: "arcadeTrip", minutes: 60 }] as const;
+    for (const request of prompts) {
+      const out = startAction(fresh(), request);
+      if (!out.ok) throw new Error(out.reason);
+      const v = values(out.world);
+      expect(v.mando_location).toBe("outside world");
+      expect(v.mando_activity).toBe(`busy with ${request.action} until 09:00`);
+      expect(kimiOptions(out.world, true)).toContain("leaveNote");
+      expect(kimiOptions(out.world, true)).not.toContain("talkToMando");
+    }
+  });
+});
+
 describe("long-term memory in Kimi's prompt", () => {
   it("fills {{long_term_memories}} from her own long-term memory", () => {
     const longTerm = rememberReflection(EMPTY_LONG_TERM, { week: 1, at: 0, text: "He made rent. I pushed hard." });

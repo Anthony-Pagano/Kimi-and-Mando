@@ -31,6 +31,13 @@ describe("availableOptions", () => {
     expect(actions(shiftsDone())).toContain("lateNightGrind");
   });
 
+  it("offers the outings he can pay for: the beach is free, the arcade costs 6 coins and shopping 10", () => {
+    const outings = (coins: number) => actions({ ...fresh(), coins }).filter((a) => ["beachTrip", "shoppingSpree", "arcadeTrip"].includes(a));
+    expect(outings(10)).toEqual(["beachTrip", "shoppingSpree", "arcadeTrip"]);
+    expect(outings(9)).toEqual(["beachTrip", "arcadeTrip"]);
+    expect(outings(5)).toEqual(["beachTrip"]);
+  });
+
   it("gives each option its length range", () => {
     expect(availableOptions(fresh()).find((o) => o.action === "sleep")?.minutes).toEqual({ min: 360, max: 540 });
   });
@@ -87,6 +94,9 @@ describe("mandoPromptValues", () => {
     const actionsText = values(fresh()).available_actions;
     expect(actionsText).toContain("sleep (choose 360 to 540 minutes, in steps of 5)");
     expect(actionsText).toContain("workShift (240 minutes)");
+    expect(actionsText).toContain("beachTrip (choose 60 to 120 minutes, in steps of 5)");
+    expect(actionsText).toContain("arcadeTrip (choose 60 to 120 minutes, in steps of 5)");
+    expect(actionsText).toContain("shoppingSpree (60 minutes)");
   });
 
   it("has nothing in long-term memory yet", () => {

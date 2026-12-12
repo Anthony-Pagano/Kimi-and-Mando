@@ -39,6 +39,30 @@ describe("runBoth: privacy", () => {
   });
 });
 
+describe("runBoth: privacy while he's out for fun", () => {
+  it("Kimi learns where he went and nothing of what he thinks about it, and he never learns what she thinks at home", async () => {
+    const mandoActions = [reply("beachTrip", 60), reply("shoppingSpree"), reply("arcadeTrip", 60), reply("talkToKimi", undefined, "", "I'm back.")];
+    const kimiActions = [kimiReply("leaveNote", "Rent's on Sunday."), kimiReply("wait"), kimiReply("talkToMando", "Nice day out?")];
+    const withThought = (json: string, thought: string) => JSON.stringify({ ...JSON.parse(json), thought });
+    const mandoClient = scriptedClient((n) => withThought(mandoActions[n % mandoActions.length] ?? "", `MANDO-THOUGHT-${n}`));
+    const kimiClient = scriptedClient((n) => withThought(kimiActions[n % kimiActions.length] ?? "", `KIMI-THOUGHT-${n}`));
+
+    await runBoth(createWorld(START), { ...prompts, minutes: 6 * 60, mandoClient, kimiClient });
+
+    for (const action of ["beachTrip", "shoppingSpree", "arcadeTrip"]) {
+      expect(kimiClient.prompts.some((p) => p.user.includes(`busy with ${action} until`)), action).toBe(true);
+      expect(kimiClient.prompts.some((p) => p.user.includes(`Mando finished ${action}`)), action).toBe(true);
+      expect(mandoClient.prompts.some((p) => p.user.includes(`finished ${action}`)), action).toBe(true);
+    }
+    expect(mandoClient.prompts.some((p) => p.user.includes('Kimi left you a note: "Rent\'s on Sunday."'))).toBe(true);
+    for (const p of kimiClient.prompts) expect(p.system + p.user).not.toContain("MANDO-THOUGHT");
+    for (const p of mandoClient.prompts) {
+      expect(p.system + p.user).not.toContain("KIMI-THOUGHT");
+      expect(p.user).not.toMatch(/points?\b|fortune|luck|hidden|hid\b/i);
+    }
+  });
+});
+
 describe("runBoth: privacy through rent day", () => {
   it("across an eviction, a hidden item and luck every day, thoughts stay private and Mando never sees luck, points or hiding", async () => {
     const sundayEvening = Date.parse("2026-12-20T09:00:00Z"); // Sun 20:00 Sydney, 30 coins: evicted at midnight

@@ -451,26 +451,18 @@
   outline: 0.2em solid var(--kimi-speech-edge);
   outline-offset: 0.15em;
 }
-/* A window taller than it's wide has no free room beside the home. A tall phone has enough above it;
-   on a shorter one the card goes over the Closer button, where there's a little more. (A media query
-   can't read the theme's variables: 830px is where the card, near the top, would touch the bed.) */
+/* A window taller than it's wide has no free room beside the home: the card goes below it, over the Closer
+   button. Above it would cover what they say. */
 @media (orientation: portrait) {
   .who-card {
     bottom: var(--who-over-closer);
     width: calc(100% - 2 * var(--who-edge));
-    max-height: var(--who-tallest-above);
+    max-height: var(--who-tallest-below);
     padding-block: 0.55em 0.6em;
   }
   .who-card ul {
     gap: 0.3em;
     margin-block: 0.2em 0.35em;
-  }
-}
-@media (orientation: portrait) and (min-height: 830px) {
-  .who-card,
-  .who-button {
-    top: var(--who-under-top);
-    bottom: auto;
   }
 }
 /* On a narrow screen the open history would land on them: they step aside (see the display along the top). */
@@ -694,13 +686,6 @@
 /* The live status goes under the needs. */
 .live-status {
   top: calc(var(--stats-inset) * 2 + var(--stats-picture) * 2);
-}
-/* On a tall phone the who's-who card is there, so it goes to the bottom left. */
-@media (orientation: portrait) and (min-height: 830px) {
-  .live-status {
-    top: auto;
-    bottom: var(--who-edge);
-  }
 }
 
 /* What's behind the scenes, for the author (only with ?stats): one slim line, bottom left, over the who's-who button. */

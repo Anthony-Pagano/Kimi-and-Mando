@@ -3971,8 +3971,8 @@ export const VISUALS = {
   },
 
   /**
-   * The who's-who card (ui/who-card.ts), bottom left, or near the top on a
-   * tall phone. The small button that brings it back is in the same place.
+   * The who's-who card (ui/who-card.ts), bottom left, or below the home
+   * on a phone. The small button that brings it back is in the same corner.
    * Its paper and text are the history panel's. Sizes in CSS pixels. A test
    * checks it's over nobody.
    */
@@ -3980,12 +3980,10 @@ export const VISUALS = {
     width: 300,
     /** Gap between it and the window's edge. */
     edge: 14,
-    /** Where it has to go over the Closer button (a short phone): the gap under it. The line behind the scenes (`?stats`) starts this high too. */
+    /** Where it has to go over the Closer button (on a phone): the gap under it. The line behind the scenes (`?stats`) starts this high too. */
     overCloser: 56,
-    /** Near the top, it starts this far down: the strip above is for the stats. */
-    underTop: 98,
-    /** The tallest it may get, beside the home and on a phone; past that it scrolls. */
-    tallest: { beside: 262, above: 214 },
+    /** The tallest it may get, beside the home and below it; past that it scrolls. */
+    tallest: { beside: 262, below: 214 },
     /** The size of their faces. */
     face: 46,
   },

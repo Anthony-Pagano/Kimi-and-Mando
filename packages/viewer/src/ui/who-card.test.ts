@@ -158,12 +158,12 @@ describe("where the card sits", () => {
   }
 
   it("is over nobody, wherever they are, at 1440 by 810 and on a phone, and leaves the top strip alone", () => {
-    const { edge, width, tallest, overCloser, underTop } = whoCard;
+    const { edge, width, tallest, overCloser } = whoCard;
     const places = [
       { window: [1440, 810], card: { left: edge, right: edge + width, top: 810 - edge - tallest.beside, bottom: 810 - edge } },
-      { window: [390, 844], card: { left: edge, right: 390 - edge, top: underTop, bottom: underTop + tallest.above } },
-      // A shorter phone, with the browser's own bars: at the bottom there.
-      { window: [390, 780], card: { left: edge, right: 390 - edge, top: 780 - overCloser - tallest.above, bottom: 780 - overCloser } },
+      { window: [390, 844], card: { left: edge, right: 390 - edge, top: 844 - overCloser - tallest.below, bottom: 844 - overCloser } },
+      // A shorter phone, with the browser's own bars.
+      { window: [390, 780], card: { left: edge, right: 390 - edge, top: 780 - overCloser - tallest.below, bottom: 780 - overCloser } },
     ] as const;
     for (const { window: [across, down], card } of places) {
       expect(card.top).toBeGreaterThanOrEqual(90);

@@ -7,6 +7,7 @@ import {
   BufferAttribute,
   CapsuleGeometry,
   ExtrudeGeometry,
+  FrontSide,
   Group,
   LatheGeometry,
   Mesh,
@@ -165,7 +166,8 @@ function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
 
 /** Builds one part as a matte mesh that casts and catches shadows (a knob or a pea only catches them: its own would be a speck, and cost as much to draw as the part). */
 export function makePart(part: Part, visuals: Visuals): Mesh {
-  const material = new MeshStandardMaterial({ color: part.color, ...visuals.matte, vertexColors: part.shape === "joined" });
+  // It shades what's behind its lit side, not its far one, or there'd be a line of light along the foot of every wall.
+  const material = new MeshStandardMaterial({ color: part.color, ...visuals.matte, vertexColors: part.shape === "joined", shadowSide: FrontSide });
   if (part.glow !== undefined) {
     material.emissive.set(part.glow);
     material.emissiveIntensity = visuals.glowIntensity;

@@ -27,23 +27,49 @@ describe("createStage", () => {
     expect(stage.key.shadow.mapSize.toArray()).toEqual([key.shadowMapSize, key.shadowMapSize]);
   });
 
-  it("reaches every corner of the home with the key light's shadows", () => {
+  it("reaches every corner of the home with the key light's shadows, at every time of day", () => {
     // The shadow map is a picture taken from the light. A point casts and
     // catches shadows only if it lands inside that picture: 0 to 1 across and
-    // up. A shadow on the ground lands where what casts it does, so the home's
-    // own corners, floor to wall top, cover the ground around it too.
-    stage.key.updateMatrixWorld();
-    stage.key.target.updateMatrixWorld();
-    stage.key.shadow.updateMatrices(stage.key);
+    // up, and from near to far. A shadow on the ground lands where what casts
+    // it does, so the home's own corners, floor to wall top, cover the ground
+    // around it too.
     const { walls } = VISUALS.apartment;
-    const corners = walls.flatMap(({ from, to, height }) => [from, to].flatMap(([x, z]) => [new Vector3(x, 0, z), new Vector3(x, height, z)]));
-    for (const corner of corners) {
-      const inShadowMap = corner.applyMatrix4(stage.key.shadow.matrix);
-      expect(inShadowMap.x).toBeGreaterThanOrEqual(0);
-      expect(inShadowMap.x).toBeLessThanOrEqual(1);
-      expect(inShadowMap.y).toBeGreaterThanOrEqual(0);
-      expect(inShadowMap.y).toBeLessThanOrEqual(1);
+    const [x, z] = VISUALS.characters.walking.outside;
+    const corners = [
+      ...walls.flatMap(({ from, to, height }) => [from, to].flatMap(([x, z]) => [new Vector3(x, 0, z), new Vector3(x, height, z)])),
+      // And him, just outside the front door.
+      new Vector3(x, 0, z),
+      new Vector3(x, 1.6, z),
+    ];
+    const { key } = createStage(VISUALS);
+    for (const { hour, look } of VISUALS.daylight) {
+      key.position.set(...look.from);
+      key.updateMatrixWorld();
+      key.target.updateMatrixWorld();
+      key.shadow.updateMatrices(key);
+      for (const corner of corners) {
+        for (const at of corner.clone().applyMatrix4(key.shadow.matrix).toArray()) {
+          expect(at, `${hour}: ${corner.toArray()}`).toBeGreaterThan(0.01);
+          expect(at, `${hour}: ${corner.toArray()}`).toBeLessThan(0.99);
+        }
+      }
+      // The sand the longest shadows fall on is in reach too.
+      for (const { from, to, height } of walls) {
+        for (const [x, z] of [from, to]) {
+          const [towards, up, along] = look.from;
+          const ground = new Vector3(x - (towards / up) * height, 0, z - (along / up) * height).applyMatrix4(key.shadow.matrix);
+          expect(ground.z, `${hour}`).toBeLessThan(0.99);
+        }
+      }
     }
+  });
+
+  it("has a point look for its shade as far off its surface as the blur reaches, so no surface shades itself", () => {
+    const { shadowHalfSize, shadowMapSize, shadowBlur, shadowOff } = VISUALS.lights.key;
+    const pixel = (2 * shadowHalfSize) / shadowMapSize;
+    expect(shadowOff).toBeGreaterThan(shadowBlur * pixel);
+    expect(shadowOff).toBeLessThan(0.06);
+    expect(stage.key.shadow.normalBias).toBe(shadowOff);
   });
 
   it("lays a flat floor that catches shadows", () => {

@@ -112,13 +112,17 @@ describe("the cloud he's in while he's out", () => {
     expect(gags).toEqual(new Set(Object.keys(VISUALS.cloud.scenes.workShift!.gags)));
   }, 60_000);
 
-  it("has no gags while a line is being said, and drops one that's on", () => {
+  it("lets him finish his gag through a line, but starts none while it's on", () => {
     const director = page();
     director.apply({ ...world("away", "workShift", { gone: 20 }), pace: 0 });
     for (let t = 0; t < 30 && !director.gag; t += FRAME) director.tick(FRAME);
-    expect(director.gag).not.toBeNull();
+    const { name } = director.gag!;
+    const { seconds } = VISUALS.cloud.scenes.workShift!.gags[name]!;
     director.hear("kimi", 40);
-    for (let t = 0; t < 39; t += FRAME) {
+    let lasted = 0;
+    for (; director.gag?.name === name; lasted += FRAME) director.tick(FRAME);
+    expect(lasted).toBeCloseTo(seconds, 0);
+    for (let t = lasted; t < 39; t += FRAME) {
       director.tick(FRAME);
       expect(director.gag, `${t.toFixed(2)} s into the line`).toBeNull();
     }

@@ -53,6 +53,14 @@ describe("taking turns with the gags", () => {
     his.slice(1).forEach((each, index) => expect(each.from - his[index]!.to).toBeGreaterThanOrEqual(RULES.gap.mando[0] - 0.06));
   });
 
+  it("lets one that's on go on through a line that isn't theirs to stop for, but starts none", () => {
+    const all = play(30, (t) => both({ speaking: t >= 2 && t < 20, mando: chance(HIS, { throughLines: true }) }));
+    expect(all[0]!.who).toBe("mando");
+    expect(all[0]!.to - all[0]!.from).toBeCloseTo(RULES.gags[all[0]!.name]!.seconds, 0);
+    expect(all[0]!.to).toBeGreaterThan(2.5);
+    expect(all[1]!.from).toBeGreaterThanOrEqual(20);
+  });
+
   it("starts none while a line is being said, and breaks off the one that's on", () => {
     expect(play(60, () => both({ speaking: true }))).toEqual([]);
     const all = play(30, (t) => both({ speaking: t >= 2 && t < 20 }));

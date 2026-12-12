@@ -86,6 +86,15 @@ describe("Kimi home alone", () => {
     }
   }, 60_000);
 
+  it("breaks off for a line of her own, but not for one of his", () => {
+    for (const [speaker, goesOn] of [["kimi", false], ["mando", true]] as const) {
+      const director = inTheMiddleOf("hisSpot");
+      director.hear(speaker, 10);
+      for (let t = 0; t < 1; t += FRAME) director.tick(FRAME);
+      expect(director.gag?.name === "hisSpot", speaker).toBe(goesOn);
+    }
+  }, 60_000);
+
   it("keeps clear of the furniture all through them, but for his seat, where she sits down", () => {
     const steering = createKimiSteering(apartment, VISUALS);
     for (const name of NAMES) {

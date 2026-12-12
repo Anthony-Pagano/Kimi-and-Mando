@@ -412,9 +412,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     outFor = moves.visible ? 0 : outFor + seconds;
     const wanted = inCloud();
     const back = secondsTillBack();
-    const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back - visuals.cloud.goesBefore, mayStart: cloud.atStart, ready: true } : null;
+    // Out there nobody is talking to him, so he finishes his through a line. Hers only stops for a line of her own.
+    const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back - visuals.cloud.goesBefore, mayStart: cloud.atStart, ready: true, throughLines: true } : null;
     const fits = Object.keys(visuals.gags.kimi).filter((name) => !visuals.gags.kimi[name]!.needsCloud || his !== null);
-    const hers: Chance | null = flight.alone ? { gags: fits, seconds: back - config.kimi.door.waitsFor, mayStart: true, ready: flight.atGag === turns.on?.name } : null;
+    const hers: Chance | null = flight.alone ? { gags: fits, seconds: back - config.kimi.door.waitsFor, mayStart: true, ready: flight.atGag === turns.on?.name, throughLines: speaker !== "kimi" } : null;
     turns.update(seconds, { speaking: elapsed < attentionUntil, mando: his, kimi: hers });
     cloud.update(seconds, { wanted, atOnce, gag: turns.on?.who === "mando" ? turns.on.name : null, time: clock.now(elapsed * 1000) });
   }

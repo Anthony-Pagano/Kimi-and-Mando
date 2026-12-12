@@ -2,7 +2,7 @@
 // cloud and Kimi in the home (plans/2026-12-12-viewer-gags.md). Each of them
 // goes through their gags in a shuffled order, so every one comes round
 // before any comes again, and never the same one twice in a row. Only one of
-// the two has a gag at a time, with a pause after it. There's none while a
+// the two has a gag at a time, with a pause after it. None starts while a
 // line is being said, nor one there isn't the time for. It only picks: the
 // cloud (scene/cloud.ts) and Kimi's flight (kimi-flight.ts) show them.
 
@@ -33,6 +33,8 @@ export interface Chance {
   readonly mayStart: boolean;
   /** Whether they're in their place for the one that's on: its time only counts from then. */
   readonly ready: boolean;
+  /** One that's on goes on through the line being said. Left out: the line breaks it off. */
+  readonly throughLines?: boolean;
 }
 
 export interface GagMoment {
@@ -99,7 +101,7 @@ export function createGagTurns(rules: GagRules, random: () => number): GagTurns 
       time += seconds;
       if (on) {
         const chance = moment[on.who];
-        if (!chance || moment.speaking || !chance.gags.includes(on.name)) stop(on.who);
+        if (!chance || (moment.speaking && !chance.throughLines) || !chance.gags.includes(on.name)) stop(on.who);
         else if (chance.ready) on.seconds += seconds;
         else on.gettingThere += seconds;
         if (on && (on.seconds >= gags[on.name]!.seconds || on.gettingThere >= getsThere)) stop(on.who);

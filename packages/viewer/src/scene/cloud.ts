@@ -8,14 +8,13 @@
 // When it's there is decided elsewhere (characters/director.ts), and so is
 // whose turn it is for a gag (characters/gag-turns.ts). What's in it is in
 // the config (`cloud.scenes`): each thing's way through an act is a list of
-// moments, worked out here from how far his clip has got.
+// moments (moving-things.ts), gone through as far as his clip has got.
 
 import type { EpochMs, MandoActionName } from "@kimi-mando/shared";
 import {
   CircleGeometry,
   Color,
   DirectionalLight,
-  Euler,
   Group,
   HemisphereLight,
   InstancedMesh,
@@ -36,13 +35,14 @@ import {
   type Object3D,
   type WebGLRenderer,
 } from "three";
-import { degrees, type CloudAct, type CloudKey, type CloudScene, type Vec3, type Visuals } from "../config/visuals";
+import { degrees, type CloudAct, type CloudScene, type Visuals } from "../config/visuals";
 import type { MandoModel } from "../characters/load-mando";
 import { createMandoAnimator } from "../characters/mando-animator";
 import { createMandoClothes } from "../characters/mando-clothes";
 import { createMandoFace } from "../characters/mando-face";
 import type { CharacterModel } from "../characters/models";
 import { lampsAt } from "./daylight";
+import { buildThing, createThingMover } from "./moving-things";
 import { softPicture } from "./particles";
 import { buildGroup } from "./shapes";
 
@@ -117,19 +117,6 @@ function copyOf(mando: MandoModel): CharacterModel {
   return { root, pieces };
 }
 
-const NO_TURN: Vec3 = [0, 0, 0];
-const FULL: Vec3 = [1, 1, 1];
-
-/** How far it has got from one moment to the next, sideways and up, for how far along in time it is. */
-function pathOf(by: CloudKey["by"], share: number): { readonly across: number; readonly up: number } {
-  if (by === "jump") return { across: Number(share >= 1), up: Number(share >= 1) };
-  if (by === "evenly") return { across: share, up: share };
-  if (by === "up") return { across: share, up: 1 - (1 - share) ** 2 };
-  if (by === "down") return { across: share, up: share ** 2 };
-  const eased = share * share * (3 - 2 * share);
-  return { across: eased, up: eased };
-}
-
 /** One scene, built: its things and what he wears. */
 interface Built {
   readonly spec: CloudScene;
@@ -199,7 +186,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
     group.add(buildGroup(spec.set, {}, visuals));
     const things = new Map<string, Object3D>();
     for (const [thing, parts] of Object.entries(spec.things)) {
-      const shape = buildGroup({ name: thing, pivot: NO_TURN, parts }, {}, visuals);
+      const shape = buildThing(thing, parts, visuals);
       group.add(shape);
       things.set(thing, shape);
     }
@@ -255,51 +242,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
     inside.scale.setScalar(Math.max(1e-4, grown(MathUtils.clamp((there - insideFrom) / (1 - insideFrom), 0, 1))));
   }
 
-  // --- The things -------------------------------------------------------------------
-  const frames = { right: him.pieces.gripRight!, left: him.pieces.gripLeft!, head: him.pieces.head! };
-  const toFloor = new Matrix4();
-  const frameTurn = new Quaternion();
-  const floorTurn = new Quaternion();
-  const euler = new Euler();
-  const from = { at: new Vector3(), turn: new Quaternion() };
-  const to = { at: new Vector3(), turn: new Quaternion() };
-
-  /** Where a moment puts a thing right now, on the stage, and the turn of what it's measured from. */
-  function findPlace({ on: what, to: at }: CloudKey, out: { readonly at: Vector3; readonly turn: Quaternion }): void {
-    out.turn.identity();
-    out.at.set(...at);
-    if (what === "set") return;
-    const piece = frames[what];
-    if (what === "head") {
-      piece.getWorldQuaternion(frameTurn);
-      floor.getWorldQuaternion(floorTurn);
-      out.turn.copy(floorTurn.invert().multiply(frameTurn));
-      out.at.applyQuaternion(out.turn);
-    }
-    out.at.add(place.setFromMatrixPosition(piece.matrixWorld).applyMatrix4(toFloor));
-  }
-
-  const mixed = (one: Vec3, other: Vec3, share: number, out: Vector3): Vector3 => out.set(...one).lerp(place.set(...other), share);
-
-  /** Puts a thing where its list of moments has it, `into` seconds into the act. */
-  function putThing(thing: Object3D, keys: readonly CloudKey[] | undefined, into: number): void {
-    thing.visible = keys !== undefined && into >= keys[0]!.at;
-    if (!thing.visible) return;
-    const index = keys!.findLastIndex((key) => key.at <= into);
-    const key = keys![index]!;
-    const next = keys![index + 1] ?? key;
-    const length = next.at - key.at;
-    const { across, up } = pathOf(next.by, length > 0 ? Math.min(1, (into - key.at) / length) : 1);
-    findPlace(key, from);
-    findPlace(next, to);
-    thing.position.set(MathUtils.lerp(from.at.x, to.at.x, across), MathUtils.lerp(from.at.y, to.at.y, up), MathUtils.lerp(from.at.z, to.at.z, across));
-    const [x, y, z] = mixed(key.turn ?? NO_TURN, next.turn ?? NO_TURN, across, size).toArray();
-    // "XZY": about its own upright axis first.
-    thing.quaternion.copy(from.turn).slerp(to.turn, across).multiply(frameTurn.setFromEuler(euler.set(degrees(x), degrees(y), degrees(z), "XZY")));
-    mixed(key.size ?? FULL, next.size ?? FULL, across, thing.scale);
-    // Nothing can be drawn at no size at all.
-    thing.visible = Math.min(thing.scale.x, thing.scale.y, thing.scale.z) > 1e-3;
-  }
+  const mover = createThingMover({ set: floor, right: him.pieces.gripRight!, left: him.pieces.gripLeft!, head: him.pieces.head! });
 
   const end = new Color();
   const blend = (color: Color, one: string, other: string, share: number): Color => color.set(one).lerp(end.set(other), share);
@@ -361,8 +304,8 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
       const into = animator.seconds;
       face.show(act.faces.findLast((each) => each.at <= into)?.face ?? act.faces[0]!.face);
       all.updateMatrixWorld(true);
-      toFloor.copy(floor.matrixWorld).invert();
-      for (const [name, thing] of built.things) putThing(thing, act.things[name], into);
+      mover.look();
+      for (const [name, thing] of built.things) mover.put(thing, act.things[name], into);
     },
     draw(renderer, width, height) {
       if (there === 0) return;

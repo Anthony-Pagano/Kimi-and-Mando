@@ -125,24 +125,34 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
 
 ## Real numbers in his world
 
-In live mode, real numbers replace the dice. In practice mode, the dice, the followers they bring and the eviction's 20% stay as they are today.
+In live mode, real numbers replace the dice. In practice mode the dice stay, with the new tiers below, and so does losing 20% of his followers in an eviction.
 
 - **Followers** are the account's real count, read every hour. He'll probably start from 0. An eviction no longer costs him 20% of them.
 - **Checking his stats** shows real followers and each recent video's real views and likes.
-- **Coins:** three results, nothing in between. The tiers and the coins for the first two are the author's, who left the viral amount open: 25 is the builder's pick. **(proposed)** Each video is decided once, 48 hours after posting, because Meta's numbers can be up to 48 hours late, from these view counts:
+- **Coins:** five results, each needing ten times the views of the one before. The author asked for more tiers and harder scaling, and set dead at 0 and eh at 1; **(proposed)** the other amounts and the view counts are the builder's picks. Each video is decided once, 48 hours after posting, because Meta's numbers can be up to 48 hours late:
 
-  | Result | Coins | Views after 48 hours | Belief |
+  | Result | Views after 48 hours | Coins | Belief |
   | --- | --- | --- | --- |
-  | Dead | 0 | Under 1,000 | No change |
-  | Eh | 1 | 1,000 to 9,999 | +2, as a decent post today |
-  | Viral | 25 | 10,000 or more | +20, as today |
+  | Dead | Under 1,000 | 0 | No change |
+  | Eh | 1,000 to 9,999 | 1 | +2 |
+  | Decent | 10,000 to 99,999 | 5 | +5 |
+  | Big | 100,000 to 999,999 | 15 | +10 |
+  | Viral | 1,000,000 or more | 40 | +20 |
 
 - **Weekly cap: 60 coins from videos**, counted from one rent deadline to the next. A video past the cap pays only what's left. So videos alone can never pay the 100-coin rent, even with faked views, and Kimi always has something to push for.
-- **Practice uses the same coins and cap (proposed).** The dice only pick which of the three it is, with today's chances, so what we learn about the balance in practice holds when it's live. A post then earns about 1 coin on average, down from about 2.
+- **Practice uses the same tiers, coins and cap (proposed)**, so what we learn about the balance in practice holds when it's live. The dice pick the result. A post then earns about 1 coin on average, down from about 2:
+
+  | Result | Chance | With Kimi's idea | Followers |
+  | --- | --- | --- | --- |
+  | Dead | 75% | 72% | +0 to 10 |
+  | Eh | 17% | 17% | +10 to 50 |
+  | Decent | 5% | 5% | +50 to 200 |
+  | Big | 2.5% | 5.5% | +200 to 500 |
+  | Viral | 0.5% | 0.5% | +500 to 2,000 |
 
 - **No numbers:** if Instagram answers but has none for a video after 7 days, it counts as dead.
 - **What follows from that:** a video posted on Saturday or Sunday can't help with that week's rent.
-- **The result is a new event.** It makes each of them think if they're free, as rent day does; if he's busy or asleep, he hears it when he's next free. (Posting itself wakes neither of them today.) A viral one is a big memory.
+- **The result is a new event.** It makes each of them think if they're free, as rent day does; if he's busy or asleep, he hears it when he's next free. (Posting itself wakes neither of them today.) A big or viral one is a big memory.
 - **Kimi's content ideas** no longer raise the viral chance. They help only if they're good.
 - **Kimi sees** his titles, lines, captions and results, because they're public. She never sees his thoughts, and the script-writing call, like any of his, holds only his own memories.
 - **His own past videos and how they did** are shown to him when he writes and edits, so he can learn from them.

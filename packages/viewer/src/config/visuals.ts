@@ -2399,6 +2399,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
   "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid", "rolledInThePlan", "stepsBackTooFar",
+  "ideaFlame", "actsItOut",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -2930,6 +2931,51 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "up", by: 0.2, shape: "hold", lasts: 1.1, snap: 0.2, after: 2.95 },
       { part: "nod", by: -28, shape: "hold", lasts: 0.95, snap: 0.15, after: 3.1 },
       { part: "pitch", by: -16, shape: "hold", lasts: 0.95, snap: 0.15, after: 3.1 },
+    ],
+  },
+  // Stuck: she sinks, her head to one side, then the other. A last breath down, and ping! Straight up, wings wide, a flame lit over her head like a light bulb. She has it! And quick, down to write before it's gone.
+  ideaFlame: {
+    wingSwing: 0.5,
+    bob: 0.3,
+    moves: [
+      { part: "up", by: -0.05, shape: "hold", lasts: 1.2, snap: 0.3 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 1.15, snap: 0.25 },
+      { part: "roll", by: 22, shape: "hold", lasts: 0.6, snap: 0.15, after: 0.05 },
+      { part: "headTilt", by: 22, shape: "hold", lasts: 0.6, snap: 0.15, after: 0.05 },
+      { part: "roll", by: -22, shape: "hold", lasts: 0.55, snap: 0.15, after: 0.62 },
+      { part: "headTilt", by: -22, shape: "hold", lasts: 0.55, snap: 0.15, after: 0.62 },
+      { part: "up", by: 0.34, shape: "hold", lasts: 1.35, snap: 0.14, after: 1.2 },
+      { part: "stretch", by: -0.2, shape: "hold", lasts: 0.3, snap: 0.08, after: 1.2 },
+      { part: "wingLift", by: 60, shape: "hold", lasts: 1.3, snap: 0.1, after: 1.2 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 1.2, snap: 0.14, after: 1.25 },
+      { part: "nod", by: -16, shape: "hold", lasts: 1.2, snap: 0.14, after: 1.25 },
+      { part: "pitch", by: 42, shape: "hold", lasts: 0.95, snap: 0.15, after: 2.6 },
+      { part: "side", by: 0.07, shape: "swing", lasts: 0.8, times: 6, after: 2.7 },
+      { part: "nod", by: -20, shape: "loop", lasts: 0.4, after: 3.5 },
+    ],
+  },
+  // Him first: to the right, belly out, shoulders hanging, one slow wave at the camera. Now everyone watching: to the left, up and down, wings in the air, stars everywhere. Him again, cooler still. And they go wild. A small bow.
+  actsItOut: {
+    wingSwing: 0.4,
+    sway: 0.5,
+    bob: 0,
+    moves: [
+      { part: "up", by: 0.1, shape: "hold", lasts: 4.1, snap: 0.25 },
+      ...[[0.1, 1.15], [2, 0.95]].flatMap(([after, lasts]): KimiMove[] => [
+        { part: "side", by: -0.24, shape: "hold", lasts: lasts!, snap: 0.2, after: after! },
+        { part: "pitch", by: -26, shape: "hold", lasts: lasts!, snap: 0.2, after: after! },
+        { part: "nod", by: 18, shape: "hold", lasts: lasts!, snap: 0.2, after: after! },
+        { part: "wingLift", by: -40, shape: "hold", lasts: lasts!, snap: 0.2, after: after! },
+        { part: "wingsApart", by: 65, shape: "loop", lasts: lasts! - 0.4, times: 2, after: after! + 0.2 },
+        { part: "roll", by: 14, shape: "swing", lasts: lasts! - 0.2, after: after! + 0.1 },
+      ]),
+      ...[[1.25, 0.75], [2.95, 0.9]].flatMap(([after, lasts]): KimiMove[] => [
+        { part: "side", by: 0.2, shape: "hold", lasts: lasts!, snap: 0.14, after: after! },
+        { part: "up", by: 0.28, shape: "loop", lasts: lasts!, times: 3, after: after! },
+        { part: "wingLift", by: 60, shape: "hold", lasts: lasts!, snap: 0.14, after: after! },
+        { part: "roll", by: 20, shape: "swing", lasts: lasts!, times: 2, after: after! },
+      ]),
+      { part: "pitch", by: 40, shape: "loop", lasts: 0.4, after: 3.85 },
     ],
   },
 };
@@ -5116,6 +5162,14 @@ const SHAKER: readonly Part[] = [
   { shape: "sphere", radius: 0.047, stretch: [1, 0.7, 1], at: [0, -0.06, 0], color: METAL },
 ];
 
+/** Her idea: a flame over her head with rays round it, as a light bulb has in a comic. */
+const IDEA_FLAME: readonly Part[] = [
+  { shape: "sphere", radius: 0.085, at: [0, 0, 0], color: "#FF8A3D", glow: "#FF8A3D" },
+  { shape: "sphere", radius: 0.05, stretch: [1, 1.9, 1], at: [0.01, 0.08, 0], color: "#FF8A3D", glow: "#FF8A3D" },
+  { shape: "sphere", radius: 0.055, stretch: [1, 1.2, 1], at: [0, 0, 0.045], color: "#FFD45C", glow: "#FFD45C" },
+  ...[-115, -62, 62, 115].map((turn): Part => ({ shape: "capsule", radius: 0.016, length: 0.07, at: [-0.185 * Math.sin(degrees(turn)), 0.02 + 0.185 * Math.cos(degrees(turn)), 0], turn: [0, 0, turn], color: "#FFD45C", glow: "#FFD45C" })),
+];
+
 /** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
 const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   // --- Tidying ---
@@ -5282,6 +5336,43 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
     at: "beforePlan",
     holds: null,
     steps: [{ after: 2.36, effects: ["gagPoof"] }, { after: 2.7, effects: [] }],
+  },
+  // --- Preparing a content idea ---
+  // An idea! A flame pops up over her head like a light bulb.
+  ideaFlame: {
+    during: "prepareContentIdea",
+    seconds: 3.9,
+    gesture: "ideaFlame",
+    part: 0,
+    things: {
+      flame: {
+        parts: IDEA_FLAME,
+        keys: [
+          { at: 1.2, on: "her", to: [0, 0.55, 0], size: [0, 0, 0] },
+          { at: 1.34, on: "her", to: [0, 0.64, 0], size: [1.5, 1.5, 1.5] },
+          { at: 1.46, on: "her", to: [0, 0.62, 0], size: [1.1, 1.1, 1.1] },
+          ...[1.7, 1.95, 2.2, 2.45].map((at, beat): KimiThingMoment => ({ at, on: "her", to: [0, 0.62, 0], size: beat % 2 === 0 ? [1.25, 1.35, 1.25] : [1.1, 1.1, 1.1] })),
+          { at: 2.75, on: "her", to: [0.03, 0.55, 0.22], size: [0.8, 0.8, 0.8] },
+          { at: 3.4, on: "her", to: [0.03, 0.55, 0.22], size: [0.6, 0.6, 0.6] },
+          { at: 3.6, on: "her", to: [0.03, 0.6, 0.2], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // She acts the video out, as him and as everyone going wild.
+  actsItOut: {
+    during: "prepareContentIdea",
+    seconds: 4.3,
+    gesture: "actsItOut",
+    part: 0,
+    holds: null,
+    steps: [
+      { after: 0.1, holds: "hisShirt" },
+      { after: 1.2, effects: ["gagCheer"] },
+      { after: 2, holds: "hisShirt" },
+      { after: 2.9, effects: ["gagCheer"] },
+      { after: 3.8 },
+    ],
   },
 };
 

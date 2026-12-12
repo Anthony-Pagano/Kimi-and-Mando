@@ -43,7 +43,7 @@ describe("createApartment", () => {
   });
 
   it("keeps every piece of furniture inside its own room", () => {
-    for (const spec of VISUALS.apartment.furniture) {
+    for (const spec of VISUALS.apartment.furniture.filter((each) => !each.onWall)) {
       const box = boundsOf(apartment.furniture[spec.name]!);
       const { x, z } = rooms[spec.room];
       const where = `${spec.name} in ${spec.room}`;
@@ -57,7 +57,7 @@ describe("createApartment", () => {
   it("stands each piece on the floor, or on the piece it rests on: never floating or sunk", () => {
     // Within a centimetre: a sink sits slightly into the counter top.
     const touching = 0.01;
-    for (const spec of VISUALS.apartment.furniture) {
+    for (const spec of VISUALS.apartment.furniture.filter((each) => !each.onWall)) {
       const bottom = boundsOfAlways(spec).min.y;
       const support = spec.restsOn
         ? boundsOfAlways(specOf(spec.restsOn)).max.y
@@ -65,6 +65,16 @@ describe("createApartment", () => {
       expect(Math.abs(bottom - support), `${spec.name} on ${spec.restsOn ?? "the floor"}`).toBeLessThanOrEqual(
         touching,
       );
+    }
+  });
+
+  it("hangs what's on a wall right on one, or stands it on top", () => {
+    const stretches = apartment.walls.children.flatMap((wall) => wall.children).map(boundsOf);
+    const onWalls = VISUALS.apartment.furniture.filter((each) => each.onWall);
+    expect(onWalls.map(({ name }) => name)).toEqual(["couchLamp", "wallLamp", "window"]);
+    for (const spec of onWalls) {
+      const [part] = apartment.furniture[spec.name]!.children;
+      expect(stretches.some((wall) => wall.expandByScalar(0.001).intersectsBox(boundsOf(part!))), spec.name).toBe(true);
     }
   });
 

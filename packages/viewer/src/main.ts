@@ -17,6 +17,7 @@ import { MOCK_DAY } from "./data/mock-script";
 import { createApartment } from "./scene/apartment";
 import { createOrbit } from "./scene/orbit";
 import { createStage } from "./scene/create-stage";
+import { createDaylight } from "./scene/daylight";
 import { fitCamera } from "./scene/fit-camera";
 import { frameSeconds } from "./scene/frame-seconds";
 import { warmUp } from "./scene/warm-up";
@@ -61,6 +62,7 @@ stage.scene.add(apartment.group);
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
 const director = createDirector(apartment, VISUALS, { mando, kimi });
 stage.scene.add(director.group);
+const daylight = createDaylight(stage, apartment, VISUALS);
 // Everything that has happened, the history panel showing it, and the
 // bubbles. Clicking a character or their bubbles opens their history.
 const history = createHistoryStore(VISUALS.history.limit);
@@ -90,6 +92,7 @@ renderer.setAnimationLoop((now) => {
   timer.update(now);
   const seconds = frameSeconds(timer.getDelta(), VISUALS);
   director.tick(seconds);
+  daylight.show(director.time);
   bubbles.tick(seconds);
   // Damping only works if the controls are updated every frame.
   controls.update();

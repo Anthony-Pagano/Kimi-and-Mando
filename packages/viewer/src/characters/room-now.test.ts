@@ -77,6 +77,21 @@ describe("what the room does for what he's doing", () => {
     for (const [room, action] of CASES) expect(ask(room, action, { settled: false }), action).toEqual({ reactions: {}, effects: [] });
   });
 
+  it("has every lamp on at night, but only the one by his bed while he's asleep or out", () => {
+    const night = Date.parse(VISUALS.mock.firstMidnight) + 22 * HOUR;
+    const lampsAt = (action: MandoActionName, { time = night, settled = true, out = false } = {}): ReactionName[] => {
+      const world: WorldState = { ...START, mando: { ...START.mando, location: out ? "away" : "bedroom", activity: { action, startedAt: 0, endsAt: HOUR } } };
+      const now = roomNow(world, mandoNow(world.mando, world.items, 0, null, VISUALS), { settled, time, mando: out ? null : [0, 0], kimi: [0, 0] }, "calm", VISUALS);
+      return on(now).filter((name) => name.includes("amp"));
+    };
+    expect(lampsAt("scrollPhone")).toEqual(["lampByBed", "otherLamps"]);
+    expect(lampsAt("sleep")).toEqual(["lampByBed"]);
+    // Still on his way to bed.
+    expect(lampsAt("sleep", { settled: false })).toEqual(["lampByBed", "otherLamps"]);
+    expect(lampsAt("workShift", { out: true })).toEqual(["lampByBed"]);
+    expect(lampsAt("scrollPhone", { time: night - 10 * HOUR })).toEqual([]);
+  });
+
   it("piles up the clean plates as the dishes go on", () => {
     expect(ask("kitchen", "doDishes", { done: 0.25 }).reactions.cleanPlates).toBeCloseTo(0.25);
     expect(ask("kitchen", "doDishes", { done: 0.75 }).reactions.cleanPlates).toBeCloseTo(0.75);

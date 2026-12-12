@@ -5,6 +5,7 @@
 //
 //   mando=cookMeal   his action (left out: none), at=0.5 how far through it
 //   kimi=leaveNote   hers, kimiAt=0.5
+//   time=22:00       the time of day (left out: noon)
 //   room=bedroom     where he is (left out: where the action happens)
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
 //   help=note,plan,contentIdea,cameraSetUp,workStuffLaidOut
@@ -24,6 +25,7 @@ import { VISUALS } from "../config/visuals";
 import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
+import { createDaylight } from "../scene/daylight";
 import { fitCamera } from "../scene/fit-camera";
 import { frameSeconds } from "../scene/frame-seconds";
 import { createOrbit } from "../scene/orbit";
@@ -62,6 +64,7 @@ stage.scene.add(apartment.group);
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
 const director = createDirector(apartment, VISUALS, { mando, kimi });
 stage.scene.add(director.group);
+const daylight = createDaylight(stage, apartment, VISUALS);
 const bubbles = createBubbles(director, VISUALS, () => {});
 stage.scene.add(bubbles.group);
 const orbit = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
@@ -89,6 +92,7 @@ function draw(): void {
 /** Moves everything on: the characters and the room, then the bubbles over them. */
 function tick(seconds: number): void {
   director.tick(seconds);
+  daylight.show(director.time);
   bubbles.tick(seconds);
 }
 function advance(seconds: number): void {

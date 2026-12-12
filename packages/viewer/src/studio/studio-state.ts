@@ -13,7 +13,7 @@ import {
 } from "@kimi-mando/shared";
 import { VISUALS } from "../config/visuals";
 import type { LogEntry } from "../data/feed";
-import { MINUTE_MS, mockStartState } from "../data/mock-script";
+import { clockMinutes, MINUTE_MS, mockStartState, type ClockTime } from "../data/mock-script";
 
 /** Finds the action named in the address, or stops with a message naming the bad one. */
 function actionNamed<Name extends string>(name: string | null, known: readonly Name[]): Name | null {
@@ -51,7 +51,8 @@ export function studioState(address: URLSearchParams): WorldState {
   const mandoAction = actionNamed(address.get("mando"), MANDO_ACTIONS);
   const kimiAction = actionNamed<KimiActionName>(address.get("kimi"), KIMI_ACTIONS);
   const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
-  const { time } = start;
+  // Noon unless told otherwise, so a look is judged in plain daylight.
+  const time = Date.parse(VISUALS.mock.firstMidnight) + clockMinutes((address.get("time") ?? "12:00") as ClockTime) * MINUTE_MS;
   const length = VISUALS.studio.actionMinutes * MINUTE_MS;
   /** When an action began, for `time` to fall the asked share of the way through it. */
   const times = (share: string | null) => {
@@ -65,6 +66,7 @@ export function studioState(address: URLSearchParams): WorldState {
 
   return {
     ...start,
+    time,
     mando: {
       ...start.mando,
       location: (address.get("room") as MandoLocation | null) ?? roomFor(mandoAction),

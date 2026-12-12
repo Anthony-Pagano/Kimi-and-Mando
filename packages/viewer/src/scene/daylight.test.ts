@@ -1,0 +1,94 @@
+// The light goes by the shown game time and nothing else.
+
+import { Color, Fog, Vector3 } from "three";
+import { beforeEach, describe, expect, it } from "vitest";
+import { VISUALS } from "../config/visuals";
+import { createApartment } from "./apartment";
+import { createStage, type Stage } from "./create-stage";
+import { createDaylight, hourOf, lampsAt, type Daylight } from "./daylight";
+
+const MIDNIGHT = Date.parse("2026-12-09T00:00:00+11:00");
+const at = (hour: number): number => MIDNIGHT + hour * 3_600_000;
+
+const apartment = createApartment(VISUALS);
+let stage: Stage;
+let daylight: Daylight;
+beforeEach(() => {
+  stage = createStage(VISUALS);
+  daylight = createDaylight(stage, apartment, VISUALS);
+});
+/** Everything about the light, as plain numbers. */
+const light = (of: Stage = stage): number[] => [
+  ...(of.scene.background as Color).toArray(),
+  ...(of.scene.fog as Fog).color.toArray(),
+  ...of.hemisphere.color.toArray(),
+  ...of.hemisphere.groundColor.toArray(),
+  of.hemisphere.intensity,
+  ...of.key.color.toArray(),
+  of.key.intensity,
+  ...of.key.position.toArray(),
+];
+const lightAt = (hour: number): number[] => {
+  daylight.show(at(hour));
+  return light();
+};
+
+describe("the light of the time of day", () => {
+  it("goes by the clock in Sydney, in summer and winter time", () => {
+    expect(hourOf(at(18.5), "Australia/Sydney")).toBeCloseTo(18.5);
+    expect(hourOf(Date.parse("2026-07-01T07:15:00+10:00"), "Australia/Sydney")).toBeCloseTo(7.25);
+    expect(hourOf(at(0), "Australia/Sydney")).toBe(0);
+  });
+
+  it("is the plain day look from 08:30 to 16:30", () => {
+    const day = light(createStage(VISUALS));
+    for (const hour of [8.5, 12, 16.5]) lightAt(hour).forEach((value, index) => expect(value, `${hour}`).toBeCloseTo(day[index]!));
+  });
+
+  it("is the same at the same time, whatever was shown before, on any day", () => {
+    const evening = lightAt(18.5);
+    lightAt(3);
+    expect(lightAt(18.5)).toEqual(evening);
+    expect(lightAt(24 + 18.5)).toEqual(evening);
+  });
+
+  it("doesn't change at midnight, and never jumps", () => {
+    const night = lightAt(23.99);
+    for (const hour of [24, 24.01, 20, 27, 29.5]) lightAt(hour).forEach((value, index) => expect(value, `${hour}`).toBeCloseTo(night[index]!));
+    // A minute at a time, right through a day: no colour, strength or place changes by more than a little.
+    let before = lightAt(0);
+    for (let minute = 1; minute <= 24 * 60; minute++) {
+      const now = lightAt(minute / 60);
+      expect(Math.max(...now.map((value, index) => Math.abs(value - before[index]!)))).toBeLessThan(0.07);
+      before = now;
+    }
+  });
+
+  it("lights the lamps as it gets dark, and puts them out by morning", () => {
+    const lamps = (hour: number): number => lampsAt(at(hour), VISUALS);
+    expect([6.5, 12, 16.5].map(lamps)).toEqual([0, 0, 0]);
+    expect(lamps(17.5)).toBeCloseTo(0.3);
+    expect(lamps(18.5)).toBeCloseTo(0.6);
+    expect([20, 24, 29.5].map(lamps)).toEqual([1, 1, 1]);
+  });
+
+  it("reaches every corner of the home with its shadows, wherever the sun is", () => {
+    for (const { look } of VISUALS.daylight) {
+      stage.key.position.set(...look.from);
+      stage.key.updateMatrixWorld();
+      stage.key.shadow.updateMatrices(stage.key);
+      for (const { from, to, height } of VISUALS.apartment.walls) {
+        for (const [x, z] of [from, to]) {
+          const { x: across, y: up, z: deep } = new Vector3(x, height, z).applyMatrix4(stage.key.shadow.matrix);
+          for (const share of [across, up, deep]) expect(Math.abs(share - 0.5)).toBeLessThan(0.5);
+        }
+      }
+    }
+  });
+
+  it("leaves the light alone until the world has said what time it is", () => {
+    const before = light();
+    daylight.show(null);
+    expect(light()).toEqual(before);
+  });
+});

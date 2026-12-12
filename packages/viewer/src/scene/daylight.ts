@@ -1,0 +1,78 @@
+// The light of the time of day: the sun or moon, the soft light from
+// everywhere, the colour behind the home and the window's glass, all from the
+// shown game time and nothing else, so the same time always looks the same.
+// The looks and their hours are in the config (`DAYLIGHT`). The lamps are
+// furniture, switched with the rest of it (characters/room-now.ts).
+
+import type { EpochMs } from "@kimi-mando/shared";
+import { Color, Mesh, type BufferGeometry, type MeshStandardMaterial } from "three";
+import type { LightLook, Visuals } from "../config/visuals";
+import type { Apartment } from "./apartment";
+import type { Stage } from "./create-stage";
+
+/** Reads the clock in Sydney. Kept: making one is slow, and it's used every frame. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+/** The hours since midnight on the clock in a time zone: 18.5 = 18:30. */
+export function hourOf(time: EpochMs, timeZone: string): number {
+  const clock = clocks.get(timeZone) ?? new Intl.DateTimeFormat("en-AU", { timeZone, hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" });
+  clocks.set(timeZone, clock);
+  const [hour, minute, second] = clock.format(time).split(":").map(Number);
+  return hour! + minute! / 60 + second! / 3600;
+}
+
+/** The two looks a time is between, and how far it is from the first to the second (0 to 1). */
+export function lookAt(time: EpochMs, visuals: Visuals): { readonly from: LightLook; readonly to: LightLook; readonly share: number } {
+  const { daylight, history } = visuals;
+  const hour = hourOf(time, history.timeZone);
+  const next = daylight.findIndex((each) => each.hour > hour);
+  // Before the first hour, or after the last, it's on its way from the last to the first, over midnight.
+  const to = daylight[next === -1 ? 0 : next]!;
+  const from = daylight[next <= 0 ? daylight.length - 1 : next - 1]!;
+  const length = (to.hour - from.hour + 24) % 24;
+  return { from: from.look, to: to.look, share: ((hour - from.hour + 24) % 24) / length };
+}
+
+/** A number part of the way from one to another. */
+const between = (from: number, to: number, share: number): number => from + (to - from) * share;
+
+/** How far the lamps are on at a time, from 0 (off) to 1. */
+export function lampsAt(time: EpochMs, visuals: Visuals): number {
+  const { from, to, share } = lookAt(time, visuals);
+  return between(from.lamps, to.lamps, share);
+}
+
+export interface Daylight {
+  /** Lights the home for this time (call every frame). Null, before the world has said what time it is, changes nothing. */
+  show(time: EpochMs | null): void;
+}
+
+export function createDaylight({ scene, hemisphere, key }: Stage, apartment: Apartment, visuals: Visuals): Daylight {
+  // The window's glass is its part that glows.
+  const glass = apartment.furniture.window!.children
+    .filter((each): each is Mesh<BufferGeometry, MeshStandardMaterial> => each instanceof Mesh)
+    .map(({ material }) => material)
+    .filter((material) => material.emissive.getHex() !== 0);
+  const background = scene.background as Color;
+  const end = new Color();
+  /** Puts a colour part of the way from one to another. */
+  const blend = (color: Color, from: string, to: string, share: number): Color => color.set(from).lerp(end.set(to), share);
+  let shown: EpochMs | null = null;
+
+  return {
+    show(time) {
+      if (time === null || time === shown) return;
+      shown = time;
+      const { from, to, share } = lookAt(time, visuals);
+      blend(background, from.background, to.background, share);
+      scene.fog?.color.copy(background);
+      blend(hemisphere.color, from.sky, to.sky, share);
+      blend(hemisphere.groundColor, from.ground, to.ground, share);
+      hemisphere.intensity = between(from.soft, to.soft, share);
+      blend(key.color, from.main, to.main, share);
+      key.intensity = between(from.strength, to.strength, share);
+      key.position.set(between(from.from[0], to.from[0], share), between(from.from[1], to.from[1], share), between(from.from[2], to.from[2], share));
+      for (const material of glass) material.emissive.copy(blend(material.color, from.window, to.window, share));
+    },
+  };
+}

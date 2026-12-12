@@ -39,7 +39,10 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
     pieces.filter((piece) => piece.on === "hinge").map((piece) => ({ body: apartment.furniture[name]!, door: apartment.pieces[`${name}.${piece.name}`]! })),
   );
   const doors = [frontDoor, ...cupboards.map(({ door }) => door)];
-  const switchable = new Set(Object.values(apartment.pieces));
+  // What comes and goes isn't in her way; what only lights up (a lamp's shade) is.
+  const comesAndGoes = new Set(
+    visuals.apartment.furniture.flatMap(({ name, pieces = [] }) => pieces.filter((piece) => piece.on !== "glow").map((piece) => apartment.pieces[`${name}.${piece.name}`]!)),
+  );
   const lights = new Set<Object3D>(Object.values(apartment.lights));
   apartment.group.updateMatrixWorld(true);
   // A cupboard is one box, its door shut: as two that touch, each would send her round into the other.
@@ -55,7 +58,7 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
   const parts = [
     ...Object.values(apartment.furniture).filter((piece) => piece !== frontDoor).flatMap((piece) => piece.children),
     ...apartment.walls.children.flatMap((wall) => wall.children),
-  ].filter((part) => !switchable.has(part) && !lights.has(part));
+  ].filter((part) => !comesAndGoes.has(part) && !lights.has(part));
   const still = [...shut, ...parts.map((part) => measure(part))]
     .filter((box) => box.max.y > floor + margin)
     // What's all inside something bigger (a table's legs, once its top reaches the floor) changes nothing.

@@ -3,8 +3,9 @@
 // should look (look-now.ts) and whether he's there yet, so the same world
 // always gives the same answer. It decides nothing about the world.
 
-import type { WorldState } from "@kimi-mando/shared";
+import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import type { EffectName, FloorPoint, KimiMoodName, ReactionName, Visuals } from "../config/visuals";
+import { lampsAt } from "../scene/daylight";
 import type { ReactionAmounts } from "../scene/reactions";
 import type { MandoNow } from "./look-now";
 
@@ -22,6 +23,8 @@ export interface Whereabouts {
   readonly kimi: FloorPoint;
   /** The particles what Kimi's doing lets out, once she's there doing it (kimi-flight.ts). */
   readonly kimiEffects?: readonly EffectName[];
+  /** The shown game time: it says how far the lamps are on (left out: by day). */
+  readonly time?: EpochMs | null;
   /** Kimi has got the ring light on, setting the camera up. */
   readonly kimiRingLight?: boolean;
 }
@@ -46,6 +49,12 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
   // The worse the mess, the more heaps of it lie about.
   if (world.apartment.mess > 0) reactions.mess = world.apartment.mess / 100;
   if (fridgeWanted(world, mando, where, visuals)) reactions.fridgeOpen = 1;
+  const lamps = where.time ? lampsAt(where.time, visuals) : 0;
+  if (lamps > 0) {
+    reactions.lampByBed = lamps;
+    // With him asleep or out, the one by his bed is enough.
+    if (where.mando !== null && !(where.settled && mando.asleep)) reactions.otherLamps = lamps;
+  }
   effects.push(...(where.kimiEffects ?? []));
   const mood = visuals.characters.kimi.moodEffects[kimiMood];
   if (mood) effects.push(mood);

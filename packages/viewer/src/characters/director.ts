@@ -3,7 +3,7 @@
 // it and walks (or flies) them there, a frame at a time. It never decides
 // what they do. Kimi's wandering while he's away is only for show.
 
-import type { WorldState } from "@kimi-mando/shared";
+import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
 import { degrees, type ClipName, type FloorPoint, type KimiThingName, type PhoneRest, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
@@ -36,6 +36,8 @@ export interface Director {
   readonly mandoClip: ClipName | null;
   /** How each of them feels, from their latest turn with a mood. */
   readonly moods: Moods;
+  /** The game time to show right now (the light goes by it), or null before the first update. */
+  readonly time: EpochMs | null;
   /**
    * Catches up on past entries (the server's backlog on connecting): they
    * replace the history, so the moods start again from the defaults and take
@@ -166,7 +168,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const room = roomNow(
       world,
       now,
-      { settled: settled(), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight },
+      { settled: settled(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight },
       moods.kimi,
       visuals,
     );
@@ -245,6 +247,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     },
     get moods() {
       return moods;
+    },
+    get time() {
+      return clock.now(elapsed * 1000);
     },
     catchUp(entries) {
       feel(nextMoods(DEFAULT_MOODS, entries));

@@ -186,6 +186,8 @@ export interface FurnitureSpec {
    * what holds it up.
    */
   readonly restsOn?: string;
+  /** It hangs on a wall, or stands on top of one, instead (a window, a lamp). */
+  readonly onWall?: boolean;
   readonly turn?: number;
   readonly parts: readonly Part[];
   /** The pieces that can be switched on (by the reactions, below). */
@@ -756,7 +758,16 @@ const FURNITURE: readonly FurnitureSpec[] = [
     parts: [
       { shape: "box", size: [0.45, 0.5, 0.4], round: 0.06, at: [0, 0.25, 0], color: WOOD.light },
       { shape: "cylinder", radius: 0.06, height: 0.2, at: [0, 0.6, 0], color: "#F2C14E" },
-      { shape: "cylinder", radius: 0.14, height: 0.16, at: [0, 0.78, 0], color: "#FFE3D3", glow: "#FFE3D3" },
+    ],
+    pieces: [
+      {
+        // Its shade, lit when it's dark out (`DAYLIGHT`).
+        name: "lamp",
+        pivot: [0, 0.78, 0],
+        parts: [{ shape: "cylinder", radius: 0.14, height: 0.16, at: [0, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" }],
+        on: "glow",
+        light: { at: [0, 0.12, 0.15], color: "#FFC98A", intensity: 2, reach: 4 },
+      },
     ],
   },
   {
@@ -880,6 +891,60 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "cylinder", radius: 0.22, height: 0.38, at: [0, 0.19, -0.05], color: PORCELAIN },
       { shape: "torus", radius: 0.17, tube: 0.04, at: [0, 0.4, -0.05], turn: [90, 0, 0], color: "#F7F2EA" },
       { shape: "box", size: [0.4, 0.4, 0.18], round: 0.06, at: [0, 0.55, 0.28], color: PORCELAIN },
+    ],
+  },
+  // --- On the walls ----------------------------------------------------------------
+  {
+    // A small lamp on top of the low wall behind the couch: behind him, so it never hides him.
+    name: "couchLamp",
+    room: "livingArea",
+    at: [-1, 2.75],
+    onWall: true,
+    parts: [
+      { shape: "cylinder", radius: 0.07, height: 0.04, at: [0, 0.89, 0], color: "#F2C14E" },
+      { shape: "cylinder", radius: 0.02, height: 0.2, at: [0, 1, 0], color: "#F2C14E" },
+    ],
+    pieces: [
+      {
+        name: "lamp",
+        pivot: [0, 1.16, 0],
+        parts: [{ shape: "cylinder", radius: 0.13, height: 0.17, at: [0, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" }],
+        on: "glow",
+        light: { at: [0.25, 0.16, 0], color: "#FFC98A", intensity: 2.6, reach: 4.5 },
+      },
+    ],
+  },
+  {
+    // A round lamp on the back wall, over the island.
+    name: "wallLamp",
+    room: "kitchen",
+    at: [0.95, -3.9],
+    onWall: true,
+    parts: [{ shape: "cylinder", radius: 0.05, height: 0.08, at: [0, 1.45, 0], turn: [90, 0, 0], color: "#F2C14E" }],
+    pieces: [
+      {
+        name: "lamp",
+        pivot: [0, 1.5, 0.14],
+        parts: [{ shape: "sphere", radius: 0.12, stretch: [1, 0.9, 0.9], at: [0, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" }],
+        on: "glow",
+        light: { at: [0, 0, 0.31], color: "#FFD9A0", intensity: 1.8, reach: 4.5 },
+      },
+    ],
+  },
+  {
+    // The window: its glass takes the colour of the time of day (daylight.ts).
+    name: "window",
+    room: "kitchen",
+    at: [2.5, -3.9],
+    onWall: true,
+    parts: [
+      { shape: "box", size: [1.3, 0.9, 0.06], round: 0.025, at: [0, 1.45, 0], color: "#F7F2EA" },
+      { shape: "box", size: [0.05, 0.78, 0.05], round: 0.02, at: [0, 1.45, 0.04], color: "#F7F2EA" },
+      { shape: "box", size: [1.18, 0.05, 0.05], round: 0.02, at: [0, 1.45, 0.04], color: "#F7F2EA" },
+      // Its sill, shallow enough that he never knocks it as he talks on the stool.
+      { shape: "box", size: [1.4, 0.06, 0.1], round: 0.025, at: [0, 0.99, 0.03], color: "#F7F2EA" },
+      // The glass: the only part that glows.
+      { shape: "box", size: [1.14, 0.74, 0.03], round: 0.012, at: [0, 1.45, 0.03], color: "#BFE3F2", glow: "#BFE3F2" },
     ],
   },
   // --- The mess ------------------------------------------------------------------
@@ -1260,6 +1325,55 @@ const PICTURES: Readonly<Record<PictureName, PictureSpec>> = {
   },
 };
 
+/** How the home is lit at one time of day. */
+export interface LightLook {
+  /** The colour behind everything, which the floor fades into. */
+  readonly background: string;
+  /** The soft fill from everywhere: its colour from above, from below, and how strong it is. */
+  readonly sky: string;
+  readonly ground: string;
+  readonly soft: number;
+  /** The sun, or the moon, which casts the shadows: its colour, how strong it is, and where it shines from. */
+  readonly main: string;
+  readonly strength: number;
+  readonly from: Vec3;
+  /** How far the lamps are on, from 0 (off) to 1. */
+  readonly lamps: number;
+  /** The colour of the window's glass. */
+  readonly window: string;
+}
+
+/** Day: everything was first tuned in this light. */
+const DAY = {
+  background: "#F6EDE3",
+  sky: "#FFF4E8",
+  ground: "#D8C6B4",
+  soft: 1.3,
+  main: "#FFE9D2",
+  strength: 1.8,
+  from: vec3(-6, 10, 7),
+  lamps: 0,
+  window: "#BFE3F2",
+} satisfies LightLook;
+const DAWN: LightLook = { background: "#F3E0D8", sky: "#FFEBE2", ground: "#D0BAC2", soft: 1.2, main: "#FFCFAE", strength: 1.7, from: [-10, 7, 5], lamps: 0, window: "#FFD3C4" };
+const EVENING: LightLook = { background: "#F0CFB4", sky: "#FFE2CC", ground: "#CDADA6", soft: 1.15, main: "#FFB278", strength: 1.8, from: [-10, 6, 6], lamps: 0.6, window: "#FFB78A" };
+/** Bright enough to read his face by: in a darker night, it was lost. */
+const NIGHT: LightLook = { background: "#565A86", sky: "#BDC8F4", ground: "#857DA6", soft: 1.22, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
+
+/**
+ * The light through the day, from the shown game time: which look it has at
+ * each hour (Sydney time, 18.5 = 18:30), in order. Between two it blends from
+ * one into the other; from the last it carries on to the first.
+ */
+const DAYLIGHT: readonly { readonly hour: number; readonly look: LightLook }[] = [
+  { hour: 5.5, look: NIGHT },
+  { hour: 6.5, look: DAWN },
+  { hour: 8.5, look: DAY },
+  { hour: 16.5, look: DAY },
+  { hour: 18.5, look: EVENING },
+  { hour: 20, look: NIGHT },
+];
+
 /** What the furniture can do in answer to them (which pieces each switches on is in `REACTIONS`). */
 export const REACTION_NAMES = [
   "tvSoft",
@@ -1277,6 +1391,8 @@ export const REACTION_NAMES = [
   "firstBox",
   "secondBox",
   "mess",
+  "lampByBed",
+  "otherLamps",
 ] as const;
 export type ReactionName = (typeof REACTION_NAMES)[number];
 
@@ -1306,6 +1422,8 @@ const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
   firstBox: { pieces: ["movingBoxes.first"] },
   secondBox: { pieces: ["movingBoxes.second"] },
   mess: { pieces: MESS.map(({ name }) => `${name}.heap`) },
+  lampByBed: { pieces: ["nightstand.lamp"] },
+  otherLamps: { pieces: ["couchLamp.lamp", "wallLamp.lamp"] },
 };
 
 // --- Characters -------------------------------------------------------------
@@ -2911,8 +3029,8 @@ const CHARACTERS = {
     gridCell: 0.1,
     /** How far beyond the apartment the walking grid reaches, in metres (enough to step outside). */
     gridMargin: 0.6,
-    /** Furniture he can walk over or through: the rug is flat; the front door swings open; his moving boxes come and go, off his routes; the mess is off every way he walks, so it never changes one. */
-    walkThrough: ["rug", "frontDoor", "movingBoxes", ...MESS.map(({ name }) => name)],
+    /** Furniture he can walk over or through: the rug is flat; the front door swings open; his moving boxes come and go, off his routes; what's on a wall is out of his way; the mess is off every way he walks, so it never changes one. */
+    walkThrough: ["rug", "frontDoor", "movingBoxes", "couchLamp", "wallLamp", "window", ...MESS.map(({ name }) => name)],
     /** Where he goes when he leaves (outside the front door), and comes back from. */
     outside: [6.4, 2.6] as FloorPoint,
   },
@@ -2969,8 +3087,8 @@ const CHARACTERS = {
 };
 
 export const VISUALS = {
-  /** The colour behind everything: a warm cream, like a toy-box backdrop. */
-  background: "#F6EDE3",
+  /** The colour behind everything by day: a warm cream, like a toy-box backdrop. */
+  background: DAY.background,
 
   /**
    * The floor fades into the background colour with distance, so its far
@@ -3021,6 +3139,9 @@ export const VISUALS = {
   /** Brightness of glowing parts (TV screen, ring light): 1 = their colour at full strength. */
   glowIntensity: 0.9,
 
+  /** How the light changes through the day (below, `lights` is by day). */
+  daylight: DAYLIGHT,
+
   lights: {
     /**
      * Soft fill from everywhere: sky colour from above, ground colour from
@@ -3028,15 +3149,15 @@ export const VISUALS = {
      * light feel soft.
      */
     hemisphere: {
-      sky: "#FFF4E8",
-      ground: "#D8C6B4",
-      intensity: 1.3,
+      sky: DAY.sky,
+      ground: DAY.ground,
+      intensity: DAY.soft,
     },
     /** One warm "sun" that casts the shadows, from the front left. */
     key: {
-      color: "#FFE9D2",
-      intensity: 1.8,
-      position: vec3(-6, 10, 7),
+      color: DAY.main,
+      intensity: DAY.strength,
+      position: DAY.from,
       /** Shadow blur in shadow-map pixels: higher = softer edges. */
       shadowBlur: 4,
       /** Shadow-map resolution (square). Higher = crisper, slower. */
@@ -3070,11 +3191,12 @@ export const VISUALS = {
   },
 
   /**
-   * The most furniture lights that can be on together: Mando's action lights
-   * one or two, Kimi's another, and the camera she set up glows on its own.
-   * Getting ready for more would only make the page slower to open.
+   * The most furniture lights that can be on together: what Mando does lights
+   * one, what Kimi does another, the camera she set up glows on its own, and
+   * after dark there are three lamps. Getting ready for more would only make
+   * the page slower to open.
    */
-  mostLightsOn: 3,
+  mostLightsOn: 6,
 
   /** The studio page, which shows one action at a time (src/studio/studio.ts). */
   studio: {

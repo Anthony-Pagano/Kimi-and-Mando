@@ -1,5 +1,6 @@
 import { KIMI_ACTIONS, MANDO_ACTIONS } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
+import { hourOf } from "../scene/daylight";
 import { studioLog, studioState } from "./studio-state";
 
 const ask = (query: string) => studioState(new URLSearchParams(query));
@@ -10,6 +11,14 @@ describe("the studio's world", () => {
     const { action, startedAt, endsAt } = state.mando.activity!;
     expect(action).toBe("cookMeal");
     expect((state.time - startedAt) / (endsAt - startedAt)).toBeCloseTo(0.25);
+  });
+
+  it("is at noon, or the time asked for, with his action still partway through", () => {
+    const hour = (query: string): number => hourOf(ask(query).time, "Australia/Sydney");
+    expect(hour("mando=cookMeal")).toBe(12);
+    expect(hour("time=22:30")).toBe(22.5);
+    const { time, mando } = ask("mando=cookMeal&at=0.25&time=06:30");
+    expect((time - mando.activity!.startedAt) / (mando.activity!.endsAt - mando.activity!.startedAt)).toBeCloseTo(0.25);
   });
 
   it("puts him in the room the action's look uses, or the one asked for", () => {

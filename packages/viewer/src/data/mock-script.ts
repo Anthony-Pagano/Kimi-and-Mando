@@ -450,8 +450,8 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "eatInstantNoodles",
     minutes: 10,
     room: "kitchen",
-    // Longer than usual: he's only just in through the front door.
-    realSeconds: 24,
+    // Longer than usual: he's only just in through the front door, and he makes them before he eats them.
+    realSeconds: 28,
     thought: "Three minutes to cook, two to eat. Efficiency.",
     speech: "I'm home! Lunch, then I'm not here.",
     set: { atFinish: { apartment: { mess: 18 } } },

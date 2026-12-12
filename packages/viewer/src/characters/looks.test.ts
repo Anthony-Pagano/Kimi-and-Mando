@@ -41,12 +41,11 @@ describe("the look table", () => {
     }
   });
 
-  it("sends his routes to standing spots, and each stop's clip is a standing one", () => {
+  it("gives each stop of his routes a clip for how he is there: standing, or sitting", () => {
     for (const [action, look] of Object.entries(mandoLooks)) {
       if (typeof look.where !== "object" || !("route" in look.where)) continue;
       for (const stop of look.where.route) {
-        expect(spots[stop.spot].pose, `${action} → ${stop.spot}`).toBe("stand");
-        if (stop.clip) expect(VISUALS.characters.mando.clips.poses[stop.clip], action).toBe("stand");
+        expect(VISUALS.characters.mando.clips.poses[(stop.clip ?? look.clip)!], `${action} → ${stop.spot}`).toBe(spots[stop.spot].pose);
       }
     }
   });

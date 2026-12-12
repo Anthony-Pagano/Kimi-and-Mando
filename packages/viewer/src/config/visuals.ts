@@ -2278,17 +2278,21 @@ export interface LookPhase extends LookChange {
   readonly from: number;
 }
 
-/** One stop on a round of the home, and what he does there (default: the look's clip). */
+/** One stop on a round of the home (or of one room), and what he does there (default: what the look says). */
 export interface RouteStop {
   readonly spot: SpotName;
   readonly clip?: ClipName;
-  /** What he holds there (default: what the look says). */
   readonly holds?: readonly PropHold[];
+  /** What the furniture does, and the particles let out, while he's at it there. */
+  readonly room?: readonly ReactionName[];
+  readonly effects?: readonly EffectName[];
   /** How many of his moving boxes are on the pile by the door, once he's there. */
   readonly boxes?: number;
   /** What he plays and holds on his way there (left out: he walks there empty-handed). */
   readonly walkClip?: ClipName;
   readonly walkHolds?: readonly PropHold[];
+  /** The particles what he carries lets out on the way. */
+  readonly walkEffects?: readonly EffectName[];
 }
 
 /**
@@ -2705,7 +2709,17 @@ const MANDO_LOOKS = {
     via: "fridge",
     usesFridge: true,
   },
-  eatInstantNoodles: { where: { spots: { kitchen: "kitchenStool" } }, clip: "eat", holds: [left("noodleCup"), right("chopsticks", TO_MOUTH)], effects: ["noodleSteam"] },
+  eatInstantNoodles: {
+    where: {
+      // He makes them at the stove, stirring with his chopsticks, and takes the steaming cup to the table.
+      route: [
+        { spot: "stove", clip: "stir", holds: [right("chopsticks", { at: [0, 0.02, 0], turn: [-12, 0, 0] })], room: ["stoveOn"], effects: ["cookSteam"] },
+        { spot: "kitchenStool", walkClip: "walkCarry", walkHolds: [left("noodleCup")], walkEffects: ["noodleSteam"] },
+      ],
+    },
+    clip: "eat", holds: [left("noodleCup"), right("chopsticks", TO_MOUTH)],
+    effects: ["noodleSteam"],
+  },
   cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "stir", holds: [right("spatula", { turn: [-12, 0, 0] })], room: ["stoveOn"], effects: ["cookSteam"], via: "fridge", fromStop: [front("foodPlate")], usesFridge: true },
   doDishes: {
     where: { spots: { kitchen: "sink" } },

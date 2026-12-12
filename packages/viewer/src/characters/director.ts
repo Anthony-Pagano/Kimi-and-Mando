@@ -150,6 +150,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     held.update(seconds);
   }
 
+  /** Whether he's walking, or turning on the spot before or after it. */
+  const onFoot = (): boolean => moves.doing === "walking" || moves.doing === "turning";
+
   /** Plays the clip, and puts out the things, that go with how far he has got: on his way, hopping onto his seat, or there. */
   function showDoing(look: MandoNow): void {
     const { doing, pose } = moves;
@@ -158,10 +161,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const walkClip = laden ? "walkCarry" : look.walkClip;
     // Sitting, he's at it from the moment he hops (or turns round) into his place. Lying back is still on the way.
     const atIt = doing === "there" || (moves.settlingIn && pose === "sit");
-    const onFoot = doing === "walking" || doing === "turning";
     // Turning on the spot he steps round, unless his arms are full: then he shuffles round with them.
     const stepClip = doing === "turning" && walkClip === "walk" ? "turnStep" : walkClip;
-    mandoAnimator.play(clipFor(atIt ? look.clip : null, pose, onFoot, stepClip, visuals));
+    mandoAnimator.play(clipFor(atIt ? look.clip : null, pose, onFoot(), stepClip, visuals));
     held.show(atIt ? look.holds : laden ? look.fromStop : look.walkHolds);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
@@ -185,7 +187,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const room = roomNow(
       world,
       now,
-      { settled: settled(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight },
+      { settled: settled(), onFoot: onFoot(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight },
       moods.kimi,
       visuals,
     );

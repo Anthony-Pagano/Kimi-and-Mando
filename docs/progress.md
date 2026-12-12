@@ -263,6 +263,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - The made-up day gives the shower, the fridge meal and the noodles more time, so he's seen doing them after the walk.
   - A closer view when someone asks for it (button or C key): `src/scene/closer-view.ts` and `src/ui/closer-button.ts`. Tests check that at every spot of every room his face and Kimi are in the window with nothing in front.
   - He hurries when he's short of time, in fast-forward say: up to 1.4 m/s instead of 1. Kimi keeps clear of him, the doors and the furniture at that speed too.
+  - He makes his noodles at the stove first, then carries the steaming cup to the table.
   - Known: as he lies back, Kimi crosses in front of his face for a moment on her way to her place above him. On the stools his back is to the audience for about half a second. Walking close by the couch or the coffee table, a foot or thigh can brush it by a few centimetres.
 - Looks, round 4: the room (2026-12-12, waiting for review).
   - The room remembers: up to eight heaps of mess, by the world's mess number and off every way he walks, and the meals Kimi prepped, in the fridge.

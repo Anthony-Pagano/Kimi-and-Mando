@@ -18,6 +18,8 @@ export interface MandoNow {
   /** What he plays walking, and holds on the way (his phone too, if he'll have it there). */
   readonly walkClip: ClipName;
   readonly walkHolds: readonly PropHold[];
+  /** The particles what he's carrying lets out on the way. */
+  readonly walkEffects: readonly EffectName[];
   /** What he holds once he's there (his phone too, if it's in his hand). */
   readonly holds: readonly PropHold[];
   /** What he carries from his stop on the way (`via`) to there; empty for nothing. */
@@ -102,6 +104,8 @@ export function mandoNow(
   const stop = routeStop(route, fraction);
   if (stop?.clip !== undefined) clip = stop.clip;
   if (stop?.holds !== undefined) holds = stop.holds;
+  if (stop?.room !== undefined) reactions = stop.room;
+  if (stop?.effects !== undefined) effects = stop.effects;
   const stopBefore = stop ? route[route.indexOf(stop) - 1] : undefined;
 
   const spot = target === "away" ? null : config.spots[target];
@@ -118,6 +122,7 @@ export function mandoNow(
     walkClip: stop?.walkClip ?? "walk",
     // He keeps his phone in his hand till he's there, even if he's about to put it down by him.
     walkHolds: [...(stop?.walkHolds ?? []), ...(phone === "none" ? [] : [config.mando.phoneInHand])],
+    walkEffects: stop?.walkEffects ?? [],
     holds: target === "away" ? [] : [...holds, ...(phone === "hand" && phoneHold ? [phoneHold] : [])],
     fromStop,
     boxes: { onTheWay: stopBefore?.boxes ?? 0, there: stop?.boxes ?? 0 },

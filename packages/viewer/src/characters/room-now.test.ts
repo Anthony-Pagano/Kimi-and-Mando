@@ -21,19 +21,20 @@ interface Ask {
   readonly kimi?: KimiActionName;
   readonly done?: number;
   readonly settled?: boolean;
+  readonly onFoot?: boolean;
   readonly mandoAt?: FloorPoint | null;
   readonly kimiAt?: FloorPoint;
   readonly change?: Partial<WorldState>;
 }
 /** What's on while Mando does `action` in a room, `done` of the way through it (default half), settled unless told otherwise. */
-function ask(room: MandoLocation, action: MandoActionName | null, { kimi, done = 0.5, settled = true, mandoAt = [0, 0], kimiAt = [0, 0], change = {} }: Ask = {}): RoomNow {
+function ask(room: MandoLocation, action: MandoActionName | null, { kimi, done = 0.5, settled = true, onFoot = !settled, mandoAt = [0, 0], kimiAt = [0, 0], change = {} }: Ask = {}): RoomNow {
   const world: WorldState = {
     ...START,
     ...change,
     mando: { ...START.mando, location: room, activity: action && { action, startedAt: 0, endsAt: HOUR } },
     kimi: { ...START.kimi, activity: kimi ? { action: kimi, startedAt: 0, endsAt: HOUR, words: "" } : null },
   };
-  return roomNow(world, mandoNow(world.mando, world.items, done * HOUR, null, VISUALS), { settled, mando: mandoAt, kimi: kimiAt }, "calm", VISUALS);
+  return roomNow(world, mandoNow(world.mando, world.items, done * HOUR, null, VISUALS), { settled, onFoot, mando: mandoAt, kimi: kimiAt }, "calm", VISUALS);
 }
 const on = (now: RoomNow): ReactionName[] => (Object.keys(now.reactions) as ReactionName[]).sort();
 
@@ -74,7 +75,15 @@ describe("what the room does for what he's doing", () => {
   });
 
   it("is nothing until he has settled at the spot", () => {
-    for (const [room, action] of CASES) expect(ask(room, action, { settled: false }), action).toEqual({ reactions: {}, effects: [] });
+    for (const [room, action] of CASES) expect(ask(room, action, { settled: false, done: 0 }), action).toEqual({ reactions: {}, effects: [] });
+  });
+
+  it("cooks the noodles first, then steams off the cup all the way to the table and there", () => {
+    expect(ask("kitchen", "eatInstantNoodles", { done: 0.2 })).toEqual({ reactions: { stoveOn: 1 }, effects: ["cookSteam"] });
+    expect(ask("kitchen", "eatInstantNoodles", { done: 0.6, settled: false })).toEqual({ reactions: {}, effects: ["noodleSteam"] });
+    // Hopping onto the stool.
+    expect(ask("kitchen", "eatInstantNoodles", { done: 0.6, settled: false, onFoot: false }).effects).toEqual([]);
+    expect(ask("kitchen", "eatInstantNoodles", { done: 0.7 })).toEqual({ reactions: {}, effects: ["noodleSteam"] });
   });
 
   it("has every lamp on at night, but only the one by his bed while he's asleep or out", () => {
@@ -180,7 +189,7 @@ describe("Kimi's mood", () => {
   it("smokes or flames beside whatever else is on", () => {
     const world: WorldState = { ...START, mando: { ...START.mando, location: "kitchen", activity: { action: "cookMeal", startedAt: 0, endsAt: HOUR } } };
     const now = mandoNow(world.mando, world.items, 0, null, VISUALS);
-    const where = { settled: true, mando: [0, 0] as FloorPoint, kimi: [0, 0] as FloorPoint };
+    const where = { settled: true, onFoot: false, mando: [0, 0] as FloorPoint, kimi: [0, 0] as FloorPoint };
     expect(roomNow(world, now, where, "frustrated", VISUALS).effects).toEqual(["cookSteam", "kimiSmoke"]);
     expect(roomNow(world, now, where, "fed up", VISUALS).effects).toEqual(["cookSteam", "kimiFlame"]);
     expect(roomNow(world, now, where, "calm", VISUALS).effects).toEqual(["cookSteam"]);

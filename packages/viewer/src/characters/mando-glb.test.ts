@@ -425,6 +425,18 @@ describe("what his clips do", () => {
     expect(spanOf(hands)).toBeGreaterThan(0.16);
   });
 
+  it("stirs his noodles with the chopsticks in the food, not through the pan", () => {
+    const { where } = looks.eatInstantNoodles;
+    if (typeof where !== "object" || !("route" in where)) throw new Error("he makes them first");
+    for (const seconds of through("stir")) {
+      act("stir", seconds, where.route[0]!.holds);
+      const sticks = new Box3();
+      for (const part of partsOf("chopsticks")) sticks.expandByObject(part, true);
+      expect(sticks.min.y, `at ${seconds}`).toBeGreaterThan(0.76);
+      expect(sticks.min.y, `at ${seconds}`).toBeLessThan(0.85);
+    }
+  });
+
   it("scrubs: the sponge stays on the plate, both hands together, quicker than stirring", () => {
     const hands: Vector3[] = [];
     for (const seconds of through("scrub")) {

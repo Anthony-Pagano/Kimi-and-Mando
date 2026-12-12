@@ -19,6 +19,8 @@ export interface RoomNow {
 export interface Whereabouts {
   /** He has reached his spot and settled into his pose there. */
   readonly settled: boolean;
+  /** He's walking there. */
+  readonly onFoot: boolean;
   readonly mando: FloorPoint | null;
   readonly kimi: FloorPoint;
   /** The particles what Kimi's doing lets out, once she's there doing it (kimi-flight.ts). */
@@ -34,10 +36,12 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
   // Kimi has set the camera up, or is just getting it going: its ring light is softly on until he films.
   if (world.help.cameraSetUp || where.kimiRingLight) reactions.ringLight = visuals.characters.setUpRingLight;
   const effects: EffectName[] = [];
-  // What he does shows only once he's there doing it, never on the way.
+  // What he does shows only once he's there doing it, never on the way; walking, only what he carries does anything.
   if (where.settled) {
     for (const name of mando.room) reactions[name] = visuals.reactions[name].growing ? mando.done : 1;
     effects.push(...mando.effects);
+  } else if (where.onFoot) {
+    effects.push(...mando.walkEffects);
   }
   // Moving out: each box lands as he gets to the pile with it, and stays.
   const boxes = where.settled ? mando.boxes.there : mando.boxes.onTheWay;

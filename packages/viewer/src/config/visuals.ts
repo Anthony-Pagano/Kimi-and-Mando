@@ -1705,9 +1705,9 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTurn", by: 70, shape: "hold", lasts: 0.9, every: 3, after: 2 },
     ],
   },
-  // Low and bowed, wings drooping, sinking a little with each sigh.
+  // Low and bowed, wings drooping, sinking a little with each sigh. Standing, his elbow swings out as he talks, so she hangs back from him (she's half turned: away is back and to her left).
   failures: {
-    pose: { up: -0.2, pitch: 14, nod: 26, wingLift: -35 },
+    pose: { up: -0.2, forward: -0.12, side: 0.12, pitch: 14, nod: 26, wingLift: -35 },
     wingSpeed: 0.5,
     wingSwing: 8 / 35,
     moves: [{ part: "up", by: -0.04, shape: "loop", lasts: 2, every: 2 }],

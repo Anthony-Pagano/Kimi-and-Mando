@@ -73,7 +73,7 @@ function buildShape(name: ParticleShapeName, visuals: Visuals): BufferGeometry {
     parts.map((part) => {
       const mesh = makePart(part, coarse);
       mesh.updateMatrix();
-      const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+      const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
       return geometry.applyMatrix4(mesh.matrix);
     }),
   );

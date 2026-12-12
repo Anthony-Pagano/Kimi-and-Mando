@@ -45,7 +45,7 @@ function roundedCylinder(radius: number, height: number, visuals: Visuals): Buff
   return new LatheGeometry(outline, curveSegments);
 }
 
-function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
+function makeGeometry(part: Part, visuals: Visuals): BufferGeometry {
   const { rounding } = visuals;
   switch (part.shape) {
     case "box": {
@@ -67,6 +67,27 @@ function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
     case "cloth":
       return clothGeometry(part, visuals);
   }
+}
+
+/** Every shape made so far, by its measurements (for each set of rounding numbers). */
+const made = new WeakMap<Visuals["rounding"], Map<string, BufferGeometry>>();
+/** What says where a part is and what it looks like, not what shape it is. */
+const NOT_SHAPE = ["at", "turn", "stretch", "color", "glow"];
+
+/**
+ * The shape of a part. Parts with the same measurements share one, as making
+ * one is slow and there are hundreds (each thing he holds is built for every
+ * grip). So nobody may change a part's geometry: clone it first. A cloth has
+ * measurements of its own inside, and there's only one, so it isn't shared.
+ */
+function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
+  if (part.shape === "cloth") return makeGeometry(part, visuals);
+  const shapes = made.get(visuals.rounding) ?? new Map<string, BufferGeometry>();
+  made.set(visuals.rounding, shapes);
+  const key = JSON.stringify(part, (name, value: unknown) => (NOT_SHAPE.includes(name) ? undefined : value));
+  const geometry = shapes.get(key) ?? makeGeometry(part, visuals);
+  shapes.set(key, geometry);
+  return geometry;
 }
 
 /** Builds one part as a matte mesh that casts and catches shadows. */

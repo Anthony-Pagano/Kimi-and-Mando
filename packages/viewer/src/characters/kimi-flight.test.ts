@@ -38,9 +38,11 @@ function run(director: Director, seconds: number, each?: () => void): void {
     each?.();
   }
 }
+// One home for every page, as building one takes a while. Each page starts with everything in it off.
+const apartment = createApartment(VISUALS);
 /** A page opened on this, a moment later. */
 function opened(ask: Ask): Director {
-  const director = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+  const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
   show(director, ask);
   run(director, 2);
   return director;

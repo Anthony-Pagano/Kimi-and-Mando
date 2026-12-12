@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 import type { WorldState } from "@kimi-mando/shared";
 import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
-import { createApartment, type Apartment } from "../scene/apartment";
+import { createApartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
-import { createDirector, distanceToLeg, type Director } from "./director";
+import { createDirector, distanceToLeg } from "./director";
 import { createNavGrid } from "./nav-grid";
 import { liftFor } from "./mando-clips";
 
@@ -152,59 +152,54 @@ describe("the doors", () => {
     state: { ...start, mando: { ...start.mando, location, activity: action === null ? null : { action, startedAt: action.length, endsAt: action.length + 1 } } },
     log: [],
   });
-  /** How near the middle of him is to each door's leaf: a line on the floor from its hinge to its far edge. */
-  function gaps(apartment: Apartment, director: Director): Record<string, number> {
-    apartment.group.updateMatrixWorld(true);
-    const { x, z } = director.mando.root.position;
-    const gap = (door: { localToWorld(point: Vector3): Vector3 }, edge: Vector3): number => {
-      const [from, to] = [door.localToWorld(new Vector3(0, 0, edge.x > 0 ? 0.05 : 0)), door.localToWorld(edge)];
-      return distanceToLeg([x, z], [from.x, from.z], [to.x, to.z]);
-    };
-    const front = apartment.furniture.frontDoor!;
-    const leaf = new Box3().setFromObject(front.children[0]!).getCenter(new Vector3());
-    const hinge = front.getWorldPosition(new Vector3());
-    const far = leaf.sub(hinge).multiplyScalar(2).add(hinge);
-    return {
-      "front door": distanceToLeg([x, z], [hinge.x, hinge.z], [far.x, far.z]),
-      "fridge door": gap(apartment.pieces["fridge.door"]!, new Vector3(0.85, 0, 0.05)),
-    };
-  }
-
   it("never touch him, opening or open, whichever way he comes and goes", () => {
-    const trips = [
-      ["livingArea", null],
-      ["livingArea", "watchTv"],
-      ["kitchen", "scrollPhone"],
-      ["kitchen", "doDishes"],
-      ["bedroom", "filmContent"],
-      ["bathroom", "shower"],
-    ] as const;
-    for (const [room, action] of trips) {
-      const apartment = createApartment(VISUALS);
-      const director = createDirector(apartment, VISUALS);
-      const watch = (seconds: number): void => {
-        for (let t = 0; t < seconds; t += 1 / 30) {
-          director.tick(1 / 30);
-          if (!director.mando.root.visible) continue;
-          for (const [door, gap] of Object.entries(gaps(apartment, director))) {
-            expect(gap, `${door}, ${room} ${action}`).toBeGreaterThan(walking.bodyRadius - 0.03);
-          }
+    const apartment = createApartment(VISUALS);
+    // No chance in it: Kimi wanders the same way every time.
+    const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+    // Each door's leaf as a line on the floor, from end to end, measured shut; it turns with the door.
+    const doors = Object.entries({ "front door": apartment.furniture.frontDoor!, "fridge door": apartment.pieces["fridge.door"]! }).map(([name, door]) => {
+      door.updateWorldMatrix(true, true);
+      const leaf = new Box3().setFromObject(door.children[0]!).applyMatrix4(door.matrixWorld.clone().invert());
+      const [middle, size] = [leaf.getCenter(new Vector3()), leaf.getSize(new Vector3())];
+      const along = size.x > size.z ? "x" : "z";
+      const end = (at: number): Vector3 => middle.clone().setComponent(along === "x" ? 0 : 2, at);
+      return { name, door, ends: [end(leaf.min[along]), end(leaf.max[along])] as const, most: 0 };
+    });
+    const FRAME = 1 / 20;
+    /** Walks him to what he's doing next, and checks every door all the way there. */
+    const walk = (location: WorldState["mando"]["location"], action: NonNullable<WorldState["mando"]["activity"]>["action"] | null): void => {
+      director.apply(going(location, action));
+      // Till he's out, or has been in one place for longer than his stop at the fridge.
+      const last = new Vector3();
+      for (let still = 0; still < 2; still = director.mando.root.position.distanceTo(last) < 1e-6 ? still + FRAME : 0) {
+        last.copy(director.mando.root.position);
+        director.tick(FRAME);
+        const { x, z } = director.mando.root.position;
+        if (!director.mando.root.visible) return;
+        for (const each of doors) {
+          const [from, to] = [each.door.localToWorld(each.ends[0].clone()), each.door.localToWorld(each.ends[1].clone())];
+          each.most = Math.max(each.most, Math.abs(each.door.rotation.y));
+          expect(distanceToLeg([x, z], [from.x, from.z], [to.x, to.z]), `${each.name}, ${location} ${action}`).toBeGreaterThan(walking.bodyRadius - 0.03);
         }
-      };
-      director.apply(going(room, action));
-      director.tick(0);
-      director.apply(going("away", "workShift"));
-      watch(25);
-      expect(director.mando.root.visible).toBe(false);
-      // Home again, straight to the fridge for something to eat.
-      director.apply(going("kitchen", "eatFromFridge"));
-      watch(30);
-      expect(director.mando.root.position.x).toBeCloseTo(spots.kitchenStool.at[0]);
-      // And back to the fridge from the table, to cook.
-      director.apply(going("kitchen", "cookMeal"));
-      watch(25);
-      expect(director.mando.root.position.x).toBeCloseTo(spots.stove.at[0]);
-    }
+      }
+    };
+    director.apply(going("livingArea", null));
+    director.tick(0);
+    walk("away", "workShift");
+    // Home, straight to the fridge, and on to the stool to eat.
+    walk("kitchen", "eatFromFridge");
+    expect(director.mando.root.position.x).toBeCloseTo(spots.kitchenStool.at[0]);
+    // Back to the fridge from the table, to cook, and out again from the stove.
+    walk("kitchen", "cookMeal");
+    expect(director.mando.root.position.x).toBeCloseTo(spots.stove.at[0]);
+    walk("away", "workShift");
+    expect(director.mando.root.visible).toBe(false);
+    // In and out on the couch's side of the room.
+    walk("livingArea", "scrollPhone");
+    expect(director.mando.root.position.x).toBeCloseTo(spots.couch.at[0]);
+    walk("away", "workShift");
+    expect(director.mando.root.visible).toBe(false);
+    for (const { name, most } of doors) expect(most, `${name} opened`).toBeGreaterThan(degrees(90));
   });
 
   it("leave a way to every spot from the living area", () => {

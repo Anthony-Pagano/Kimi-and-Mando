@@ -36,6 +36,16 @@ describe("makePart", () => {
     expect(lit.emissiveIntensity).toBe(VISUALS.glowIntensity);
   });
 
+  it("shares one geometry between parts of the same measurements, and only those", () => {
+    const one = makePart(box, VISUALS).geometry;
+    expect(makePart({ ...box, at: [0, 0, 0], turn: [0, 45, 0], color: "#FFFFFF", glow: "#FFF1DA" }, VISUALS).geometry).toBe(one);
+    expect(makePart({ ...box, size: [1, 0.5, 2.1] }, VISUALS).geometry).not.toBe(one);
+    expect(makePart({ ...box, round: 0.01 }, VISUALS).geometry).not.toBe(one);
+    // Measurements that happen to be the same numbers, of another shape.
+    const ball = makePart({ shape: "sphere", radius: 0.5, at: [0, 0, 0], color: "#FFFFFF" }, VISUALS).geometry;
+    expect(makePart({ shape: "sphere", radius: 0.5, stretch: [1, 2, 1], at: [0, 0, 0], color: "#FFFFFF" }, VISUALS).geometry).toBe(ball);
+  });
+
   it("turns the part by the given degrees", () => {
     const mesh = makePart({ ...box, turn: [0, 90, 0] }, VISUALS);
     expect(mesh.rotation.y).toBeCloseTo(Math.PI / 2);

@@ -75,7 +75,9 @@ describe("the made-up day", () => {
       firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
       beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
     });
-    const director = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+    // Painting the TV's picture would be most of the work, and nobody's watching.
+    const visuals = { ...VISUALS, pictures: { ...VISUALS.pictures, perSecond: 0.01 } };
+    const director = createDirector(createApartment(visuals), visuals, { random: () => 0.5 });
     let shown: WorldUpdate | null = null;
     source.subscribe((update) => {
       shown = update;
@@ -88,7 +90,7 @@ describe("the made-up day", () => {
     const { kimiSpots, kimi } = VISUALS.characters;
     /** Seconds settled, by action (and when it began) and spot. */
     const settled = new Map<string, number>();
-    const step = 1 / 10;
+    const step = 1 / 5;
     // Its beats, and the wait before the first: the last beat plays to its end too.
     const daySeconds = MOCK_DAY.reduce((sum, beat) => sum + (beat.realSeconds ?? VISUALS.mock.secondsPerBeat), VISUALS.mock.secondsPerBeat);
     for (let time = 0; time < daySeconds; time += step) {

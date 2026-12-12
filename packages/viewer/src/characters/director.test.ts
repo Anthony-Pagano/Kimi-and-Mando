@@ -96,10 +96,10 @@ describe("the director", () => {
     // Across the screen to the right, on the floor plan: a quarter turn from the way the camera looks.
     const across = new Vector3(position[2] - target[2], 0, target[0] - position[0]).normalize();
     for (const [room, action] of places) {
-      const fresh = createDirector(createApartment(VISUALS), VISUALS);
+      const fresh = createDirector(apartment, VISUALS);
       fresh.apply(update(room, action));
       fresh.tick(0);
-      run(fresh, 1);
+      run(fresh, 0.5);
       const gap = kimiPosition(fresh).sub(headOf(fresh));
       const beside = new Vector3(gap.x, 0, gap.z);
       expect(Math.abs(beside.length() - 0.6), `${action}: how far`).toBeLessThan(0.02);

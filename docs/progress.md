@@ -7,6 +7,8 @@
   - **Where he is when he's out:** a cloud behind the house, with him at the pizza shop (7 gags) or in the supermarket (6).
   - **The beach** behind the home, with sunset, night, stars and a little boat.
   - **Softer furniture:** the couch, fridge, window, TV, lamps, table, stools, sink, stove, toilet and shower. New: two pictures, a shelf, a plant, a bath mat and a towel.
+  - **A small History button** beside "Who's who": it opens what they thought, said and did, by keyboard too.
+  - **Smoother:** clean shadows by day, without dots or stripes, and less for the computer to draw in each picture.
   - From before: the needs, coins, followers and rent along the top, the neon sign, the who's-who card, and no clothes in the shower.
 - **Checked:** one review of the code and one of the page by eye, with what they found fixed. All gags' clips are tested: they start and end where the action does, and his arms and claws stay out of the furniture and of Kimi.
 - **Yours to decide** (provisional, in `decisions.md`):

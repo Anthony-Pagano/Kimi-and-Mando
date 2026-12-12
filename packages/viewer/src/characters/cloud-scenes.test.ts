@@ -9,6 +9,7 @@ import type { LogEntry } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createDirector, type Director } from "./director";
+import { placeholderMando } from "./load-mando";
 
 const FRAME = 1 / 30;
 const HOUR = 3_600_000;
@@ -126,6 +127,18 @@ describe("the cloud he's in while he's out", () => {
       expect(run(director, 5)).toEqual({ cloud: [], him: [] });
     }
   }, 60_000);
+
+  it("leaves out a gag whose clip his model doesn't have", () => {
+    const mando = placeholderMando(VISUALS);
+    const gags = VISUALS.cloud.scenes.workShift!.gags;
+    const missing = Object.keys(gags)[0]!;
+    const without = { ...mando, clips: mando.clips.filter(({ name }) => name !== gags[missing]!.clip) };
+    const director = createDirector(apartment, VISUALS, { random: () => 0.5, mando: without });
+    director.apply(world("away", "workShift", { gone: 20 }));
+    director.tick(FRAME);
+    expect(director.cloud.gags).not.toContain(missing);
+    expect(director.cloud.gags.length).toBeGreaterThan(0);
+  });
 
   it("is another place when he goes from one straight to the other", () => {
     const director = page();

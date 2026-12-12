@@ -140,6 +140,8 @@ function copyOf(mando: MandoModel): CharacterModel {
 /** One scene, built: its things and what he wears. */
 interface Built {
   readonly spec: CloudScene;
+  /** Its gags that he has the clip for: without it, he'd do something else between that gag's things. */
+  readonly gags: readonly string[];
   readonly group: Group;
   readonly things: ReadonlyMap<string, Object3D>;
   /** The things that go along with him. */
@@ -205,6 +207,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
 
   // --- What's in it ---------------------------------------------------------------
   const scenes = new Map<CloudSceneName, Built>();
+  const clips = new Set(mando.clips.map(({ name }) => name));
   for (const [name, spec] of Object.entries(config.scenes) as [CloudSceneName, CloudScene][]) {
     const group = new Group();
     group.add(asOne(buildGroup(spec.set, {}, visuals), visuals));
@@ -224,7 +227,8 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
     });
     floor.add(group);
     const hidden = (spec.hides ?? []).flatMap((bone) => him.root.getObjectByName(bone) ?? []);
-    scenes.set(name, { spec, group, things, along, worn, hidden, standing: [{ at: 0, on: "set", to: [0, 0, 0], turn: [0, spec.turned, 0] }] });
+    const gags = Object.keys(spec.gags).filter((gag) => clips.has(spec.gags[gag]!.clip));
+    scenes.set(name, { spec, gags, group, things, along, worn, hidden, standing: [{ at: 0, on: "set", to: [0, 0, 0], turn: [0, spec.turned, 0] }] });
   }
   all.traverse((part) => {
     part.castShadow = part.receiveShadow = false;
@@ -300,7 +304,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
       return there === 1 && on !== null && act === scenes.get(on)!.spec.plain && animator.seconds < visuals.gags.startsWithin;
     },
     get gags() {
-      return on === null ? [] : Object.keys(scenes.get(on)!.spec.gags);
+      return on === null ? [] : scenes.get(on)!.gags;
     },
     update(frame, { wanted, atOnce = false, gag, time }) {
       // Another scene only once this one has gone.

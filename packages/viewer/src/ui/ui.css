@@ -465,6 +465,11 @@
   outline: 0.2em solid var(--kimi-speech-edge);
   outline-offset: 0.15em;
 }
+/* Focused by the page itself, for someone with a mouse (who-card.ts). */
+.who-card button.quiet,
+.who-button.quiet {
+  outline: none;
+}
 /* A window taller than it's wide has no free room beside the home: the card goes below it, over the Closer
    button. Above it would cover what they say. */
 @media (orientation: portrait) {

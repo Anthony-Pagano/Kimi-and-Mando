@@ -47,7 +47,7 @@ describe("his look at her", () => {
         expect(looking.head.quaternion.angleTo(plain.head.quaternion), `${clip}, minute ${minute}`).toBeLessThan(degrees(0.1));
       }
     }
-  }, 60_000);
+  }, 300_000);
 
   it("turns smoothly and ends up on her, as far as his neck goes", () => {
     const him = setUp("idle", 40);

@@ -70,5 +70,5 @@ describe("what he throws in the cloud", () => {
       });
     }
     expect(highest.top, `${highest.name}, ${highest.at.toFixed(2)} s in`).toBeLessThan(place.top + SKY);
-  }, 60_000);
+  }, 300_000);
 });

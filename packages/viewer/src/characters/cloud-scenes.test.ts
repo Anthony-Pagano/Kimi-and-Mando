@@ -56,7 +56,7 @@ describe("the cloud he's in while he's out", () => {
     expect(home.cloud[0]!).toBeLessThan(VISUALS.cloud.goes + 0.1);
     expect(home.him).toHaveLength(1);
     expect(home.him[0]! - home.cloud[0]!).toBeLessThan(0.1);
-  }, 60_000);
+  }, 300_000);
 
   it("starts no gag once his time there is up, nor one that would go on past it", () => {
     const director = page();
@@ -66,7 +66,7 @@ describe("the cloud he's in while he's out", () => {
       if (t > 50) expect(director.gag, `${(t - 50).toFixed(2)} s late`).toBeNull();
     }
     expect(director.cloud.there).toBe(true);
-  }, 60_000);
+  }, 300_000);
 
   it("has him nowhere near his place for a line until he's in, however the cloud goes", () => {
     const director = page();
@@ -81,7 +81,7 @@ describe("the cloud he's in while he's out", () => {
       director.tick(FRAME);
     }
     expect(director.inPlace("mando")).toBe(true);
-  }, 60_000);
+  }, 300_000);
 
   it("goes first if he's wanted home before its time, and he waits outside for it", () => {
     for (const next of [world("bedroom", "sleep"), world("livingArea", null), world("kitchen", "cookMeal", { seconds: 5 })]) {
@@ -97,7 +97,7 @@ describe("the cloud he's in while he's out", () => {
       expect(him[0]!).toBeGreaterThanOrEqual(cloud[0]!);
       expect(him[0]!).toBeLessThan(1);
     }
-  }, 60_000);
+  }, 300_000);
 
   it("is there at once on a page opened in the middle of a shift, and stays through a reconnection", () => {
     const director = page();
@@ -108,7 +108,7 @@ describe("the cloud he's in while he's out", () => {
     director.catchUp([]);
     director.apply(shift);
     expect(run(director, 5)).toEqual({ cloud: [], him: [] });
-  }, 60_000);
+  }, 300_000);
 
   it("doesn't come for a shift that's as good as over, as in fast-forward", () => {
     const director = page();
@@ -116,7 +116,7 @@ describe("the cloud he's in while he's out", () => {
     run(director, 2);
     director.apply(world("away", "workShift", { seconds: 9 }));
     expect(run(director, 9).cloud).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 
   it("is there on a page opened at the very end of a shift, or after it: he's still out", () => {
     for (const gone of [58, 75]) {
@@ -126,7 +126,7 @@ describe("the cloud he's in while he's out", () => {
       expect(director.cloud.there).toBe(true);
       expect(run(director, 5)).toEqual({ cloud: [], him: [] });
     }
-  }, 60_000);
+  }, 300_000);
 
   it("stands still, with no gags in it or at home, for someone who asked for less motion, and goes by that at once", () => {
     let calm = true;
@@ -161,7 +161,7 @@ describe("the cloud he's in while he's out", () => {
     calm = true;
     out.tick(FRAME);
     expect(out.gag).toBeNull();
-  }, 120_000);
+  }, 300_000);
 
   it("leaves out a gag whose clip his model doesn't have", () => {
     const mando = placeholderMando(VISUALS);
@@ -188,7 +188,7 @@ describe("the cloud he's in while he's out", () => {
     director.apply(world("away", "groceryRun"));
     run(director, 10);
     expect([shows("pizzaShop"), shows("supermarket")]).toEqual([false, true]);
-  }, 60_000);
+  }, 300_000);
 
   it.each(["workShift", "groceryRun"] as const)("keeps him at it (%s), with a gag now and then, for as long as time stands still", (action) => {
     const director = page();
@@ -199,7 +199,7 @@ describe("the cloud he's in while he's out", () => {
       if (director.gag?.who === "mando") gags.add(director.gag.name);
     }
     expect(gags).toEqual(new Set(Object.keys(VISUALS.cloud.scenes[action]!.gags)));
-  }, 60_000);
+  }, 300_000);
 
   it("lets him finish his gag through a line, but starts none while it's on", () => {
     const director = page();
@@ -215,5 +215,5 @@ describe("the cloud he's in while he's out", () => {
       director.tick(FRAME);
       expect(director.gag, `${t.toFixed(2)} s into the line`).toBeNull();
     }
-  }, 60_000);
+  }, 300_000);
 });

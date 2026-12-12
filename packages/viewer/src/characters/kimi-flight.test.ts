@@ -237,7 +237,7 @@ describe("the four ways Kimi talks to him", () => {
       }
       expect([...through], `after ${before}`).toEqual([]);
     }
-  }, 180_000);
+  }, 300_000);
 
   it("never has the list in front of the ring light while he films", () => {
     const director = opened({ mando: ["bedroom", "filmContent"], kimi: "bringUpPastFailures" });

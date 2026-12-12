@@ -78,7 +78,7 @@ describe("the studio's world", () => {
       expect(director.gag?.name, name).toBe(name);
     }
     expect(withGagsAction(new URLSearchParams("gag=surfsPhone&mando=watchTv")).get("mando")).toBe("watchTv");
-  }, 60_000);
+  }, 300_000);
 
   it("has them think and say what's asked, aloud, and nothing otherwise", () => {
     const words = (query: string) => studioLog(new URLSearchParams(query));

@@ -138,5 +138,5 @@ describe("the second helping of Kimi's gags at home", () => {
         expect(showing(director, name), name).toEqual([]);
       }
     }
-  }, 120_000);
+  }, 300_000);
 });

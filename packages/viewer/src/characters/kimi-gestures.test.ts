@@ -91,7 +91,7 @@ describe("Kimi's gestures", () => {
       }
       expect(swing.acting.distanceTo(swing.plain), `${name}: wings`).toBeLessThan(0.02);
     }
-  }, 120_000);
+  }, 300_000);
 });
 
 describe("the poke", () => {

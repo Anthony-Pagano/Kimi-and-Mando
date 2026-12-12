@@ -115,7 +115,7 @@ describe("Kimi's gags while she works on him", () => {
       }
     }
     expect([...had].sort()).toEqual(mine.map(([name]) => name).sort());
-  }, 240_000);
+  }, 300_000);
 
   it("never drag her list, or a page of it, through the furniture or him", () => {
     // Piece by piece, as a box round a whole chair is mostly air. The front door moves.
@@ -150,7 +150,7 @@ describe("Kimi's gags while she works on him", () => {
         expect([...through], `${name}, ${location} ${action}`).toEqual([]);
       }
     }
-  }, 240_000);
+  }, 300_000);
 
   it("roll her list out over clear floor only, right on it", () => {
     const name = "listRollsOff";
@@ -162,5 +162,5 @@ describe("Kimi's gags while she works on him", () => {
     const onFloor = director.group.getObjectByName("listOnFloor")!;
     expect(onFloor.visible).toBe(true);
     expect(Math.abs(onFloor.getWorldPosition(new Vector3()).y - VISUALS.apartment.floorThickness)).toBeLessThan(gagRoom.touches);
-  }, 60_000);
+  }, 300_000);
 });

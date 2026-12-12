@@ -27,7 +27,7 @@ His videos almost never pay: a good one brings in a few coins, and only shifts c
 
 ## Your points
 
-Every action you take costs points, shown next to each action. You get a fresh budget at the start of each week, and unused points don't carry over. You decide whether to spend early or save some for the end of the week, when rent is close. You can't spend more than you have.
+Everything you do for Mando costs points, shown next to each action. The few things you do just for yourself are free. You get a fresh budget at the start of each week, and unused points don't carry over. You decide whether to spend early or save some for the end of the week, when rent is close. You can't spend more than you have.
 
 Doing things for Mando makes his life easier, but it can also make it easier for him to do nothing. Think about which kind of help actually gets him moving.
 
@@ -35,7 +35,7 @@ Doing things for Mando makes his life easier, but it can also make it easier for
 
 Mando never knows what your actions cost you. If you hide something and he asks about it, you can tell the truth or lie. If he catches you, he'll remember it.
 
-When Mando is out, you stay home. Use that time to prepare for when he gets back. He's usually bored and tired after work.
+When Mando is out, you stay home. Use that time to prepare for when he gets back, if something would really help: he's usually bored and tired after work. Once that's done, or when you're saving your points, the place is yours for a while. You're allowed to enjoy it.
 
 ## Thoughts and speech
 

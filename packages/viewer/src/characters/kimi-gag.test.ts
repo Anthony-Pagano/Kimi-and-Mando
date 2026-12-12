@@ -1,6 +1,6 @@
 // What a gag of Kimi's at home can ask for: to be had only while he does
 // something, only where there's room for all of it, her turned another way,
-// empty paws, a way down to what's under her or to his hand, little things of
+// empty paws, a way down to what's under her, little things of
 // its own, and a look away from him. With made-up gags, so this holds
 // whichever ones the real table has.
 
@@ -97,15 +97,6 @@ describe("a gag of Kimi's at home", () => {
     expect(feetOf(director).y).toBeLessThan(floor + 0.03);
     for (let t = 0; t < 2; t += FRAME) director.tick(FRAME);
     expect(feetOf(director).y).toBeGreaterThan(0.7);
-  }, 60_000);
-
-  it("takes her to the hand of his that's nearest to her", () => {
-    const go: KimiGesture = { bob: 0, moves: [{ part: "reach", by: 1, shape: "hold", lasts: 3, snap: 0.5 }] };
-    const director = opened(withGag({ reaches: "hisHand" }, go), "livingArea", null);
-    expect(until(director, 2)).toBe(true);
-    const feet = feetOf(director);
-    const hands = (["gripRight", "gripLeft"] as const).map((grip) => director.mando.pieces[grip]!.getWorldPosition(new Vector3()).distanceTo(feet));
-    expect(Math.min(...hands)).toBeLessThan(0.03);
   }, 60_000);
 
   it("has its little things only while it's on, going with her or staying put in the room", () => {

@@ -97,7 +97,6 @@ export interface DirectorOptions {
 const mandoHead = new Vector3();
 const mandoFeet = new Vector3();
 const herHead = new Vector3();
-const hisHands = [new Vector3(), new Vector3()] as const;
 
 export function createDirector(apartment: Apartment, visuals: Visuals, options: DirectorOptions = {}): Director {
   const config = visuals.characters;
@@ -603,14 +602,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     if (gagShown === null) headBefore = null;
     else mandoHead.copy((headBefore ??= mandoHead.clone()));
     const pose = aheadOfHim(mandoHead, mandoFeet);
-    mando.pieces.gripRight!.getWorldPosition(hisHands[0]);
-    mando.pieces.gripLeft!.getWorldPosition(hisHands[1]);
-    const near = kimi.root.position;
-    const hand = hisHands[0].distanceToSquared(near) < hisHands[1].distanceToSquared(near) ? hisHands[0] : hisHands[1];
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, hand, pose, facing: moves.facing, onFoot: onFoot(), onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
+      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onFoot: onFoot(), onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
       found: found && { caughtKimi: found.caughtKimi, seconds: elapsed - found.since },
       gag: turns.on?.who === "kimi" ? turns.on.name : null,
       answers: gagShown?.kimi ? { gesture: gagShown.kimi, seconds: gagInto } : null,

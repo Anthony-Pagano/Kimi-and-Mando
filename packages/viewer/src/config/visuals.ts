@@ -5803,9 +5803,6 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
 /** His gags at his desk, filming, cleaning, in the shower, and packing. */
 const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {};
 
-/** What a gag can take her to (`KimiActionGag.reaches`). */
-export type KimiReach = "below" | "hisHand";
-
 /**
  * Where a thing in one of her gags is at one moment, as `CloudKey` says, but
  * measured from her: from between her feet, with her left as x, up as y and
@@ -5919,12 +5916,8 @@ export interface KimiActionGag {
   readonly holds?: KimiHoldName | null;
   /** How far she's turned from facing him during it, in degrees, if it isn't as the action has her. */
   readonly turned?: number;
-  /**
-   * What the gesture's `reach` takes her to:
-   * - "below": straight down, until her feet touch whatever is under her (the floor, the couch, the island);
-   * - "hisHand": the hand of his that's nearest to her.
-   */
-  readonly reaches?: KimiReach;
+  /** The gesture's `reach` takes her straight down, until her feet touch whatever is under her (the floor, the couch, the island). */
+  readonly reaches?: "below";
   /** Things that are only there during it: their shapes, and where each is when, as in the cloud (`KimiThingMoment`). */
   readonly things?: Readonly<Record<string, { readonly parts: readonly Part[]; readonly keys: readonly KimiThingMoment[] }>>;
   /** What his head does meanwhile: a look away, a nod. */

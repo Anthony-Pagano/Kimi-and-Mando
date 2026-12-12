@@ -31,8 +31,6 @@ export interface KimiView {
     readonly head: Vector3;
     /** Where his feet are: the other end of him. */
     readonly feet: Vector3;
-    /** The claws of the hand that's nearest to her; left out: out of her reach. */
-    readonly hand?: Vector3;
     readonly pose: Pose;
     /** Which way he faces, in degrees. */
     readonly facing: number;
@@ -255,7 +253,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   }
 
   /** Where she has a gag: from where she is, turned the way it has her. */
-  const gagPlace = (stage: KimiStage, view: KimiView): KimiGagPlace => ({ at: position, facing: wantedFacing(stage, stage.at, view), hisHand: view.mando.hand });
+  const gagPlace = (stage: KimiStage, view: KimiView): KimiGagPlace => ({ at: position, facing: wantedFacing(stage, stage.at, view) });
   const reaching = new Vector3();
 
   /** Whether she's between two movements: standing at one of the points she hops between, and done putting down what she brought. */

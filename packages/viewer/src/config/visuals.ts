@@ -2398,7 +2398,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  */
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
-  "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain",
+  "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -2833,6 +2833,53 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "nod", by: 40, shape: "hold", lasts: 0.5, snap: 0.1, after: 1.72 },
       { part: "wingLift", by: -50, shape: "hold", lasts: 0.5, snap: 0.1, after: 1.72 },
       { part: "headTurn", by: 75, shape: "hold", lasts: 0.55, snap: 0.15, after: 3.6 },
+    ],
+  },
+  // Seasoned from on high, one paw out and not even looking. Ah… ah… and out it comes, all of it fire. She hangs there. It's toast. She thinks about that, head one way and the other; and nods, as if that had been the plan.
+  sneezesOnIt: {
+    bob: 0.3,
+    moves: [
+      { part: "roll", by: 18, shape: "hold", lasts: 1.35, snap: 0.2 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 1.25, snap: 0.2, after: 0.1 },
+      { part: "nod", by: -20, shape: "hold", lasts: 1.25, snap: 0.2, after: 0.1 },
+      { part: "side", by: 0.05, shape: "swing", lasts: 1, times: 4, after: 0.25 },
+      { part: "wingsApart", by: -40, shape: "hold", lasts: 1.35, snap: 0.2 },
+      { part: "pitch", by: -16, shape: "hold", lasts: 0.4, snap: 0.15, after: 1.35 },
+      { part: "pitch", by: -34, shape: "hold", lasts: 0.45, snap: 0.2, after: 1.7 },
+      { part: "nod", by: -30, shape: "hold", lasts: 0.75, snap: 0.2, after: 1.4 },
+      { part: "wingLift", by: 60, shape: "hold", lasts: 0.8, snap: 0.3, after: 1.35 },
+      { part: "pitch", by: 46, shape: "hold", lasts: 0.5, snap: 0.08, after: 2.12 },
+      { part: "stretch", by: 0.35, shape: "hold", lasts: 0.4, snap: 0.08, after: 2.12 },
+      { part: "forward", by: -0.12, shape: "hold", lasts: 0.7, snap: 0.1, after: 2.15 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 1.05, snap: 0.15, after: 2.6 },
+      { part: "nod", by: 30, shape: "hold", lasts: 1.05, snap: 0.15, after: 2.6 },
+      { part: "headTilt", by: 30, shape: "hold", lasts: 0.4, snap: 0.1, after: 2.85 },
+      { part: "headTilt", by: -30, shape: "hold", lasts: 0.4, snap: 0.1, after: 3.25 },
+      { part: "pitch", by: 26, shape: "loop", lasts: 0.5, times: 2, after: 3.65 },
+    ],
+  },
+  // A quick look inside first. Up comes the lid, and nearly doesn't: wings going like mad, dragged one way and the other. That's all she had: it falls back on, crooked. She looks at it. A jump; not quite. A bigger one. Shut. She sits there as if it had been easy.
+  heavyLid: {
+    wingSpeed: 2.2,
+    bob: 0,
+    sway: 0.5,
+    moves: [
+      { part: "pitch", by: 24, shape: "hold", lasts: 0.4, snap: 0.15 },
+      { part: "up", by: 0.4, shape: "hold", lasts: 2.26, snap: 0.5, after: 0.2 },
+      { part: "roll", by: 20, shape: "swing", lasts: 1.2, times: 2, after: 0.45 },
+      { part: "side", by: 0.08, shape: "swing", lasts: 1.2, times: 2, after: 0.45 },
+      { part: "wingLift", by: 35, shape: "hold", lasts: 1.4, snap: 0.2, after: 0.2 },
+      { part: "pitch", by: 26, shape: "loop", lasts: 0.3, after: 1.48 },
+      { part: "nod", by: 34, shape: "hold", lasts: 0.5, snap: 0.1, after: 1.65 },
+      { part: "headTilt", by: 24, shape: "hold", lasts: 0.45, snap: 0.1, after: 1.68 },
+      { part: "up", by: 0.12, shape: "loop", lasts: 0.3, after: 2 },
+      { part: "roll", by: 6, shape: "hold", lasts: 0.2, snap: 0.05, after: 2.43 },
+      { part: "up", by: 0.5, shape: "loop", lasts: 0.5, after: 2.55 },
+      { part: "stretch", by: 0.35, shape: "loop", lasts: 0.25, after: 3.02 },
+      { part: "pitch", by: -18, shape: "hold", lasts: 0.85, snap: 0.15, after: 3.1 },
+      { part: "nod", by: -24, shape: "hold", lasts: 0.85, snap: 0.15, after: 3.1 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 0.85, snap: 0.15, after: 3.1 },
+      { part: "tail", by: 40, shape: "swing", lasts: 0.8, times: 2, after: 3.15 },
     ],
   },
 };
@@ -5001,6 +5048,24 @@ const sleeveAt = (side: number, at: number, out: boolean, by?: KimiThingMoment["
   by,
 });
 
+/** The meal's blue lid, from `onTheLid`: shut, or with her, or down crooked on the box by so many degrees. */
+const LID: readonly Part[] = [{ shape: "box", size: [0.32, 0.045, 0.22], round: 0.018, at: [0, 0, 0], color: KIMI_COLORS.body }];
+const LID_SHUT: Vec3 = [0, -0.045, 0];
+const lidDown = (at: number, crooked: number, by?: KimiThingMoment["by"]): KimiThingMoment => ({ at, on: "place", to: [0, LID_SHUT[1] + crooked * 0.0028, 0], turn: [0, -21, crooked], by });
+const lidWithHer = (at: number, tilt: number): KimiThingMoment => ({ at, on: "her", to: [0, 0.1, 0.23], turn: [-14, 0, tilt] });
+
+/** Toast: what her sneeze leaves on the meal, for a moment. */
+const TOASTED: readonly Part[] = [
+  { shape: "sphere", radius: 0.078, stretch: [1, 0.6, 1], at: [-0.07, 0.102, 0], color: "#4A2F22" },
+  { shape: "sphere", radius: 0.068, stretch: [1, 0.7, 1], at: [0.05, 0.102, 0.03], color: "#3A2C24" },
+  { shape: "sphere", radius: 0.053, at: [0.08, 0.102, -0.04], color: "#5A3523" },
+];
+/** A shaker of salt, in her right paw, upside down. */
+const SHAKER: readonly Part[] = [
+  { shape: "cylinder", radius: 0.045, height: 0.11, at: [0, 0, 0], color: "#FFF6E8" },
+  { shape: "sphere", radius: 0.047, stretch: [1, 0.7, 1], at: [0, -0.06, 0], color: METAL },
+];
+
 /** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
 const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   // --- Tidying ---
@@ -5106,6 +5171,43 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
       rightSleeve: {
         parts: [workSleeve(-1, [-SHOULDER[0], SHOULDER[1], SHOULDER[2]])],
         keys: [sleeveAt(-1, 0, true), sleeveAt(-1, 0.6, true), sleeveAt(-1, 0.8, false), sleeveAt(-1, 3.6, false), sleeveAt(-1, 3.82, true, "down")],
+      },
+    },
+  },
+  // --- Prepping a meal ---
+  // She seasons it from high up, like a famous chef, and sneezes a flame. Now it's toasted (for a moment: it's the same meal after).
+  sneezesOnIt: {
+    during: "prepMeal",
+    seconds: 4.3,
+    gesture: "sneezesOnIt",
+    part: 1,
+    at: "overMeal",
+    holds: null,
+    steps: [
+      { after: 0.25, effects: ["gagSalt"] },
+      { after: 1.25 },
+      { after: 2.14, effects: ["gagSneeze"] },
+      { after: 2.4, effects: ["gagToast"] },
+      { after: 3.8, effects: [] },
+    ],
+    things: {
+      shaker: { parts: SHAKER, keys: [{ at: 0, on: "her", to: [-0.2, 0.27, 0.24], turn: [0, 0, -20], size: [0, 0, 0] }, { at: 0.2, on: "her", to: [-0.2, 0.27, 0.24], turn: [0, 0, -20] }, { at: 1.35, on: "her", to: [-0.2, 0.27, 0.24], turn: [0, 0, -20] }, { at: 1.5, on: "her", to: [-0.2, 0.27, 0.24], size: [0, 0, 0] }] },
+      toast: { parts: TOASTED, keys: [{ at: 2.3, on: "place", to: [-0.175, -0.45, 0.3], turn: [0, -15, 0] }, { at: 3.7, on: "place", to: [-0.175, -0.45, 0.3], turn: [0, -15, 0] }, { at: 4.2, on: "place", to: [-0.175, -0.41, 0.3], turn: [0, -15, 0], size: [0, 0, 0] }] },
+    },
+  },
+  // The lid is heavier than she is. She lands on it to close it.
+  heavyLid: {
+    during: "prepMeal",
+    seconds: 4.1,
+    gesture: "heavyLid",
+    part: 2,
+    at: "onTheLid",
+    holds: null,
+    steps: [{ after: 0.2, shows: ["mealLidOff"] }, { after: 3.1 }],
+    things: {
+      lid: {
+        parts: LID,
+        keys: [lidDown(0.2, 0), lidWithHer(0.4, 6), lidWithHer(0.75, -18), lidWithHer(1.05, 18), lidWithHer(1.35, -18), lidWithHer(1.5, 0), lidDown(1.68, 18, "down"), lidDown(2.42, 18), lidDown(2.46, 9), lidDown(3.02, 9), lidDown(3.06, 0), lidDown(3.1, 0), { ...lidDown(3.11, 0, "jump"), size: [0, 0, 0] }],
       },
     },
   },

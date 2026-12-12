@@ -26,9 +26,16 @@ describe("planVideo", () => {
     expect(jobs[0]!.captions).toEqual([]);
   });
 
-  test("only the first shot has the title", () => {
-    const { jobs } = planVideo(list({}, {}), [talk(3), talk(3)], scene);
-    expect(jobs.map((job) => job.title)).toEqual(["Hi", null]);
+  test("the title shows for 2.5 seconds, into the next shot if the first is shorter", () => {
+    const { jobs } = planVideo(list({ line: "" }, {}, {}), [null, talk(3), talk(3)], scene);
+    expect(jobs.map((job) => job.title)).toEqual([{ text: "Hi", until: 2.5 }, { text: "Hi", until: 0.5 }, null]);
+  });
+
+  test("a loud line with a sound over it is turned down, never distorted", () => {
+    const loud = { rate: 24_000, samples: new Float32Array(5 * 24_000).fill(1) };
+    const { sound } = planVideo(list({ sound: "ding" }), [loud], scene);
+    const loudest = sound.samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+    expect(loudest).toBeCloseTo(0.9);
   });
 
   test("the sound is as long as the pictures", () => {

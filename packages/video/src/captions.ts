@@ -20,10 +20,13 @@ function pieces(word: string): string[] {
 export function captionsFor(line: string, from: number, to: number): Caption[] {
   const { words: mostWords, chars } = VIDEO_SETTINGS.caption;
   const texts: string[] = [];
+  const said = line.split(/\s+/).filter(Boolean).flatMap(pieces);
+  // Shared out evenly, so the last caption isn't one lonely word.
+  const each = Math.ceil(said.length / Math.ceil(said.length / mostWords));
   let words = 0;
-  for (const word of line.split(/\s+/).filter(Boolean).flatMap(pieces)) {
+  for (const word of said) {
     const last = texts.at(-1);
-    if (last !== undefined && words < mostWords && last.length + 1 + word.length <= chars) {
+    if (last !== undefined && words < each && last.length + 1 + word.length <= chars) {
       texts[texts.length - 1] = `${last} ${word}`;
       words++;
     } else {

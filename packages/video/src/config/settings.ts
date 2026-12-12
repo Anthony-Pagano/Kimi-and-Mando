@@ -19,11 +19,13 @@ export const VIDEO_SETTINGS = {
   /** How fast he talks and moves at each speed. */
   pace: { slow: 0.85, normal: 1, fast: 1.2 } satisfies Record<ShotSpeed, number>,
 
+  /** How long the title shows from the start, in seconds. */
+  titleShows: 2.5,
   /** The most that shows in one caption. */
   caption: { words: 5, chars: 28 },
 
-  /** How loud everything is, out of 1. */
-  volume: { voice: 1, effects: 0.35 },
+  /** How loud everything is, out of 1, and the loudest the two may be together before it's all turned down. */
+  volume: { voice: 1, effects: 0.35, most: 0.9 },
   /** Whether each sound comes as its shot starts, or once he has said his line. */
   effectComes: {
     pop: "first",
@@ -33,6 +35,9 @@ export const VIDEO_SETTINGS = {
     drumHit: "afterLine",
     sadTrombone: "afterLine",
   } satisfies Record<Exclude<ShotSound, "none">, "first" | "afterLine">,
+
+  /** The finished file: ffmpeg's quality number (lower is better; 18 looks the same as the frames), and its sound. */
+  file: { quality: 18, soundBitrate: "128k", soundRateOut: 48_000 },
 
   voice: {
     /** Mando's voice. Change this one line to change it. */

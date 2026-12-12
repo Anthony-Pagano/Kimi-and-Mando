@@ -1,0 +1,10 @@
+{
+  "title": "I got evicted and learned nothing",
+  "shots": [
+    { "pose": "deskTalk", "angle": "closeUp", "face": "smug", "line": "So. Funny story.", "sound": "pop" },
+    { "pose": "vlog", "angle": "medium", "face": "guilty", "line": "Turns out rent is every week.", "onScreen": "EVERY. WEEK.", "move": "slowZoom", "sound": "recordScratch" },
+    { "pose": "cooking", "angle": "wide", "face": "bored", "line": "I thought it was more of a suggestion." },
+    { "pose": "couchLie", "angle": "medium", "face": "excited", "line": "Anyway, follow for tips.", "move": "punchIn", "sound": "drumHit" }
+  ],
+  "caption": "day 1 of my comeback #sydney"
+}

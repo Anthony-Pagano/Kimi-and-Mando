@@ -3623,7 +3623,7 @@ const FILM = {
     /** An outline as thick as this share of the letters keeps words readable on anything. */
     outline: 0.2,
     outlineColor: "#3A2C24",
-    title: { y: 0.12, size: 0.085, color: "#FFE3D3", seconds: 2.5 },
+    title: { y: 0.12, size: 0.085, color: "#FFE3D3" },
     // On his chest: higher up it covers his eyes.
     onScreen: { y: 0.61, size: 0.1, color: "#FFD45C" },
     caption: { y: 0.74, size: 0.068, color: "#FFFFFF" },

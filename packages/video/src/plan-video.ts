@@ -27,7 +27,7 @@ export interface VideoPlan {
  * says nothing. Throws, saying how long it is, if it's too long or too short.
  */
 export function planVideo(list: ShotList, voices: readonly (Sound | null)[], scene: Scene): VideoPlan {
-  const { width, height, fps, soundRate: rate, beforeLine, afterLine, silentShot, pace, volume, effectComes } = VIDEO_SETTINGS;
+  const { width, height, fps, soundRate: rate, beforeLine, afterLine, silentShot, titleShows, pace, volume, effectComes } = VIDEO_SETTINGS;
   const track: { readonly sound: Sound; readonly at: number; readonly volume: number }[] = [];
   let framesBefore = 0;
 
@@ -45,7 +45,7 @@ export function planVideo(list: ShotList, voices: readonly (Sound | null)[], sce
     framesBefore += frames;
     return {
       shot,
-      title: index === 0 ? list.title : null,
+      title: startsAt < titleShows ? { text: list.title, until: titleShows - startsAt } : null,
       ...scene,
       frames,
       fps,
@@ -63,11 +63,13 @@ export function planVideo(list: ShotList, voices: readonly (Sound | null)[], sce
   if (seconds < min) throw new Error(`The video would be ${Math.floor(seconds)} seconds long; the least is ${min}.`);
 
   const samples = new Float32Array(Math.round(seconds * rate));
-  for (const { sound, at, volume: level } of track) {
+  for (const { sound, at, volume: loud } of track) {
     if (sound.rate !== rate) throw new Error(`A sound came at ${sound.rate} samples a second, not ${rate}.`);
     const from = Math.round(at * rate);
     // A sample past the end is simply dropped: a Float32Array ignores it.
-    sound.samples.forEach((sample, i) => (samples[from + i] = (samples[from + i] ?? 0) + sample * level));
+    sound.samples.forEach((sample, i) => (samples[from + i] = (samples[from + i] ?? 0) + sample * loud));
   }
-  return { jobs, sound: { samples, rate }, seconds };
+  const loudest = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  const level = Math.min(1, volume.most / loudest);
+  return { jobs, sound: { samples: samples.map((sample) => sample * level), rate }, seconds };
 }

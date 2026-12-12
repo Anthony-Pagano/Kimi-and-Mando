@@ -6,6 +6,10 @@ Everything is written in TypeScript, so the simulation, world server and 3D view
 - **AI responses:** parsed and validated against those types (for example with Zod), so an invalid or impossible action is rejected before it reaches the world.
 - **Storage, from the memory stage:** Postgres, with vector search for memory retrieval later. For now (step 8) the world server saves one JSON file, `data/game.json`, behind a small `GameStore` interface (`load`, `save`), so Postgres can replace it without touching the rest.
 - **Viewer:** three.js in the browser, using the same types.
+- **Mando's videos** (`packages/video`, step 9): all free, and all on this computer.
+  - **Voice:** Kokoro, a small speech model, through `kokoro-js`. It's downloaded once, about 90 MB.
+  - **Pictures:** the viewer's film page (`packages/viewer/film.html`), drawn in a browser with no window (`playwright-core`). Install the browser once with `npx playwright-core install chromium-headless-shell`.
+  - **Joining:** ffmpeg, through `ffmpeg-static`.
 - **Tests:** world rules (needs, actions, rent, the luck cap) are tested with no AI calls, using Vitest.
 - **Scripts:** tsx runs TypeScript scripts directly, such as the `npm run day` demo.
 
@@ -19,6 +23,7 @@ packages/
 ├── sim/      the simulation: clock, needs, actions, economy, luck, events, config/dials.ts
 ├── agents/   perception (privacy), prompt building, AI client, response validation, memory, conversation
 ├── server/   world server: pacing, saving, live updates to viewers (npm run server)
+├── video/    Mando's videos: voice, timing, drawing the frames, the finished file (npm run video)
 └── viewer/   later: three.js apartment, thought bubbles, history logs
 tools/        later: fast-forward runner, log reader, mood-over-time analysis
 ```

@@ -14,7 +14,19 @@ The first milestone is one simulated day, in text, in the terminal. Graphics com
 
 Later steps: memory and relationships, then the 3D apartment and website, then visitor interaction and launch. Lessons from each stage feed the DigiSoc island project.
 
+## Step 9: Mando's real Instagram
+
+Designed in `instagram.md`. Each part stops for the author's review.
+
+- **9a, one video:** a shot list written by hand becomes a video with a voice, a moving mouth and captions.
+- **9b, his own:** Mando writes the shot lists. Filming makes a draft; posting checks it and makes the video, without sending it anywhere.
+- **9c, editing:** he can reopen, change and bin his drafts.
+- **9d, Instagram:** storage, uploading, login renewal, retries, and the lock that keeps posting off until the deployed server is up.
+- **9e, real numbers:** real followers and views replace the dice once it's live.
+
 ## Later versions (rough ideas, not finalised)
+
+Step 9 goes its own way on some of these: posts go up without the author's approval, after an automatic check, and video pay has its own weekly cap (`decisions.md`).
 
 These are early ideas for after the prototype, recorded so they aren't lost. None of them are decided, and the stages, numbers and safeguards may all change.
 

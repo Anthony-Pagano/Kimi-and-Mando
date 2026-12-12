@@ -30,7 +30,7 @@ export function drawWords(canvas: CanvasRenderingContext2D, job: FilmJob, second
     });
   }
 
-  if (job.title !== null && seconds < title.seconds) write(job.title, title);
+  if (job.title !== null && seconds < job.title.until) write(job.title.text, title);
   if (job.shot.onScreen !== "") write(job.shot.onScreen, onScreen);
   const now = job.captions.find(({ from, to }) => seconds >= from && seconds < to);
   if (now) write(now.text, caption);

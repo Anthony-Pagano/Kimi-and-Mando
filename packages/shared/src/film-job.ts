@@ -14,8 +14,8 @@ export interface Caption {
 
 export interface FilmJob {
   readonly shot: Shot;
-  /** Shown at the start of the first shot only; null on the others. */
-  readonly title: string | null;
+  /** The video's title, while it still shows: until this many seconds into the shot. */
+  readonly title: { readonly text: string; readonly until: number } | null;
   /** The apartment as it was when he filmed: the time of day, and how messy. */
   readonly time: EpochMs;
   readonly mess: number;

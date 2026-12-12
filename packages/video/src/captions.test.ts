@@ -11,6 +11,10 @@ describe("captionsFor", () => {
     captions.slice(1).forEach((caption, i) => expect(caption.from).toBe(captions[i]!.to));
   });
 
+  test("shares the words out, so no caption is left with one lonely word", () => {
+    expect(captionsFor("Turns out rent is every week.", 0, 2).map((caption) => caption.text)).toEqual(["Turns out rent", "is every week."]);
+  });
+
   test("shows nothing when he says nothing", () => {
     expect(captionsFor("", 0, 2)).toEqual([]);
   });

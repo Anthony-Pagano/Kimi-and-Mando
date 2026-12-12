@@ -1,0 +1,13 @@
+{
+  "title": "I got evicted over $12",
+  "shots": [
+    { "pose": "couchTalk", "angle": "closeUp", "face": "guilty", "line": "That was the whole reason.", "move": "punchIn", "sound": "drumHit" },
+    { "pose": "couchTalk", "angle": "medium", "face": "bored", "line": "Rent was one hundred dollars. I had eighty-eight." },
+    { "pose": "cooking", "angle": "medium", "face": "bored", "line": "I work at a pizza shop. Twelve dollars is one shift.", "sound": "pop" },
+    { "pose": "couchLie", "angle": "high", "face": "guilty", "line": "New place, same couch, forty boxes.", "onScreen": "unpacked: 0", "move": "slowZoom" },
+    { "pose": "couchTalk", "angle": "medium", "face": "bored", "line": "Also, I've got a guardian angel. Only I can see her.", "onScreen": "guardian angel. invisible. never pays rent." },
+    { "pose": "couchLie", "angle": "high", "face": "bored", "line": "She's usually onto me about the bins. Today, nothing." },
+    { "pose": "couchTalk", "angle": "closeUp", "face": "smug", "line": "She just spoke. She had the twelve dollars the whole time.", "move": "punchIn", "sound": "recordScratch" }
+  ],
+  "caption": "New flat, forty boxes, and a guardian angel who was holding out on me. #moving #evicted #guardianangel #startingover #fail"
+}

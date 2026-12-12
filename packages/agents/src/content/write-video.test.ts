@@ -71,12 +71,12 @@ describe("writeVideo", () => {
 
   test("gives no video after two replies that can't be used, and says why", async () => {
     const written = await writeVideo(fakeClient(picks(), "I filmed it!"), prompts, lessons, situation);
-    expect(written).toEqual({ ok: false, reason: "Your reply wasn't a JSON object." });
+    expect(written).toEqual({ ok: false, reason: "Your reply wasn't a JSON object.", unreachable: false });
   });
 
   test("gives no video, and doesn't throw, when the AI can't be reached", async () => {
     const written = await writeVideo(fakeClient(new Error("no connection")), prompts, lessons, situation);
-    expect(written).toEqual({ ok: false, reason: "no connection" });
+    expect(written).toEqual({ ok: false, reason: "no connection", unreachable: true });
   });
 });
 

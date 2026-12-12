@@ -1,0 +1,12 @@
+// Words that are never in one of Mando's videos, whatever the checker thinks
+// (docs/design/instagram.md, "Running by itself"). Only whole words count, with
+// their usual endings. The checker looks at what's meant; this is the backstop.
+
+export const BANNED_WORDS: readonly string[] = [
+  "fuck", "motherfucker", "shit", "bullshit", "cunt", "cock", "pussy", "whore", "slut", "porn",
+  "nigger", "nigga", "faggot", "fag", "tranny", "retard", "spastic", "kike", "chink", "gook", "paki", "abo", "coon", "wog",
+  "rape", "nazi",
+];
+
+/** Endings a banned word may have and still be that word. */
+export const BANNED_ENDINGS: readonly string[] = ["s", "es", "ed", "er", "ers", "in", "ing", "ty"];

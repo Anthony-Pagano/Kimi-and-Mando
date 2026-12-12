@@ -12,23 +12,35 @@ import type { ChatClient } from "../ai/client";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import { memoryText } from "../perception/common";
-import { buildPrompt } from "../prompt/build-prompt";
 import { loadPrompt } from "../prompt/load-prompt";
-import { parsePromptFile, VIDEO_IDEA_PLACEHOLDERS, VIDEO_SCRIPT_PLACEHOLDERS, type PromptFile, type PromptValues } from "../prompt/prompt-file";
+import { parsePromptFile, VIDEO_CHECK_PLACEHOLDERS, VIDEO_IDEA_PLACEHOLDERS, VIDEO_SCRIPT_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
 import { parseWith, type Parsed } from "../response/parse-response";
-import { lessonList, type Lesson } from "./lessons";
+import { ask, type Answer } from "./ask";
+import { lessonList, loadLessons, type Lesson } from "./lessons";
 
 export interface VideoPrompts {
   readonly idea: PromptFile;
   readonly script: PromptFile;
+  /** The check before posting (check-video.ts). */
+  readonly check: PromptFile;
 }
 
 export function loadVideoPrompts(): VideoPrompts {
   return {
     idea: parsePromptFile(loadPrompt("video-idea"), VIDEO_IDEA_PLACEHOLDERS),
     script: parsePromptFile(loadPrompt("video-script"), VIDEO_SCRIPT_PLACEHOLDERS),
+    check: parsePromptFile(loadPrompt("video-check"), VIDEO_CHECK_PLACEHOLDERS),
   };
 }
+
+/** Everything his videos need: the AI that writes and checks them, their prompts and his shelf of lessons. */
+export interface VideoTools {
+  readonly client: ChatClient;
+  readonly prompts: VideoPrompts;
+  readonly lessons: readonly Lesson[];
+}
+
+export const loadVideoTools = (client: ChatClient): VideoTools => ({ client, prompts: loadVideoPrompts(), lessons: loadLessons() });
 
 /** What Mando has in mind when he sits down to write. */
 export interface VideoSituation {
@@ -40,22 +52,8 @@ export interface VideoSituation {
 
 export type WrittenVideo =
   | { readonly ok: true; readonly idea: string; readonly lessons: readonly string[]; readonly list: ShotList }
-  | { readonly ok: false; readonly reason: string };
-
-/** Asks until a reply passes `check`, telling him what was wrong with the last one. */
-async function ask<T>(client: ChatClient, file: PromptFile, values: PromptValues, check: (text: string) => Parsed<T>): Promise<Parsed<T>> {
-  let last: Parsed<T> = { ok: false, reason: "" };
-  for (let tries = 0; tries <= DIALS.video.retries; tries++) {
-    const problem = last.ok || last.reason === "" ? "" : `Your last try couldn't be used: ${last.reason}`;
-    try {
-      last = check(await client.complete(buildPrompt(file, { ...values, problem })));
-    } catch (error) {
-      return { ok: false, reason: error instanceof Error ? error.message : String(error) };
-    }
-    if (last.ok) return last;
-  }
-  return last;
-}
+  /** `unreachable`: the AI gave no reply at all, so it's worth trying again later. */
+  | { readonly ok: false; readonly reason: string; readonly unreachable: boolean };
 
 function checkIdea(text: string, lessons: readonly Lesson[]): Parsed<VideoIdea> {
   const parsed = parseWith(videoIdeaSchema, text);
@@ -75,7 +73,7 @@ function checkScript(text: string): Parsed<ShotList> {
 }
 
 /** Writes the shot list for an idea he already has, with the given lessons in front of him. */
-export function writeScript(client: ChatClient, file: PromptFile, idea: string, lessons: readonly Lesson[], situation: VideoSituation): Promise<Parsed<ShotList>> {
+export function writeScript(client: ChatClient, file: PromptFile, idea: string, lessons: readonly Lesson[], situation: VideoSituation): Promise<Answer<ShotList>> {
   const read = lessons.map(({ title, text }) => `### ${title}\n\n${text}`).join("\n\n");
   const values = { idea, ...memories(situation), lessons: read === "" ? "" : `## What you just read about making videos\n\n${read}` };
   return ask(client, file, values, checkScript);

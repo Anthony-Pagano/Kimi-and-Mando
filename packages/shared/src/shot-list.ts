@@ -50,6 +50,12 @@ export const videoIdeaSchema = z.object({
   lessons: z.array(z.string().trim()).default([]),
 });
 
+/** The checker's answer about a video that's about to be posted (prompts/video-check.md). */
+export const videoCheckSchema = z.object({
+  ok: z.boolean(),
+  reason: z.string().trim().default(""),
+});
+
 export type Shot = z.infer<typeof shotSchema>;
 export type ShotList = z.infer<typeof shotListSchema>;
 export type VideoIdea = z.infer<typeof videoIdeaSchema>;

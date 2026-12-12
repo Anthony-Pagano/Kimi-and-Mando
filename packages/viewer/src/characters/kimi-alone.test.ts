@@ -64,8 +64,10 @@ describe("Kimi home alone", () => {
   }, 60_000);
 
   it("only looks up at the cloud when it's there", () => {
-    const shopping = hers(opened(world("away", "groceryRun", { gone: 60 })), 420);
-    expect(shopping).toEqual(new Set(NAMES.filter((name) => !gags.kimi[name]!.needsCloud)));
+    // As if there were no scene for his work: then there's no cloud.
+    const director = createDirector(apartment, { ...VISUALS, cloud: { ...VISUALS.cloud, scenes: {} } }, { random: () => 0.5 });
+    director.apply(world("away", "workShift", { gone: 60 }));
+    expect(hers(director, 420)).toEqual(new Set(NAMES.filter((name) => !gags.kimi[name]!.needsCloud)));
   }, 60_000);
 
   it("has none she couldn't finish before she's wanted at the door", () => {

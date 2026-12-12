@@ -127,21 +127,30 @@ describe("the cloud he's in while he's out", () => {
     }
   }, 60_000);
 
-  it("isn't there for shopping, which has no scene yet", () => {
+  it("is another place when he goes from one straight to the other", () => {
     const director = page();
-    director.apply(world("away", "groceryRun", { gone: 10 }));
-    expect(run(director, 20).cloud).toEqual([]);
+    const shows = (name: string): boolean => {
+      let seen = false;
+      director.cloud.scene.traverseVisible((thing) => void (seen ||= thing.name === name));
+      return seen;
+    };
+    director.apply(world("away", "workShift", { gone: 20 }));
+    run(director, 3);
+    expect([shows("pizzaShop"), shows("supermarket")]).toEqual([true, false]);
+    director.apply(world("away", "groceryRun"));
+    run(director, 10);
+    expect([shows("pizzaShop"), shows("supermarket")]).toEqual([false, true]);
   }, 60_000);
 
-  it("keeps him at it, with a gag now and then, for as long as time stands still", () => {
+  it.each(["workShift", "groceryRun"] as const)("keeps him at it (%s), with a gag now and then, for as long as time stands still", (action) => {
     const director = page();
-    director.apply({ ...world("away", "workShift", { gone: 20 }), pace: 0 });
+    director.apply({ ...world("away", action, { gone: 20 }), pace: 0 });
     const gags = new Set<string>();
     for (let t = 0; t < 120; t += FRAME) {
       director.tick(FRAME);
       if (director.gag?.who === "mando") gags.add(director.gag.name);
     }
-    expect(gags).toEqual(new Set(Object.keys(VISUALS.cloud.scenes.workShift!.gags)));
+    expect(gags).toEqual(new Set(Object.keys(VISUALS.cloud.scenes[action]!.gags)));
   }, 60_000);
 
   it("lets him finish his gag through a line, but starts none while it's on", () => {

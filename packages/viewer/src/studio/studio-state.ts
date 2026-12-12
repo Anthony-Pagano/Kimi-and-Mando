@@ -26,6 +26,12 @@ function actionNamed<Name extends string>(name: string | null, known: readonly N
   return found;
 }
 
+/** What he's out for when a gag in the cloud comes: what the scene with that gag is for, and work for Kimi's home alone. */
+function outFor(gag: string, { cloud }: Visuals): MandoActionName {
+  const scenes = Object.entries(cloud.scenes) as [MandoActionName, { gags: object }][];
+  return scenes.find(([, { gags }]) => gag in gags)?.[0] ?? "workShift";
+}
+
 /** The first room the action's look has a spot in; the living area when the look works anywhere. */
 function roomFor(action: MandoActionName | null): MandoLocation {
   if (action === null) return "livingArea";
@@ -62,8 +68,8 @@ export function withGagsAction(asked: URLSearchParams, visuals: Visuals = VISUAL
   }
   const his = mandoHome[name];
   if (!his) {
-    // In the cloud, or hers home alone: those are for while he's at work.
-    fill("mando", "workShift");
+    // In the cloud, or hers home alone.
+    fill("mando", outFor(name, visuals));
     return address;
   }
   fill("mando", his.during);

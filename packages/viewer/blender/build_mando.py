@@ -47,6 +47,7 @@ import gag_clips_more_talk  # noqa: E402
 
 # Where the clips of his gags at home are written, a file for each group.
 GAG_FILES = (gag_clips_couch, gag_clips_kitchen, gag_clips_busy, gag_clips_more_couch, gag_clips_more_kitchen, gag_clips_more_bed, gag_clips_more_talk, gag_clips_more_busy)
+import gag_clips_shopping  # noqa: E402
 
 OUT = sys.argv[sys.argv.index("--") + 1]
 
@@ -848,6 +849,8 @@ CLIPS = {
 # helpers, to start from the pose of the action each is a moment of.
 for gags in GAG_FILES:
     CLIPS.update(gags.gag_clips(sys.modules[__name__]))
+# And what he does in the cloud while he's out shopping.
+CLIPS.update(gag_clips_shopping.gag_clips(sys.modules[__name__]))
 
 # Heights the viewer lifts him by (visuals.ts: characters.mando).
 # sitBottom: the seat of his shorts, standing. Sitting, his thighs come
@@ -880,6 +883,7 @@ HIPS_MOVES = {
     "watch": (0, SIT_RAISE, 0),
     # Down as his knees bend, so his feet stay on the floor.
     "carry": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 0, -0.04, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
+    **gag_clips_shopping.hips_moves(sys.modules[__name__]),
 }
 
 # Breathing: how much his belly swells with a full breath (sideways, along his

@@ -2270,6 +2270,11 @@ export const CLIP_NAMES = [
   "postBar",
   "statsPeek",
   "statsCount",
+  // In the cloud while he's out shopping (blender/gag_clips_shopping.py).
+  "pushTrolley",
+  "pushPile",
+  "rideTrolley",
+  "pushInCircles",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2437,6 +2442,10 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   postBar: DRAWN_STAND_INS.sitPhone,
   statsPeek: DRAWN_STAND_INS.sitPhone,
   statsCount: DRAWN_STAND_INS.sitPhone,
+  pushTrolley: DRAWN_STAND_INS.talk,
+  pushPile: DRAWN_STAND_INS.talk,
+  rideTrolley: DRAWN_STAND_INS.talk,
+  pushInCircles: DRAWN_STAND_INS.talk,
 };
 
 /**
@@ -5236,8 +5245,364 @@ const PIZZA_SHOP: CloudScene = {
   },
 };
 
+// --- The supermarket: the cloud while he's out shopping -------------------------
+const MARKET = {
+  shelf: "#E9D3B4", shelfEdge: "#D9B98F", tiles: "#F3E7D6", wire: "#9DB4C0", handle: "#D93F36", wheel: "#4B4350", hub: "#F2C14E",
+  teal: "#6FB7B0", mint: "#A9D6B5", pink: "#EBA6A0", lilac: "#B9A7DB", cream: "#FFF3DF", yellow: "#F6CF63", red: "#D9564A", green: "#7DB86B", leaf: "#4FA37A", blue: "#7FA8D9", bread: "#DDA35F", paper: "#FFFFFF",
+};
+/** Where he stands pushing his trolley, and which way he goes: to the right, turned a little to us. The trolley is in front of him. */
+const IN_AISLE = { to: vec3(-0.5, 0, 0.36), turned: 64 };
+/** The middle of the trolley, measured from him, and the wheel with ideas of its own: at its front, on our side. */
+const TROLLEY_MIDDLE = 0.78;
+const BAD_WHEEL: Vec3 = [-0.23, 0, 1.03];
+
+/** The shelves' goods slide past behind him: one set of them every `gap` metres. They come and go behind the puffs at the cloud's sides, `edge` from the middle, over `fades` metres. */
+const GOODS = { gap: 0.5, sets: 8, first: -1, edge: 1.14, fades: 0.16, z: -0.31 };
+const goodsName = (index: number): string => `goods${index}`;
+/**
+ * The goods' way through an act: `way` is how many metres he has gone by when.
+ * By the end that has to be a whole number of sets, so the act after it
+ * begins with the shelves as they are.
+ */
+function goodsPast(way: readonly (readonly [at: number, metres: number])[]): Record<string, readonly CloudKey[]> {
+  const { gap, sets, first, edge, fades, z } = GOODS;
+  return Object.fromEntries(
+    Array.from({ length: sets }, (_, index) => {
+      const start = first + index * gap;
+      const times = new Set(way.map(([at]) => at));
+      way.slice(1).forEach(([to, after], leg) => {
+        const [from, before] = way[leg]!;
+        // Also the moments it begins and ends to grow or shrink.
+        for (const place of [edge, edge - fades, fades - edge, -edge]) {
+          const share = (start - place - before) / (after - before);
+          if (share > 0 && share < 1) times.add(from + share * (to - from));
+        }
+      });
+      const keys = [...times].toSorted((one, other) => one - other).map((at): CloudKey => {
+        const leg = Math.max(1, way.findIndex(([to]) => to >= at));
+        const [[from, before], [to, after]] = [way[leg - 1]!, way[leg]!];
+        const x = start - (before + ((at - from) / (to - from)) * (after - before));
+        const size = Math.min(1, Math.max(0, (edge - Math.abs(x)) / fades));
+        return { at, on: "set", to: [x, 0, z], size: [size, 1, size], by: "evenly" };
+      });
+      return [goodsName(index), keys];
+    }),
+  );
+}
+/** One set of goods, on its three shelves. */
+const GOODS_SET: readonly Part[] = [
+  // Below: big bottles of something blue, and paper.
+  ...[-0.17, -0.05].flatMap((x): Part[] => [
+    { shape: "capsule", radius: 0.05, length: 0.14, at: [x, 0.27, 0], color: MARKET.blue },
+    { shape: "cylinder", radius: 0.026, height: 0.05, at: [x, 0.42, 0], color: MARKET.cream },
+  ]),
+  ...([[0.08, 0.22], [0.18, 0.22], [0.13, 0.35]] as const).map(([x, y]): Part => ({ shape: "cylinder", radius: 0.052, height: 0.12, at: [x, y, 0], color: MARKET.paper })),
+  // In the middle: tins, and a melon.
+  ...([[-0.18, 0.7], [-0.07, 0.7], [-0.125, 0.83]] as const).flatMap(([x, y]): Part[] => [
+    { shape: "cylinder", radius: 0.05, height: 0.125, at: [x, y, 0], color: MARKET.teal },
+    { shape: "cylinder", radius: 0.0515, height: 0.05, at: [x, y, 0], color: MARKET.cream },
+  ]),
+  { shape: "sphere", radius: 0.1, stretch: [1, 0.95, 0.9], at: [0.12, 0.74, 0], color: MARKET.mint },
+  // On top: boxes, and a jar.
+  { shape: "box", size: [0.14, 0.24, 0.08], round: 0.015, at: [-0.16, 1.24, 0], color: MARKET.pink },
+  { shape: "box", size: [0.12, 0.19, 0.08], round: 0.015, at: [-0.01, 1.215, 0], turn: [0, 8, 0], color: MARKET.lilac },
+  { shape: "cylinder", radius: 0.05, height: 0.13, at: [0.14, 1.185, 0], color: MARKET.yellow },
+  { shape: "cylinder", radius: 0.053, height: 0.03, at: [0.14, 1.26, 0], color: MARKET.red },
+];
+
+const bar = (size: Vec3, at: Vec3): Part => ({ shape: "box", size, round: 0.011, at, color: MARKET.wire });
+/** The trolley: a basket of thick wire on wheels, a red handle, and a bar between its back wheels. Measured from him, pushing it. */
+const TROLLEY: readonly Part[] = [
+  { shape: "capsule", radius: 0.03, length: 0.5, at: [0, 0.79, 0.42], turn: [0, 0, 90], color: MARKET.handle },
+  ...[1, -1].flatMap((side): Part[] => [
+    bar([0.03, 0.66, 0.03], [side * 0.26, 0.46, 0.45]),
+    bar([0.03, 0.03, 0.66], [side * 0.23, 0.14, 0.75]),
+    ...[0.46, 0.57, 0.68, 0.79].map((y) => bar([0.024, 0.024, 0.66], [side * 0.28, y, 0.8])),
+    ...[0.5, 0.65, 0.8, 0.95, 1.1].map((z) => bar([0.02, 0.35, 0.02], [side * 0.28, 0.62, z])),
+  ]),
+  ...[0.46, 0.57, 0.68, 0.79].flatMap((y) => [0.48, 1.12].map((z) => bar([0.56, 0.024, 0.024], [0, y, z]))),
+  ...[-0.15, 0, 0.15].map((x) => bar([0.02, 0.35, 0.02], [x, 0.62, 1.12])),
+  bar([0.56, 0.03, 0.64], [0, 0.44, 0.8]),
+  { shape: "box", size: [0.5, 0.035, 0.09], round: 0.015, at: [0, 0.15, 0.4], color: MARKET.wire },
+  // Three good wheels.
+  ...([[0.23, 0.48], [-0.23, 0.48], [0.23, 1.03]] as const).map(([x, z]): Part => ({ shape: "cylinder", radius: 0.06, height: 0.045, at: [x, 0.06, z], turn: [0, 0, 90], color: MARKET.wheel })),
+];
+/** The fourth, measured from where it's fixed. */
+const WHEEL: readonly Part[] = [
+  { shape: "cylinder", radius: 0.085, height: 0.06, at: [0, 0.085, -0.02], turn: [0, 0, 90], color: MARKET.wheel },
+  { shape: "cylinder", radius: 0.04, height: 0.068, at: [0, 0.085, -0.02], turn: [0, 0, 90], color: MARKET.hub },
+];
+/** What he has bought so far. */
+const BOUGHT: readonly Part[] = [
+  { shape: "box", size: [0.2, 0.34, 0.12], round: 0.04, at: [-0.12, 0.72, 0.64], turn: [0, 20, 8], color: MARKET.yellow },
+  { shape: "sphere", radius: 0.11, at: [0.12, 0.8, 0.7], color: MARKET.green },
+  { shape: "capsule", radius: 0.045, length: 0.36, at: [0.02, 0.88, 0.95], turn: [-30, 0, 18], color: MARKET.bread },
+  ...([[-0.14, 0.9], [-0.14, 1.02]] as const).map(([x, z]): Part => ({ shape: "cylinder", radius: 0.065, height: 0.13, at: [x, 0.83, z], color: MARKET.paper })),
+  { shape: "box", size: [0.46, 0.22, 0.52], round: 0.03, at: [0, 0.57, 0.8], color: MARKET.pink },
+];
+/** Far too much. It hides all of him but his slippers. */
+const PILE: readonly Part[] = [
+  { shape: "box", size: [0.5, 0.3, 0.58], round: 0.03, at: [0, 0.6, 0.8], color: MARKET.pink },
+  // Boxes and sacks, wider than the trolley.
+  { shape: "box", size: [0.36, 0.28, 0.4], round: 0.03, at: [-0.18, 0.9, 0.82], turn: [0, 6, 2], color: MARKET.yellow },
+  { shape: "box", size: [0.4, 0.27, 0.4], round: 0.07, at: [0.21, 0.89, 0.82], turn: [0, -8, -2], color: MARKET.lilac },
+  { shape: "sphere", radius: 0.165, stretch: [1, 0.95, 1], at: [-0.19, 1.18, 0.84], color: MARKET.green },
+  { shape: "box", size: [0.4, 0.25, 0.36], round: 0.03, at: [0.17, 1.14, 0.8], turn: [0, 10, 3], color: MARKET.teal },
+  ...([[-0.15, 1.37], [0.01, 1.35], [-0.07, 1.5]] as const).flatMap(([x, y]): Part[] => [
+    { shape: "cylinder", radius: 0.085, height: 0.19, at: [x, y, 0.82], turn: [90, 0, 0], color: MARKET.paper },
+    { shape: "cylinder", radius: 0.03, height: 0.196, at: [x, y, 0.82], turn: [90, 0, 0], color: MARKET.bread },
+  ]),
+  { shape: "box", size: [0.22, 0.32, 0.14], round: 0.02, at: [0.22, 1.42, 0.82], turn: [0, -12, -6], color: MARKET.red },
+  { shape: "box", size: [0.14, 0.11, 0.145], round: 0.02, at: [0.22, 1.44, 0.825], turn: [0, -12, -6], color: MARKET.cream },
+  { shape: "capsule", radius: 0.045, length: 0.36, at: [0.4, 1.14, 0.9], turn: [0, 0, -14], color: MARKET.bread },
+  // A paper bag at the back: no gap to see him through.
+  { shape: "box", size: [0.5, 0.62, 0.16], round: 0.03, at: [0, 1.22, 0.64], color: MARKET.shelfEdge },
+];
+/** Where the apple lies on it, seen from him, once it has landed. */
+const ON_TOP: Vec3 = [-0.07, 1.66, 0.82];
+const APPLE: readonly Part[] = [
+  { shape: "sphere", radius: 0.085, stretch: [1, 0.92, 1], at: [0, 0, 0], color: MARKET.red },
+  { shape: "capsule", radius: 0.012, length: 0.04, at: [0, 0.095, 0], color: MANDO_COLORS.nose },
+  { shape: "sphere", radius: 0.035, stretch: [1, 0.35, 0.6], at: [0.04, 0.1, 0], color: MARKET.leaf },
+];
+/** A snail, on its way to the right. */
+const SNAIL: readonly Part[] = [
+  { shape: "capsule", radius: 0.045, length: 0.24, at: [0.02, 0.045, 0], turn: [0, 0, 90], color: "#F3D9A4" },
+  { shape: "capsule", radius: 0.04, length: 0.1, at: [0.16, 0.11, 0], turn: [0, 0, -18], color: "#F3D9A4" },
+  ...[0.04, -0.04].flatMap((z): Part[] => [
+    { shape: "capsule", radius: 0.011, length: 0.08, at: [0.2, 0.21, z], turn: [0, 0, -14], color: "#F3D9A4" },
+    { shape: "sphere", radius: 0.024, at: [0.21, 0.26, z], color: MANDO_COLORS.nose },
+  ]),
+  { shape: "sphere", radius: 0.12, stretch: [1, 1, 0.6], at: [-0.03, 0.17, 0], color: MARKET.lilac },
+  { shape: "torus", radius: 0.068, tube: 0.018, at: [-0.03, 0.17, 0.062], color: MARKET.cream },
+  { shape: "sphere", radius: 0.026, at: [-0.03, 0.17, 0.078], color: MARKET.cream },
+];
+/** The cloud's own edge: puffs along the front of the floor, and up both sides, over the ends of the shelves. */
+const RIM: readonly Part[] = (
+  [
+    [-0.35, -0.2, 1.4, 0.2], [-0.02, -0.2, 1.4, 0.23], [0.34, -0.2, 1.4, 0.2], [0.66, -0.2, 1.4, 0.24], [0.96, -0.12, 1.4, 0.26], [1.28, 0.02, 1.35, 0.38],
+    [-1.3, 0.35, 0, 0.33], [-1.32, 0.8, -0.05, 0.36], [-1.22, 1.26, -0.12, 0.31], [1.3, 0.4, 0, 0.33], [1.32, 0.84, -0.05, 0.36], [1.22, 1.28, -0.12, 0.31],
+  ] as const
+).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" }));
+const SNAIL_WAY = { z: 1.1, size: vec3(1.3, 1.3, 1.3) };
+/** A puff of the cloud itself, big enough to change everything behind. */
+const COVER: readonly Part[] = ([[0, 0, 0, 0.72], [-0.5, 0.28, -0.1, 0.5], [0.5, 0.3, -0.1, 0.48], [-0.48, -0.42, -0.1, 0.46], [0.5, -0.4, -0.1, 0.48], [0.02, 0.62, -0.1, 0.46]] as const).map(
+  ([x, y, z, radius]): Part => ({ shape: "sphere", radius, stretch: [1, 1, 0.5], at: [x, y, z], color: "#FFFFFF" }),
+);
+const COVERS: Vec3 = [0, 0.8, 1.7];
+/** It comes at `at`, hides everything 0.35 s later, for a moment, and is gone again 0.4 s after that. */
+const cover = (at: number): CloudKey[] => [
+  { at, on: "set", to: COVERS, size: [0, 0, 0] },
+  { at: at + 0.35, on: "set", to: COVERS, by: "up" },
+  { at: at + 0.5, on: "set", to: COVERS, size: [1.03, 1.03, 1.03] },
+  { at: at + 0.9, on: "set", to: COVERS, size: [0, 0, 0], by: "down" },
+];
+
+/** A spot on the floor plan of something at `to` from him, when he stands at `him` facing `turned`. */
+const fromHim = ([x, , z]: Vec3, to: readonly [x: number, z: number], turned: number): Vec3 => {
+  const [sin, cos] = [Math.sin(degrees(turned)), Math.cos(degrees(turned))];
+  return [x + to[0] * cos + to[1] * sin, 0, z - to[0] * sin + to[1] * cos];
+};
+const ahead = (metres: number): CloudKey => ({ at: 0, on: "set", to: fromHim(IN_AISLE.to, [0, metres], IN_AISLE.turned), turn: [0, IN_AISLE.turned, 0] });
+/** Round and round, once for each [from, to] in seconds: him behind the trolley all the way, and both round a point between them. Towards us first, so his face is seen. */
+const PIVOT_AHEAD = 0.5;
+const PIVOT = fromHim(IN_AISLE.to, [0, PIVOT_AHEAD], IN_AISLE.turned);
+const STEPS_ROUND = 18;
+const roundAndRound = (laps: readonly (readonly [from: number, to: number])[]): CloudKey[] => [
+  ahead(0),
+  ...laps.flatMap(([from, to], lap) =>
+    Array.from({ length: STEPS_ROUND + 1 }, (_, step): CloudKey => {
+      const turned = IN_AISLE.turned - 360 * (lap + step / STEPS_ROUND);
+      return { at: from + ((to - from) * step) / STEPS_ROUND, on: "set", to: fromHim(PIVOT, [0, -PIVOT_AHEAD], turned), turn: [0, turned, 0], by: "evenly" };
+    }),
+  ),
+];
+/** The same for the trolley alone, seen from him. `part` is where on it a thing is, and `own` how far that has turned by itself by then, in degrees. */
+const trolleyAlone = ([from, to]: readonly [number, number], part: Vec3 = [0, 0, 0], own: (at: number) => number = () => 0): CloudKey[] =>
+  Array.from({ length: STEPS_ROUND + 1 }, (_, step): CloudKey => {
+    const at = from + ((to - from) * step) / STEPS_ROUND;
+    const turned = (-360 * step) / STEPS_ROUND;
+    return { at, on: "set", to: fromHim([0, 0, TROLLEY_MIDDLE], [part[0], part[2] - TROLLEY_MIDDLE], turned), turn: [0, turned + own(at), 0], by: "evenly" };
+  });
+
+const STILL: readonly CloudKey[] = [{ at: 0, on: "set", to: [0, 0, 0] }];
+const WHEEL_STILL: readonly CloudKey[] = [{ at: 0, on: "set", to: BAD_WHEEL }];
+/** What's the same all through an act, unless it says otherwise. */
+const WITH_TROLLEY = { trolley: STILL, bought: STILL, wheel: WHEEL_STILL, rim: STILL };
+/** When he goes round, pushing, and when the trolley does alone. */
+const LAPS = { his: [[1.1, 3.6], [5.1, 7]], alone: [7.2, 9.35] } as const;
+/** How far the wheel has turned by itself by `at`: it spins as he pushes, and it doesn't stop when he does. Whole turns by the end. */
+const wheelSpin = (at: number): number => 360 * Math.round(at * 1.5);
+const PILE_FROM = 0.95;
+const PILE_TO = 9.75;
+/** Where he is with it: as it comes out of the puff, where he stops, and where the next puff takes him. */
+const PILE_WAY: readonly [Vec3, Vec3, Vec3] = [[0.04, 0, 0.14], [0.27, 0, 0.2], [0.32, 0, 0.2]];
+/** The apple on top, where he stands with the pile by then. */
+const onTop = (way: Vec3, up = 0): Vec3 => [way[0] + ON_TOP[0], ON_TOP[1] + up, way[2] + ON_TOP[2]];
+
+const SUPERMARKET: CloudScene = {
+  stage: { size: 0.66, up: 0.745 },
+  turned: IN_AISLE.turned,
+  set: {
+    name: "supermarket",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [2.3, 0.1, 1.8], round: 0.04, at: [0, -0.05, 0.5], color: MARKET.tiles },
+      ...[0.14, 0.62, 1.1].flatMap((y): Part[] => [
+        { shape: "box", size: [2.3, 0.04, 0.22], round: 0.015, at: [0, y - 0.02, -0.33], color: MARKET.shelf },
+        { shape: "box", size: [2.3, 0.06, 0.02], round: 0.009, at: [0, y - 0.02, -0.215], color: MARKET.shelfEdge },
+      ]),
+    ],
+  },
+  wears: [],
+  things: {
+    ...Object.fromEntries(Array.from({ length: GOODS.sets }, (_, index) => [goodsName(index), GOODS_SET])),
+    trolley: TROLLEY,
+    wheel: WHEEL,
+    bought: BOUGHT,
+    pile: PILE,
+    apple: APPLE,
+    snail: SNAIL,
+    cover: COVER,
+    rim: RIM,
+  },
+  goWithHim: ["trolley", "wheel", "bought", "pile"],
+  ofCloud: ["cover", "rim"],
+  // He shuffles along behind his trolley, leaning on it.
+  plain: {
+    clip: "pushTrolley",
+    seconds: 3.4,
+    faces: [{ at: 0, face: "bored" }],
+    him: [ahead(0)],
+    things: { ...WITH_TROLLEY, ...goodsPast([[0, 0], [3.4, 1]]) },
+  },
+  gags: {
+    // A trolley piled far over his head comes along, with two slippers under it. One more apple.
+    trolleyTooFull: {
+      clip: "pushPile",
+      seconds: 10.4,
+      faces: [
+        { at: 0, face: "bored" },
+        { at: 7.35, face: "smug" },
+        { at: 8.2, face: "bored" },
+      ],
+      him: [
+        ahead(0),
+        { at: PILE_FROM - 0.01, on: "set", to: IN_AISLE.to, turn: [0, IN_AISLE.turned, 0] },
+        // Towards us now, with a waddle.
+        { at: PILE_FROM, on: "set", to: PILE_WAY[0], turn: [0, 8, 0], by: "jump" },
+        ...[1.5, 1.95, 2.4, 2.85, 3.3, 3.75, 4.2].map((at, index): CloudKey => ({ at, on: "set", to: [PILE_WAY[0][0] + ((index + 1) / 7) * (PILE_WAY[1][0] - PILE_WAY[0][0]), 0, PILE_WAY[1][2]], turn: [0, index === 6 ? 0 : index % 2 ? 4 : -4, 0] })),
+        { at: 8.4, on: "set", to: PILE_WAY[1] },
+        { at: PILE_TO - 0.01, on: "set", to: PILE_WAY[2], turn: [0, 4, 0] },
+        { at: PILE_TO, on: "set", to: IN_AISLE.to, turn: [0, IN_AISLE.turned, 0], by: "jump" },
+      ],
+      things: {
+        ...goodsPast([[0, 0], [PILE_FROM - 0.4, 0.17], [PILE_FROM, 0.17], [PILE_TO, 0.31], [10.4, 0.5]]),
+        ...WITH_TROLLEY,
+        cover: [...cover(PILE_FROM - 0.4), ...cover(PILE_TO - 0.4)],
+        bought: [
+          { at: 0, on: "set", to: [0, 0, 0] },
+          { at: PILE_FROM, on: "set", to: [0, 0, 0], size: [0, 0, 0], by: "jump" },
+          { at: PILE_TO - 0.01, on: "set", to: [0, 0, 0], size: [0, 0, 0] },
+          { at: PILE_TO, on: "set", to: [0, 0, 0], by: "jump" },
+        ],
+        // It rocks as he goes, and goes on rocking when he stops. The apple lands.
+        pile: [
+          { at: PILE_FROM, on: "set", to: [0, 0, 0] },
+          ...[1.5, 1.95, 2.4, 2.85, 3.3, 3.75, 4.2, 4.5, 4.8].map((at, index): CloudKey => ({ at, on: "set", to: [0, 0, 0], turn: [0, 0, (index % 2 ? 2.2 : -2.2) * (index === 8 ? 0.3 : 1)] })),
+          { at: 5.1, on: "set", to: [0, 0, 0] },
+          { at: 7.05, on: "set", to: [0, 0, 0] },
+          { at: 7.15, on: "set", to: [0, 0.02, 0], size: [1.03, 0.95, 1.03] },
+          { at: 7.3, on: "set", to: [0, 0, 0], size: [0.99, 1.02, 0.99] },
+          { at: 7.45, on: "set", to: [0, 0, 0] },
+          { at: 8.4, on: "set", to: [0, 0, 0] },
+          { at: 8.8, on: "set", to: [0, 0, 0], turn: [0, 0, 2.2] },
+          { at: 9.25, on: "set", to: [0, 0, 0], turn: [0, 0, -2.2] },
+          { at: PILE_TO - 0.01, on: "set", to: [0, 0, 0] },
+          { at: PILE_TO, on: "set", to: [0, 0, 0], size: [0, 0, 0], by: "jump" },
+        ],
+        apple: [
+          { at: 5.9, on: "right", to: [0, 0.06, 0.04], size: [0, 0, 0] },
+          { at: 6.05, on: "right", to: [0, 0.06, 0.04] },
+          { at: 6.55, on: "right", to: [0, 0.06, 0.04] },
+          { at: 6.8, on: "set", to: [0, 1.95, 0.9], turn: [0, 0, -160], by: "up" },
+          { at: 7.05, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360], by: "down" },
+          { at: 7.15, on: "set", to: onTop(PILE_WAY[1], -0.07), turn: [0, 0, -360] },
+          { at: 7.3, on: "set", to: onTop(PILE_WAY[1], 0.03), turn: [0, 0, -360] },
+          { at: 7.45, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360] },
+          { at: 8.4, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360] },
+          { at: 8.8, on: "set", to: [PILE_WAY[1][0] - 0.13, ON_TOP[1], 1.02], turn: [0, 0, -358] },
+          { at: 9.25, on: "set", to: [PILE_WAY[2][0], ON_TOP[1], 1.02], turn: [0, 0, -362] },
+          { at: PILE_TO - 0.01, on: "set", to: onTop(PILE_WAY[2]), turn: [0, 0, -360] },
+          { at: PILE_TO, on: "set", to: onTop(PILE_WAY[2]), size: [0, 0, 0], by: "jump" },
+        ],
+      },
+    },
+    // He rides on the back, arms out, as if it flew. A snail goes past him.
+    slowRide: {
+      clip: "rideTrolley",
+      seconds: 8.8,
+      faces: [
+        { at: 0, face: "bored" },
+        { at: 1.25, face: "excited" },
+        { at: 4.1, face: "bored" },
+      ],
+      him: [
+        ahead(0),
+        { at: 0.5, on: "set", to: IN_AISLE.to, turn: [0, IN_AISLE.turned, 0] },
+        { at: 1.5, on: "set", to: [-0.36, 0, 0.16], turn: [0, 34, 0] },
+        { at: 2.2, on: "set", to: [-0.34, 0, 0.16], turn: [0, 34, 0] },
+        { at: 6.9, on: "set", to: [-0.3, 0, 0.18], turn: [0, 34, 0] },
+        { at: 8, on: "set", to: IN_AISLE.to, turn: [0, IN_AISLE.turned, 0] },
+      ],
+      things: {
+        ...WITH_TROLLEY,
+        ...goodsPast([[0, 0], [0.5, 0.15], [1.25, 0.8], [1.7, 0.98], [2.2, 1.04], [6.9, 1.12], [7.4, 1.14], [8.8, 1.5]]),
+        snail: [
+          { at: 2.5, on: "set", to: [-1.05, 0, SNAIL_WAY.z], size: [0, 0, 0] },
+          { at: 2.8, on: "set", to: [-0.97, 0, SNAIL_WAY.z], size: SNAIL_WAY.size, by: "evenly" },
+          // In little pulls, as a snail goes: it gets longer, then catches up with itself.
+          ...Array.from({ length: 12 }, (_, pull): CloudKey[] => {
+            const [at, x, big] = [2.8 + pull * 0.32, -0.97 + pull * 0.163, SNAIL_WAY.size[0]];
+            return [
+              { at: at + 0.14, on: "set", to: [x + 0.05, 0, SNAIL_WAY.z], size: [big * 1.14, big * 0.94, big] },
+              { at: at + 0.32, on: "set", to: [x + 0.163, 0, SNAIL_WAY.z], size: [big * 0.95, big * 1.04, big] },
+            ];
+          }).flat(),
+          { at: 6.95, on: "set", to: [1.06, 0, SNAIL_WAY.z], size: [0, 0, 0], by: "evenly" },
+        ],
+      },
+    },
+    // One wheel has ideas of its own. He pushes straight ahead, and goes round in a circle.
+    wheelOfItsOwn: {
+      clip: "pushInCircles",
+      seconds: 11,
+      faces: [
+        { at: 0, face: "bored" },
+        { at: 5, face: "excited" },
+        { at: 7.1, face: "bored" },
+      ],
+      him: roundAndRound(LAPS.his),
+      things: {
+        ...WITH_TROLLEY,
+        ...goodsPast([[0, 0], [0.6, 0.12], [9.5, 0.12], [11, 0.5]]),
+        trolley: [...STILL, ...trolleyAlone(LAPS.alone)],
+        bought: [...STILL, ...trolleyAlone(LAPS.alone)],
+        wheel: [
+          ...WHEEL_STILL,
+          // It shakes itself loose first.
+          ...[0.55, 0.62, 0.69, 0.76, 0.83, 0.9, 0.97].map((at, index): CloudKey => ({ at, on: "set", to: BAD_WHEEL, turn: [0, index === 6 ? 0 : index % 2 ? 50 : -50, 0] })),
+          { at: 1.1, on: "set", to: BAD_WHEEL, turn: [0, 0, 0] },
+          { at: 7.2, on: "set", to: BAD_WHEEL, turn: [0, -wheelSpin(6.1), 0], by: "evenly" },
+          ...trolleyAlone(LAPS.alone, BAD_WHEEL, (at) => -wheelSpin(6.1) - (360 * 3 * (at - LAPS.alone[0])) / (LAPS.alone[1] - LAPS.alone[0])),
+        ],
+      },
+    },
+  },
+};
+
 /** What's in the cloud while he's out, by what he's out for. Nothing here: no cloud. */
-const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP };
+const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET };
 
 /**
  * The cloud he's in while he's out (scene/cloud.ts): a little stage of its
@@ -7312,6 +7677,10 @@ const CHARACTERS = {
         postBar: "sit",
         statsPeek: "sit",
         statsCount: "sit",
+        pushTrolley: "stand",
+        pushPile: "stand",
+        rideTrolley: "stand",
+        pushInCircles: "stand",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -7397,6 +7766,10 @@ const CHARACTERS = {
         postBar: "postBar",
         statsPeek: "statsPeek",
         statsCount: "statsCount",
+        pushTrolley: "pushTrolley",
+        pushPile: "pushPile",
+        rideTrolley: "rideTrolley",
+        pushInCircles: "pushInCircles",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

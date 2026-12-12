@@ -29,8 +29,8 @@ export interface BubbleTarget {
 export interface BubbleStage extends Readonly<Record<Who, BubbleTarget>> {
   /** Whether a character is where they'll say their line. */
   inPlace(who: Who): boolean;
-  /** Whether a character is on the way out of the home. */
-  leaving(who: Who): boolean;
+  /** In about how many seconds a character will be out of the home (Infinity if they're staying). */
+  leavesIn(who: Who): number;
   /** Told when a line said aloud shows, and for how long: that's when the other one hears it. */
   hear(who: Who, seconds: number): void;
 }
@@ -61,6 +61,15 @@ interface CharacterBubbles {
   closesAt: number;
   /** The line still to come after the thought, if there's one. */
   next: Line | null;
+  /** The newest turn, if it's waiting for the last one's line to be read. */
+  waiting: Turn | null;
+}
+
+/** A turn, the update it came with, and when (seconds on this page's clock). */
+interface Turn {
+  readonly mind: Mind;
+  readonly update: WorldUpdate;
+  readonly came: number;
 }
 
 /** A line waiting for its turn. */
@@ -144,12 +153,28 @@ export function createBubbles(
     target.root.updateMatrixWorld(true);
     const top = new Box3().setFromObject(target.root).max.y;
     const above = top - target.pieces.head!.getWorldPosition(head).y + visuals.bubbles.headroom;
-    return { who, target, anchor, stack, thought, speech, puff, above, closesAt: 0, next: null };
+    return { who, target, anchor, stack, thought, speech, puff, above, closesAt: 0, next: null, waiting: null };
   }
 
   const all: Record<Who, CharacterBubbles> = { mando: build("mando"), kimi: build("kimi") };
 
-  function showTurn(bubbles: CharacterBubbles, mind: Mind, update: WorldUpdate): void {
+  /** Takes in someone's newest turn: it shows now, or after the last one's line if that hasn't had its moment yet. */
+  function take(bubbles: CharacterBubbles, turn: Turn): void {
+    if (!turnWords(turn.mind)) return;
+    const { next, who } = bubbles;
+    const { waitingLine, leavingThought, readSeconds } = visuals.bubbles;
+    // There's no waiting for someone who'd be gone before it's their new turn's line.
+    const inTime = stage.leavesIn(who) >= waitingLine + leavingThought + readSeconds.min;
+    if (!inTime || (!next && !bubbles.waiting)) {
+      showTurn(bubbles, turn);
+      return;
+    }
+    if (next) sayLine(bubbles, { ...next, seconds: Math.min(next.seconds, waitingLine) });
+    bubbles.waiting = turn;
+  }
+
+  function showTurn(bubbles: CharacterBubbles, { mind, update, came }: Turn): void {
+    bubbles.waiting = null;
     const words = turnWords(mind);
     if (!words) return;
     const { who, thought, speech, puff } = bubbles;
@@ -160,7 +185,7 @@ export function createBubbles(
     speech.hidden = true;
     puff.hidden = true;
     let thinking = readingSeconds(words.thought.length + refused.length, visuals);
-    if (words.speech && stage.leaving(who)) thinking = Math.min(thinking, visuals.bubbles.leavingThought);
+    if (words.speech && stage.leavesIn(who) < Infinity) thinking = Math.min(thinking, visuals.bubbles.leavingThought);
     bubbles.closesAt = now + thinking;
     bubbles.next = null;
     if (!words.speech) return;
@@ -173,15 +198,20 @@ export function createBubbles(
       text,
     );
     const speaking = readingSeconds(text.length, visuals);
-    const time = secondsFor(mind, update);
+    const time = secondsFor(mind, update) - (now - came);
     // It waits for them to get into place, if it can still be read in time after that.
     const latest = Math.min(bubbles.closesAt + visuals.bubbles.waitForPlace, now + time - speaking);
     bubbles.next = { aloud: said === "aloud", seconds: speaking, latest };
-    if (time >= thinking + speaking) return;
-    // No time for one after the other: both together, for as long as both take to read.
-    sayLine(bubbles, bubbles.next);
-    thought.hidden = false;
-    bubbles.closesAt = now + thinking + speaking;
+    // No time for one after the other.
+    if (time < thinking + speaking) sayWithThought(bubbles, bubbles.next);
+  }
+
+  /** The thought and the line both together, for as long as both take to read. */
+  function sayWithThought(bubbles: CharacterBubbles, line: Line): void {
+    const thinking = Math.max(0, bubbles.closesAt - now);
+    sayLine(bubbles, line);
+    bubbles.thought.hidden = false;
+    bubbles.closesAt += thinking;
   }
 
   /** The line takes the thought's place. */
@@ -193,13 +223,20 @@ export function createBubbles(
     if (line.aloud) stage.hear(bubbles.who, line.seconds);
   }
 
-  /** Once what's open has been up long enough: the line, then the puff, then nothing. */
+  /** Once what's open has been up long enough: the line, then the turn that waited for it, or else the puff, then nothing. */
   function moveOn(bubbles: CharacterBubbles): void {
-    const { who, thought, speech, puff, next } = bubbles;
+    const { who, thought, speech, puff, next, waiting } = bubbles;
     const { up, fade } = visuals.bubbles.puffSeconds;
+    // They'd be gone before the line could be read after the thought.
+    if (next && stage.leavesIn(who) < Math.max(0, bubbles.closesAt - now) + visuals.bubbles.readSeconds.min) {
+      sayWithThought(bubbles, next);
+      return;
+    }
     if (now >= bubbles.closesAt) {
       if (next) {
         if (stage.inPlace(who) || now >= next.latest) sayLine(bubbles, next);
+      } else if (waiting) {
+        showTurn(bubbles, waiting);
       } else if (puff.hidden) {
         thought.hidden = speech.hidden = true;
         puff.hidden = false;
@@ -219,7 +256,7 @@ export function createBubbles(
       for (const entry of update.log) if (entry.kind === "mind" && entry.mind.response !== null) latest[entry.mind.who] = entry.mind;
       for (const who of ["mando", "kimi"] as const) {
         const mind = latest[who];
-        if (mind) showTurn(all[who], mind, update);
+        if (mind) take(all[who], { mind, update, came: now });
       }
     },
     tick(seconds) {

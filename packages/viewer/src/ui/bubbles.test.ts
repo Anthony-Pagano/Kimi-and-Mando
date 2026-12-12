@@ -17,13 +17,14 @@ const { waitForPlace, puffSeconds } = VISUALS.bubbles;
 function setUp() {
   /** Who is in place to speak, and whose lines Kimi has been told of. */
   const inPlace = { mando: true, kimi: true };
-  const leaving = { mando: false, kimi: false };
+  /** In how many seconds they'll be out of the home. */
+  const leavesIn = { mando: Infinity, kimi: Infinity };
   const heard: string[] = [];
   const characters = {
     mando: placeholderMando(VISUALS),
     kimi: createKimi(VISUALS),
     inPlace: (who: "mando" | "kimi") => inPlace[who],
-    leaving: (who: "mando" | "kimi") => leaving[who],
+    leavesIn: (who: "mando" | "kimi") => leavesIn[who],
     hear: (who: "mando" | "kimi") => heard.push(who),
   };
   characters.kimi.root.position.set(0.5, 1.2, 0);
@@ -36,7 +37,7 @@ function setUp() {
   const part = (who: "mando" | "kimi", kind: string): HTMLElement => element(who).querySelector(`.bubble.${kind}`)!;
   /** Everything open over someone's head, as text. */
   const open = (who: "mando" | "kimi"): string[] => [...element(who).querySelectorAll<HTMLElement>(".bubble")].filter((each) => !each.hidden).map((each) => each.textContent!);
-  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leaving, heard };
+  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leavesIn, heard };
 }
 /** How long each stays up. */
 const reading = (text: string): number => readingSeconds(text.length, VISUALS);
@@ -116,8 +117,8 @@ describe("the bubbles", () => {
   });
 
   it("cut a long thought short for someone on the way out, so the line can be read before they've gone", () => {
-    const { bubbles, open, leaving } = setUp();
-    leaving.mando = true;
+    const { bubbles, open, leavesIn } = setUp();
+    leavesIn.mando = 8;
     const thought = "Four hours of smiling at customers. Rent's rent, I guess.";
     bubbles.show([mandoTurn(1, thought, "Fine. One shift.", "aloud")]);
     bubbles.tick(VISUALS.bubbles.leavingThought - 0.1);
@@ -128,6 +129,64 @@ describe("the bubbles", () => {
     bubbles.show([mandoTurn(2, thought)]);
     bubbles.tick(VISUALS.bubbles.leavingThought + 0.1);
     expect(open("mando")).toEqual([thought]);
+  });
+
+  it("show someone's thought and line at once if they're nearly out of the door", () => {
+    const { bubbles, open, leavesIn } = setUp();
+    leavesIn.mando = 2.6;
+    bubbles.show([mandoTurn(1, "Four hours of smiling at customers.", "Fine. One shift.", "aloud")]);
+    bubbles.tick(0);
+    expect(open("mando")).toEqual(["Four hours of smiling at customers.", "Fine. One shift."]);
+  });
+
+  it("show the line at the latest as they set off, if they were held up and have a short way out", () => {
+    const { bubbles, open, leavesIn, inPlace } = setUp();
+    inPlace.mando = false;
+    bubbles.show([mandoTurn(1, "Right, work.", "Bye!", "aloud")]);
+    bubbles.tick(reading("Right, work.") + 1);
+    expect(open("mando")).toEqual(["Right, work."]);
+    leavesIn.mando = 2.4;
+    bubbles.tick(0);
+    expect(open("mando")).toContain("Bye!");
+  });
+
+  describe("when the next turn comes before the line has shown", () => {
+    const { waitingLine } = VISUALS.bubbles;
+    const turn = (name: string, at: number): LogEntry => kimiTurn(at, `${name} thought, long enough to take a while.`, `${name} line, long enough to take a while.`, "aloud");
+
+    it("show the line for a moment, and then the next turn", () => {
+      const { bubbles, open, heard } = setUp();
+      bubbles.show([turn("First", 1)]);
+      bubbles.tick(1);
+      bubbles.show([turn("Second", 2)]);
+      expect(open("kimi")).toEqual(["First line, long enough to take a while."]);
+      expect(heard).toEqual(["kimi"]);
+      bubbles.tick(waitingLine - 0.1);
+      expect(open("kimi")).toEqual(["First line, long enough to take a while."]);
+      bubbles.tick(0.11);
+      expect(open("kimi")).toEqual(["Second thought, long enough to take a while."]);
+      bubbles.tick(reading("Second thought, long enough to take a while."));
+      expect(open("kimi")).toEqual(["Second line, long enough to take a while."]);
+    });
+
+    it("keep no queue: only the newest turn comes after it", () => {
+      const { bubbles, open } = setUp();
+      bubbles.show([turn("First", 1)]);
+      bubbles.show([turn("Second", 2)]);
+      bubbles.tick(1);
+      bubbles.show([turn("Third", 3)]);
+      expect(open("kimi")).toEqual(["First line, long enough to take a while."]);
+      bubbles.tick(waitingLine - 0.9);
+      expect(open("kimi")).toEqual(["Third thought, long enough to take a while."]);
+    });
+
+    it("don't keep someone's last words waiting until they're gone", () => {
+      const { bubbles, open, leavesIn } = setUp();
+      bubbles.show([mandoTurn(1, "Nearly done.", "Nearly done!", "aloud")]);
+      leavesIn.mando = 5;
+      bubbles.show([mandoTurn(2, "Late again.", "Bye!", "aloud")]);
+      expect(open("mando")).toContain("Late again.");
+    });
   });
 
   describe("when time runs fast", () => {

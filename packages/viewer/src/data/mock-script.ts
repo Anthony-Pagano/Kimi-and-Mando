@@ -626,7 +626,7 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "scrollPhone",
     minutes: 30,
     room: "livingArea",
-    thought: "Bedtime scroll. Checking if the video blew up. It did not.",
+    thought: "Bedtime scroll. Two new followers. That's basically a fan club.",
     speech: "",
   },
   {

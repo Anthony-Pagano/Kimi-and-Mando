@@ -33,6 +33,11 @@ describe("the bubble and panel theme", () => {
     expect(css).not.toMatch(/^\.bubble\[hidden\]/m);
   });
 
+  it("fades an unheard line's letters, but not the label that says why", () => {
+    expect(css).toMatch(/\.bubble\.speech\.unheard,[^{]*\{[^}]*color: color-mix\(in srgb, var\(--ink\) var\(--bubble-unheard-text\), transparent\);/);
+    expect(css).toMatch(/\.bubble\.speech\.unheard \.tag\s*\{\s*color: var\(--ink\);/);
+  });
+
   it("keeps bubbles inside their own layer, so they can't cover the history panel", () => {
     const layer = css.match(/\.bubble-layer\s*\{[^}]*\}/)![0];
     expect(layer).toMatch(/isolation:\s*isolate;/);

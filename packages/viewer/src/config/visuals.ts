@@ -3622,8 +3622,10 @@ export const VISUALS = {
     readSeconds: { start: 1, perCharacter: 0.06, min: 2.5, max: 9 },
     /** After the thought, the line waits for whoever says it to get to their place: at most this many seconds more. */
     waitForPlace: 5,
-    /** On the way out of the home, the thought before a line stays at most this many seconds, so the line can be read before he's gone. */
+    /** On the way out of the home, the thought before a line stays at most this many seconds, so the line can be read before he's gone. With no time even for that, both show at once. */
     leavingThought: 3,
+    /** A line still waiting behind its thought as the next turn comes: it gets this many seconds before that turn begins. */
+    waitingLine: 2.5,
     /** The puff: how many seconds it stays, the last `fade` of them fading away. */
     puffSeconds: { up: 3, fade: 0.6 },
   },

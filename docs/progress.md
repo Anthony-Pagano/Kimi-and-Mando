@@ -288,6 +288,13 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Kimi sees him off, and is there when he's back, if she has nothing of her own to do (`door` in her config, `src/characters/kimi-flight.ts`).
   - Known: in the made-up day she's tidying when he comes home, so the hello shows only with the live world or on another day.
 
+- Round 6, Kimi and the room (2026-12-12, waiting for review).
+  - Kimi's plan is a white sheet with blue lines and her video idea a yellow square, so the two are told apart from the camera's first place. The wall lamp is a lamp on an arm.
+  - A huff for the guilt trip, and calmer smoke for her frustrated mood.
+  - The light goes over to a jumped time in about two seconds.
+  - Kimi fidgets beside him now and then, where there's room for it.
+  - Lines that used to go missing show now: one still waiting as the next turn comes, and his on a short way out.
+
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**

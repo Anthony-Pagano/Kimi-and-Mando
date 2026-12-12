@@ -44,6 +44,10 @@ export const KIMI_PLACEHOLDERS = [
 /** The placeholders in prompts/reflection-mando.md and prompts/reflection-kimi.md. */
 export const REFLECTION_PLACEHOLDERS = ["week", "how_it_ended", "recent_memories", "long_term_memories"] as const;
 
+/** The placeholders in prompts/video-idea.md and prompts/video-script.md. */
+export const VIDEO_IDEA_PLACEHOLDERS = ["recent_memories", "long_term_memories", "kimis_idea", "most_lessons", "lessons", "problem"] as const;
+export const VIDEO_SCRIPT_PLACEHOLDERS = ["idea", "recent_memories", "long_term_memories", "lessons", "problem"] as const;
+
 export type MandoPlaceholder = (typeof MANDO_PLACEHOLDERS)[number];
 export type KimiPlaceholder = (typeof KIMI_PLACEHOLDERS)[number];
 export type PromptValues = Readonly<Record<string, string>>;

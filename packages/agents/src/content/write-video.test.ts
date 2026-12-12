@@ -1,0 +1,94 @@
+import { SHOT_ANGLES, SHOT_MOVES, SHOT_POSES, SHOT_SOUNDS, SHOT_SPEEDS, MANDO_MOODS } from "@kimi-mando/shared";
+import { DIALS } from "@kimi-mando/sim";
+import { describe, expect, test } from "vitest";
+import { fakeClient } from "../brain/fake-client";
+import { EMPTY_LONG_TERM } from "../memory/long-term";
+import { EMPTY_MEMORY, rememberThought } from "../memory/short-term";
+import type { Lesson } from "./lessons";
+import { loadVideoPrompts, writeVideo } from "./write-video";
+
+const prompts = loadVideoPrompts();
+const lesson = (id: string): Lesson => ({ id, title: `About ${id}`, when: `you need ${id}.`, text: `The secret of ${id}.` });
+const lessons = ["hooks", "skits", "story", "sound"].map(lesson);
+const situation = {
+  memory: rememberThought(EMPTY_MEMORY, { at: Date.parse("2026-12-16T15:00:00+11:00"), text: "The fridge is empty again." }),
+  longTerm: EMPTY_LONG_TERM,
+  kimisIdea: null,
+};
+const picks = (...names: string[]): string => JSON.stringify({ idea: "A man argues with his fridge.", lessons: names });
+const video = (change: object = {}): string =>
+  JSON.stringify({ title: "Me and my fridge", caption: "", shots: [{ pose: "cooking", angle: "closeUp", line: "We need to talk." }], ...change });
+
+describe("writeVideo", () => {
+  test("shows him the list first, then only the lessons he picked", async () => {
+    const client = fakeClient(picks("skits"), video());
+    const written = await writeVideo(client, prompts, lessons, situation);
+
+    expect(written).toMatchObject({ ok: true, idea: "A man argues with his fridge.", lessons: ["skits"], list: { title: "Me and my fridge" } });
+    const [first, second] = client.prompts;
+    expect(first!.user).toContain("- hooks: read this when you need hooks.");
+    expect(first!.user).not.toContain("The secret of");
+    expect(second!.user).toContain("A man argues with his fridge.");
+    expect(second!.user).toContain("The secret of skits.");
+    expect(second!.user).not.toContain("The secret of hooks.");
+  });
+
+  test("he remembers his own life in both", async () => {
+    const client = fakeClient(picks(), video());
+    await writeVideo(client, prompts, lessons, situation);
+    for (const { user } of client.prompts) expect(user).toContain("The fridge is empty again.");
+  });
+
+  test("shows him Kimi's idea, if she gave him one", async () => {
+    const client = fakeClient(picks(), video());
+    await writeVideo(client, prompts, lessons, { ...situation, kimisIdea: "Film the empty fridge" });
+    expect(client.prompts[0]!.user).toContain('Kimi\'s idea for this one: "Film the empty fridge"');
+  });
+
+  test("may read nothing", async () => {
+    const client = fakeClient(picks(), video());
+    expect(await writeVideo(client, prompts, lessons, situation)).toMatchObject({ ok: true, lessons: [] });
+    expect(client.prompts[1]!.user).not.toContain("The secret of");
+  });
+
+  test("asks again, saying why, when he picks a lesson that isn't there", async () => {
+    const client = fakeClient(picks("magic"), picks("hooks"), video());
+    expect(await writeVideo(client, prompts, lessons, situation)).toMatchObject({ ok: true, lessons: ["hooks"] });
+    expect(client.prompts[1]!.user).toContain('There\'s no lesson called "magic".');
+  });
+
+  test("asks again when he picks more than he may", async () => {
+    const client = fakeClient(picks("hooks", "skits", "story", "sound"), picks("hooks"), video());
+    expect(await writeVideo(client, prompts, lessons, situation)).toMatchObject({ ok: true, lessons: ["hooks"] });
+    expect(client.prompts[1]!.user).toContain(`You picked 4 lessons; the most is ${DIALS.video.maxLessons}.`);
+  });
+
+  test("asks again when the video is past the limits", async () => {
+    const client = fakeClient(picks(), video({ shots: [] }), video());
+    expect(await writeVideo(client, prompts, lessons, situation)).toMatchObject({ ok: true });
+    expect(client.prompts[2]!.user).toContain("The video has 0 shots; it needs 1 to 12.");
+  });
+
+  test("gives no video after two replies that can't be used, and says why", async () => {
+    const written = await writeVideo(fakeClient(picks(), "I filmed it!"), prompts, lessons, situation);
+    expect(written).toEqual({ ok: false, reason: "Your reply wasn't a JSON object." });
+  });
+
+  test("gives no video, and doesn't throw, when the AI can't be reached", async () => {
+    const written = await writeVideo(fakeClient(new Error("no connection")), prompts, lessons, situation);
+    expect(written).toEqual({ ok: false, reason: "no connection" });
+  });
+});
+
+test("the script prompt explains every choice on the menu", () => {
+  const menu = [...SHOT_POSES, ...SHOT_ANGLES, ...SHOT_MOVES, ...SHOT_SOUNDS, ...SHOT_SPEEDS, ...MANDO_MOODS];
+  for (const word of menu) expect(prompts.script.system).toMatch(new RegExp(`\\b${word}\\b`));
+});
+
+test("the script prompt has the same limits as the code", () => {
+  const { shots, seconds, titleMaxChars, onScreenMaxChars, maxHashtags } = DIALS.video;
+  expect(titleMaxChars).toBe(onScreenMaxChars);
+  expect(prompts.script.system).toContain(`${shots.min} to ${shots.max} shots, and ${seconds.min} to ${seconds.max} seconds`);
+  expect(prompts.script.system).toContain(`at most ${titleMaxChars} characters`);
+  expect(prompts.script.system).toContain(`at most ${maxHashtags} hashtags`);
+});

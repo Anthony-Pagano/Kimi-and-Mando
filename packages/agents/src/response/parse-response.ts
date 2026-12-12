@@ -11,7 +11,7 @@ export type ParseResult = Parsed<MandoResponse>;
 /** A reply wrapped in a ```json ... ``` code fence, which models sometimes add. */
 const CODE_FENCE = /^```(?:json)?\s*([\s\S]*?)\s*```$/;
 
-function parseWith<T>(schema: z.ZodType<T>, text: string): Parsed<T> {
+export function parseWith<T>(schema: z.ZodType<T>, text: string): Parsed<T> {
   const trimmed = text.trim();
   const unfenced = CODE_FENCE.exec(trimmed)?.[1] ?? trimmed;
 

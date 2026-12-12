@@ -44,5 +44,12 @@ export const shotListSchema = z.object({
   caption: z.string().trim(),
 });
 
+/** What he decides before writing one: the idea, and the lessons he wants to read (prompts/content/). */
+export const videoIdeaSchema = z.object({
+  idea: z.string().trim().min(1, "the idea is empty"),
+  lessons: z.array(z.string().trim()).default([]),
+});
+
 export type Shot = z.infer<typeof shotSchema>;
 export type ShotList = z.infer<typeof shotListSchema>;
+export type VideoIdea = z.infer<typeof videoIdeaSchema>;

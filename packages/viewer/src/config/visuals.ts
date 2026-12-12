@@ -650,6 +650,8 @@ const MESS: readonly MessHeap[] = [
 
 /** The neon sign: how wide and tall it is, where its middle is along the wall, and how high up from the floor. The window's sill starts at 1.8. */
 const NEON_SIGN = { size: [2.36, 0.88] as readonly [width: number, height: number], x: 0.48, up: 1.4 };
+/** The colours of its two lines, each with the pale middle of its tubes. The banner when the rent is taken has them too. */
+const NEON = { pink: { color: "#FF5FA2", core: "#FFDDEA" }, cyan: { color: "#4FD8E8", core: "#DDF8FC" } };
 
 /** The rug's colours: its edge, its middle, and a darker one for the side nobody is meant to see. */
 const RUG = { edge: "#E8A48C", middle: "#F8DDD0", under: "#DB9583" };
@@ -11910,8 +11912,8 @@ export const VISUALS = {
     font: { weight: 600, family: 'ui-rounded, "Trebuchet MS", "DejaVu Sans", sans-serif' },
     /** Each line: how tall, how far up from the middle, its colour, and the pale middle of its tubes. Words too long for the panel are made smaller. */
     lines: {
-      top: { size: 0.38, up: 0.17, color: "#FF5FA2", core: "#FFDDEA" },
-      bottom: { size: 0.24, up: -0.21, color: "#4FD8E8", core: "#DDF8FC" },
+      top: { size: 0.38, up: 0.17, ...NEON.pink },
+      bottom: { size: 0.24, up: -0.21, ...NEON.cyan },
     } satisfies Record<string, NeonLine>,
     /** How thick the tubes are, and how far each layer of their glow reaches, as shares of the letters' height. */
     tube: 0.07,
@@ -12049,6 +12051,26 @@ export const VISUALS = {
     tallest: { beside: 276, below: 222 },
     /** The size of their faces. */
     face: 46,
+  },
+
+  /**
+   * The banner when the rent is taken (ui/moments.ts): along the bottom,
+   * where heads and bubbles hardly ever come. It looks like the neon sign: its dark
+   * panel, the first words in the colour of one of its lines and the rest in
+   * the pale middle of its tubes. Sizes in CSS pixels, times in seconds.
+   */
+  moments: {
+    /** How long it stays, with its coming in and its fading away. */
+    seconds: 8,
+    comes: 0.4,
+    goes: 0.7,
+    /** Its first words: on a wide screen, and on a narrow or low one. Then what it cost. */
+    titleSize: { wide: 34, narrow: 26 },
+    textSize: 16,
+    panel: "#2E2138",
+    text: NEON.cyan.core,
+    evicted: NEON.pink.color,
+    paid: NEON.cyan.color,
   },
 
   /**

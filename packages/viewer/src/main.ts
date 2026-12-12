@@ -34,6 +34,7 @@ import { createHistoryButton } from "./ui/history-button";
 import { createHistoryPanel } from "./ui/history-panel";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
+import { addMoments } from "./ui/moments";
 import { listenForPicks } from "./ui/pick";
 import { addBehindScenes } from "./ui/behind-scenes";
 import { addTopDisplay } from "./ui/top-display";
@@ -164,5 +165,7 @@ source.subscribe(({ state }) => (world = state));
 // How he is and what he has, along the top, follow every update too, from
 // either source; and with `?stats`, what's behind the scenes, for the author.
 const topDisplay = addTopDisplay(bubbleLayer.domElement, source, VISUALS);
+// A banner when the rent is taken.
+addMoments(bubbleLayer.domElement, source, VISUALS);
 addBehindScenes(container, source, address, VISUALS);
 source.start();

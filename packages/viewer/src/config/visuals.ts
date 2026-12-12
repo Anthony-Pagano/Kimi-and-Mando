@@ -3303,6 +3303,21 @@ export const VISUALS = {
     size: 90,
   },
 
+  /** The closer view, for someone who asks for it: one fixed place for the camera per room, near enough to see his face at every spot there. */
+  closerView: {
+    rooms: {
+      // All from much the same side as the camera starts, only lower, so going from room to room it slides along and hardly turns. The living area's is from a little further left, for the front door not to hide the TV.
+      bedroom: { position: vec3(0.03, 3.3, 2.24), target: vec3(-2.8, 1.1, -1.8) },
+      bathroom: { position: vec3(-0.78, 3.27, 6.44), target: vec3(-3.5, 1.15, 2.55) },
+      kitchen: { position: vec3(6.75, 3.7, 2.44), target: vec3(3.4, 1.1, -2.35) },
+      livingArea: { position: vec3(5.34, 3.68, 7.16), target: vec3(2.35, 0.75, 1.3) },
+    },
+    /** Seconds the camera takes to glide there, to the next room, or back. */
+    glideSeconds: 1.4,
+    /** Nearer than this to what it looks at, the camera counts as close up already, in metres. */
+    closeUp: 12,
+  },
+
   apartment: {
     rooms: ROOMS,
     walls: WALLS,

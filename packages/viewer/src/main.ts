@@ -15,6 +15,7 @@ import { createLiveSource } from "./data/live-source";
 import { createMockSource } from "./data/mock-source";
 import { MOCK_DAY } from "./data/mock-script";
 import { createApartment } from "./scene/apartment";
+import { createCloserView } from "./scene/closer-view";
 import { createOrbit } from "./scene/orbit";
 import { createStage } from "./scene/create-stage";
 import { createDaylight } from "./scene/daylight";
@@ -22,6 +23,7 @@ import { fitCamera } from "./scene/fit-camera";
 import { frameSeconds } from "./scene/frame-seconds";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
+import { createCloserButton } from "./ui/closer-button";
 import { followWorld } from "./ui/follow-world";
 import { createHistoryPanel } from "./ui/history-panel";
 import { createHistoryStore } from "./ui/history-store";
@@ -74,6 +76,9 @@ listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, 
   panel.open(who),
 );
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
+// The closer view moves the camera through the orbit controls, so either can take over from the other.
+const closerView = createCloserView(controls, stage.camera, VISUALS);
+container.appendChild(createCloserButton(closerView, document));
 
 function fitToWindow(): void {
   // Read the pixel density each time: it changes if the window moves to
@@ -94,8 +99,8 @@ renderer.setAnimationLoop((now) => {
   director.tick(seconds);
   daylight.show(director.time);
   bubbles.tick(seconds);
-  // Damping only works if the controls are updated every frame.
-  controls.update();
+  // This updates the orbit controls too, which their damping needs every frame.
+  closerView.update(seconds, director.mandoAt);
   bubbles.fit(stage.camera, bubbleLayer.getSize());
   renderer.render(stage.scene, stage.camera);
   bubbleLayer.render(stage.scene, stage.camera);

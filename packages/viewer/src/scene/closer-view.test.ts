@@ -1,0 +1,159 @@
+import { Raycaster, Vector3, type PerspectiveCamera } from "three";
+import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Room } from "@kimi-mando/shared";
+import { liftFor } from "../characters/mando-clips";
+import { VISUALS, degrees, type Spot, type SpotName } from "../config/visuals";
+import { createApartment } from "./apartment";
+import { createCloserView, type CloserView, type MandoPlace } from "./closer-view";
+import { createStage } from "./create-stage";
+import { createOrbit } from "./orbit";
+
+const { closerView } = VISUALS;
+
+describe("createCloserView", () => {
+  let camera: PerspectiveCamera;
+  let controls: OrbitControls;
+  let view: CloserView;
+  beforeEach(() => {
+    const stage = createStage(VISUALS);
+    camera = stage.camera;
+    controls = createOrbit(camera, stage.cameraTarget, VISUALS);
+    view = createCloserView(controls, camera, VISUALS);
+  });
+  /** Lets time pass, in frames, with him in `place`. */
+  const pass = (seconds: number, place: MandoPlace): void => {
+    for (let frame = 0; frame < seconds * 60; frame++) view.update(1 / 60, place);
+  };
+  const expectAt = (position: readonly number[], target: readonly number[]): void => {
+    expect(camera.position.distanceTo(new Vector3(...position))).toBeLessThan(0.01);
+    expect(controls.target.distanceTo(new Vector3(...target))).toBeLessThan(0.01);
+  };
+  const expectIn = (room: Room): void => expectAt(closerView.rooms[room].position, closerView.rooms[room].target);
+  const expectAtStart = (): void => expectAt(VISUALS.camera.position, VISUALS.camera.target);
+  /** Moves the camera as a hand on the mouse does. */
+  const drag = (): void => void camera.position.applyAxisAngle(new Vector3(0, 1, 0), 0.1);
+
+  it("leaves the camera alone until someone asks", () => {
+    pass(3, "kitchen");
+    expectAtStart();
+  });
+
+  it("glides to the room he's in, and back when pressed again", () => {
+    view.toggle();
+    pass(closerView.glideSeconds / 2, "kitchen");
+    expect(camera.position.distanceTo(new Vector3(...closerView.rooms.kitchen.position))).toBeGreaterThan(2);
+    pass(closerView.glideSeconds, "kitchen");
+    expectIn("kitchen");
+    view.toggle();
+    expect(view.on).toBe(false);
+    pass(closerView.glideSeconds + 0.1, "kitchen");
+    expectAtStart();
+  });
+
+  it("goes on to the next room with him, and shows the whole home while he's out", () => {
+    view.toggle();
+    pass(2, "bedroom");
+    pass(2, "livingArea");
+    expectIn("livingArea");
+    pass(2, "away");
+    expectAtStart();
+    expect(view.on).toBe(true);
+    pass(2, "bathroom");
+    expectIn("bathroom");
+  });
+
+  it("gives the camera up the moment someone moves it, even on its way", () => {
+    view.toggle();
+    pass(0.5, "kitchen");
+    drag();
+    const left = camera.position.clone();
+    pass(2, "bedroom");
+    expect(view.on).toBe(false);
+    expect(camera.position.distanceTo(left)).toBeLessThan(0.01);
+  });
+
+  it("still knows the way back to the far view after it was let go of up close", () => {
+    view.toggle();
+    pass(2, "kitchen");
+    drag();
+    pass(0.1, "kitchen");
+    view.toggle();
+    pass(2, "kitchen");
+    expectIn("kitchen");
+    view.toggle();
+    pass(2, "kitchen");
+    expectAtStart();
+  });
+
+  it("glides back to where the visitor had put the camera", () => {
+    drag();
+    pass(0.1, "kitchen");
+    const mine = camera.position.clone();
+    view.toggle();
+    pass(2, "kitchen");
+    view.toggle();
+    pass(2, "kitchen");
+    expect(camera.position.distanceTo(mine)).toBeLessThan(0.01);
+  });
+
+  it("tells who's watching when it goes on and off", () => {
+    const told: boolean[] = [];
+    view.watch((on) => told.push(on));
+    view.toggle();
+    pass(0.1, "kitchen");
+    drag();
+    pass(0.1, "kitchen");
+    expect(told).toEqual([true, false]);
+  });
+});
+
+describe("each room's closer view", () => {
+  const { spots, kimi, mando } = VISUALS.characters;
+  const floor = VISUALS.apartment.floorThickness;
+  const { group } = createApartment(VISUALS);
+  group.updateMatrixWorld(true);
+  const neck = mando.model.children!.find((piece) => piece.name === "head")!.pivot[1];
+  const body = kimi.model.children!.find((piece) => piece.name === "head")!.pivot[1];
+
+  /** The middles of his face and of Kimi beside him, at a spot. */
+  function facesAt(spot: Spot): { face: Vector3; her: Vector3 } {
+    const [sin, cos] = [Math.sin(degrees(spot.facing)), Math.cos(degrees(spot.facing))];
+    const long = neck + mando.headMiddle;
+    const lying = spot.pose === "lie";
+    // Lying, his head is the length of his body behind his feet, and he looks up.
+    const head = lying
+      ? new Vector3(spot.at[0] - sin * long, floor + spot.seat! + mando.lieLift, spot.at[1] - cos * long)
+      : new Vector3(spot.at[0], floor + liftFor(spot.pose, spot.seat ?? 0, VISUALS) + long, spot.at[1]);
+    const her = head.clone().addScaledVector(new Vector3(...kimi.beside.direction).normalize(), kimi.beside.distance);
+    her.y += kimi.beside.up[spot.pose] + body;
+    return { face: head.add(lying ? new Vector3(0, 0.3, 0) : new Vector3(sin * 0.28, 0, cos * 0.28)), her };
+  }
+
+  for (const [room, { position, target }] of Object.entries(closerView.rooms)) {
+    it(`shows his face and Kimi's, big and with nothing in front, all over the ${room}`, () => {
+      const { camera } = createStage(VISUALS);
+      camera.aspect = 16 / 9;
+      camera.updateProjectionMatrix();
+      camera.position.set(...position);
+      camera.lookAt(...target);
+      camera.updateMatrixWorld(true);
+      const up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      for (const [name, spot] of Object.entries(spots) as [SpotName, Spot][]) {
+        // He only stops at the fridge for a moment, with his back to the room.
+        if (spot.room !== room || name === "fridge") continue;
+        for (const [who, at] of Object.entries(facesAt(spot))) {
+          const seen = at.clone().project(camera);
+          expect(Math.abs(seen.x), `${name}: ${who}, across`).toBeLessThan(0.93);
+          expect(Math.abs(seen.y), `${name}: ${who}, up and down`).toBeLessThan(0.9);
+          const hit = new Raycaster(at, camera.position.clone().sub(at).normalize()).intersectObject(group, true)[0];
+          expect(hit?.object.parent?.name, `${name}: ${who}`).toBeUndefined();
+        }
+        // His head is 0.45 m tall. In a window 1080 pixels high it takes up over 100 of them, twice what the far view gives.
+        const { face } = facesAt(spot);
+        const tall = face.clone().addScaledVector(up, 0.45).project(camera).y - face.clone().project(camera).y;
+        expect((tall / 2) * 1080, `${name}: pixels`).toBeGreaterThan(100);
+      }
+    });
+  }
+});

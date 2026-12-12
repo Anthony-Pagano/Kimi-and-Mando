@@ -1,5 +1,5 @@
 /*
- * Bubbles, the history panel, the live status and the stats panel. Every
+ * Bubbles, the history panel, the live status, the closer view's button and the stats panel. Every
  * colour and size comes from the config (visuals.ts) through CSS variables
  * set by theme.ts; this file only says which goes where. Smaller details are
  * proportions of those sizes (in em, or multiples of the bubble padding), so
@@ -311,6 +311,51 @@
    in visuals.ts); a media query can't read the theme's variables. */
 @media (max-width: 40em) {
   .history:not([hidden]) ~ .live-status {
+    display: none;
+  }
+}
+
+/* The closer view's button, bottom right: the same paper and rounding as the live status. */
+.closer {
+  position: absolute;
+  right: 1em;
+  bottom: 1em;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font: var(--history-font-size) / 1.4 system-ui, sans-serif;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.45em 1em 0.45em 0.75em;
+  background: var(--history-background);
+  color: var(--history-text);
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 12%);
+  cursor: pointer;
+  transition: right var(--history-slide) ease;
+}
+.closer svg {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+/* On: pressed in, like the chosen tab and speed. */
+.closer[aria-pressed="true"] {
+  background: linear-gradient(rgb(0 0 0 / 8%), rgb(0 0 0 / 8%)), var(--history-background);
+  font-weight: 600;
+}
+.closer:focus-visible {
+  outline: 0.2em solid var(--kimi-speech-edge);
+  outline-offset: 0.15em;
+}
+/* Beside the open history; on a narrow screen it steps aside (see the live status). */
+.history:not([hidden]) ~ .closer {
+  right: calc(var(--history-width) + 1em);
+}
+@media (max-width: 40em) {
+  .history:not([hidden]) ~ .closer {
     display: none;
   }
 }

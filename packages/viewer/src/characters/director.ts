@@ -9,6 +9,7 @@ import { degrees, type ClipName, type FloorPoint, type KimiThingName, type Phone
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
+import type { MandoPlace } from "../scene/closer-view";
 import { createParticles } from "../scene/particles";
 import { createReactions } from "../scene/reactions";
 import { popsFor } from "./event-pops";
@@ -35,6 +36,8 @@ export interface Director {
   readonly frontDoor: Object3D;
   /** The clip Mando is playing (or blending into). */
   readonly mandoClip: ClipName | null;
+  /** The room he's in, or "away": it changes once he has got to his spot there, not on the way. Null before the first update. */
+  readonly mandoAt: MandoPlace;
   /** How each of them feels, from their latest turn with a mood. */
   readonly moods: Moods;
   /** The game time to show right now (the light goes by it), or null before the first update. */
@@ -98,6 +101,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   // The furniture that answers what they do (the TV, the stove…): all off until something uses it.
   const reactions = createReactions(apartment, visuals);
 
+  let mandoAt: MandoPlace = null;
+
   /** Whether he's at his spot and in its pose. */
   const settled = (): boolean => moves.doing === "there";
 
@@ -131,6 +136,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     mando.root.rotation.y = degrees(facing);
     mando.pieces.body!.position.y = height;
     showDoing(now);
+    if (settled() && moves.target !== null) mandoAt = moves.target === "away" ? "away" : config.spots[moves.target].room;
     mandoAnimator.pace(moves.speed);
     mandoAnimator.update(seconds);
     held.update(seconds);
@@ -247,6 +253,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     frontDoor,
     get mandoClip() {
       return mandoAnimator.playing;
+    },
+    get mandoAt() {
+      return mandoAt;
     },
     get moods() {
       return moods;

@@ -243,7 +243,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Asleep: eyes shut whatever his mood, slow breathing, and a blanket for a night's sleep but not for a nap.
   - His legs hang in front of every seat, and the TV no longer hides them when he talks in the kitchen.
   - Tests measure the real model: the spatula's blade in the pan, the sponge on the plate, the mop on the floor, the fork at his mouth, claws on the keys, his legs under the blanket.
-  - Known: talking while standing still uses the old, small clip. His breathing is hard to see without the blanket.
+  - Polish: the blanket follows his belly and feet, with its top folded over; his breathing shows, with or without it; talking while standing has three clear poses; he searches with a slow look each way, hands on hips; his nose stays clear of his phone; with nothing to do he shifts his weight and scratches his belly.
 
 **Next:** a review of those clips. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

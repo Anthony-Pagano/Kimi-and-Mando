@@ -651,18 +651,24 @@ const MESS: readonly MessHeap[] = [
 /** The neon sign: how wide and tall it is, where its middle is along the wall, and how high up from the floor. The window's sill starts at 1.8. */
 const NEON_SIGN = { size: [2.36, 0.88] as readonly [width: number, height: number], x: 0.48, up: 1.4 };
 
+/** The rug's colours: its edge, its middle, and a darker one for the side nobody is meant to see. */
+const RUG = { edge: "#E8A48C", middle: "#F8DDD0", under: "#DB9583" };
+/** The rug: a dark edge all round, and a band across each end. */
+const WHOLE_RUG: readonly Part[] = [
+  { shape: "box", size: [3, 0.026, 2], round: 0.013, corner: 0.3, at: [0, 0.013, 0], color: RUG.edge },
+  { shape: "box", size: [2.8, 0.03, 1.8], round: 0.01, corner: 0.22, at: [0, 0.015, 0], color: RUG.middle },
+  ...[-1.12, 1.12].map((x): Part => ({ shape: "box", size: [0.12, 0.008, 1.8], round: 0.004, at: [x, 0.027, 0], color: RUG.edge })),
+];
+
 const FURNITURE: readonly FurnitureSpec[] = [
   // --- Living area -------------------------------------------------------
   {
     name: "rug",
     room: "livingArea",
     at: [1.5, 1.7],
-    // A dark edge all round, and a band across each end.
-    parts: [
-      { shape: "box", size: [3, 0.026, 2], round: 0.013, corner: 0.3, at: [0, 0.013, 0], color: "#E8A48C" },
-      { shape: "box", size: [2.8, 0.03, 1.8], round: 0.01, corner: 0.22, at: [0, 0.015, 0], color: "#F8DDD0" },
-      ...[-1.12, 1.12].map((x): Part => ({ shape: "box", size: [0.12, 0.008, 1.8], round: 0.004, at: [x, 0.027, 0], color: "#E8A48C" })),
-    ],
+    parts: [],
+    // A piece of its own, so that the gag where he lifts a corner can put one without that corner in its place.
+    pieces: [{ name: "whole", pivot: [0, 0, 0], parts: WHOLE_RUG, on: "always" }],
   },
   {
     // Its back against the low wall to the bathroom, facing across the room (+x): he sits side-on to the camera, never with his back to it.
@@ -1404,6 +1410,10 @@ export const EFFECT_NAMES = [
   "gagToast",
   "gagCheer",
   "gagGleam",
+  // And those of the second helping (`KIMI_MORE_GAGS`) and the firework (`oneSpark`).
+  "gagIron",
+  "gagAir",
+  "gagSparks",
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
@@ -1811,6 +1821,12 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   gagPoof: { shape: "ball", from: { of: "kimi", name: "body", at: [0, 0.5, 0.05] }, spread: [0.1, 0.06, 0.1], colors: ["#8F86AD", "#B5AEC9"], every: 0.04, life: 0.9, velocity: [0, 0.55, 0], drift: 0.2, size: [0.06, 0.14], opacity: [0.95, 0.1], glow: 0.3 },
   // Dark smoke off the toasted meal, below her.
   gagToast: { shape: "ball", from: { of: "kimi", name: "body", at: [-0.17, -0.3, 0.32] }, spread: [0.1, 0.02, 0.06], colors: ["#6E6780", "#8F86AD"], every: 0.1, life: 0.9, velocity: [0, 0.35, 0], drift: 0.08, size: [0.03, 0.09], opacity: [0.9, 0.1], glow: 0.2 },
+  // Warm smoke from her snout down onto his shirt, as she goes over it.
+  gagIron: { shape: "ball", from: { of: "kimi", name: "body", at: [0, 0.08, 0.26] }, spread: [0.05, 0.02, 0.05], colors: ["#8F86AD", "#B5AEC9"], every: 0.06, life: 0.8, velocity: [0, 0.3, 0], drift: 0.1, size: [0.04, 0.11], opacity: [0.8, 0.05], glow: 0.3 },
+  // The air out of her, as it leaves her behind.
+  gagAir: { shape: "ball", from: { of: "kimi", name: "body", at: [0, 0.12, -0.08] }, spread: [0.03, 0.03, 0.03], colors: ["#8F86AD", "#B5AEC9"], every: 0.035, life: 0.8, velocity: [0, 0.12, 0], drift: 0.12, size: [0.035, 0.12], opacity: [0.8, 0.05], glow: 0.3 },
+  // What a rocket leaves behind it on its way up.
+  gagSparks: { shape: "sparkle", from: { of: "kimi", name: "body", at: [0, -0.04, 0] }, spread: [0.04, 0.02, 0.04], colors: ["#FFD23F", "#FF6A2B", "#FF4D4D"], every: 0.02, life: 0.7, velocity: [0, -0.35, 0], drift: 0.1, size: [0.05, 0.015], opacity: [1, 0.6], glow: 0.9 },
   // The crowd goes wild: stars all round her.
   gagCheer: { shape: "star", from: { of: "kimi", name: "body", at: [0, 0.3, 0] }, spread: [0.16, 0.08, 0.16], colors: ["#FFC928", "#FFD95C", "#F2719F"], every: 0.07, life: 0.8, velocity: [0, 0.5, 0], drift: 0.45, size: [0.045, 0.02], opacity: [1, 0.7], glow: 0.6 },
   // A gleam at her horns.
@@ -2533,7 +2549,6 @@ export const CLIP_NAMES = [
   "plateMirror",
   "lastBubble",
   "forkPlane",
-  "deepRespect",
   "inTheLight",
   "cantChoose",
   "whereIsIt",
@@ -2557,7 +2572,6 @@ export const CLIP_NAMES = [
   "blanketFoot",
   "pillowHug",
   "postPress",
-  "postBar",
   "statsPeek",
   "statsCount",
   // In the cloud while he's out shopping (blender/gag_clips_shopping.py).
@@ -2601,7 +2615,6 @@ export const CLIP_NAMES = [
   "sitsOnPhone",
   "armsLength",
   "wipesScreen",
-  "refreshes",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2774,7 +2787,6 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   plateMirror: DRAWN_STAND_INS.talk,
   lastBubble: DRAWN_STAND_INS.talk,
   forkPlane: DRAWN_STAND_INS.eat,
-  deepRespect: DRAWN_STAND_INS.eat,
   inTheLight: DRAWN_STAND_INS.talk,
   cantChoose: DRAWN_STAND_INS.eat,
   whereIsIt: DRAWN_STAND_INS.eat,
@@ -2798,7 +2810,6 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   blanketFoot: DRAWN_STAND_INS.lieDown,
   pillowHug: DRAWN_STAND_INS.lieDown,
   postPress: DRAWN_STAND_INS.sitPhone,
-  postBar: DRAWN_STAND_INS.sitPhone,
   statsPeek: DRAWN_STAND_INS.sitPhone,
   statsCount: DRAWN_STAND_INS.sitPhone,
   pushTrolley: DRAWN_STAND_INS.talk,
@@ -2841,7 +2852,6 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   sitsOnPhone: DRAWN_STAND_INS.sitPhone,
   armsLength: DRAWN_STAND_INS.sitPhone,
   wipesScreen: DRAWN_STAND_INS.sitPhone,
-  refreshes: DRAWN_STAND_INS.sitPhone,
 };
 
 /**
@@ -2978,8 +2988,7 @@ const KIMI_SPOTS = {
   beforePlan: { room: "bedroom", at: [-1.48, -2.98], up: 0.8, facing: 85 },
   // Where he sits to film: straight before the camera.
   beforeCamera: { room: "bedroom", at: [-1.97, -2.4], up: 0.88, facing: 90 },
-  // A little way off the coffee table, to creep up on it; and her back to the front of the kitchen counter.
-  creepingUp: { room: "livingArea", at: [1.8, 1.23], up: 0.75, facing: 306 },
+  // Her back to the front of the kitchen counter.
   counterFront: { room: "livingArea", at: [1.45, -1.28], up: 0.2, facing: 0 },
   // A dash away from the front door, where the audience still sees past it.
   nearFrontDoor: { room: "livingArea", at: [4.2, 2.75], up: 0.95, facing: 90 },
@@ -3004,7 +3013,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
   "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid", "rolledInThePlan", "stepsBackTooFar",
-  "ideaFlame", "actsItOut", "findsHerself", "dazzled", "tiptoesInTheAir", "flatLikeASpy", "phoneLightsUp", "tucksPhoneIn",
+  "ideaFlame", "actsItOut", "findsHerself", "dazzled", "flatLikeASpy", "phoneLightsUp", "tucksPhoneIn",
   // More of her gags home alone (`KIMI_GAGS`), and a second helping for what she does at home (`KIMI_MORE_GAGS`).
   "listensAtDoor", "straightensPillow", "chasesTail", "heartOnTv",
   "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
@@ -3089,6 +3098,9 @@ const SLOW_LOOK_ROUND: KimiMove = { part: "headTurn", by: 20, shape: "swing", la
 
 /** How she's held as she reads out his failures, clear of him: her gags with the list start from it too. */
 const FAILURES_POSE = { up: 0.13, side: 0.17, forward: -0.12, pitch: 8, nod: 10, wingLift: 10 };
+
+/** When she claps in `clapsAway`: five times, harder and harder, and twice more once she's back. */
+const CLAPS = [0.3, 0.68, 1.06, 1.44, 1.82, 3.36, 3.7] as const;
 
 const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   none: { listens: true },
@@ -3374,7 +3386,9 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
     bob: 0,
     moves: [
       { part: "pitch", by: 24, shape: "loop", lasts: 0.45 },
-      { part: "up", by: 0.24, shape: "hold", lasts: 3.35, snap: 0.22, after: 0.4 },
+      { part: "up", by: 0.24, shape: "hold", lasts: 3.35, snap: 0.3, after: 0.4 },
+      // Over the paper, for the point behind her to be on it.
+      { part: "forward", by: 0.26, shape: "hold", lasts: 3.45, snap: 0.3, after: 0.3 },
       { part: "roll", by: 22, shape: "swing", lasts: 0.9, after: 0.75 },
       { part: "side", by: -0.13, shape: "swing", lasts: 0.9, after: 0.75 },
       { part: "roll", by: 36, shape: "swing", lasts: 1, after: 1.65 },
@@ -3637,36 +3651,14 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTilt", by: 34, shape: "swing", lasts: 0.5, times: 3, after: 2.95 },
     ],
   },
-  // On tiptoe. In the air. Up, and down, and up, and down, each step higher than the last, wings held up out of the way. One more and she's there. Something creaked! Not a move. And back again, twice as fast, on tiptoe all the same.
-  tiptoesInTheAir: {
-    pose: {},
-    wingSwing: 0.1,
-    sway: 0.1,
-    bob: 0,
-    moves: [
-      { part: "wingLift", by: 50, shape: "hold", lasts: 3.7, snap: 0.2 },
-      { part: "pitch", by: 14, shape: "hold", lasts: 2.2, snap: 0.2 },
-      ...[0.2, 0.75, 1.3].flatMap((after, step): KimiMove[] => [
-        { part: "forward", by: 0.19, shape: "hold", lasts: 3.35 - 0.95 * after, snap: 0.3, after },
-        { part: "up", by: 0.17, shape: "loop", lasts: 0.5, after },
-        { part: "roll", by: step % 2 === 0 ? 20 : -20, shape: "loop", lasts: 0.5, after },
-      ]),
-      { part: "headTurn", by: 65, shape: "hold", lasts: 0.35, snap: 0.08, after: 1.85 },
-      { part: "headTurn", by: -65, shape: "hold", lasts: 0.35, snap: 0.08, after: 2.15 },
-      { part: "stretch", by: -0.25, shape: "hold", lasts: 0.75, snap: 0.06, after: 1.82 },
-      { part: "up", by: 0.12, shape: "loop", lasts: 1.05, times: 5, after: 2.55 },
-      { part: "roll", by: 16, shape: "swing", lasts: 1.05, times: 2, after: 2.55 },
-      { part: "pitch", by: -16, shape: "hold", lasts: 1.2, snap: 0.2, after: 2.5 },
-    ],
-  },
   // Flat against the counter, like a stamp. A look left. A look right. Clear! She rolls on along it. Flat. Left. Right. Then she sees us. A long moment. And she rolls back the way she came.
   flatLikeASpy: {
     wingSwing: 0,
     sway: 0,
     bob: 0,
     moves: [
-      { part: "forward", by: -0.12, shape: "hold", lasts: 3.75, snap: 0.14 },
-      { part: "stretch", by: -0.22, shape: "hold", lasts: 3.75, snap: 0.14 },
+      { part: "forward", by: -0.21, shape: "hold", lasts: 3.75, snap: 0.14 },
+      { part: "stretch", by: -0.4, shape: "hold", lasts: 3.75, snap: 0.14 },
       { part: "wingLift", by: 12, shape: "hold", lasts: 3.75, snap: 0.14 },
       { part: "wingFold", by: -45, shape: "hold", lasts: 3.75, snap: 0.14 },
       { part: "tail", by: 80, shape: "hold", lasts: 3.75, snap: 0.14 },
@@ -3842,6 +3834,8 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   pushesPiece: {
     bob: 0.2,
     moves: [
+      // Back a little, so she's behind her pieces and not over them.
+      { part: "forward", by: -0.16, shape: "hold", lasts: 4, snap: 0.25 },
       { part: "up", by: 0.1, shape: "hold", lasts: 0.7, snap: 0.2 },
       { part: "pitch", by: 30, shape: "hold", lasts: 0.9, snap: 0.2, after: 0.5 },
       { part: "side", by: 0.1, shape: "swing", lasts: 0.9, after: 0.5 },
@@ -3855,7 +3849,7 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "stretch", by: -0.14, shape: "hold", lasts: 0.5, snap: 0.08, after: 3.3 },
     ],
   },
-  // No. No. Two balls of paper go over her shoulder, and she doesn't look where. The third goes straight up, and comes down on her head.
+  // A look at each sheet, and it's crushed. No. No. Two balls of paper go over her shoulder, and she doesn't look where. The third goes straight up, and comes down on her head.
   binsIdeas: {
     bob: 0.2,
     moves: [
@@ -3984,15 +3978,15 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTurn", by: -24, shape: "swing", lasts: 0.7, times: 2, after: 3.3 },
     ],
   },
-  // She draws the whole plan in the air, with her wing: up, down, up, and there's the star. She shows it to him. It stays up for as long as that, and drops.
+  // She draws the whole plan in the air, with her wing: along, round in a loop, and there's the star. She shows it to him. It stays up for as long as that, and drops.
   drawsPlan: {
     wingSwing: 0.15,
     bob: 0.2,
     moves: [
       { part: "wingsApart", by: 50, shape: "hold", lasts: 2, snap: 0.2 },
-      { part: "side", by: 0.36, shape: "hold", lasts: 2.1, snap: 1.1, after: 0.2 },
-      { part: "up", by: 0.2, shape: "swing", lasts: 1.2, times: 2, after: 0.2 },
-      { part: "up", by: 0.24, shape: "loop", lasts: 0.5, after: 1.4 },
+      // Along with it, round with the loop, and back to him.
+      { part: "side", by: 0.5, shape: "loop", lasts: 1.7, after: 0.2 },
+      { part: "up", by: 0.22, shape: "loop", lasts: 0.7, after: 0.6 },
       { part: "headTurn", by: -70, shape: "hold", lasts: 1.6, snap: 0.2, after: 2 },
       { part: "wingLift", by: 45, shape: "hold", lasts: 1.1, snap: 0.2, after: 2 },
       { part: "up", by: 0.12, shape: "hold", lasts: 1.1, snap: 0.2, after: 2 },
@@ -4001,18 +3995,18 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "wingLift", by: -40, shape: "hold", lasts: 0.8, snap: 0.15, after: 3.1 },
     ],
   },
-  // She claps so hard that it pushes her backwards, and further. She stops. Where's he gone? Back she dashes, and claps on, a little less.
+  // She claps so hard that each clap pushes her away, and further. She stops. Where's he gone? Back she dashes, and claps on, a little less.
   clapsAway: {
     wingSwing: 0,
     bob: 0,
     moves: [
-      { part: "wingFold", by: -80, shape: "loop", lasts: 1.9, times: 11, after: 0.1 },
-      { part: "up", by: 0.04, shape: "loop", lasts: 1.9, times: 11, after: 0.1 },
-      { part: "pitch", by: -16, shape: "hold", lasts: 2, snap: 0.4, after: 0.1 },
-      { part: "forward", by: -0.75, shape: "hold", lasts: 3.2, snap: 1.5, after: 0.3 },
-      { part: "headTurn", by: 60, shape: "swing", lasts: 0.6, after: 2.05 },
-      { part: "pitch", by: 34, shape: "hold", lasts: 0.9, snap: 0.2, after: 2.6 },
-      { part: "wingFold", by: -80, shape: "loop", lasts: 0.6, times: 3, after: 3.4 },
+      ...CLAPS.map((at): KimiMove => ({ part: "wingFold", by: -80, shape: "loop", lasts: 0.32, after: at - 0.16 })),
+      ...CLAPS.map((at): KimiMove => ({ part: "up", by: 0.05, shape: "loop", lasts: 0.3, after: at })),
+      // Five pushes, each a hop away from him.
+      ...CLAPS.slice(0, 5).map((at, clap): KimiMove => ({ part: "side", by: 0.14, shape: "hold", lasts: 3.15 - at, snap: 0.14, back: 0.6 - clap * 0.05, after: at })),
+      { part: "roll", by: -14, shape: "hold", lasts: 1.9, snap: 0.3, after: 0.2 },
+      { part: "headTurn", by: -65, shape: "hold", lasts: 0.8, snap: 0.15, after: 2.05 },
+      { part: "roll", by: 24, shape: "hold", lasts: 0.8, snap: 0.2, after: 2.35 },
     ],
   },
   // She's so hurt that she swells up with it, rounder and rounder. And it all gets out at once: this way, that way, round and down, and flat on her back on the floor. Her head comes up for a look. Well?
@@ -4296,12 +4290,13 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "up", by: -0.16, shape: "hold", lasts: 1.5, snap: 0.4, back: 0.1 },
       { part: "stretch", by: -0.22, shape: "hold", lasts: 1.5, snap: 0.4, back: 0.1 },
       { part: "side", by: 0.02, shape: "swing", lasts: 1, times: 9, after: 0.45 },
-      { part: "up", by: 0.72, shape: "hold", lasts: 4.6, snap: 0.45, back: 1.3, after: 1.45 },
+      { part: "up", by: 0.42, shape: "hold", lasts: 4.6, snap: 0.45, back: 1.3, after: 1.45 },
       { part: "spin", by: 720, shape: "turn", lasts: 0.7, after: 1.4 },
       { part: "stretch", by: 0.35, shape: "loop", lasts: 0.6, after: 1.4 },
       { part: "wingFold", by: 70, shape: "hold", lasts: 0.65, snap: 0.1, after: 1.4 },
       // Nothing, for a moment. Then the spark, and her wings out to it.
       { part: "nod", by: -26, shape: "hold", lasts: 2.6, snap: 0.2, after: 2.2 },
+      { part: "headTurn", by: 50, shape: "hold", lasts: 1.9, snap: 0.2, after: 2.2 },
       { part: "pitch", by: -12, shape: "hold", lasts: 3, snap: 0.3, after: 2.9 },
       { part: "wingLift", by: 28, shape: "hold", lasts: 3, snap: 0.3, after: 2.9 },
       { part: "headTurn", by: -55, shape: "hold", lasts: 1.2, snap: 0.2, after: 4.3 },
@@ -4384,7 +4379,7 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTurn", by: -75, shape: "hold", lasts: 1.5, snap: 0.2, after: 3.6 },
       { part: "nod", by: -14, shape: "hold", lasts: 1.5, snap: 0.2, after: 3.6 },
       // And all of it in again, hand over hand.
-      { part: "up", by: 0.05, shape: "loop", lasts: 1.4, times: 7, after: 5.2 },
+      { part: "up", by: 0.04, shape: "loop", lasts: 1.4, times: 7, after: 5.2 },
       { part: "roll", by: 10, shape: "swing", lasts: 1.4, times: 4, after: 5.2 },
     ],
   },
@@ -4469,6 +4464,8 @@ export interface Sending {
   readonly clip: ClipName;
   readonly away: readonly [from: number, to: number];
   readonly fills: readonly [from: number, to: number];
+  /** How much of the bar that is; left out: all of it. Less in a gag, where nothing has been posted yet. */
+  readonly fillsTo?: number;
   readonly back: readonly [from: number, to: number];
   readonly screen: number;
   readonly card: number;
@@ -4942,17 +4939,18 @@ const KIMI_HOLDS = {
       { shape: "sphere", radius: 0.052, at: [0, -0.26, 0.115], color: "#E0603A" },
     ],
   },
-  // A pencil twice her size, which she rides: it goes with her however she leans, its point a good way under her feet.
+  // A pencil twice her size, which she rides: behind her, so her face shows. It shoots up out of the paper, and goes with her however she leans, its point a good way under her feet.
   tallPencil: {
     name: "tallPencil",
-    pivot: [0, -0.34, 0.12],
+    pivot: [0, -0.34, -0.13],
     worn: true,
+    unrolls: { opens: 0.3, shuts: 0.15 },
     parts: [
       { shape: "sphere", radius: 0.022, stretch: [1, 1.6, 1], at: [0, 0.03, 0], color: GADGET },
       { shape: "sphere", radius: 0.042, stretch: [1, 2, 1], at: [0, 0.1, 0], color: "#F6D9A8" },
-      { shape: "cylinder", radius: 0.046, height: 0.6, at: [0, 0.43, 0], color: "#F2A93A" },
-      { shape: "cylinder", radius: 0.049, height: 0.05, at: [0, 0.74, 0], color: METAL },
-      { shape: "sphere", radius: 0.048, stretch: [1, 1.1, 1], at: [0, 0.79, 0], color: KIMI_COLORS.cheeks },
+      { shape: "cylinder", radius: 0.046, height: 0.68, at: [0, 0.47, 0], color: "#F2A93A" },
+      { shape: "cylinder", radius: 0.049, height: 0.05, at: [0, 0.82, 0], color: METAL },
+      { shape: "sphere", radius: 0.048, stretch: [1, 1.1, 1], at: [0, 0.87, 0], color: KIMI_COLORS.cheeks },
     ],
   },
   // His work shirt over all of her, from her horns down: she can't see a thing. It comes down from its top.
@@ -5506,9 +5504,9 @@ function pileKeys(index: number): readonly CloudKey[] {
     { at: from + 0.92, on: "set", ...inPile(index, 0) },
     ...BOX_PILE_LEANS.map(([at, lean]): CloudKey => ({ at, on: "set", ...inPile(index, lean) })),
     { at: falls, on: "set", ...last },
-    { at: falls + 0.2, on: "set", to: [last.to[0] + 0.3, last.to[1] - 0.02, BOX_PILE.at[1]], turn: [0, 0, -50 - index * 4], by: "evenly" },
-    { at: falls + 0.7, on: "set", to: [1.2 + index * 0.02, -0.5, BOX_PILE.at[1]], turn: [0, 0, -170 - index * 12], by: "down" },
-    { at: falls + 0.71, on: "set", to: [1.2, -0.5, BOX_PILE.at[1]], size: NONE, by: "jump" },
+    { at: falls + 0.2, on: "set", to: [last.to[0] + 0.08, last.to[1] - 0.08, BOX_PILE.at[1]], turn: [0, 0, -50 - index * 4], by: "evenly" },
+    { at: falls + 0.7, on: "set", to: [0.98 + index * 0.02, -0.5, BOX_PILE.at[1]], turn: [0, 0, -170 - index * 12], by: "down" },
+    { at: falls + 0.71, on: "set", to: [0.98, -0.5, BOX_PILE.at[1]], size: NONE, by: "jump" },
   ];
 }
 
@@ -6770,10 +6768,10 @@ const CHART_PHONE: readonly Part[] = [...PROPS.phoneChart.parts.map((part) => ("
 /** Where that phone is in his claws as the gag begins: just as `CHART_IN_HAND` has it (a gag's things turn about the axes in another order, so the numbers differ). */
 const CHART_HELD: CloudKey = { at: 0, on: "right", to: [0.07, 0.06, 0.05], turn: [-42, -40, -49] };
 /** A gag with his phone on his knees, at each place where he sits with it: how high his knees are goes by the seat, and a thing is measured from the floor. On the couch it has the plain name, elsewhere the place after it. */
-function onEachSeat(name: string, gag: (knees: Omit<CloudKey, "at">) => MandoGag): Record<string, MandoGag> {
+function onEachSeat(name: string, gag: (knees: Omit<CloudKey, "at">) => MandoGag, not?: "kitchenStool"): Record<string, MandoGag> {
   const seats = { couch: "", bedEdge: "OnBed", kitchenStool: "OnStool", toilet: "OnToilet" } as const;
   return Object.fromEntries(
-    (Object.keys(seats) as (keyof typeof seats)[]).map((spot) => [name + seats[spot], { ...gag({ on: "set", to: [-0.03, SPOTS[spot].seat + 0.24, 0.31], turn: [-78, 0, -20] }), spots: [spot] }]),
+    (Object.keys(seats) as (keyof typeof seats)[]).filter((spot) => spot !== not).map((spot) => [name + seats[spot], { ...gag({ on: "set", to: [-0.03, SPOTS[spot].seat + 0.24, 0.31], turn: [-78, 0, -20] }), spots: [spot] }]),
   );
 }
 
@@ -6792,6 +6790,9 @@ const blanketTo = (at: number, far: number, { up = 0, tall = 1, tip = 0, by }: {
 });
 /** His pillow in its place, measured the same way. */
 const PILLOW_LIES: Vec3 = [PILLOW.pivot[0], PILLOW.pivot[1], PILLOW.pivot[2] - BED_BEHIND];
+
+/** The same with its near end up in the air by this many degrees, and its other end where it lies on the bed. */
+const flapped = (at: number, far: number, tip: number, tall: number, by?: CloudKey["by"]): CloudKey => blanketTo(at, far, { up: BLANKET_FOOT * far * Math.sin(degrees(tip)), tall, tip, ...(by && { by }) });
 
 /** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */
 const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
@@ -6877,12 +6878,12 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
           // Down in a heap over his feet.
           blanketTo(2.6, 0.3, { tall: 1.1 }),
           blanketTo(6.15, 0.3, { tall: 1.1 }),
-          // Up it goes on his foot, and down over him.
-          blanketTo(6.5, 0.62, { up: 0.42, tall: 0.7, tip: 14, by: "up" }),
-          blanketTo(6.85, 1, { up: 0.52, tall: 0.6, tip: 6 }),
-          blanketTo(7.25, 1, { by: "down" }),
-          blanketTo(7.4, 1, { tall: 1.06, by: "up" }),
-          blanketTo(7.6, 1),
+          // Up flies its near end on his foot, and down over him. The other end stays on the bed.
+          flapped(6.32, 0.55, 17, 1.25, "up"),
+          flapped(6.5, 0.92, 13, 1.15),
+          blanketTo(6.75, 1, { by: "down" }),
+          blanketTo(6.9, 1, { tall: 1.1, by: "up" }),
+          blanketTo(7.1, 1),
           // With his breath.
           blanketTo(8.5, 1, { tall: 1.12 }),
           blanketTo(10, 1),
@@ -6923,16 +6924,7 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
     seconds: 6.3,
     clip: "postPress",
     faces: [{ at: 0.7, face: "guilty" }, { at: 2.25, face: "asleep" }, { at: 3.45, face: "oneEye" }, { at: 4.2, face: "bored" }],
-    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "postPress", away: [2.62, 3.3], fills: [3.3, 4.9], back: [5.9, 6.2] } }],
-  },
-  // He watches the bar fill and leans forward with it, until he's off the couch and up on his toes. Only there: his feet have to reach the floor.
-  postBar: {
-    during: "postContent",
-    spots: ["couch"],
-    seconds: 7.1,
-    clip: "postBar",
-    faces: [{ at: 3.9, face: "excited" }, { at: 5.6, face: "guilty" }, { at: 6.3, face: "bored" }],
-    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "postBar", away: [0.85, 1.4], fills: [1.5, 4.95], back: [6.5, 6.8] } }],
+    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "postPress", away: [2.62, 3.3], fills: [3.3, 4.9], fillsTo: 0.6, back: [5.9, 6.2] } }],
   },
   // --- Checking his followers ---
   // He puts the phone on his knees and looks at it through his claws, one eye at a time.
@@ -6952,7 +6944,8 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
     face: "bored",
     holds: [],
     things: { phone: { parts: CHART_PHONE, keys: [CHART_HELD, { ...CHART_HELD, at: 0.2 }, { at: 0.5, ...knees }, { at: 6.22, ...knees }, { ...CHART_HELD, at: 6.7 }] } },
-  })),
+    // Not at the table: up there his feet would go through it.
+  }), "kitchenStool"),
 };
 // --- His gags in the kitchen, and while he talks or searches ---
 // The clips are in blender/gag_clips_kitchen.py. Every `at` below is a moment
@@ -7040,21 +7033,23 @@ const noodleOf = (long: number): Vec3 => [1, long, 1];
 
 /** His phone at his right ear, turned the way the things in a gag are: in his claws, and pinched there by his head alone. */
 const PHONE_AT_EAR = { on: "right", to: vec3(0.014, 0.052, -0.017), turn: vec3(-13, -81, 23) } as const;
-const PHONE_ON_SHOULDER = { on: "head", to: vec3(-0.26, 0.23, 0.09), turn: vec3(-23, -71, 12) } as const;
+const PHONE_ON_SHOULDER = { on: "head", to: vec3(-0.235, 0.19, 0.08), turn: vec3(-23, -71, 12) } as const;
 const PHONE_BEFORE_HIM = { on: "right", to: vec3(0.02, 0.06, 0.02), turn: vec3(25, -20, 0) } as const;
 const PHONE_IN_POCKET = { on: "right", to: vec3(0.03, -0.02, 0), turn: vec3(0, -90, 0) } as const;
 
 /** A note he whistles: out of his mouth and up, at a second of the gag. */
-const WHISTLE: Part[] = [
-  { shape: "sphere", radius: 0.034, stretch: [1.25, 0.9, 0.8], at: [0, 0, 0], color: "#2B2233" },
-  { shape: "capsule", radius: 0.009, length: 0.12, at: [0.034, 0.06, 0], color: "#2B2233" },
-  { shape: "capsule", radius: 0.011, length: 0.05, at: [0.054, 0.108, 0], turn: [0, 0, 55], color: "#2B2233" },
+const whistle = (color: string): Part[] => [
+  { shape: "sphere", radius: 0.042, stretch: [1.25, 0.9, 0.8], at: [0, 0, 0], color },
+  { shape: "capsule", radius: 0.012, length: 0.14, at: [0.04, 0.075, 0], color },
+  { shape: "capsule", radius: 0.015, length: 0.055, at: [0.062, 0.135, 0], turn: [0, 0, 55], color },
 ];
+/** The notes he whistles in one gag, each at its moment and off to its own side of his head, in the colours of those he sings in the shower. */
+const tune = (notes: readonly (readonly [at: number, side: number])[]): NonNullable<MandoGag["things"]> => Object.fromEntries(notes.map(([at, side], index) => [`note${index}`, { parts: whistle(["#F2C14E", "#4FA7A0", "#F29CB7"][index % 3]!), keys: whistled(at, side) }]));
 const whistled = (at: number, side: number): CloudKey[] => [
   { at, on: "head", to: [0, 0.11, 0.28], size: [0.2, 0.2, 0.2], by: "jump" },
-  { at: at + 0.35, on: "head", to: [side * 0.08, 0.24, 0.42], turn: [0, 0, -12], size: [1, 1, 1], by: "up" },
-  { at: at + 0.8, on: "head", to: [side * 0.02, 0.42, 0.44], turn: [0, 0, 12] },
-  { at: at + 1.2, on: "head", to: [side * 0.1, 0.58, 0.44], turn: [0, 0, -12], size: [0, 0, 0] },
+  { at: at + 0.3, on: "head", to: [side * 0.3, 0.2, 0.36], turn: [0, 0, -12], size: [1, 1, 1], by: "up" },
+  { at: at + 0.8, on: "head", to: [side * 0.37, 0.42, 0.34], turn: [0, 0, 12] },
+  { at: at + 1.2, on: "head", to: [side * 0.42, 0.6, 0.32], turn: [0, 0, -12], size: [0, 0, 0] },
 ];
 
 /** A crisp that's been lying there for a while: curled, with burnt spots; and the fluff on it. */
@@ -7413,45 +7408,6 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
     ],
     holds: [],
   },
-  // He chews, and stops. What a fork. He holds it up to the light, and bows to it.
-  deepRespect: {
-    during: "eatFromFridge",
-    spots: ["kitchenStool"],
-    seconds: 7.6,
-    clip: "deepRespect",
-    faces: [
-      { at: 0, face: "bored" },
-      { at: 1.6, face: "excited" },
-      { at: 5, face: "asleep" },
-      { at: 5.95, face: "smug" },
-      { at: 6.9, face: "bored" },
-    ],
-    things: {
-      fork: {
-        parts: PROPS.fork.parts,
-        keys: [
-          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
-          { at: 0.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
-          { at: 0.8, on: "right", to: [0, 0, 0], turn: [-40, 20, -35] },
-          { at: 2.1, on: "right", to: [0, 0, 0], turn: [-40, 20, -35] },
-          { at: 2.6, on: "right", to: [0, 0, 0], turn: [0, -10, 4] },
-          { at: 3.3, on: "right", to: [0, 0, 0], turn: [0, -50, 4] },
-          { at: 3.9, on: "right", to: [0, 0, 0], turn: [0, -40, 0] },
-          { at: 6.4, on: "right", to: [0, 0, 0], turn: [0, -40, 0] },
-          { at: 7.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
-        ],
-      },
-      glint: {
-        parts: GLINT,
-        keys: [
-          { at: 3.95, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 0], size: [0, 0, 0], by: "jump" },
-          { at: 4.2, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 50], size: [1.5, 1.5, 1.5] },
-          { at: 4.6, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 110], size: [1.2, 1.2, 1.2] },
-          { at: 4.85, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 140], size: [0, 0, 0] },
-        ],
-      },
-    },
-  },
 
   // --- Ordering takeout (only while he's on the phone) ---
   // Phone pinched at his ear, a claw goes down the menu, up, down, up… He gives us a helpless look. Eyes shut, head turned away, the claw goes round and round over it, and down: that one!
@@ -7599,7 +7555,7 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 4.2, face: "guilty" },
       { at: 5.3, face: "bored" },
     ],
-    things: Object.fromEntries(([[0.5, 1], [1, -1], [1.6, 1]] as const).map(([at, side], index) => [`note${index}`, { parts: WHISTLE, keys: whistled(at, side) }])),
+    things: tune([[0.5, 1], [1, -1], [1.6, 1]]),
     kimi: "waitsForIt",
   },
 
@@ -7667,10 +7623,33 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
 const MOP_IN_HAND: PropHold = right("mop", { at: [0.0469, -0.1921, -0.0692], turn: [-172.7, -24.9, 147.7], leans: true });
 /** The middle of the line the rug folds along as he lifts its corner, from where he stands to clean the living area. */
 const RUG_FOLD: Vec3 = [-0.365, 0.028, 0.555];
-/** The rug's colours: its edge, its middle, and a darker one for the side nobody is meant to see. */
-const RUG = { edge: "#E8A48C", middle: "#F8DDD0", under: "#DB9583" };
-/** The living area's floor, as its room has it. */
-const FLOOR = ROOMS.livingArea.floorColor;
+/** Where the rug's middle is, from where he stands to clean the living area. */
+const RUG_PLACE: Vec3 = [-1.2216, 0, -0.4446];
+/** The rug without the corner he lifts, measured as the rug is: each layer is the part left of the corner, the part behind it, and a piece as wide as the fold that fills in between them. */
+const RUG_WITHOUT_CORNER: readonly Part[] = [
+  ...(
+    [
+      [1.5, 1, 0.026, 0.013, 0.3, RUG.edge],
+      [1.4, 0.9, 0.03, 0.01, 0.22, RUG.middle],
+    ] as const
+  ).flatMap(([x, z, high, round, corner, color]): readonly Part[] => {
+    // The corner he lifts is cut off along x + z = 1.793.
+    const cut = x + z - 1.793;
+    const fold = cut * Math.SQRT2;
+    const deep = fold / 2;
+    const back = deep / 2 / Math.SQRT2;
+    return [
+      { shape: "box", size: [2 * x - cut, high, 2 * z], round, corner, at: [-cut / 2, high / 2, 0], color },
+      { shape: "box", size: [2 * x, high, 2 * z - cut], round, corner, at: [0, high / 2, -cut / 2], color },
+      // The edges run straight on to the fold.
+      { shape: "box", size: [0.5, high, 0.5], round, at: [x - cut - 0.25, high / 2, z - 0.25], color },
+      { shape: "box", size: [0.5, high, 0.5], round, at: [x - 0.25, high / 2, z - cut - 0.25], color },
+      { shape: "box", size: [fold, high, deep], round: 0.002, at: [x - cut / 2 - back, high / 2, z - cut / 2 - back], turn: [0, 45, 0], color },
+    ];
+  }),
+  { shape: "box", size: [0.12, 0.008, 1.8], round: 0.004, at: [-1.12, 0.027, 0], color: RUG.edge },
+  { shape: "box", size: [0.12, 0.008, 1.52], round: 0.004, at: [1.12, 0.027, -0.14], color: RUG.edge },
+];
 /** A little heap of dust, round its middle on the floor. */
 const DUST_HEAP: readonly Part[] = [
   { shape: "sphere", radius: 0.085, stretch: [1.15, 0.75, 1], at: [0, 0.045, 0], color: "#A79C99" },
@@ -7777,11 +7756,15 @@ const HIS_THINGS: readonly Part[] = [
   { shape: "sphere", radius: 0.034, stretch: [1, 1, 0.3], at: [0.077, 0.105, -0.024], color: MANDO_COLORS.fur },
   { shape: "sphere", radius: 0.022, stretch: [1, 1, 0.3], at: [0.122, 0.13, -0.034], color: "#4C74D9" },
 ];
-/** The little pillow he'd rather not pack. */
+/** The pillow he'd rather not pack: like the one on his bed. */
 const HIS_PILLOW: readonly Part[] = [
-  { shape: "box", size: [0.34, 0.11, 0.25], round: 0.052, at: [0, 0, 0], color: "#4FA7A0" },
-  { shape: "box", size: [0.345, 0.035, 0.07], round: 0.016, at: [0, 0.045, 0], color: "#F6E3B4" },
+  { shape: "cushion", size: [0.48, 0.12, 0.3], corner: 0.35, puff: 0.75, at: [0, 0, 0], color: PORCELAIN },
+  { shape: "piping", size: [0.47, 0, 0.29], corner: 0.35, tube: 0.008, at: [0, 0, 0], color: BLANKET_FOLD },
 ];
+
+/** The light that says his camera is on, as big as it has to be to be seen: over the camera, from where he sits at his desk. */
+const RECORDING: readonly Part[] = [{ shape: "sphere", radius: 0.085, at: [0, 0, 0], color: "#FF3B30", glow: "#FF2A1E" }];
+const RECORDING_AT: Vec3 = [-0.06, 1.2, 0.72];
 
 /** The heart that comes off a kiss. */
 const KISS_HEART: readonly Part[] = [
@@ -7810,6 +7793,7 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
     spots: ["cleanLiving"],
     seconds: 7.4,
     clip: "rugSweep",
+    hides: ["rug.whole"],
     holds: [MOP_IN_HAND],
     faces: [
       { at: 0.4, face: "bored" },
@@ -7832,17 +7816,20 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 7, on: "set", to: [0.3, 0, 0.76], size: [0, 0, 0] },
         ],
       },
-      // Where the corner was, the floor. It covers the corner of the real rug, and is only there while that's up.
-      floorUnderRug: {
-        // It slopes down to the floor all round, so that it has no edge to be seen.
-        parts: [
-          { shape: "box", size: [1, 0.034, 0.39], round: 0.002, at: [0, -0.011, 0.195], color: FLOOR },
-          { shape: "box", size: [1, 0.01, 0.6], round: 0.002, at: [0, -0.016, 0.688], turn: [3.4, 0, 0], color: FLOOR },
-          ...[-1, 1].map((side): Part => ({ shape: "box", size: [0.6, 0.01, 0.39], round: 0.002, at: [side * 0.798, -0.016, 0.195], turn: [0, 0, side * -3.4], color: FLOOR })),
-        ],
+      // The rug as it always is, and while its corner is up, the rug without it: there it's the floor that shows.
+      rug: {
+        parts: WHOLE_RUG,
         keys: [
-          { at: 3.12, on: "set", to: RUG_FOLD, turn: [0, 25, 0] },
-          { at: 5.68, on: "set", to: RUG_FOLD, turn: [0, 25, 0], size: [0, 0, 0], by: "jump" },
+          { at: 0, on: "set", to: RUG_PLACE, turn: [0, -20, 0] },
+          { at: 3.12, on: "set", to: RUG_PLACE, turn: [0, -20, 0], size: [0, 0, 0], by: "jump" },
+          { at: 5.7, on: "set", to: RUG_PLACE, turn: [0, -20, 0], by: "jump" },
+        ],
+      },
+      rugLeft: {
+        parts: RUG_WITHOUT_CORNER,
+        keys: [
+          { at: 3.12, on: "set", to: RUG_PLACE, turn: [0, -20, 0] },
+          { at: 5.7, on: "set", to: RUG_PLACE, turn: [0, -20, 0], size: [0, 0, 0], by: "jump" },
         ],
       },
       // The corner itself: a square that turns about the line between two of its own corners, so that its other half goes down under the floor, out of sight.
@@ -8064,19 +8051,19 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 1.45, on: "set", to: [0, 0.2, 0.52] },
           { at: 1.6, on: "set", to: [0, 0.34, 0.5], turn: [10, 0, 0] },
           { at: 1.95, on: "set", to: [0, 0.82, 0.44], turn: [60, 0, 0] },
-          { at: 2.3, on: "set", to: [-0.118, 0.859, 0.281], turn: [83.9, 4.9, 10.6] },
-          { at: 2.6, on: "set", to: [-0.05, 0.855, 0.29], turn: [84.9, -1.1, 9.9] },
+          { at: 2.3, on: "set", to: [-0.118, 0.859, 0.261], turn: [83.9, 4.9, 10.6] },
+          { at: 2.6, on: "set", to: [-0.05, 0.855, 0.27], turn: [84.9, -1.1, 9.9] },
           { at: 2.9, on: "set", to: [0.017, 0.848, 0.3], turn: [86, -7, 9.3] },
-          { at: 3.2, on: "set", to: [-0.05, 0.85, 0.295], turn: [85.9, -1.1, 9.9] },
-          { at: 3.5, on: "set", to: [-0.118, 0.849, 0.29], turn: [85.9, 4.9, 10.6] },
-          { at: 3.8, on: "set", to: [-0.051, 0.852, 0.293], turn: [85.5, -1.1, 10] },
+          { at: 3.2, on: "set", to: [-0.05, 0.85, 0.275], turn: [85.9, -1.1, 9.9] },
+          { at: 3.5, on: "set", to: [-0.118, 0.849, 0.27], turn: [85.9, 4.9, 10.6] },
+          { at: 3.8, on: "set", to: [-0.051, 0.852, 0.273], turn: [85.5, -1.1, 10] },
           { at: 4.1, on: "set", to: [0.017, 0.848, 0.3], turn: [86, -7, 9.3] },
-          { at: 4.4, on: "set", to: [-0.002, 0.83, 0.321], turn: [91.2, -1.2, 3.2] },
+          { at: 4.4, on: "set", to: [-0.002, 0.83, 0.301], turn: [91.2, -1.2, 3.2] },
           { at: 4.55, on: "set", to: [0, 0.78, 0.44], turn: [70, 0, 0] },
           { at: 5, on: "set", to: [0, 0.77, 0.44], turn: [70, 0, 0] },
-          { at: 5.3, on: "set", to: [-0.081, 0.837, 0.311], turn: [90.1, 3.9, 8.1] },
-          { at: 5.6, on: "set", to: [-0.084, 0.838, 0.31], turn: [90, 4.1, 8.5] },
-          { at: 5.95, on: "set", to: [-0.083, 0.832, 0.312], turn: [90.6, 4.1, 8.3] },
+          { at: 5.3, on: "set", to: [-0.081, 0.837, 0.291], turn: [90.1, 3.9, 8.1] },
+          { at: 5.6, on: "set", to: [-0.084, 0.838, 0.29], turn: [90, 4.1, 8.5] },
+          { at: 5.95, on: "set", to: [-0.083, 0.832, 0.292], turn: [90.6, 4.1, 8.3] },
           { at: 6.2, on: "set", to: [0, 0.66, 0.5], turn: [60, 0, 0] },
           { at: 6.6, on: "set", to: [0, 0.22, 0.52] },
           { at: 7.6, on: "set", to: [0, 0.2, 0.52], size: [0, 0, 0], by: "jump" },
@@ -8098,6 +8085,23 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 5.9, face: "bored" },
       { at: 6.8, face: "smug" },
     ],
+    // The camera's own red light is far too small to see from here: this one blinks for it.
+    things: {
+      redLight: {
+        parts: RECORDING,
+        keys: [
+          { at: 5.42, on: "set", to: RECORDING_AT, size: NONE },
+          { at: 5.52, on: "set", to: RECORDING_AT, size: [1.35, 1.35, 1.35], by: "up" },
+          { at: 5.65, on: "set", to: RECORDING_AT },
+          ...[5.95, 6.45, 6.95, 7.45].flatMap((off): CloudKey[] => [
+            { at: off, on: "set", to: RECORDING_AT, size: NONE, by: "jump" },
+            { at: off + 0.2, on: "set", to: RECORDING_AT, by: "jump" },
+          ]),
+          { at: 7.9, on: "set", to: RECORDING_AT },
+          { at: 8.1, on: "set", to: RECORDING_AT, size: NONE },
+        ],
+      },
+    },
   },
   // A hello so big that it knocks the ring light round: now it lights us, and he has to turn it back.
   knockRing: {
@@ -8156,11 +8160,13 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
         keys: [
           { at: 0.9, on: "left", to: [0, 0.05, 0.06], size: [0, 0, 0] },
           { at: 1.2, on: "left", to: [0, 0.12, 0.08], size: [1.3, 1.3, 1.3], by: "up" },
-          { at: 1.7, on: "set", to: [0.1, 1.58, 0.5], turn: [0, 0, 14], size: [1.5, 1.5, 1.5] },
-          { at: 2.1, on: "set", to: [0.02, 1.64, 0.5], turn: [0, 0, -10], size: [1.5, 1.5, 1.5] },
-          { at: 2.4, on: "set", to: [0.04, 1.62, 0.5], turn: [0, 0, 0], size: [1.5, 1.5, 1.5] },
-          { at: 2.9, on: "set", to: [0.16, 0.05, 0.62], turn: [0, 0, 70], size: [1.3, 1.3, 1.3], by: "down" },
-          { at: 3.3, on: "set", to: [0.16, 0.04, 0.62], turn: [0, 0, 70], size: [0, 0, 0] },
+          // Up past his head, to hang over it, and down in front of him: we see where it lands.
+          { at: 1.5, on: "set", to: [0.3, 1.55, 0.5], turn: [0, 0, 14], size: [1.5, 1.5, 1.5], by: "evenly" },
+          { at: 1.85, on: "set", to: [0, 2.12, 0.45], turn: [0, 0, -10], size: [1.6, 1.6, 1.6], by: "up" },
+          { at: 2.3, on: "set", to: [0.02, 2.14, 0.45], turn: [0, 0, 4], size: [1.6, 1.6, 1.6] },
+          { at: 2.9, on: "set", to: [0.2, 0.05, 0.7], turn: [0, 0, 70], size: [1.6, 1.6, 1.6], by: "down" },
+          { at: 3.7, on: "set", to: [0.2, 0.05, 0.7], turn: [0, 0, 70], size: [1.6, 1.6, 1.6] },
+          { at: 4, on: "set", to: [0.2, 0.04, 0.7], turn: [0, 0, 70], size: [0, 0, 0] },
         ],
       },
     },
@@ -8988,25 +8994,28 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
         parts: BLANKET_OVER_HIM.parts,
         keys: [
           { at: 0, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
-          { at: 1.1, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
-          { at: 1.45, on: "set", to: [0.045, 0.55, -0.85], size: [0.85, 0.2, 1] },
+          { at: 1, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
+          { at: 1.3, on: "set", to: [0.045, 0.55, -0.85], size: [0.85, 0.2, 1] },
           { at: 2.3, on: "set", to: [0.27, 0.55, -0.85], size: [0.1, 0.1, 1], by: "evenly" },
           { at: 2.35, on: "set", to: [0.3, 0.55, -0.85], size: [0, 0, 1] },
           { at: 7.15, on: "set", to: [0.3, 0.55, -0.85], size: [0, 0, 1] },
           { at: 7.2, on: "set", to: [0.27, 0.55, -0.85], size: [0.1, 0.1, 1] },
           { at: 7.6, on: "set", to: [0.075, 0.55, -0.85], size: [0.75, 0.2, 1], by: "evenly" },
-          { at: 8, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
+          { at: 7.95, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
           { at: 10, on: "set", to: [0, 0.55, -0.85] },
         ],
       },
       roll: {
         parts: BLANKET_ROLL,
         keys: [
-          { at: 1.3, on: "set", to: [0, 0.87, -0.48], size: [0, 0, 0] },
-          { at: 1.5, on: "set", to: [0.05, 0.87, -0.48], turn: [0, 0, -60], size: [0.75, 0.75, 1] },
-          { at: 1.75, on: "set", to: [0.125, 0.87, -0.48], turn: [0, 0, -150], size: [0.85, 0.85, 1] },
-          { at: 2, on: "set", to: [0.2, 0.87, -0.48], turn: [0, 0, -240], size: [0.92, 0.92, 1] },
-          { at: 2.25, on: "set", to: [0.267, 0.87, -0.48], turn: [0, 0, -320], size: [0.98, 0.98, 1] },
+          // It grows under the blanket, and is as big as it gets before that goes flat.
+          { at: 0.7, on: "set", to: [0, 0.8, -0.48], size: [0, 0, 0] },
+          { at: 1, on: "set", to: [0, 0.87, -0.48], size: [1, 1, 1] },
+          { at: 1.25, on: "set", to: [0, 0.87, -0.48], turn: [0, 0, -10], size: [1, 1, 1] },
+          { at: 1.5, on: "set", to: [0.05, 0.87, -0.48], turn: [0, 0, -60], size: [1, 1, 1] },
+          { at: 1.75, on: "set", to: [0.125, 0.87, -0.48], turn: [0, 0, -150], size: [1, 1, 1] },
+          { at: 2, on: "set", to: [0.2, 0.87, -0.48], turn: [0, 0, -240], size: [1, 1, 1] },
+          { at: 2.25, on: "set", to: [0.267, 0.87, -0.48], turn: [0, 0, -320], size: [1, 1, 1] },
           { at: 2.45, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -366], size: [1.04, 1.04, 1] },
           { at: 2.6, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
           { at: 3, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
@@ -9019,11 +9028,12 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 5.8, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
           { at: 6.6, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
           { at: 6.8, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -372], size: [1, 1, 1] },
-          { at: 7.1, on: "set", to: [0.242, 0.87, -0.48], turn: [0, 0, -290], size: [0.98, 0.98, 1] },
-          { at: 7.35, on: "set", to: [0.167, 0.87, -0.48], turn: [0, 0, -200], size: [0.9, 0.9, 1] },
-          { at: 7.6, on: "set", to: [0.083, 0.87, -0.48], turn: [0, 0, -100], size: [0.8, 0.8, 1] },
-          { at: 7.75, on: "set", to: [0.025, 0.87, -0.48], turn: [0, 0, -30], size: [0.7, 0.7, 1] },
-          { at: 7.85, on: "set", to: [0, 0.87, -0.48], size: [0, 0, 0] },
+          { at: 7.1, on: "set", to: [0.242, 0.87, -0.48], turn: [0, 0, -290], size: [1, 1, 1] },
+          { at: 7.35, on: "set", to: [0.167, 0.87, -0.48], turn: [0, 0, -200], size: [1, 1, 1] },
+          { at: 7.6, on: "set", to: [0.083, 0.87, -0.48], turn: [0, 0, -100], size: [1, 1, 1] },
+          { at: 7.75, on: "set", to: [0.025, 0.87, -0.48], turn: [0, 0, -30], size: [1, 1, 1] },
+          { at: 7.95, on: "set", to: [0, 0.87, -0.48], size: [1, 1, 1] },
+          { at: 8.25, on: "set", to: [0, 0.8, -0.48], size: [0, 0, 0] },
         ],
       },
     },
@@ -9075,13 +9085,13 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       },
     },
   },
-  // He takes one enormous breath, and forgets to let it out until it's sent.
+  // He takes one enormous breath, and forgets to let it out. The bar isn't even full when he has to.
   holdsBreath: {
     during: "postContent",
     seconds: 8.2,
     clip: "holdsBreath",
     faces: [{ at: 2.2, face: "guilty" }, { at: 4.3, face: "asleep" }, { at: 5.7, face: "excited" }, { at: 6.3, face: "bored" }],
-    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "holdsBreath", away: [1.6, 2.1], fills: [2.3, 5.6], back: [7.5, 7.9] } }],
+    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "holdsBreath", away: [1.6, 2.1], fills: [2.3, 5.6], fillsTo: 0.6, back: [7.5, 7.9] } }],
     things: {
       puff1: {
         parts: HIS_BREATH,
@@ -9125,6 +9135,9 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 0.7, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
           { at: 1.05, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
           { at: 1.3, on: "set", to: [-0.26, 0.605, 0.09], turn: [52, -135, -78] },
+          // He tucks it in under his thigh: one corner is all we see.
+          { at: 1.65, on: "set", to: [-0.1, 0.59, 0.06], turn: [52, -135, -78] },
+          { at: 6.85, on: "set", to: [-0.1, 0.59, 0.06], turn: [52, -135, -78] },
           { at: 7.15, on: "set", to: [-0.26, 0.605, 0.09], turn: [52, -135, -78] },
           { at: 7.35, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
           { at: 8.1, on: "right", to: [0.111, 0.072, -0.064], turn: [-42, -40, -49] },
@@ -9201,23 +9214,6 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 6, on: "right", to: [0.171, 0.098, 0.108], turn: [-3, -46, -37], size: [0.7, 0.7, 0.7] },
           { at: 6.2, on: "right", to: [0.171, 0.098, 0.108], turn: [9, -53, -45], size: [1.2, 1.2, 1.2] },
           { at: 6.5, on: "right", to: [0.171, 0.098, 0.108], turn: [25, -65, -51], size: [0, 0, 0] },
-        ],
-      },
-    },
-  },
-  // He refreshes. He refreshes. He refreshes. (With the same face all the while: anything else would hint at how his numbers went, and that's for the world to say.)
-  refreshes: {
-    during: "checkFollowerStats",
-    seconds: 7.4,
-    clip: "refreshes",
-    face: "bored",
-    holds: [],
-    things: {
-      phone: {
-        parts: CHART_TO_READ,
-        keys: [
-          { at: 0, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
-          { at: 7.4, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
         ],
       },
     },
@@ -9529,7 +9525,7 @@ const MANDO_TALK_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 7.4, face: "guilty" },
       { at: 8.7, face: "bored" },
     ],
-    things: Object.fromEntries(([[1.35, 1], [1.8, -1], [4.1, 1]] as const).map(([at, side], index) => [`note${index}`, { parts: WHISTLE, keys: whistled(at, side) }])),
+    things: tune([[1.35, 1], [1.8, -1], [4.1, 1]]),
   },
 };
 
@@ -10127,6 +10123,18 @@ const LIST_END: Vec3 = [FAILURES_POSE.side, FAILURES_POSE.up + 0.1 - 0.63, FAILU
 /** How far below her place the floor is when he's standing, and how far the list rolls out over it, in metres. */
 const FLOOR_UNDER_HER = -1.035;
 const LIST_ROLLS = 1.25;
+/** Over the curl at the end of her list as it usually hangs, and right in front of it: the rest of it begins there, so the curl doesn't show halfway down. */
+const LIST_GOES_ON: Vec3 = [LIST_END[0] + 0.048 * Math.sin(degrees(35)), LIST_END[1] + 0.07, LIST_END[2] + 0.048 * Math.cos(degrees(35))];
+
+/** Three little stars going round her head: she has had enough light for today. */
+const DIZZY_STARS: readonly Part[] = [0, 120, 240].map((turn): Part => ({ shape: "sphere", radius: 0.034, at: [0.19 * Math.cos(degrees(turn)), 0, 0.19 * Math.sin(degrees(turn))], color: "#FFC928", glow: "#C98F10" }));
+/** Where her one firework goes off. */
+const SPARK_GOES_OFF: Vec3 = [0.5, 0.8, 0.1];
+/** A little firework: eight rays round a bright middle, red and yellow in turn. */
+const SPARK: readonly Part[] = [
+  { shape: "sphere", radius: 0.04, at: [0, 0, 0], color: "#FFF6D0", glow: "#FFE27A" },
+  ...[0, 45, 90, 135, 180, 225, 270, 315].map((turn, index): Part => ({ shape: "capsule", radius: 0.017, length: 0.06, at: [-0.11 * Math.sin(degrees(turn)), 0.11 * Math.cos(degrees(turn)), 0], turn: [0, 0, turn], ...(index % 2 ? { color: "#FF4D4D", glow: "#A82020" } : { color: "#FFC928", glow: "#C98A1E" }) })),
+];
 
 /** Her gags while she works on him: waiting, talking, praising, guilt and his failures. */
 const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
@@ -10204,17 +10212,44 @@ const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
       { at: 6.5, on, to: [0, 0, 0], size: [0, 0, 0] },
     ] }])),
   },
-  dizzyLoop: { during: "encourageOrPraise", seconds: 7.5, gesture: "dizzyLoop", turned: 126, steps: [{ after: 0, effects: [] }] },
-  oneSpark: {
-    during: "encourageOrPraise", seconds: 7, gesture: "oneSpark", turned: 126, steps: [{ after: 0, effects: [] }],
-    // One twinkle, gone in a moment. She goes on showing where it was.
-    things: { spark: { parts: [90, 0].map((turn): Part => ({ shape: "capsule", radius: 0.016, length: turn ? 0.075 : 0.12, at: [0, 0, 0], turn: [0, 0, turn], color: "#FFD23F", glow: "#E0A010" })), keys: [
-      { at: 2.75, on: "place", to: [0.02, 1.38, 0.05], size: [0, 0, 0] },
-      { at: 2.85, on: "place", to: [0.02, 1.38, 0.05], size: [1.3, 1.3, 1.3] },
-      { at: 3.05, on: "place", to: [0.02, 1.38, 0.05], size: [0.8, 0.8, 0.8] },
-      { at: 3.6, on: "place", to: [0.02, 1.33, 0.05], size: [0.7, 0.7, 0.7], turn: [0, 0, 40] },
-      { at: 3.8, on: "place", to: [0.02, 1.3, 0.05], size: [0, 0, 0], turn: [0, 0, 60] },
+  dizzyLoop: {
+    during: "encourageOrPraise", seconds: 7.5, gesture: "dizzyLoop", turned: 126, steps: [{ after: 0, effects: [] }],
+    // Stars go round her head until she has found her feet.
+    things: { dizzyStars: { parts: DIZZY_STARS, keys: [
+      { at: 1.85, on: "her", to: [0, 0.48, 0], size: [0, 0, 0] },
+      { at: 2, on: "her", to: [0, 0.48, 0], turn: [8, 60, 0], size: [1.25, 1.25, 1.25], by: "evenly" },
+      ...[1, 2, 3, 4, 5, 6].map((third): KimiThingMoment => ({ at: 2 + third * 0.33, on: "her", to: [0, 0.48, 0], turn: [third % 2 ? -8 : 8, 60 + third * 150, 0], size: [1.25, 1.25, 1.25], by: "evenly" })),
+      { at: 4.2, on: "her", to: [0, 0.62, 0], turn: [8, 1060, 0], size: [0, 0, 0], by: "evenly" },
     ] } },
+  },
+  oneSpark: {
+    during: "encourageOrPraise", seconds: 7, gesture: "oneSpark", turned: 126,
+    steps: [{ after: 0, effects: [] }, { after: 1.45, effects: ["gagSparks"] }, { after: 2, effects: [] }],
+    things: {
+      // Up from her and out to the side away from him, where there's nothing behind it but the floor, with a tail of sparks; and it goes off, once. She goes on showing where it was.
+      rocket: { parts: [{ shape: "sphere", radius: 0.04, at: [0, 0, 0], color: "#FFD23F", glow: "#E0A010" }], keys: [
+        { at: 2.1, on: "place", to: [0.16, 0.55, 0.1], size: [0.6, 0.6, 0.6] },
+        { at: 2.7, on: "place", to: SPARK_GOES_OFF, by: "up" },
+        { at: 2.71, on: "place", to: SPARK_GOES_OFF, size: [0, 0, 0], by: "jump" },
+      ] },
+      ...Object.fromEntries([0.15, 0.35, 0.55, 0.75].map((share, index) => {
+        // Left behind on the rocket's way, each a little after it has gone by.
+        const at = 2.1 + share * 0.6;
+        const up = 1 - (1 - share) ** 2;
+        const to = vec3(0.16 + (SPARK_GOES_OFF[0] - 0.16) * share, 0.55 + (SPARK_GOES_OFF[1] - 0.55) * up, 0.1);
+        return [`tail${index}`, { parts: [{ shape: "sphere", radius: 0.026, at: [0, 0, 0], color: "#FF6A2B", glow: "#B4501A" }], keys: [
+          { at, on: "place" as const, to },
+          { at: at + 0.6, on: "place" as const, to: vec3(to[0], to[1] - 0.08, to[2]), size: vec3(0, 0, 0) },
+        ] }];
+      })),
+      spark: { parts: SPARK, keys: [
+        { at: 2.7, on: "place", to: SPARK_GOES_OFF, size: [0.2, 0.2, 0.2] },
+        { at: 2.82, on: "place", to: SPARK_GOES_OFF, size: [1.4, 1.4, 1.4], by: "up" },
+        { at: 3, on: "place", to: SPARK_GOES_OFF },
+        { at: 3.7, on: "place", to: [SPARK_GOES_OFF[0], SPARK_GOES_OFF[1] - 0.05, SPARK_GOES_OFF[2]], size: [0.9, 0.9, 0.9], turn: [0, 0, 25] },
+        { at: 3.95, on: "place", to: [SPARK_GOES_OFF[0], SPARK_GOES_OFF[1] - 0.1, SPARK_GOES_OFF[2]], size: [0, 0, 0], turn: [0, 0, 40] },
+      ] },
+    },
   },
   // --- Making him feel guilty ---
   faints: { during: "guiltTrip", seconds: 7.2, gesture: "faints", turned: 36, steps: [{ after: 0, effects: [] }] },
@@ -10243,29 +10278,29 @@ const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
         // It's drawn a metre long and squeezed to about half that, so its crosses are twice as tall.
         ...[-0.12, -0.37, -0.62, -0.87].flatMap((y): Part[] => [40, -40].map((turn): Part => ({ shape: "box", size: [0.034, 0.17, 0.012], round: 0.005, at: [-0.06, y, 0.009], turn: [0, 0, turn], color: "#E23B3B", glow: "#5A1010" }))),
       ], keys: [
-        { at: 0.6, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, 0.02, 1] },
-        { at: 1, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, LIST_END[1] - FLOOR_UNDER_HER, 1], by: "down" },
-        { at: 6.1, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, LIST_END[1] - FLOOR_UNDER_HER, 1] },
-        { at: 6.6, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, 0.001, 1] },
+        { at: 0.6, on: "place", to: LIST_GOES_ON, turn: [0, 35, 0], size: [1, 0.02, 1] },
+        { at: 1, on: "place", to: LIST_GOES_ON, turn: [0, 35, 0], size: [1, LIST_GOES_ON[1] - FLOOR_UNDER_HER, 1], by: "down" },
+        { at: 6.1, on: "place", to: LIST_GOES_ON, turn: [0, 35, 0], size: [1, LIST_GOES_ON[1] - FLOOR_UNDER_HER, 1] },
+        { at: 6.6, on: "place", to: LIST_GOES_ON, turn: [0, 35, 0], size: [1, 0.001, 1] },
       ] },
       // And on across the floor, with more crosses on it.
       listOnFloor: { parts: [
         { shape: "box", size: [0.27, 0.014, 1], round: 0.006, at: [0, 0.007, 0.5], color: PAPER.white, glow: PAPER.whiteGlow },
         ...[0.15, 0.32, 0.49, 0.66, 0.83].flatMap((z): Part[] => [45, -45].map((turn): Part => ({ shape: "box", size: [0.1, 0.012, 0.03], round: 0.005, at: [-0.05, 0.012, z], turn: [0, turn, 0], color: "#E23B3B", glow: "#5A1010" }))),
       ], keys: [
-        { at: 1, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER, LIST_END[2]], turn: [0, 35, 0], size: [1, 1, 0.01] },
-        { at: 2.6, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER, LIST_END[2]], turn: [0, 35, 0], size: [1, 1, LIST_ROLLS], by: "up" },
-        { at: 5.2, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER, LIST_END[2]], turn: [0, 35, 0], size: [1, 1, LIST_ROLLS] },
-        { at: 6.1, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER, LIST_END[2]], turn: [0, 35, 0], size: [1, 1, 0.001] },
+        { at: 1, on: "place", to: [LIST_GOES_ON[0], FLOOR_UNDER_HER, LIST_GOES_ON[2]], turn: [0, 35, 0], size: [1, 1, 0.01] },
+        { at: 2.6, on: "place", to: [LIST_GOES_ON[0], FLOOR_UNDER_HER, LIST_GOES_ON[2]], turn: [0, 35, 0], size: [1, 1, LIST_ROLLS], by: "up" },
+        { at: 5.2, on: "place", to: [LIST_GOES_ON[0], FLOOR_UNDER_HER, LIST_GOES_ON[2]], turn: [0, 35, 0], size: [1, 1, LIST_ROLLS] },
+        { at: 6.1, on: "place", to: [LIST_GOES_ON[0], FLOOR_UNDER_HER, LIST_GOES_ON[2]], turn: [0, 35, 0], size: [1, 1, 0.001] },
       ] },
       listRoll: { parts: [{ shape: "capsule", radius: 0.05, length: 0.19, at: [0, 0, 0], turn: [0, 0, 90], color: PAPER.white, glow: PAPER.whiteGlow }], keys: [
-        { at: 0.6, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, 1, 1] },
-        { at: 1, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER + 0.05, LIST_END[2]], turn: [0, 35, 0], by: "down" },
-        { at: 2.6, on: "place", to: [LIST_END[0] + LIST_ROLLS * Math.sin(degrees(35)), FLOOR_UNDER_HER + 0.05, LIST_END[2] + LIST_ROLLS * Math.cos(degrees(35))], turn: [0, 35, 0], by: "up" },
-        { at: 5.2, on: "place", to: [LIST_END[0] + LIST_ROLLS * Math.sin(degrees(35)), FLOOR_UNDER_HER + 0.05, LIST_END[2] + LIST_ROLLS * Math.cos(degrees(35))], turn: [0, 35, 0] },
-        { at: 6.1, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER + 0.05, LIST_END[2]], turn: [0, 35, 0] },
-        { at: 6.6, on: "place", to: LIST_END, turn: [0, 35, 0] },
-        { at: 6.65, on: "place", to: LIST_END, turn: [0, 35, 0], size: [0, 0, 0] },
+        { at: 0.6, on: "place", to: LIST_GOES_ON, turn: [0, 35, 0], size: [1, 1, 1] },
+        { at: 1, on: "place", to: [LIST_GOES_ON[0], FLOOR_UNDER_HER + 0.05, LIST_GOES_ON[2]], turn: [0, 35, 0], by: "down" },
+        { at: 2.6, on: "place", to: [LIST_GOES_ON[0] + LIST_ROLLS * Math.sin(degrees(35)), FLOOR_UNDER_HER + 0.05, LIST_GOES_ON[2] + LIST_ROLLS * Math.cos(degrees(35))], turn: [0, 35, 0], by: "up" },
+        { at: 5.2, on: "place", to: [LIST_GOES_ON[0] + LIST_ROLLS * Math.sin(degrees(35)), FLOOR_UNDER_HER + 0.05, LIST_GOES_ON[2] + LIST_ROLLS * Math.cos(degrees(35))], turn: [0, 35, 0] },
+        { at: 6.1, on: "place", to: [LIST_GOES_ON[0], FLOOR_UNDER_HER + 0.05, LIST_GOES_ON[2]], turn: [0, 35, 0] },
+        { at: 6.6, on: "place", to: LIST_GOES_ON, turn: [0, 35, 0] },
+        { at: 6.65, on: "place", to: LIST_GOES_ON, turn: [0, 35, 0], size: [0, 0, 0] },
       ] },
     },
   },
@@ -10359,8 +10394,6 @@ const HER_FACE: readonly Part[] = [
 const pictureAt = (at: number, size = 1): KimiThingMoment => ({ at, on: "place", to: [0, 0.62, 0.62], turn: [-18, -54, 0], size: [size, size, size] });
 const faceAt = (at: number, size: number, tilt = 0): KimiThingMoment => ({ at, on: "place", to: [-0.04, 0.635, 0.65], turn: [-18, -54, tilt], size: [size, size, size] });
 
-/** Three little stars going round her head: she has had enough light for today. */
-const DIZZY_STARS: readonly Part[] = [0, 120, 240].map((turn): Part => ({ shape: "sphere", radius: 0.034, at: [0.19 * Math.cos(degrees(turn)), 0, 0.19 * Math.sin(degrees(turn))], color: "#FFC928", glow: "#C98F10" }));
 
 /** His phone, its screen lit up, with rays round it; and the light that comes out from under her once she's lying on it. */
 const PHONE_LIT: readonly Part[] = [
@@ -10621,8 +10654,6 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
     },
   },
   // --- Hiding the controller (only while she has yet to take it) ---
-  // She creeps up on it on tiptoe. In the air.
-  tiptoesInTheAir: { during: "hideController", seconds: 3.8, gesture: "tiptoesInTheAir", part: 0, at: "creepingUp" },
   // Flat against the counter like a spy: left, right, and on she rolls.
   flatLikeASpy: { during: "hideController", seconds: 3.9, gesture: "flatLikeASpy", part: 0, at: "counterFront" },
   // --- Hiding his phone (the same: it's back in its place after) ---
@@ -10681,18 +10712,39 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   },
 };
 
+/** Her footprint on the note, in this colour. */
+const footprint = (color: string): readonly Part[] => [{ shape: "sphere", radius: 0.055, stretch: [1, 0.1, 1.2], at: [0, 0, 0], color }, ...[-0.045, 0, 0.045].map((x): Part => ({ shape: "sphere", radius: 0.02, stretch: [1, 0.3, 1], at: [x, 0, 0.08], color }))];
+/** Her blue, and then closer and closer to the white of the paper. */
+const PRINT_FADES = [PAPER.blue, "#7284E4", "#97A4EA", "#B9C2F0", "#D8DDF6", "#EEF0FA"] as const;
+/** Where it is, and when it starts to go. */
+const PRINT_AT = vec3(0, -0.105, 0.14);
+const PRINT_DRIES = 3.05;
 /** A ring of little lines flying out from where something hits. */
 const THUMP: readonly Part[] = [0, 45, 90, 135, 180, 225, 270, 315].map((turn) => ({ shape: "capsule", radius: 0.012, length: 0.06, at: [0.16 * Math.sin(degrees(turn)), 0, 0.16 * Math.cos(degrees(turn))], turn: [90, turn, 0], color: "#FFFFFF", glow: "#8A8478" }));
+/** Her wings meeting: short white strokes all round, and nothing in the middle. */
+const CLAP_LINES: readonly Part[] = [0, 45, 90, 135, 180, 225, 270, 315].map((turn) => ({ shape: "capsule", radius: 0.015, length: 0.07, at: [-0.2 * Math.sin(degrees(turn)), 0.2 * Math.cos(degrees(turn)), 0], turn: [0, 0, turn], color: "#FFFFFF", glow: "#B8B2A4" }));
 /** A piece from a board game, standing: a foot, a body and a round head. */
 const gamePiece = (color: string, size: number): Part[] => [
   { shape: "cylinder", radius: 0.04 * size, height: 0.02 * size, at: [0, 0.01 * size, 0], color },
   { shape: "capsule", radius: 0.024 * size, length: 0.05 * size, at: [0, 0.055 * size, 0], color },
   { shape: "sphere", radius: 0.036 * size, at: [0, 0.12 * size, 0], color },
 ];
-/** A sheet of paper, crumpled up. */
-const PAPER_BALL: readonly Part[] = [[0, 0, 0, 0.08], [0.04, 0.03, 0.03, 0.06], [-0.04, 0.015, 0.035, 0.06], [0.01, -0.03, -0.045, 0.06]].map(([x, y, z, radius]) => ({ shape: "sphere", radius: radius!, at: [x!, y!, z!], color: PAPER.yellow, glow: PAPER.yellowGlow }));
-/** Her plan, as she draws it in the air: up and down, and up to a star, as points across and up. */
-const PLAN_LINE = [[0, 0.1], [0.16, 0.42], [0.3, 0.22], [0.46, 0.56], [0.62, 0.38]] as const;
+/** Paper for ideas: paler than the one she keeps, so it doesn't look like something to eat. */
+const THROWN_PAPER = { color: "#FFF9E0", glow: "#8F8A72" };
+/** A sheet of it with a scribble on, before she crumples it. */
+const IDEA_SHEET: readonly Part[] = [
+  { shape: "box", size: [0.2, 0.25, 0.012], round: 0.005, at: [0, 0, 0], ...THROWN_PAPER },
+  ...[0.07, 0.02, -0.03].map((y, line): Part => ({ shape: "capsule", radius: 0.009, length: line === 2 ? 0.05 : 0.11, at: [line === 2 ? -0.03 : 0, y, 0.008], turn: [0, 0, 90], color: PAPER.blue })),
+];
+/** And after: all corners. */
+const PAPER_BALL: readonly Part[] = ([[0, 0, 0, 20, 35, 10], [0.02, 0.015, 0.01, 50, 10, 40], [-0.02, 0.01, 0.015, 15, 70, 60], [0.005, -0.02, 0.01, 65, 40, 25]] as const).map(([x, y, z, ...turn]) => ({ shape: "box", size: [0.12, 0.1, 0.11], round: 0.008, at: [x, y, z], turn, ...THROWN_PAPER }));
+/** Her plan, as she draws it in the air: along, right round in a loop, and on to the star, as points across and up. No line that only climbs: that would look like a graph. */
+const PLAN_LINE = [[0, 0.3], [0.14, 0.24], [0.3, 0.27], [0.43, 0.4], [0.45, 0.56], [0.34, 0.66], [0.21, 0.6], [0.21, 0.44], [0.34, 0.3], [0.5, 0.25], [0.66, 0.31]] as const;
+/** Where it leads. */
+const PLAN_STAR = vec3(0.98, 0.42, 0.14);
+
+/** Five squares, each with a corner pointing out. */
+const PLAN_STAR_SHAPE: readonly Part[] = [0, 72, 144, 216, 288].map((turn) => ({ shape: "box", size: [0.066, 0.066, 0.036], round: 0.008, at: [-0.045 * Math.sin(degrees(turn)), 0.045 * Math.cos(degrees(turn)), 0], turn: [0, 0, turn + 45], color: "#FFD23F", glow: "#E0A010" }));
 
 /** A second helping of hers, for all she does. */
 const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
@@ -10701,15 +10753,11 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
   stampsNote: {
     during: "leaveNote", seconds: 4, gesture: "stampsNote", holds: null,
     things: {
-      // A blue footprint on the paper, and what flies up round it.
-      print: {
-        parts: [{ shape: "sphere", radius: 0.055, stretch: [1, 0.1, 1.2], at: [0, 0, 0], color: PAPER.blue }, ...[-0.045, 0, 0.045].map((x): Part => ({ shape: "sphere", radius: 0.02, stretch: [1, 0.3, 1], at: [x, 0, 0.08], color: PAPER.blue }))],
-        keys: [
-          { at: 1.2, on: "place", to: [0, -0.105, 0.14] },
-          { at: 3.75, on: "place", to: [0, -0.105, 0.14] },
-          { at: 3.95, on: "place", to: [0, -0.105, 0.14], size: NONE },
-        ],
-      },
+      // A blue footprint on the paper, and what flies up round it. It dries: paler and paler, until the paper is as it was.
+      ...Object.fromEntries(PRINT_FADES.map((color, index) => [`print${index}`, { parts: footprint(color), keys: [
+        { at: index ? PRINT_DRIES + index * 0.14 : 1.2, on: "place" as const, to: PRINT_AT },
+        { at: PRINT_DRIES + (index + 1) * 0.14, on: "place" as const, to: PRINT_AT, size: NONE, by: "jump" as const },
+      ] }])),
       thump: { parts: THUMP, keys: [
         { at: 1.2, on: "place", to: [0, -0.08, 0.14], size: [0.4, 0.6, 0.4] },
         { at: 1.55, on: "place", to: [0, -0.06, 0.14], size: [1.5, 1, 1.5], by: "up" },
@@ -10721,21 +10769,21 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
   pushesPiece: {
     during: "makePlan", seconds: 4.1, gesture: "pushesPiece", holds: null,
     things: {
-      him: { parts: gamePiece("#F28C5B", 1.25), keys: [
-        { at: 0.05, on: "place", to: [-0.13, -0.105, 0.17], size: NONE },
-        { at: 0.3, on: "place", to: [-0.13, -0.105, 0.17] },
-        { at: 0.7, on: "place", to: [-0.13, -0.105, 0.17] },
-        { at: 1.2, on: "place", to: [-0.01, -0.105, 0.17] },
-        { at: 1.45, on: "place", to: [-0.01, -0.105, 0.17] },
-        { at: 1.65, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90], by: "down" },
-        { at: 2.5, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90] },
-        { at: 2.7, on: "place", to: [-0.01, -0.105, 0.17] },
-        { at: 3.1, on: "place", to: [-0.01, -0.105, 0.17] },
-        { at: 3.3, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90], by: "down" },
-        { at: 3.85, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90] },
-        { at: 4.05, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90], size: NONE },
+      him: { parts: gamePiece("#F28C5B", 1.9), keys: [
+        { at: 0.05, on: "place", to: [-0.13, -0.105, 0.12], size: NONE },
+        { at: 0.3, on: "place", to: [-0.13, -0.105, 0.12] },
+        { at: 0.7, on: "place", to: [-0.13, -0.105, 0.12] },
+        { at: 1.2, on: "place", to: [-0.03, -0.105, 0.08] },
+        { at: 1.45, on: "place", to: [-0.03, -0.105, 0.08] },
+        { at: 1.65, on: "place", to: [-0.03, -0.06, 0.08], turn: [0, 0, -90], by: "down" },
+        { at: 2.5, on: "place", to: [-0.03, -0.06, 0.08], turn: [0, 0, -90] },
+        { at: 2.7, on: "place", to: [-0.03, -0.105, 0.08] },
+        { at: 3.1, on: "place", to: [-0.03, -0.105, 0.08] },
+        { at: 3.3, on: "place", to: [-0.03, -0.06, 0.08], turn: [0, 0, -90], by: "down" },
+        { at: 3.85, on: "place", to: [-0.03, -0.06, 0.08], turn: [0, 0, -90] },
+        { at: 4.05, on: "place", to: [-0.03, -0.06, 0.08], turn: [0, 0, -90], size: NONE },
       ] },
-      ...Object.fromEntries(([[0.15, 0.1], [-0.13, 0.27]] as const).map(([x, z], index) => [`other${index}`, { parts: gamePiece(PAPER.blue, 0.8), keys: [
+      ...Object.fromEntries(([[0.13, 0.12], [-0.12, 0.24]] as const).map(([x, z], index) => [`other${index}`, { parts: gamePiece(PAPER.blue, 1.2), keys: [
         { at: 0.15 + index * 0.1, on: "place" as const, to: vec3(x, -0.105, z), size: NONE },
         { at: 0.4 + index * 0.1, on: "place" as const, to: vec3(x, -0.105, z) },
         { at: 3.85, on: "place" as const, to: vec3(x, -0.105, z) },
@@ -10747,8 +10795,16 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
   binsIdeas: {
     during: "prepareContentIdea", part: 0, seconds: 4.1, gesture: "binsIdeas", holds: null,
     things: {
+      // Each starts as a flat sheet in her paws: up to look at, and crushed.
+      sheet: { parts: IDEA_SHEET, keys: [0.5, 1.4, 2.35].flatMap((at): KimiThingMoment[] => [
+        { at: at - 0.45, on: "her", to: [0, 0.1, 0.24], size: [0.5, 0.5, 0.5], by: "jump" },
+        { at: at - 0.35, on: "her", to: [0, 0.16, 0.26], size: [1.1, 1.1, 1.1] },
+        { at: at - 0.16, on: "her", to: [0, 0.16, 0.26], size: [1.1, 1.1, 1.1] },
+        { at: at - 0.06, on: "her", to: [0.04, 0.16, 0.22], turn: [20, 30, 40], size: [0.5, 0.35, 1] },
+        { at, on: "her", to: [0.08, 0.16, 0.2], turn: [40, 60, 70], size: NONE },
+      ]) },
       ...Object.fromEntries([0.5, 1.4].map((at, index) => [`ball${index}`, { parts: PAPER_BALL, keys: [
-        { at: at - 0.2, on: "place" as const, to: vec3(0, 0.1, 0.2), size: NONE },
+        { at: at - 0.1, on: "place" as const, to: vec3(0, 0.1, 0.2), size: NONE },
         { at, on: "place" as const, to: vec3(0.08, 0.16, 0.2) },
         { at: at + 0.35, on: "place" as const, to: vec3(0.2, 0.75, -0.2), turn: vec3(-200, 0, 0), by: "up" as const },
         { at: at + 0.75, on: "place" as const, to: vec3(0.3 - index * 0.25, -0.8, -0.55), turn: vec3(-420, 0, 0), by: "down" as const },
@@ -10756,7 +10812,7 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
         { at: 4, on: "place" as const, to: vec3(0.3 - index * 0.25, -0.8, -0.55), size: NONE },
       ] }])),
       lastBall: { parts: PAPER_BALL, keys: [
-        { at: 2.1, on: "her", to: [0, 0.1, 0.2], size: NONE },
+        { at: 2.25, on: "her", to: [0, 0.1, 0.2], size: NONE },
         { at: 2.35, on: "her", to: [0, 0.2, 0.18] },
         { at: 2.7, on: "her", to: [0, 1.05, 0.04], turn: [-200, 0, 0], by: "up" },
         { at: 3.05, on: "her", to: [0, 0.52, 0], turn: [-360, 0, 0], by: "down" },
@@ -10782,14 +10838,7 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
   // A sniff, and then the iron.
   sniffsShirt: {
     during: "layOutWorkStuff", part: 1, seconds: 4, gesture: "sniffsShirt",
-    things: Object.fromEntries([0, 1, 2, 3, 4].map((puff) => [`puff${puff}`, {
-      parts: [{ shape: "sphere", radius: 0.1, stretch: [1, 0.8, 1], at: [0, 0, 0], color: "#D6D0E3", glow: "#5A5568" }],
-      keys: [
-        { at: 2.4 + puff * 0.25, on: "her" as const, to: vec3(0, 0.1, 0.3), size: vec3(0.3, 0.3, 0.3) },
-        { at: 2.7 + puff * 0.25, on: "place" as const, to: vec3([0.16, -0.14, 0.05, -0.18, 0.1][puff]!, -0.02, 0.2) },
-        { at: 3.1 + puff * 0.2, on: "place" as const, to: vec3([0.2, -0.18, 0.05, -0.22, 0.14][puff]!, 0.25, 0.2), size: NONE },
-      ],
-    }])),
+    steps: [{ after: 2.4, effects: ["gagIron"] }, { after: 3.6 }],
   },
   // A flower for the meal. Or for her.
   laysFlower: {
@@ -10855,35 +10904,34 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
       ...Object.fromEntries(PLAN_LINE.slice(1).map((next, index) => [`line${index}`, {
         parts: [stroke(PLAN_LINE[index]!, next, PAPER.blue, "#2E4FC0")],
         keys: [
-          { at: 0.35 + index * 0.3, on: "place" as const, to: vec3(0.2, 0, 0.14) },
-          { at: 3 + index * 0.06, on: "place" as const, to: vec3(0.2, 0, 0.14) },
-          { at: 3.45 + index * 0.06, on: "place" as const, to: vec3(0.2, -0.32, 0.14), turn: vec3(0, 0, index % 2 ? 30 : -30), by: "down" as const },
-          { at: 3.6 + index * 0.06, on: "place" as const, to: vec3(0.2, -0.36, 0.14), size: NONE },
+          { at: 0.3 + index * 0.1, on: "place" as const, to: vec3(0.2, 0, 0.14) },
+          { at: 3 + index * 0.03, on: "place" as const, to: vec3(0.2, 0, 0.14) },
+          { at: 3.45 + index * 0.03, on: "place" as const, to: vec3(0.2, -0.32, 0.14), turn: vec3(0, 0, index % 2 ? 30 : -30), by: "down" as const },
+          { at: 3.6 + index * 0.03, on: "place" as const, to: vec3(0.2, -0.36, 0.14), size: NONE },
         ],
       }])),
-      star: { parts: [0, 60, 120].map((turn): Part => ({ shape: "capsule", radius: 0.022, length: 0.13, at: [0, 0, 0], turn: [0, 0, turn], color: "#FFD23F", glow: "#E0A010" })), keys: [
-        { at: 1.6, on: "place", to: [0.92, 0.62, 0.14], size: NONE },
-        { at: 1.8, on: "place", to: [0.92, 0.62, 0.14], size: [1.4, 1.4, 1.4] },
-        { at: 2, on: "place", to: [0.92, 0.62, 0.14] },
-        { at: 3.2, on: "place", to: [0.92, 0.62, 0.14] },
-        { at: 3.65, on: "place", to: [0.92, -0.3, 0.14], turn: [0, 0, -120], by: "down" },
-        { at: 3.8, on: "place", to: [0.92, -0.3, 0.14], size: NONE },
+      star: { parts: PLAN_STAR_SHAPE, keys: [
+        { at: 1.3, on: "place", to: PLAN_STAR, size: NONE },
+        { at: 1.5, on: "place", to: PLAN_STAR, size: [1.4, 1.4, 1.4] },
+        { at: 1.7, on: "place", to: PLAN_STAR },
+        { at: 3.2, on: "place", to: PLAN_STAR },
+        { at: 3.65, on: "place", to: [PLAN_STAR[0], -0.3, PLAN_STAR[2]], turn: [0, 0, -120], by: "down" },
+        { at: 3.8, on: "place", to: [PLAN_STAR[0], -0.3, PLAN_STAR[2]], size: NONE },
       ] },
     },
   },
   // Clapping carries her off.
-  clapsAway: { during: "encourageOrPraise", seconds: 4.1, gesture: "clapsAway", turned: 0 },
+  clapsAway: {
+    during: "encourageOrPraise", seconds: 4.1, gesture: "clapsAway", turned: 126,
+    things: { clap: { parts: CLAP_LINES, keys: CLAPS.flatMap((at): KimiThingMoment[] => [
+      { at, on: "her", to: [0, 0.31, 0.22], size: [0.6, 0.6, 0.6], by: "jump" },
+      { at: at + 0.14, on: "her", to: [0, 0.31, 0.22], size: [1.25, 1.25, 1.25], by: "up" },
+      { at: at + 0.2, on: "her", to: [0, 0.31, 0.22], size: NONE },
+    ]) } },
+  },
   // A balloon with a hole in it.
   deflates: {
-    during: "guiltTrip", seconds: 4.3, gesture: "deflates", turned: 126, reaches: "below", steps: [{ after: 0, effects: [] }],
-    things: Object.fromEntries([[0.5, 0.3], [0.62, 0.12], [0.2, -0.1], [0.06, -0.3], [0.5, -0.45]].map(([side, up], index) => [`air${index}`, {
-      parts: [{ shape: "sphere", radius: 0.09, stretch: [1, 0.85, 1], at: [0, 0, 0], color: "#D6D0E3", glow: "#5A5568" }],
-      keys: [
-        { at: 1.05 + index * 0.22, on: "her" as const, to: vec3(0, 0.15, -0.1), size: vec3(0.4, 0.4, 0.4) },
-        { at: 1.3 + index * 0.22, on: "place" as const, to: vec3(side!, up!, -0.05), size: vec3(1.2, 1.2, 1.2) },
-        { at: 1.8 + index * 0.22, on: "place" as const, to: vec3(side!, up! + 0.12, -0.05), size: NONE },
-      ],
-    }])),
+    during: "guiltTrip", seconds: 4.3, gesture: "deflates", turned: 126, reaches: "below", steps: [{ after: 0, effects: [] }, { after: 1.02, effects: ["gagAir"] }, { after: 2.2, effects: [] }],
   },
   // This one. And this one.
   tapsCross: {
@@ -11083,7 +11131,6 @@ const CHARACTERS = {
         plateMirror: "stand",
         lastBubble: "stand",
         forkPlane: "sit",
-        deepRespect: "sit",
         inTheLight: "stand",
         cantChoose: "sit",
         whereIsIt: "sit",
@@ -11107,7 +11154,6 @@ const CHARACTERS = {
         blanketFoot: "lie",
         pillowHug: "lie",
         postPress: "sit",
-        postBar: "sit",
         statsPeek: "sit",
         statsCount: "sit",
         pushTrolley: "stand",
@@ -11150,7 +11196,6 @@ const CHARACTERS = {
         sitsOnPhone: "sit",
         armsLength: "sit",
         wipesScreen: "sit",
-        refreshes: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -11241,7 +11286,6 @@ const CHARACTERS = {
         plateMirror: "plateMirror",
         lastBubble: "lastBubble",
         forkPlane: "forkPlane",
-        deepRespect: "deepRespect",
         inTheLight: "inTheLight",
         cantChoose: "cantChoose",
         whereIsIt: "whereIsIt",
@@ -11265,7 +11309,6 @@ const CHARACTERS = {
         blanketFoot: "blanketFoot",
         pillowHug: "pillowHug",
         postPress: "postPress",
-        postBar: "postBar",
         statsPeek: "statsPeek",
         statsCount: "statsCount",
         pushTrolley: "pushTrolley",
@@ -11308,7 +11351,6 @@ const CHARACTERS = {
         sitsOnPhone: "sitsOnPhone",
         armsLength: "armsLength",
         wipesScreen: "wipesScreen",
-        refreshes: "refreshes",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {
@@ -11424,6 +11466,14 @@ const CHARACTERS = {
       clearance: 0.7,
       /** How far Mando reaches from the line between the middle of his head and his feet. */
       himself: 0.26,
+      /**
+       * Beside him, she's never right under one of these as the audience first
+       * sees it, or she'd wear it like a hat: she keeps further from him, until
+       * the middle of her head (`head` above her feet) is this far `aside` of
+       * it. Only if it's no more than `over` above her head. Within `eases` of
+       * where that begins she keeps off only a little, so she never jumps.
+       */
+      hats: { things: ["nightstand.lamp"] as readonly string[], head: 0.32, aside: 0.26, over: 0.45, eases: 0.15 },
       /** How much more room a door takes up while it swings. */
       swingRoom: 0.1,
       /** How much shorter (in metres) another way round something has to be before she gives up the side of it she's on. */
@@ -11672,15 +11722,15 @@ export const VISUALS = {
       intensity: DAY.strength,
       position: DAY.from,
       /** Shadow blur in shadow-map pixels: higher = softer edges. */
-      shadowBlur: 5,
-      /** Shadow-map resolution (square). Higher = crisper, slower. */
-      shadowMapSize: 2048,
+      shadowBlur: 3,
+      /** Shadow-map resolution (square). Higher = crisper, slower: 2048 would take about 2 ms more for every frame. */
+      shadowMapSize: 1024,
       /**
        * What the shadow map takes in, as seen from the light: half the width
        * of its square, and how near to the light it begins and ends, in
        * metres. Only the home has to be in it, for a shadow on the sand is
        * right behind what casts it (a test checks). The closer it fits, the
-       * finer its pixels: here 8 mm.
+       * finer its pixels: here 16 mm.
        */
       shadowHalfSize: 8,
       shadowFrom: 4,
@@ -11692,7 +11742,7 @@ export const VISUALS = {
        * nearer to the light, as a share of the way from `shadowFrom` to
        * `shadowTo`.
        */
-      shadowOff: 0.045,
+      shadowOff: 0.05,
       shadowBias: -0.0003,
     },
   },

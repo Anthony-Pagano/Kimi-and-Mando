@@ -5,7 +5,7 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
-import { KIMI_GESTURE_PARTS, VISUALS, degrees } from "../config/visuals";
+import { KIMI_GESTURE_PARTS, VISUALS, degrees, type Visuals } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createDirector, type Director } from "./director";
@@ -16,6 +16,8 @@ const FRAME = 1 / 30;
 const HOUR = 3_600_000;
 const morning = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
 const apartment = createApartment(VISUALS);
+/** The real config without the scenes of his cloud: he stays home here, and building them takes longer than all the rest of a page. */
+const AT_HOME: Visuals = { ...VISUALS, cloud: { ...VISUALS.cloud, scenes: {} } };
 const { gags, characters } = VISUALS;
 const { kimi: config, kimiSpots } = characters;
 
@@ -51,7 +53,7 @@ function opened(name: string): Director {
     items: { phone: "withMando", controller: "livingArea" },
     kimi: { ...morning.kimi, activity: { action: during, startedAt: time - done * HOUR, endsAt: time + (1 - done) * HOUR, words: "" } },
   };
-  const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+  const director = createDirector(apartment, AT_HOME, { random: () => 0.5 });
   director.apply({ state, log: [], pace: 0 });
   director.playGag(name);
   return director;

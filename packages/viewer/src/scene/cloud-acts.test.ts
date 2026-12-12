@@ -2,9 +2,10 @@
 // there, every gag starts and ends as his plain act does, with him and all his
 // things where they were.
 
-import { Object3D, type Quaternion, type Vector3 } from "three";
+import { Object3D, Vector3, type Quaternion } from "three";
 import { describe, expect, it } from "vitest";
-import { VISUALS, type CloudKey } from "../config/visuals";
+import { degrees, VISUALS, type CloudKey } from "../config/visuals";
+import { cloudPlace } from "./cloud";
 import { createThingMover } from "./moving-things";
 
 const still = new Object3D();
@@ -56,4 +57,31 @@ describe.each(Object.entries(VISUALS.cloud.scenes))("his acts in the cloud, at %
       });
     }
   });
+});
+
+it("topples his pile of boxes beside the rent in the corner, not onto it, in a window of 1440 by 810", () => {
+  const { scenes, camera, middle, width, place } = VISUALS.cloud;
+  const { leaningPile } = scenes.workShift!.gags;
+  const { counts } = place.corners.wide;
+  const spot = cloudPlace(1440, 810, VISUALS);
+  const [cos, sin] = [Math.cos(degrees(camera.down)), Math.sin(degrees(camera.down))];
+  const [box, corner] = [new Object3D(), new Vector3()];
+  let furthest = 0;
+  for (const [name, keys] of Object.entries(leaningPile!.things).filter(([thing]) => thing.startsWith("pile"))) {
+    for (let at = 8; at < leaningPile!.seconds; at += 1 / 30) {
+      mover.put(box, keys, at);
+      if (!box.visible) continue;
+      box.updateMatrixWorld(true);
+      for (const [x, y, z] of [[0.21, 0.044, 0.17], [0.21, -0.044, 0.17], [-0.21, 0.044, 0.17], [-0.21, -0.044, 0.17]] as const) {
+        box.localToWorld(corner.set(x, y, z));
+        const [up, near] = [corner.y - middle[1], corner.z - middle[2]];
+        // The camera looks down a little, and what's nearer to it looks bigger.
+        const share = camera.distance / (camera.distance - (near * cos + up * sin)) / width;
+        const [right, down] = [spot.x + (corner.x - middle[0]) * share * spot.width, spot.y - (up * cos - near * sin) * share * spot.width];
+        if (down < counts.foot) furthest = Math.max(furthest, right);
+        expect(right > 1440 - counts.width - 10 && down < counts.foot, `${name}, ${at.toFixed(2)} s in: ${right.toFixed()}, ${down.toFixed()}`).toBe(false);
+      }
+    }
+  }
+  expect(furthest).toBeGreaterThan(0);
 });

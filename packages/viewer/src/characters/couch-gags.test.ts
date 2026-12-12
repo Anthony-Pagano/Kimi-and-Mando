@@ -15,7 +15,7 @@ const apartment = createApartment(VISUALS);
 
 /** Him posting on the couch with her beside him, and this as his only gag, on from the first chance. */
 function posting(gag: MandoGag): Director {
-  const visuals: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: { gag }, kimiHome: {} } };
+  const visuals: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: { gag }, kimiHome: {} }, cloud: { ...VISUALS.cloud, scenes: {} } };
   const director = createDirector(apartment, visuals, { random: () => 0.5 });
   const { time } = morning;
   const times = { startedAt: time - HOUR / 60, endsAt: time + HOUR };

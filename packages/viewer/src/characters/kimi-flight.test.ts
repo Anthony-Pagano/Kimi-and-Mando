@@ -4,7 +4,7 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Box3, Color, Mesh, Vector3, type MeshStandardMaterial, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
-import { VISUALS, degrees } from "../config/visuals";
+import { VISUALS, degrees, type Visuals } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createDirector, type Director } from "./director";
@@ -39,12 +39,14 @@ function run(director: Director, seconds: number, each?: () => void): void {
   }
 }
 /** The real config without the gags at home: this is about her actions themselves, and a gag changes what she does for a moment. */
-const PLAIN = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {}, kimiHome: {} } };
+const PLAIN: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {}, kimiHome: {} } };
+/** The same without the scenes of his cloud, for when he's home: building them takes longer than all the rest of a page. */
+const AT_HOME: Visuals = { ...PLAIN, cloud: { ...VISUALS.cloud, scenes: {} } };
 // One home for every page, as building one takes a while. Each page starts with everything in it off.
 const apartment = createApartment(VISUALS);
 /** A page opened on this, a moment later. */
 function opened(ask: Ask): Director {
-  const director = createDirector(apartment, PLAIN, { random: () => 0.5 });
+  const director = createDirector(apartment, ask.mando?.[0] === "away" ? PLAIN : AT_HOME, { random: () => 0.5 });
   show(director, ask);
   run(director, 2);
   return director;

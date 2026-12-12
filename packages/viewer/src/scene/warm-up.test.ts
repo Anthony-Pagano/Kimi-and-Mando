@@ -64,10 +64,12 @@ describe("warming up the graphics card", () => {
     const time = Date.parse("2026-12-09T22:00:00+11:00");
     const hers = [null, "prepMeal", "setUpCamera"] as const;
     const his = [["livingArea", "watchTv"], ["kitchen", "cookMeal"], ["kitchen", "eatFromFridge"], ["bedroom", "lateNightGrind"], ["bedroom", "filmContent"]] as const;
+    // Without the scenes of his cloud: he's home, and building them takes longer than all the rest of a page.
+    const atHome = { ...VISUALS, cloud: { ...VISUALS.cloud, scenes: {} } };
     let most = 0;
     for (const [location, action] of his) {
       for (const kimi of hers) {
-        const director = createDirector(apartment, VISUALS);
+        const director = createDirector(apartment, atHome);
         const during = { startedAt: time - HOUR, endsAt: time + HOUR };
         const state: WorldState = {
           ...morning,

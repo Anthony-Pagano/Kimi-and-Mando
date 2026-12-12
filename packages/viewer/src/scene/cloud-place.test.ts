@@ -10,9 +10,9 @@ import { cloudPlace } from "./cloud";
 import { createStage } from "./create-stage";
 import { fitCamera } from "./fit-camera";
 
-/** The corners of the window with his needs, and with his followers and coins when they're big numbers, in CSS pixels. */
-const NEEDS = { width: 296, foot: 90 };
-const COUNTS = { width: 236, foot: 54 };
+/** The corners of the window with his needs, and with his followers, coins and rent when they're big numbers, in CSS pixels, as measured on the page. */
+const corners = (width: number) =>
+  width < 704 ? { needs: { width: 160, foot: 77 }, counts: { width: 197, foot: 133 } } : { needs: { width: 293, foot: 98 }, counts: { width: 243, foot: 130 } };
 const home: Object3D = createApartment(VISUALS).group;
 home.updateMatrixWorld(true);
 
@@ -39,14 +39,15 @@ describe("the cloud's place in the window", () => {
   it.each(windows)("has his head and claws over the wall in a window of %i by %i, clear of the corners, and the cloud's foot behind the home", (width, height) => {
     const place = cloudPlace(width, height, VISUALS);
     const inHome = homeIn(width, height);
-    // From his cap down to his chest, and as wide as he reaches with both arms.
-    for (const up of [0.19, 0.1, 0, -0.07]) {
-      for (const right of [-0.2, -0.1, 0, 0.1, 0.18]) {
+    const { needs, counts } = corners(width);
+    // The pizza at the top of its toss and his cap, then down to his chest, as wide as he reaches with both arms; and the boxes.
+    for (const [up, rights] of [[0.24, [-0.28, -0.18]], [0.19, [0, 0.1, 0.2]], [0.1, [-0.2, 0, 0.1, 0.2]], [0, [-0.2, 0, 0.22]], [-0.07, [-0.2, 0, 0.18, 0.37]]] as const) {
+      for (const right of rights) {
         const [x, y] = [place.x + right * place.width, place.y - up * place.width];
         const at = `${right}, ${up} at ${x.toFixed()}, ${y.toFixed()}`;
         expect(inHome(x, y), `${at}: behind the home`).toBe(false);
-        expect(x < NEEDS.width && y < NEEDS.foot, `${at}: under his needs`).toBe(false);
-        expect(x > width - COUNTS.width && y < COUNTS.foot, `${at}: under his followers and coins`).toBe(false);
+        expect(x < needs.width && y < needs.foot, `${at}: under his needs`).toBe(false);
+        expect(x > width - counts.width && y < counts.foot, `${at}: under his coins and rent`).toBe(false);
         expect(y, at).toBeGreaterThan(0);
       }
     }
@@ -59,8 +60,8 @@ describe("the cloud's place in the window", () => {
   it("is as big as the sky lets it be", () => {
     expect(cloudPlace(1440, 810, VISUALS).width).toBeGreaterThan(0.42 * 810);
     expect(cloudPlace(390, 844, VISUALS).width).toBeGreaterThan(0.55 * 390);
-    // Nor does it jump about as a window is made a little bigger.
-    for (let width = 700; width < 1500; width += 10) {
+    // Nor does it jump about as a window is made a little bigger, once the corners have their full size.
+    for (let width = 710; width < 1500; width += 10) {
       const [one, next] = [cloudPlace(width, 800, VISUALS), cloudPlace(width + 10, 800, VISUALS)];
       expect(Math.abs(next.width - one.width), `${width}`).toBeLessThan(25);
     }

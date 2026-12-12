@@ -3801,18 +3801,25 @@ const CLOUD = {
     right: 0.5,
     /** The top of the back wall: how high over the middle of the home's picture it is at `right`, and how much higher for each bit further left. */
     wall: { up: 0.2658, rises: 0.2526 },
-    /** How far these are from the cloud's middle: what's level with the wall's edge, its top, its ends, and the round of puffs behind him. */
+    /** How far these are from the cloud's middle: what's level with the wall's edge, its top, and its ends. */
     foot: 0.225,
     top: 0.363,
     ends: 0.81,
-    round: 0.45,
     /** It's never more of the window's width than this, and the sky over it is never less than this many pixels. */
     most: 0.6,
     spare: 5,
-    /** The corner with his needs, which it stays under: how wide it is, and how far down it goes. */
-    needs: { width: 300, foot: 92 },
-    /** The corner with his followers and coins, with room for big numbers. They may be over the puffs, but not over him: the top of his cap is `cap` over the cloud's middle, and he reaches `side` to the right of it. */
-    counts: { width: 250, foot: 56, cap: 0.19, side: 0.2 },
+    /**
+     * The corners with his needs (left), and with his followers, coins and
+     * rent (right, with room for big numbers): how wide each is, and how far
+     * down it goes. They're smaller in a window under `narrow` (ui/ui.css).
+     */
+    corners: {
+      wide: { needs: { width: 298, foot: 100 }, counts: { width: 248, foot: 134 } },
+      small: { needs: { width: 164, foot: 80 }, counts: { width: 202, foot: 136 } },
+      narrow: 704,
+    },
+    /** What may not be under them (the puffs may): how far out it reaches to the left or right, and how high its top is. On the left that's the oven and the shelves, on the right he himself, and then what's beside him. */
+    clear: { left: 0.32, right: [{ side: 0.24, top: 0.19 }, { side: 0.38, top: 0 }] },
   },
   /** How far off everything in it counts as being, from 0 (right at the camera) to 1 (as far as the camera sees): farther than anything at home. */
   behind: 0.999,

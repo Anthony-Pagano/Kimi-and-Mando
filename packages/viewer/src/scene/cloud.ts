@@ -82,27 +82,32 @@ export interface Cloud {
  * sky there has room for.
  */
 export function cloudPlace(width: number, height: number, visuals: Visuals): { readonly x: number; readonly y: number; readonly width: number } {
-  const { right, wall, foot, top, ends, round, most, spare, needs, counts } = visuals.cloud.place;
+  const { right, wall, foot, top, ends, most, spare, corners, clear } = visuals.cloud.place;
+  const { needs, counts } = width < corners.narrow ? corners.small : corners.wide;
   const { height: home, lower } = homeIn(width, height, visuals);
   /** How high its middle is, so far from the left. */
   const over = (x: number, size: number): number => height / 2 + lower - home * (wall.up + wall.rises * (right - (x - width / 2) / home)) - foot * size;
-  /** Where it would be if it were this big, and how much sky that leaves over it. */
-  function tried(size: number) {
+  /** Where it would be if it were this big, and how much sky that leaves over it: between the two corners, or under them both. */
+  function tried(size: number, under: boolean) {
     let x = Math.min(width / 2 + right * home, width - ends * size);
-    // Up beside his followers and coins, his head stays left of them.
-    if (over(x, size) - counts.cap * size < counts.foot) x = Math.min(x, width - counts.width - counts.side * size);
+    if (!under) {
+      // What's up beside the right corner stays left of it.
+      for (const { side, top } of clear.right) if (over(x, size) - top * size < counts.foot) x = Math.min(x, width - counts.width - side * size);
+    }
     const y = over(x, size);
-    const ceiling = x - round * size < needs.width ? needs.foot : spare;
-    return { x, y, sky: y - top * size - ceiling };
+    const ceiling = under ? counts.foot : x - clear.left * size < needs.width ? needs.foot : spare;
+    return { x, y, width: size, sky: y - top * size - ceiling };
   }
-  // The biggest that fits: half of what's still possible at a time.
-  let [fits, size] = [0, width * most];
-  if (tried(size).sky < 0) {
-    for (let step = size / 2; step > 0.1; step /= 2) if (tried(fits + step).sky >= 0) fits += step;
-    size = fits;
+  /** The biggest that fits there: half of what's still possible at a time. */
+  function biggest(under: boolean) {
+    const widest = width * most;
+    if (tried(widest, under).sky >= 0) return tried(widest, under);
+    let fits = 0;
+    for (let step = widest / 2; step > 0.1; step /= 2) if (tried(fits + step, under).sky >= 0) fits += step;
+    return tried(fits, under);
   }
-  const { x, y } = tried(size);
-  return { x, y, width: size };
+  const [between, below] = [biggest(false), biggest(true)];
+  return below.width > between.width ? below : between;
 }
 
 /** A copy of him that shares his shapes but has its own colours, so drawing it in another light doesn't get in the way of the first one's. Nothing he holds is in it. */

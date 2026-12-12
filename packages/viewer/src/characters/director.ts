@@ -56,7 +56,7 @@ export interface Director {
   leavesIn(who: "mando" | "kimi"): number;
   /** Someone says a line aloud, now, and it shows for `seconds`: they look at each other meanwhile. Left out: as long as Kimi's attention lasts. `action` is what it was said with, which he answers to: by now she may be at something else. */
   hear(who: "mando" | "kimi", seconds?: number, action?: MandoActionName | KimiActionName): void;
-  /** Takes in a world update: sets where each of them is heading. */
+  /** Takes in a world update: sets where each of them is heading. With a `jump` in it, they're put straight in their places, and nothing is left of what they were at. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
   tick(seconds: number): void;
@@ -203,13 +203,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     reaction = null;
     newsOnPhone = null;
     found = null;
-    now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals);
+    // Not put on stage yet, or (after a jump) not where he'll be: he's nowhere.
+    const here = inSight ? moves.target : null;
+    now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), here, visuals);
     const action = actionNow();
     // Only an action he starts in front of us takes him by its stop on the way: a page opened in the middle finds him there.
     const started = action !== lastAction;
     const via = started && (now.viaFor === null || now.viaFor === pickingUp) ? now.via : null;
     lastAction = action;
-    if (moves.target === null) moves.placeAt(now.target);
+    if (here === null) moves.placeAt(now.target);
     // A new action also drops a stop still ahead for the one before it, even if it ends at the same spot.
     else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via, secondsToGetThere(now, started), now.viaFor !== null);
   }
@@ -479,6 +481,55 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     kimiProps.update(seconds);
   }
 
+  /** Moves everything on by `seconds`. */
+  function moveOn(seconds: number): void {
+    elapsed += seconds;
+    refresh();
+    moveMando(seconds);
+    showFace();
+    swingDoor(seconds);
+    moveKimi(seconds);
+    showLying();
+    showRoom();
+    reactions.update(seconds);
+    particles.update(seconds);
+  }
+
+  // --- Going to another moment -------------------------------------------------
+  /** Forgets all that was going on, so the next update finds everything as on a page that has just been opened. */
+  function startOver(): void {
+    world = null;
+    now = null;
+    lastAction = "none";
+    watchingUntil = reactsSince = greetsUntil = attentionUntil = -Infinity;
+    kept = null;
+    reaction = null;
+    newsOnPhone = null;
+    found = null;
+    phoneRest = null;
+    controllerOnTable = false;
+    mandoAt = null;
+    wasOut = false;
+    tillBack = Infinity;
+    inSight = false;
+    washingSince = null;
+    left = [];
+    pickingUp = null;
+    speaker = null;
+    clothes.wear(true);
+    gaze.startOver();
+    mandoAnimator.startOver();
+    held.startOver();
+    flight.startOver();
+    particles.startOver();
+  }
+
+  /** Lets everything come to rest at this moment: the lights on, the doors shut, the steam up. */
+  function settle(): void {
+    const { seconds, steps } = visuals.lookBack.settles;
+    for (let step = 0; step < steps; step++) moveOn(seconds / steps);
+  }
+
   return {
     group,
     mando,
@@ -508,7 +559,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       if (who === "kimi" && action && freeToLook()) gaze.answer(config.mando.gaze.answers[action as KimiActionName] ?? []);
     },
     apply(update) {
-      const { state, log } = update;
+      const { state, log, jump } = update;
+      if (jump) startOver();
       feel(nextMoods(moods, log));
       // Nothing bursts out for what happened before the page opened, or while he's out.
       const pops = world !== null && moves.visible ? popsFor(log) : [];
@@ -524,28 +576,23 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       if (wanted && left.includes(wanted) && !things.includes(wanted)) pickingUp = wanted;
       left = things;
       world = state;
-      clock.receive(update, elapsed * 1000);
+      // Game time stands still while everything settles after a jump.
+      clock.receive(jump ? { ...update, pace: 0 } : update, elapsed * 1000);
       // A new spot, or the same place with a new action (he starts talking to Kimi from the couch).
       refresh();
       moveMando(0);
       showFace();
       moveKimi(0);
       showLying();
+      if (!jump) return;
+      settle();
+      clock.receive(update, elapsed * 1000);
     },
     tick(seconds) {
       // Nobody's on stage until the world says where they are. (Not hidden
       // from the start: warm-up.ts draws them once before the first frame.)
       group.visible = world !== null;
-      elapsed += seconds;
-      refresh();
-      moveMando(seconds);
-      showFace();
-      swingDoor(seconds);
-      moveKimi(seconds);
-      showLying();
-      showRoom();
-      reactions.update(seconds);
-      particles.update(seconds);
+      moveOn(seconds);
     },
   };
 }

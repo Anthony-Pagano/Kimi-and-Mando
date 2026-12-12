@@ -4091,6 +4091,8 @@ export const VISUALS = {
   lookBack: {
     /** How far back it goes, in game hours: as far as the world server keeps (`viewer.backlogHours` in the sim's dials.ts; a test keeps them the same). */
     hours: 24,
+    /** After a jump to another moment, everything is moved on by this many seconds at once, in this many steps, before it's shown: lights, doors and steam are then as if it had been going on for a while. */
+    settles: { seconds: 3, steps: 30 },
   },
 
   /** Playback of the mock day (src/data/mock-script.ts), shown when the page isn't watching the world server. */

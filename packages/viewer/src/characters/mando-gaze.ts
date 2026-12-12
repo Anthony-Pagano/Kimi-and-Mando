@@ -16,6 +16,8 @@ export interface MandoGaze {
   putOn(seconds: number, at: Vector3 | null): void;
   /** A small movement of his head of its own (a nod, a look away), from now. */
   answer(moves: readonly GazeMove[]): void;
+  /** Forgets where he was looking: his head is as his clip has it. */
+  startOver(): void;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -59,11 +61,13 @@ export function createMandoGaze(mando: CharacterModel, visuals: Visuals): MandoG
     return { turn: shortWay(way - Math.atan2(face.x, face.z)), tilt: clamp(up, -degrees(tiltMax), degrees(tiltMax)) };
   }
 
+  function takeOff(): void {
+    if (on) head.quaternion.copy(clips);
+    on = false;
+  }
+
   return {
-    takeOff() {
-      if (on) head.quaternion.copy(clips);
-      on = false;
-    },
+    takeOff,
     putOn(seconds, at) {
       answeringFor += seconds;
       mando.root.updateMatrixWorld(true);
@@ -94,6 +98,11 @@ export function createMandoGaze(mando: CharacterModel, visuals: Visuals): MandoG
       [leftTurn, leftTilt] = [moreTurn, moreTilt];
       answering = moves;
       answeringFor = 0;
+    },
+    startOver() {
+      takeOff();
+      turn = tilt = moreTurn = moreTilt = leftTurn = leftTilt = 0;
+      answering = [];
     },
   };
 }

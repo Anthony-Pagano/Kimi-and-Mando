@@ -728,6 +728,16 @@ CLIPS = {
         "LeftArm": [(0, 10, 10, -47), (0.3, 8, 6, -47), (0.85, 32, 14, -62), (2.5, 32, 14, -62), (3, 10, 10, -47)],
         "LeftForeArm": [(0, 0, -118, 0), (0.3, 0, -111, 0), (0.85, 0, -87, -1), (2.5, 0, -87, 0), (3, 0, -118, 0)],
     }),
+    "found": (3, {
+        # Found it: up it goes in his right claws, with a look up at it and a small
+        # bounce. Held there, his other fist on his hip, then down again.
+        "Spine": [(0, 6, 0, 0), (0.35, -6, -34, 0), (2.5, -6, -34, 0), (3, 6, 0, 0)],
+        "Head": [(0, 8, -6, 0), (0.35, -8, -6, -8), (2.5, -8, -6, -8), (3, 8, -6, 0)],
+        "RightArm": [(0, 23, 15, 33), (0.35, -35, 60, -23), (0.6, -32, 59, -13), (0.85, -47, 62, -12), (2.5, -56, 63, -5), (3, 23, 15, 33)],
+        "RightForeArm": [(0, 0, 82, 0), (0.35, 0, 0, -10), (0.6, 0, 2, -15), (0.85, 0, 0, -10), (2.5, 0, 0, -10), (3, 0, 82, 0)],
+        "LeftArm": [(0, 45, -5, -29), (0.35, 87, -5, -59), (2.5, 89, -7, -59), (3, 45, -5, -29)],
+        "LeftForeArm": [(0, 0, -88, 0), (0.35, 0, -108, -3), (2.5, 0, -108, -1), (3, 0, -88, 0)],
+    }),
     "watch": (8, {
         # Slumped in front of the TV: a foot tapping, his head tipping from one
         # side to the other, and a scratch of his belly now and then.

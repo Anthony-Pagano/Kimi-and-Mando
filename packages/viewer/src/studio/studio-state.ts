@@ -5,6 +5,7 @@
 import {
   KIMI_ACTIONS,
   MANDO_ACTIONS,
+  type ItemName,
   type KimiActionName,
   type MandoActionName,
   type MandoLocation,
@@ -47,11 +48,13 @@ export function studioLog(address: URLSearchParams): LogEntry[] {
   ];
 }
 
-/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, decent, flop, gained, noGain or lost. */
+/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, decent, flop, gained, noGain or lost. Or what he has found: found=phone or controller, and caught if he works out it was her. */
 export function studioPop(address: URLSearchParams): LogEntry[] {
+  const at = studioState(address).time;
+  const item = actionNamed<ItemName>(address.get("found"), ["phone", "controller"]);
+  if (item !== null) return [{ kind: "event", event: { type: "itemFound", at, item, searching: true, caughtKimi: address.has("caught") } }];
   const name = actionNamed<EventPopName>(address.get("pop"), EVENT_POP_NAMES);
   if (name === null) return [];
-  const at = studioState(address).time;
   if (name === "gained" || name === "noGain" || name === "lost") return [{ kind: "event", event: { type: "statsChecked", at, followers: 100, gained: { gained: 12, noGain: 0, lost: -5 }[name] } }];
   return [{ kind: "event", event: { type: "contentPosted", at, outcome: name, coins: 1, followers: 2 } }];
 }

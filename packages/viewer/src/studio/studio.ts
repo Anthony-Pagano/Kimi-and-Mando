@@ -12,6 +12,8 @@
 //   think=…&say=…    his bubbles, kimiThink=…&kimiSay=… hers
 //   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost):
 //                    each time the action ends, or with still, on `studio.pop()`
+//   found=phone      the same for what he finds (or controller; with caught, he
+//                    works out that Kimi hid it): with mando=searchForItem
 //   still            time waits for `studio.advance(seconds)` (for screenshots);
 //                    otherwise the action plays from start to end, over and over
 //   over=40          with still: the action runs as time is moved on, start to end

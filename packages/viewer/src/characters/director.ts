@@ -5,14 +5,14 @@
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type Spot, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type PropHold, type Spot, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import type { MandoPlace } from "../scene/closer-view";
 import { createParticles } from "../scene/particles";
 import { createReactions } from "../scene/reactions";
-import { popsFor } from "./event-pops";
+import { foundIn, popsFor } from "./event-pops";
 import { createKimiFlight } from "./kimi-flight";
 import { thingsLeft } from "./kimi-now";
 import { createKimiProps } from "./kimi-props";
@@ -61,6 +61,12 @@ export interface Director {
   tick(seconds: number): void;
 }
 
+/** Something that has just happened to him that he reacts to: what came of a video, or (`item`) what he found. */
+interface News {
+  readonly pops: readonly EventPopName[];
+  readonly item: ReturnType<typeof foundIn>;
+}
+
 export interface DirectorOptions {
   /** Mando's model and clips (the GLB, once there is one). Default: the placeholder. */
   readonly mando?: MandoModel;
@@ -95,10 +101,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let lastAction = "none";
   /** Until when he stays where he is, taking in what came of his video: the world has moved on, only the picture waits. */
   let watchingUntil = -Infinity;
-  /** News that came before he was in his place to see it, and until when it's kept for him. */
-  let kept: { readonly pops: readonly EventPopName[]; readonly until: number } | null = null;
+  /** News that came before he was in his place for it, and until when it's kept for him. */
+  let kept: { readonly news: News; readonly until: number } | null = null;
   /** What he does about it meanwhile: a cheer, a slump, or (null) he just looks. */
   let reaction: ClipName | null = null;
+  /** What he has just found, since when he's been holding it up, and how. */
+  let found: { readonly caughtKimi: boolean; readonly since: number; readonly hold: PropHold } | null = null;
   /** How he should look now: where, what he plays, what he holds. */
   let now: MandoNow | null = null;
   /** The latest world, and the game time to show (it runs on between updates). */
@@ -125,8 +133,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** Whether he can look at her now: not on the move, asleep, or taking something in. */
   const freeToLook = (): boolean => settled() && moves.pose !== "lie" && !now?.asleep && elapsed >= watchingUntil;
 
-  /** Whether he has his head turned to her: while a line is being said, and all the time he talks to her. */
-  const looksAtHer = (): boolean => freeToLook() && (elapsed < attentionUntil || talkingToHer());
+  /** Whether he has his head turned to her: while a line is being said, all the time he talks to her, and once he has caught her. */
+  const looksAtHer = (): boolean =>
+    found ? found.caughtKimi && elapsed >= found.since + visuals.found.looksAtHer : freeToLook() && (elapsed < attentionUntil || talkingToHer());
 
   /**
    * Works out how he should look at the shown time, and sends him there if
@@ -140,6 +149,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     kept = null;
     watchingUntil = -Infinity;
     reaction = null;
+    found = null;
     now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals);
     const action = actionNow();
     // Only an action he starts in front of us takes him by its stop on the way: a page opened in the middle finds him there.
@@ -163,14 +173,22 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** Whether the world has him at something else than he was last seen at (nothing at all doesn't count). */
   const onToSomethingElse = (): boolean => !!world?.mando.activity && actionNow() !== lastAction;
 
-  /** What came of his video bursts from his phone, and he stays for it and reacts. */
-  function takeIn(pops: readonly EventPopName[]): void {
+  /** He takes news in, in his place for it: he stays there and reacts. */
+  function takeIn({ pops, item }: News): void {
+    kept = null;
+    if (item) {
+      const { clip, holds, seconds } = visuals.found;
+      found = { caughtKimi: item.caughtKimi, since: elapsed, hold: holds[item.item] };
+      watchingUntil = elapsed + (item.caughtKimi ? seconds.caught : seconds.unseen);
+      reaction = clip;
+      return;
+    }
+    // What came of his video bursts from his phone.
     for (const pop of pops) particles.burst(visuals.eventPops[pop]);
     const { clip, seconds } = visuals.popReactions[pops.at(-1)!];
     watchingUntil = elapsed + seconds;
     // Both his reactions are made for sitting.
     reaction = moves.pose === "sit" ? clip : null;
-    kept = null;
   }
 
   /** How long what he's doing takes in real seconds, as fast as game time runs, and how much of that is gone. Null if he's doing nothing, or time stands still. */
@@ -219,7 +237,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     showDoing(now);
     if (settled() && moves.target !== null) mandoAt = moves.target === "away" ? "away" : config.spots[moves.target].room;
     if (kept !== null && settled()) {
-      takeIn(kept.pops);
+      takeIn(kept.news);
       showDoing(now);
     }
     mandoAnimator.pace(moves.speed);
@@ -243,7 +261,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // Turning on the spot he steps round, unless his arms are full: then he shuffles round with them.
     const stepClip = doing === "turning" && walkClip === "walk" ? "turnStep" : walkClip;
     mandoAnimator.play(clipFor(atIt ? (reaction ?? look.clip) : doing === "waiting" ? look.viaClip : null, pose, onFoot(), stepClip, visuals));
-    held.show(atIt ? look.holds : laden ? look.fromStop : look.walkHolds);
+    held.show(atIt && found ? [found.hold] : atIt ? look.holds : laden ? look.fromStop : look.walkHolds);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.
@@ -364,6 +382,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       world,
       time: clock.now(elapsed * 1000),
       mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
+      found: found && { caughtKimi: found.caughtKimi, seconds: elapsed - found.since },
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
       mood: moods.kimi,
@@ -406,10 +425,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       feel(nextMoods(moods, log));
       // Nothing bursts out for what happened before the page opened, or while he's out.
       const pops = world !== null && moves.visible ? popsFor(log) : [];
-      // It needs his phone in his hand, where he looks at it: on his way there, it waits for him.
-      if (pops.length > 0 && now?.phone === "hand") {
-        if (settled()) takeIn(pops);
-        else kept = { pops, until: elapsed + visuals.newsKeeps };
+      const item = world !== null && moves.visible ? foundIn(log) : null;
+      // A post needs his phone in his hand, where he looks at it, and a find needs him searching: on his way there, it waits for him.
+      if ((pops.length > 0 && now?.phone === "hand") || (item && now?.clip === "search")) {
+        const news = { pops, item };
+        if (settled()) takeIn(news);
+        else kept = { news, until: elapsed + visuals.newsKeeps };
       }
       const things = thingsLeft(state, visuals);
       const wanted = state.mando.activity ? config.mando.looks[state.mando.activity.action].viaFor : undefined;

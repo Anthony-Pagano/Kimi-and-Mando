@@ -3,6 +3,7 @@
 // (or fewer). What he does about it goes by the same names (`popReactions`).
 // It reads only the log's events, so it never says more than the world did.
 
+import type { ItemName } from "@kimi-mando/shared";
 import type { EventPopName } from "../config/visuals";
 import type { LogEntry } from "../data/feed";
 
@@ -15,4 +16,10 @@ export function popsFor(entries: readonly LogEntry[]): EventPopName[] {
     if (entry.event.type === "statsChecked") pops.push(entry.event.gained > 0 ? "gained" : entry.event.gained < 0 ? "lost" : "noGain");
   }
   return pops;
+}
+
+/** What he has just found by searching for it, and whether he worked out that Kimi hid it; null for nothing. */
+export function foundIn(entries: readonly LogEntry[]): { readonly item: ItemName; readonly caughtKimi: boolean } | null {
+  const last = entries.findLast((entry) => entry.kind === "event" && entry.event.type === "itemFound" && entry.event.searching);
+  return last?.kind === "event" && last.event.type === "itemFound" ? { item: last.event.item, caughtKimi: last.event.caughtKimi } : null;
 }

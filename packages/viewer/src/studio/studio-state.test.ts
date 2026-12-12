@@ -1,6 +1,6 @@
 import { KIMI_ACTIONS, MANDO_ACTIONS } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
-import { popsFor } from "../characters/event-pops";
+import { foundIn, popsFor } from "../characters/event-pops";
 import { EVENT_POP_NAMES } from "../config/visuals";
 import { hourOf } from "../scene/daylight";
 import { studioLog, studioPop, studioState } from "./studio-state";
@@ -43,6 +43,8 @@ describe("the studio's world", () => {
     for (const name of EVENT_POP_NAMES) expect(pops(`pop=${name}`)).toEqual([name]);
     expect(pops("mando=postContent")).toEqual([]);
     expect(() => pops("pop=corn")).toThrow(/corn/);
+    expect(foundIn(studioPop(new URLSearchParams("found=controller&caught")))).toEqual({ item: "controller", caughtKimi: true });
+    expect(foundIn(studioPop(new URLSearchParams("found=phone")))).toEqual({ item: "phone", caughtKimi: false });
   });
 
   it("puts Kimi partway through hers", () => {

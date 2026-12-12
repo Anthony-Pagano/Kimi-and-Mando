@@ -658,6 +658,21 @@ describe("what his clips do", () => {
     }
   });
 
+  it("holds up what he found beside his head, not before his face as the audience sees it, then puts it down", () => {
+    for (const hold of Object.values(VISUALS.found.holds)) {
+      for (const seconds of [0.4, 1, 1.7, 2.4]) {
+        act("found", seconds, [hold]);
+        const at = partsOf(hold.prop)[0]!.getWorldPosition(new Vector3());
+        expect(at.y, `${hold.prop} at ${seconds}`).toBeGreaterThan(1.2);
+        // Out at his right and behind his shoulder.
+        expect(at.x, `${hold.prop} at ${seconds}`).toBeLessThan(-0.45);
+        expect(at.z, `${hold.prop} at ${seconds}`).toBeLessThan(0);
+      }
+      act("found", 3, [hold]);
+      expect(grip("Right").y).toBeLessThan(0.8);
+    }
+  });
+
   it("cheers with his phone punched up and his chin high, and slumps with it in his lap and his head down, shaking it", () => {
     const held = [looks.postContent.phone!];
     const phone = (): Vector3 => partsOf("phone")[0]!.getWorldPosition(new Vector3());

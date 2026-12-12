@@ -87,6 +87,7 @@ const her = (() => {
         time: trip,
         mando: { home: true, inSight: true, head, feet, pose: spots[him]!.pose, facing: 0, onCouch: false, backIn: Infinity, talking: false },
         lying: { phone: true, controller: true },
+        found: null,
         speaker: null,
         mood: "calm",
       };

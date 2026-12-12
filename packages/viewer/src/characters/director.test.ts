@@ -861,6 +861,70 @@ describe("the director", () => {
     });
   });
 
+  describe("when he finds what he was searching for", () => {
+    const finds = (item: "phone" | "controller", caughtKimi: boolean): LogEntry => ({ kind: "event", event: { type: "itemFound", at: 1, item, searching: true, caughtKimi } });
+    const searching = (hidden: "phone" | "controller"): WorldUpdate => {
+      const base = update("livingArea", "searchForItem", { items: { ...start.items, [hidden]: "hidden" } });
+      // At the last of his stops, in the living area.
+      const activity = { ...base.state.mando.activity!, startedAt: 0, endsAt: 1000 };
+      return { ...base, state: { ...base.state, time: 900, mando: { ...base.state.mando, activity } } };
+    };
+    const onTable = (): boolean => {
+      let seen = false;
+      director.group.traverse((each) => (seen ||= each.name === "controllerOnTable" && each.visible));
+      return seen;
+    };
+    const apart = (): number => Math.hypot(kimiPosition(director).x - headOf(director).x, kimiPosition(director).z - headOf(director).z);
+
+    it("holds it up where he is, and only then goes on", () => {
+      for (const [item, caught] of [["phone", false], ["controller", true]] as const) {
+        director = createDirector(createApartment(VISUALS), VISUALS);
+        director.apply(searching(item));
+        run(director, 2);
+        const from = floorPointOf(director);
+        director.apply({ ...update("livingArea", "watchTv"), log: [finds(item, caught)] });
+        expect(director.mandoClip).toBe("found");
+        run(director, (caught ? VISUALS.found.seconds.caught : VISUALS.found.seconds.unseen) - 0.1);
+        expect(director.mandoClip, item).toBe("found");
+        expect(floorPointOf(director), item).toEqual(from);
+        expect(visibleProps(director), item).toEqual([`${item}@gripRight`]);
+        if (item === "controller") expect(onTable()).toBe(false);
+        run(director, 1);
+        expect(director.mandoClip, item).not.toBe("found");
+        if (item === "controller") expect(onTable()).toBe(true);
+      }
+    });
+
+    it("looks at Kimi if he has worked out it was her, and she turns her back; if not, neither does", () => {
+      const after = (caught: boolean): { off: number; turned: number } => {
+        director = createDirector(createApartment(VISUALS), VISUALS);
+        director.apply(searching("controller"));
+        run(director, 2);
+        director.apply({ ...update("livingArea", null), log: [finds("controller", caught)] });
+        run(director, caught ? 2.4 : 1.5);
+        director.group.updateMatrixWorld(true);
+        const face = new Vector3(0, 0, 1).transformDirection(director.mando.pieces.head!.matrixWorld).setY(0);
+        const toHer = kimiPosition(director).sub(headOf(director)).setY(0);
+        const hers = new Vector3(0, 0, 1).applyQuaternion(director.kimi.root.quaternion);
+        return { off: face.angleTo(toHer), turned: hers.angleTo(toHer.clone().negate()) };
+      };
+      const [caught, unseen] = [after(true), after(false)];
+      expect(caught.off).toBeLessThan(degrees(20));
+      expect(caught.turned).toBeGreaterThan(degrees(130));
+      expect(unseen.off).toBeGreaterThan(degrees(30));
+    });
+
+    it("leaves her to her own work if she has any", () => {
+      director.apply(withKimi(searching("controller"), "makePlan"));
+      run(director, 8);
+      const from = kimiPosition(director);
+      director.apply({ ...withKimi(update("livingArea", null), "makePlan"), log: [finds("controller", true)] });
+      run(director, 2);
+      expect(kimiPosition(director).distanceTo(from)).toBeLessThan(0.05);
+      expect(apart()).toBeGreaterThan(1);
+    });
+  });
+
   it("waits quietly for the first update: frames before it don't move or break anything", () => {
     const waiting = createDirector(createApartment(VISUALS), VISUALS);
     expect(() => {

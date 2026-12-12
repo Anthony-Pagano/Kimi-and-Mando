@@ -64,6 +64,10 @@ function everyScene(): Scene[] {
     if (!phone) continue;
     for (const news of ["cheer", "slump"] as const) found.set(`${news} ${spot} ${clip}`, { spot, clip: news, holds: [phone] });
   }
+  // Holding up what he found, at each place he searches.
+  for (const spot of ["searchBedroom", "searchKitchen", "searchLiving"] as const) {
+    for (const hold of Object.values(VISUALS.found.holds)) found.set(`found ${spot} ${hold.prop}`, { spot, clip: VISUALS.found.clip, holds: [hold] });
+  }
   return [...found.values()];
 }
 

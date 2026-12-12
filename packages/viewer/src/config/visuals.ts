@@ -6,7 +6,7 @@
 // are in degrees where written as `turn` or `fov`, and in radians elsewhere
 // (converted with `degrees(…)`). Positions are [x, y, z] with y pointing up.
 
-import { KIMI_MOODS, MANDO_MOODS, type KimiActionName, type KimiMood, type MandoActionName, type MandoMood, type Needs, type Room } from "@kimi-mando/shared";
+import { KIMI_MOODS, MANDO_MOODS, type ItemName, type KimiActionName, type KimiMood, type MandoActionName, type MandoMood, type Needs, type Room } from "@kimi-mando/shared";
 
 /** A position or direction: [x, y, z], with y pointing up. */
 export type Vec3 = readonly [x: number, y: number, z: number];
@@ -1840,6 +1840,7 @@ export const CLIP_NAMES = [
   "phoneCall",
   "cheer",
   "slump",
+  "found",
   "watch",
   "turnStep",
 ] as const;
@@ -1966,6 +1967,7 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   phoneCall: DRAWN_STAND_INS.sitPhone,
   cheer: DRAWN_STAND_INS.sitPhone,
   slump: DRAWN_STAND_INS.sitPhone,
+  found: DRAWN_STAND_INS.talk,
   watch: DRAWN_STAND_INS.sit,
   turnStep: DRAWN_STAND_INS.walk,
 };
@@ -2090,7 +2092,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "frozen", "innocent"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -2186,6 +2188,10 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTurn", by: 70, shape: "hold", lasts: 0.9, every: 3, after: 2 },
     ],
   },
+  // Caught: stock still, wings flat against her.
+  frozen: { pose: { wingLift: -45, wingFold: 60, pitch: -8, stretch: 0.08 }, wingSpeed: 0, wingSwing: 0, bob: 0, sway: 0 },
+  // Nobody has worked out it was her: nose in the air, looking anywhere but at him.
+  innocent: { pose: { headTurn: -60, nod: -25, pitch: -8 }, sway: 1.6 },
   // Low and bowed, wings drooping, sinking a little with each sigh. Standing, his elbow swings out as he talks, so she hangs back from him (she's half turned: away is back and to her left).
   failures: {
     pose: { up: -0.2, forward: -0.12, side: 0.12, pitch: 14, nod: 26, wingLift: -35 },
@@ -2420,6 +2426,21 @@ export interface KimiStage {
   /** Beside Mando, she comes round to where he can look at her (`beside.talking`). */
   readonly comesRound?: boolean;
 }
+
+/**
+ * What Kimi does when he finds what she hid, if she's beside him (`from` is
+ * in seconds here). Caught: she comes round to where he can look at her,
+ * freezes, then turns her back, low and well away from him. He didn't work
+ * it out: she looks anywhere but at him.
+ */
+const KIMI_FOUND_OUT: Readonly<Record<"caught" | "unseen", readonly KimiStage[]>> = {
+  caught: [
+    { from: 0, at: "mando", comesRound: true, gesture: "none" },
+    { from: 0.7, at: "mando", comesRound: true, turned: 0, gesture: "frozen" },
+    { from: 1.4, at: "mando", comesRound: true, turned: 180, gesture: "guilt" },
+  ],
+  unseen: [{ from: 0, at: "mando", gesture: "innocent" }],
+};
 
 /** How one of Kimi's actions looks: its parts (`onCouch`: other ones, for while he lies on the couch), and whether the fridge opens for her. */
 export interface KimiLook {
@@ -2705,6 +2726,10 @@ const AT_HIS_EAR: HoldWay = { at: [0.055, 0.05, 0.01], turn: [-25, 90, 0] };
 /** The colour his phone's screen shines for what he's doing on it, so each is told apart from afar. */
 const PHONE_GLOW = { scroll: "#6FC3F2", post: "#FF7F66", stats: "#4FC47A", order: "#F7A63C" };
 
+/** Found: held up in his right claws, the screen or the buttons towards the audience (from where he searches the living area). */
+const FOUND_PHONE: PropHold = right("phone", { at: [-0.02, 0.09, 0.02], turn: [128, 53, -135], glow: PHONE_GLOW.scroll });
+const FOUND_CONTROLLER: PropHold = right("controller", { at: [-0.02, 0.07, 0.02], turn: [77, -25, 62] });
+
 /**
  * How each of Mando's actions looks (packages/viewer/plans/2026-12-12-viewer-actions-design.md,
  * section 3). Away actions have no look at home: he's out of the apartment.
@@ -2973,6 +2998,7 @@ const CHARACTERS = {
         phoneCall: "sit",
         cheer: "sit",
         slump: "sit",
+        found: "stand",
         watch: "sit",
         turnStep: "stand",
       } as Readonly<Record<ClipName, Pose>>,
@@ -3017,6 +3043,7 @@ const CHARACTERS = {
         phoneCall: "phoneCall",
         cheer: "cheer",
         slump: "slump",
+        found: "found",
         watch: "watch",
         turnStep: "turnStep",
       } as Readonly<Record<ClipName, string>>,
@@ -3047,6 +3074,7 @@ const CHARACTERS = {
     /** How each of her actions looks, and what she does with none: beside Mando, or wandering while he's away. */
     idle: all({ at: "mando", gesture: "awake" }),
     looks: KIMI_LOOKS as Readonly<Record<KimiActionName, KimiLook>>,
+    foundOut: KIMI_FOUND_OUT,
     /**
      * Seeing Mando off at the front door, and being there when he's back
      * (from her spot `atFrontDoor`), when she has nothing of her own to do.
@@ -3462,6 +3490,13 @@ export const VISUALS = {
   eventPops: EVENT_POPS,
   /** What he does about it, and how long he stays for it. */
   popReactions: POP_REACTIONS,
+  /** What he does when he finds what he was searching for: holds it up (how each is held), and for how many seconds before he goes on. Longer when he has caught Kimi: from `looksAtHer` seconds on he looks at her. */
+  found: {
+    clip: "found" as ClipName,
+    holds: { phone: FOUND_PHONE, controller: FOUND_CONTROLLER } as Readonly<Record<ItemName, PropHold>>,
+    seconds: { unseen: 2, caught: 3 },
+    looksAtHer: 0.7,
+  },
   /** News that comes while he's still on his way there with his phone waits for him: this many seconds at most, and not once he's started on something else. Then it's dropped. */
   newsKeeps: 6,
   particleShapes: PARTICLE_SHAPES,

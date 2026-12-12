@@ -40,6 +40,8 @@ export interface KimiView {
   };
   /** Whether his phone and the controller are lying where she could take them: not with him, nor hidden. */
   readonly lying: Readonly<Record<"phone" | "controller", boolean>>;
+  /** He has just found what she hid: whether he worked that out, and how many seconds ago. Null otherwise. */
+  readonly found: { readonly caughtKimi: boolean; readonly seconds: number } | null;
   /** Who said a line she's still paying attention to, or null. */
   readonly speaker: "mando" | "kimi" | null;
   readonly mood: KimiMoodName;
@@ -296,7 +298,14 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       }
 
       steering.look(view.mando.inSight ? view.mando : null);
-      const stage = stages[part]!;
+      let stage = stages[part]!;
+      let gestureSeconds: number | null = null;
+      // Her own work comes first; but beside him, she has been found out.
+      if (view.found && stage.at === "mando" && view.mando.home) {
+        const { caughtKimi, seconds: ago } = view.found;
+        stage = config.foundOut[caughtKimi ? "caught" : "unseen"].findLast((each) => each.from <= ago)!;
+        gestureSeconds = ago - stage.from;
+      }
       const at = placeOf(stage, view);
       wandering = at === "wander";
       // Back from wandering: no leftover point or pause for next time.
@@ -330,7 +339,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         speed,
         lookAt: attending ? view.mando.head : null,
         speaker: attending ? view.speaker : null,
-        gesture: { name: gesture, seconds },
+        gesture: { name: gesture, seconds: gestureSeconds ?? seconds },
       });
 
       if (at === "rounds" && there && seconds > rounds.stays) {

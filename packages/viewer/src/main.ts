@@ -4,6 +4,7 @@
 // sized to the window, and redraws every frame. Everything visual comes from
 // VISUALS.
 
+import type { WorldState } from "@kimi-mando/shared";
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "./characters/director";
@@ -16,6 +17,7 @@ import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
 import { createCloserView } from "./scene/closer-view";
 import { createOrbit } from "./scene/orbit";
+import { createNeonSign } from "./scene/neon-sign";
 import { createStage } from "./scene/create-stage";
 import { createDaylight } from "./scene/daylight";
 import { fitCamera } from "./scene/fit-camera";
@@ -31,6 +33,7 @@ import { listenForPicks } from "./ui/pick";
 import { addBehindScenes } from "./ui/behind-scenes";
 import { addTopDisplay } from "./ui/top-display";
 import { applyTheme } from "./ui/theme";
+import { addWhoCard } from "./ui/who-card";
 import "./ui/ui.css";
 
 function findContainer(): HTMLElement {
@@ -65,6 +68,10 @@ const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)])
 const director = createDirector(apartment, VISUALS, { mando, kimi });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
+const sign = createNeonSign(VISUALS);
+stage.scene.add(sign.group);
+/** The latest world, for the sign. */
+let world: WorldState | null = null;
 // Everything that has happened, the history panel showing it, and the
 // bubbles. Clicking a character or their bubbles opens their history.
 const history = createHistoryStore(VISUALS.history.limit);
@@ -79,6 +86,8 @@ const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
 const closerView = createCloserView(controls, stage.camera, VISUALS);
 container.appendChild(createCloserButton(closerView, document));
+// Who they are, for someone here for the first time. (Just asking for the browser's storage fails if it's blocked.)
+addWhoCard(container, { storage: () => window.localStorage, covered: () => panel.isOpen });
 
 function fitToWindow(): void {
   // Read the pixel density each time: it changes if the window moves to
@@ -98,6 +107,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = frameSeconds(timer.getDelta(), VISUALS);
   director.tick(seconds);
   daylight.show(director.time, seconds);
+  sign.follow(world, director.time, seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);
@@ -126,6 +136,7 @@ if (liveUrl === null) {
 }
 // Every update goes through the history to the characters and bubbles.
 followWorld(source, history, { director, bubbles });
+source.subscribe(({ state }) => (world = state));
 // How he is and what he has, along the top, follow every update too, from
 // either source; and with `?stats`, what's behind the scenes, for the author.
 addTopDisplay(bubbleLayer.domElement, source, VISUALS);

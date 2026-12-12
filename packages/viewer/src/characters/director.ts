@@ -75,6 +75,8 @@ export interface DirectorOptions {
   readonly kimi?: CharacterModel;
   /** Random numbers for Kimi's wandering and her mood particles. Tests pass a fixed sequence. */
   readonly random?: () => number;
+  /** The neon sign is off (the studio page, unless asked for). Default: it's on. */
+  readonly signOff?: boolean;
 }
 
 // A scratch vector reused every frame, so finding his head creates no garbage.
@@ -370,7 +372,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const room = roomNow(
       world,
       now,
-      { settled: settled(), onFoot: onFoot(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight },
+      { settled: settled(), onFoot: onFoot(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight, signOff: options.signOff },
       moods.kimi,
       visuals,
     );

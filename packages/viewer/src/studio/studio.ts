@@ -18,8 +18,12 @@
 //                    otherwise the action plays from start to end, over and over
 //   over=40          with still: the action runs as time is moved on, start to end
 //                    in this many seconds (to see him walk between its stops)
+//   sign             the neon sign is on, and lights the kitchen after dark (left
+//                    out, it's dark: it would tell what he's doing, and here
+//                    that has to show without words)
 //   cam=x,y,z&look=x,y,z   the camera and what it looks at
 
+import type { WorldState } from "@kimi-mando/shared";
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "../characters/director";
@@ -28,6 +32,7 @@ import { findMando } from "../characters/load-mando";
 import { VISUALS } from "../config/visuals";
 import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { createNeonSign } from "../scene/neon-sign";
 import { createStage } from "../scene/create-stage";
 import { createDaylight } from "../scene/daylight";
 import { fitCamera } from "../scene/fit-camera";
@@ -48,6 +53,7 @@ declare global {
 
 const address = new URLSearchParams(location.search);
 const still = address.has("still");
+const signOn = address.has("sign");
 
 const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.shadowMap.enabled = true;
@@ -66,9 +72,13 @@ const stage = createStage(VISUALS);
 const apartment = createApartment(VISUALS);
 stage.scene.add(apartment.group);
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
-const director = createDirector(apartment, VISUALS, { mando, kimi });
+const director = createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
+const sign = createNeonSign(VISUALS);
+stage.scene.add(sign.group);
+/** The world as the sign shows it: none unless the address asks for it. */
+let signWorld: WorldState | null = null;
 const bubbles = createBubbles(director, VISUALS, () => {});
 stage.scene.add(bubbles.group);
 const orbit = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
@@ -97,6 +107,7 @@ function draw(): void {
 function tick(seconds: number): void {
   director.tick(seconds);
   daylight.show(director.time);
+  sign.follow(signWorld, director.time, seconds);
   bubbles.tick(seconds);
 }
 function advance(seconds: number): void {
@@ -119,6 +130,7 @@ if (still) {
   const update = { state: studioState(address), log, pace: over > 0 ? (VISUALS.studio.actionMinutes * MINUTE_MS) / (over * 1000) : 0 };
   director.apply(update);
   bubbles.show(update);
+  if (signOn) signWorld = update.state;
   const pop = (): void => director.apply({ state: studioState(address), log: studioPop(address) });
   window.studio = { advance, pop, view };
 } else {
@@ -134,6 +146,7 @@ if (still) {
     const update = { state: studioState(fromStart), log: [...log, ...studioPop(address)], pace };
     director.apply(update);
     bubbles.show(update);
+    if (signOn) signWorld = update.state;
   };
   play();
   setInterval(play, actionSeconds * 1000);

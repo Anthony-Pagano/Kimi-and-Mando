@@ -464,6 +464,9 @@ const MESS: readonly MessHeap[] = [
   },
 ];
 
+/** The neon sign: how wide and tall it is, where its middle is along the wall, and how high up from the floor. The window's sill starts at 1.8. */
+const NEON_SIGN = { size: [2.36, 0.88] as readonly [width: number, height: number], x: 0.48, up: 1.4 };
+
 const FURNITURE: readonly FurnitureSpec[] = [
   // --- Living area -------------------------------------------------------
   {
@@ -958,25 +961,14 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
   {
-    // A lamp on the back wall, over the island: a yellow plate, an arm out from it, and a shade like the other lamps'.
-    name: "wallLamp",
+    // The neon sign on the back wall, over the island: a dark panel. Its letters are drawn by scene/neon-sign.ts.
+    name: "neonSign",
     room: "kitchen",
-    at: [0.95, -3.9],
+    at: [NEON_SIGN.x, -3.9],
     onWall: true,
-    parts: [
-      { shape: "cylinder", radius: 0.11, height: 0.03, at: [0, 1.42, -0.005], turn: [90, 0, 0], color: "#F2C14E" },
-      { shape: "cylinder", radius: 0.022, height: 0.16, at: [0, 1.42, 0.07], turn: [90, 0, 0], color: "#F2C14E" },
-      { shape: "cylinder", radius: 0.022, height: 0.1, at: [0, 1.45, 0.14], color: "#F2C14E" },
-    ],
-    pieces: [
-      {
-        name: "lamp",
-        pivot: [0, 1.5, 0.14],
-        parts: [{ shape: "cylinder", radius: 0.13, height: 0.17, at: [0, 0.06, 0], color: "#FFE3D3", glow: "#FFE3D3" }],
-        on: "glow",
-        light: { at: [0, 0, 0.31], color: "#FFD9A0", intensity: 1.8, reach: 4.5 },
-      },
-    ],
+    parts: [{ shape: "box", size: [...NEON_SIGN.size, 0.05], round: 0.024, at: [0, NEON_SIGN.up, 0], color: "#4A3B52" }],
+    // After dark it lights the kitchen, in place of a lamp.
+    pieces: [{ name: "light", pivot: [0, 1.5, 0], parts: [], on: "glow", light: { at: [0, 0, 0.45], color: "#FFC3B4", intensity: 2.3, reach: 4.5 } }],
   },
   {
     // The window: its glass takes the colour of the time of day (daylight.ts).
@@ -1485,6 +1477,14 @@ const PICTURES: Readonly<Record<PictureName, PictureSpec>> = {
   },
 };
 
+/** One line of the neon sign: how tall its letters are and how far up from the sign's middle, in metres, its colour, and the paler colour in the middle of its tubes. */
+export interface NeonLine {
+  readonly size: number;
+  readonly up: number;
+  readonly color: string;
+  readonly core: string;
+}
+
 /** How the home is lit at one time of day. */
 export interface LightLook {
   /** The colour behind everything, which the floor fades into. */
@@ -1554,6 +1554,7 @@ export const REACTION_NAMES = [
   "mess",
   "lampByBed",
   "otherLamps",
+  "neonSign",
 ] as const;
 export type ReactionName = (typeof REACTION_NAMES)[number];
 
@@ -1585,7 +1586,8 @@ const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
   secondBox: { pieces: ["movingBoxes.second"] },
   mess: { pieces: MESS.map(({ name }) => `${name}.heap`) },
   lampByBed: { pieces: ["nightstand.lamp"] },
-  otherLamps: { pieces: ["couchLamp.lamp", "wallLamp.lamp"] },
+  otherLamps: { pieces: ["couchLamp.lamp"] },
+  neonSign: { pieces: ["neonSign.light"] },
 };
 
 // --- Characters -------------------------------------------------------------
@@ -3554,7 +3556,7 @@ const CHARACTERS = {
     /** How far beyond the apartment the walking grid reaches, in metres (enough to step outside). */
     gridMargin: 0.6,
     /** Furniture he can walk over or through: the rug is flat; the front door swings open; his moving boxes come and go, off his routes; what's on a wall is out of his way; the mess is off every way he walks, so it never changes one. */
-    walkThrough: ["rug", "frontDoor", "movingBoxes", "couchLamp", "wallLamp", "window", ...MESS.map(({ name }) => name)],
+    walkThrough: ["rug", "frontDoor", "movingBoxes", "couchLamp", "neonSign", "window", ...MESS.map(({ name }) => name)],
     /** Where he goes when he leaves (outside the front door), and comes back from. */
     outside: [6.4, 2.6] as FloorPoint,
   },
@@ -3726,7 +3728,7 @@ export const VISUALS = {
   /**
    * The most furniture lights that can be on together: what Mando does lights
    * one, what Kimi does another, the camera she set up glows on its own, and
-   * after dark there are three lamps. Getting ready for more would only make
+   * after dark there are two lamps and the neon sign. Getting ready for more would only make
    * the page slower to open.
    */
   mostLightsOn: 6,
@@ -3840,6 +3842,48 @@ export const VISUALS = {
     breath: { seconds: 5 },
   },
 
+  /** The neon sign's letters (scene/neon-sign.ts). What it says is in ui/sign-words.ts, and the light it throws with the furniture. Sizes in metres. */
+  neonSign: {
+    size: NEON_SIGN.size,
+    up: NEON_SIGN.up,
+    /** How far its letters stand out from the middle of its panel. */
+    lettersOut: 0.028,
+    /** How many pixels wide it's painted: enough for the closer view. */
+    pixels: 1024,
+    /** How sharp the letters stay when seen from the side: 1 (blurred) to 16. */
+    sharpness: 8,
+    /** A bold, rounded font if the computer has one. */
+    font: { weight: 600, family: 'ui-rounded, "Trebuchet MS", "DejaVu Sans", sans-serif' },
+    /** Each line: how tall, how far up from the middle, its colour, and the pale middle of its tubes. Words too long for the panel are made smaller. */
+    lines: {
+      top: { size: 0.38, up: 0.17, color: "#FF5FA2", core: "#FFDDEA" },
+      bottom: { size: 0.24, up: -0.21, color: "#4FD8E8", core: "#DDF8FC" },
+    } satisfies Record<string, NeonLine>,
+    /** How thick the tubes are, and how far each layer of their glow reaches, as shares of the letters' height. */
+    tube: 0.07,
+    blurs: [0.35, 0.17, 0.08],
+    /** The room left at each side, as a share of the width. */
+    margin: 0.05,
+    /** How brightly it shines (1: full): by day, after dark, and while he's asleep. */
+    light: { day: 0.9, night: 0.8, asleep: 0.35 },
+    /** Seconds it takes to come on from dark, or go out. */
+    fadeSeconds: 0.6,
+    /** When its words change it dips twice: how much of its light it gives, until how many seconds in. If they change often, at most once in this many seconds. */
+    flicker: {
+      steps: [
+        { until: 0.1, light: 0.35 },
+        { until: 0.22, light: 0.85 },
+        { until: 0.32, light: 0.5 },
+        { until: 0.5, light: 0.9 },
+      ],
+      atMostEvery: 4,
+    },
+    /** When game time runs fast, its clock moves on only once in this many real seconds. */
+    clockSeconds: 2,
+    /** The glow on the wall round it: how far it reaches, its colour and strength (1: solid), how far it stands out from the panel's middle (just off the wall), how far under the wall's top it stops, and the small grid it's painted on. */
+    glow: { spread: 0.45, color: "#FF8FB8", strength: 0.4, out: -0.015, underTop: 0.03, columns: 48, rows: 24 },
+  },
+
   characters: CHARACTERS,
   /** The things Mando holds while he does something (spatula, controller, box…). */
   props: PROPS as Readonly<Record<PropName, PartGroup>>,
@@ -3924,6 +3968,26 @@ export const VISUALS = {
     timeZone: "Australia/Sydney",
     /** Events left out because the turn above them already says the same (he started scrolling his phone). */
     hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished"] as readonly string[],
+  },
+
+  /**
+   * The who's-who card (ui/who-card.ts), bottom left, or near the top on a
+   * tall phone. The small button that brings it back is in the same place.
+   * Its paper and text are the history panel's. Sizes in CSS pixels. A test
+   * checks it's over nobody.
+   */
+  whoCard: {
+    width: 300,
+    /** Gap between it and the window's edge. */
+    edge: 14,
+    /** Where it has to go over the Closer button (a short phone): the gap under it. The line behind the scenes (`?stats`) starts this high too. */
+    overCloser: 56,
+    /** Near the top, it starts this far down: the strip above is for the stats. */
+    underTop: 98,
+    /** The tallest it may get, beside the home and on a phone; past that it scrolls. */
+    tallest: { beside: 262, above: 214 },
+    /** The size of their faces. */
+    face: 46,
   },
 
   /**

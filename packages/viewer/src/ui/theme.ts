@@ -5,7 +5,7 @@ import type { Visuals } from "../config/visuals";
 
 /** The CSS variables for the bubbles, the history panel and the display along the top, by name. */
 export function themeVariables(visuals: Visuals): Record<string, string> {
-  const { bubbles, history, stats } = visuals;
+  const { bubbles, history, stats, whoCard } = visuals;
   const px = (value: number): string => `${value}px`;
   const variables: Record<string, string> = {
     "--bubble-font-size": px(bubbles.fontSize),
@@ -24,6 +24,13 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--history-background": history.background,
     "--history-text": history.text,
     "--history-muted": history.muted,
+    "--who-width": px(whoCard.width),
+    "--who-edge": px(whoCard.edge),
+    "--who-over-closer": px(whoCard.overCloser),
+    "--who-under-top": px(whoCard.underTop),
+    "--who-tallest-beside": px(whoCard.tallest.beside),
+    "--who-tallest-above": px(whoCard.tallest.above),
+    "--who-face": px(whoCard.face),
     "--stats-inset": px(stats.inset),
     "--stats-font-size": px(stats.fontSize),
     "--stats-picture": px(stats.picture.wide),

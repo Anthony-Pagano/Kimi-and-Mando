@@ -373,6 +373,114 @@
   }
 }
 
+/* The who's-who card, bottom left, and the small button that brings it back in the same place. */
+.who-card,
+.who-button {
+  position: absolute;
+  left: var(--who-edge);
+  bottom: var(--who-edge);
+  font: var(--history-font-size) / 1.4 system-ui, sans-serif;
+  background: var(--history-background);
+  color: var(--history-text);
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 12%);
+}
+.who-card {
+  box-sizing: border-box;
+  width: min(var(--who-width), calc(100% - 2 * var(--who-edge)));
+  max-height: var(--who-tallest-beside);
+  overflow-y: auto;
+  padding: 0.75em 1em 0.8em;
+  border-radius: var(--history-round);
+  font-size: calc(var(--history-font-size) * 0.95);
+  line-height: 1.3;
+}
+.who-card[hidden],
+.who-button[hidden] {
+  display: none;
+}
+.who-card h2,
+.who-card h3,
+.who-card p {
+  margin: 0;
+}
+.who-card h2 {
+  font-size: 1.1em;
+}
+.who-card h3 {
+  font-size: 1em;
+}
+.who-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  margin: 0.4em 0 0.5em;
+  padding: 0;
+  list-style: none;
+}
+.who-card li {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.who-card svg {
+  flex: none;
+  width: var(--who-face);
+  height: var(--who-face);
+}
+.who-card .both {
+  margin-right: 5.5em;
+}
+.who-card button,
+.who-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.45em 1em;
+  cursor: pointer;
+}
+/* Beside the last line, at the bottom right. */
+.who-card button {
+  float: right;
+  margin-top: -2em;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: rgb(0 0 0 / 8%);
+}
+.who-card button:focus-visible,
+.who-button:focus-visible {
+  outline: 0.2em solid var(--kimi-speech-edge);
+  outline-offset: 0.15em;
+}
+/* A window taller than it's wide has no free room beside the home. A tall phone has enough above it;
+   on a shorter one the card goes over the Closer button, where there's a little more. (A media query
+   can't read the theme's variables: 830px is where the card, near the top, would touch the bed.) */
+@media (orientation: portrait) {
+  .who-card {
+    bottom: var(--who-over-closer);
+    width: calc(100% - 2 * var(--who-edge));
+    max-height: var(--who-tallest-above);
+    padding-block: 0.55em 0.6em;
+  }
+  .who-card ul {
+    gap: 0.3em;
+    margin-block: 0.2em 0.35em;
+  }
+}
+@media (orientation: portrait) and (min-height: 830px) {
+  .who-card,
+  .who-button {
+    top: var(--who-under-top);
+    bottom: auto;
+  }
+}
+/* On a narrow screen the open history would land on them: they step aside (see the display along the top). */
+@media (max-width: 44em) {
+  .history:not([hidden]) ~ .who-card,
+  .history:not([hidden]) ~ .who-button {
+    display: none;
+  }
+}
+
 /* The display along the top: how Mando is (left), what he has (right). Each is a picture on the
    end of a round paper tag, like a toy's label. Drags between them still turn the camera. */
 .needs,
@@ -587,16 +695,23 @@
 .live-status {
   top: calc(var(--stats-inset) * 2 + var(--stats-picture) * 2);
 }
+/* On a tall phone the who's-who card is there, so it goes to the bottom left. */
+@media (orientation: portrait) and (min-height: 830px) {
+  .live-status {
+    top: auto;
+    bottom: var(--who-edge);
+  }
+}
 
-/* What's behind the scenes, for the author (only with ?stats): one slim line, bottom left, clear of the closer view's button. */
+/* What's behind the scenes, for the author (only with ?stats): one slim line, bottom left, over the who's-who button. */
 .behind-scenes {
   position: absolute;
   left: var(--stats-inset);
-  bottom: var(--stats-inset);
+  bottom: var(--who-over-closer);
   display: flex;
   flex-wrap: wrap;
   gap: 0.1em 1em;
-  max-width: calc(100% - 2 * var(--stats-inset) - 9em);
+  max-width: calc(100% - 2 * var(--stats-inset));
   box-sizing: border-box;
   padding: 0.4em 1em;
   border-radius: var(--history-round);
@@ -605,9 +720,13 @@
   font: calc(var(--stats-font-size) * 0.9) / 1.4 system-ui, sans-serif;
   pointer-events: none;
 }
-/* Beside the open history it wraps onto more lines, clear of the closer view's button there too. */
+/* Beside the open history it wraps onto more lines. */
 .history:not([hidden]) ~ .behind-scenes {
-  max-width: calc(100% - var(--history-width) - 2 * var(--stats-inset) - 9em);
+  max-width: calc(100% - var(--history-width) - 2 * var(--stats-inset));
+}
+/* The open who's-who card has its place: it waits until that's closed. */
+.who-card:not([hidden]) ~ .behind-scenes {
+  display: none;
 }
 .behind-scenes p,
 .behind-scenes dl,

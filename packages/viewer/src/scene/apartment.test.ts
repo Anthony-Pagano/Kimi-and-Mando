@@ -1,5 +1,5 @@
 import type { Room } from "@kimi-mando/shared";
-import { Box3, Mesh, Vector3 } from "three";
+import { Box3, Color, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, type FurnitureSpec } from "../config/visuals";
 import { createApartment } from "./apartment";
@@ -71,11 +71,35 @@ describe("createApartment", () => {
   it("hangs what's on a wall right on one, or stands it on top", () => {
     const stretches = apartment.walls.children.flatMap((wall) => wall.children).map(boundsOf);
     const onWalls = VISUALS.apartment.furniture.filter((each) => each.onWall);
-    expect(onWalls.map(({ name }) => name)).toEqual(["couchLamp", "wallLamp", "window"]);
+    expect(onWalls.map(({ name }) => name)).toEqual(["couchLamp", "neonSign", "window"]);
     for (const spec of onWalls) {
       const [part] = apartment.furniture[spec.name]!.children;
       expect(stretches.some((wall) => wall.expandByScalar(0.001).intersectsBox(boundsOf(part!))), spec.name).toBe(true);
     }
+  });
+
+  it("hangs the neon sign on the bare wall over the island: clear of the window, under the wall's top, over the low wall beside it", () => {
+    const sign = boundsOf(apartment.furniture.neonSign!);
+    const window = boundsOf(apartment.furniture.window!);
+    expect(window.min.x - sign.max.x).toBeGreaterThan(0.1);
+    expect(sign.min.x).toBeGreaterThan(rooms.kitchen.x[0]);
+    expect(sign.max.y).toBeLessThan(walls[0]!.height - 0.05);
+    expect(sign.min.y).toBeGreaterThan(1);
+    // Flat on the wall: no more in Kimi's way than the window is.
+    expect(sign.max.z).toBeLessThanOrEqual(window.max.z);
+  });
+
+  it("lights the kitchen from the neon sign at least as brightly as the wall lamp it took the place of, from the same height and as far out", () => {
+    const light = apartment.lights["neonSign.light"]!;
+    const spec = specOf("neonSign").pieces![0]!.light!;
+    /** How bright a light looks: its strength, with green counting most and blue least, as for the eye. */
+    const bright = (color: string, intensity: number): number => {
+      const { r, g, b } = new Color(color);
+      return intensity * (0.2126 * r + 0.7152 * g + 0.0722 * b);
+    };
+    expect(bright(spec.color, spec.intensity)).toBeGreaterThanOrEqual(bright("#FFD9A0", 1.8));
+    expect(spec.reach).toBeGreaterThanOrEqual(4.5);
+    expect(light.getWorldPosition(new Vector3()).distanceTo(new Vector3(0.95, 1.62, -3.45))).toBeLessThan(0.5);
   });
 
   it("puts each piece of furniture in its room's group", () => {

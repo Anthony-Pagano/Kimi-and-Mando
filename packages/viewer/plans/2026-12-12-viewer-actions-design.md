@@ -54,7 +54,7 @@ The author, after seeing steps 0–10: "make it actually look like they're doing
 
 ## Anti-goals (a failure even if it "works")
 
-- **Labels instead of looks.** No floating text or emoji badges naming the action. Soft, rounded 3D particles in the comic tradition ("Z"s, hearts, stars, bubbles, steam) are allowed, but only on top of a pose and props that already read without them.
+- **Labels instead of looks.** No floating text or emoji badges naming the action. Soft, rounded 3D particles in the comic tradition ("Z"s, hearts, stars, bubbles, steam) are allowed, but only on top of a pose and props that already read without them. (Since then the author has chosen one exception, the neon sign in the kitchen: see `docs/decisions.md`. It's dark on the studio page, so the blind tests still go without words.)
 - **The viewer deciding things.** Everything shown comes from the state, the log, or the current action and how far through it is. The viewer never decides that the mess went down, that the phone was found, or anything else the world didn't say.
 - **Showing what isn't so.** Something that stays in the room (a note, the clothes, clutter) shows exactly when the state says it's there. An action's props show only while the action runs.
 - **Breaking the art style.** Only soft, rounded, matte toy shapes, in palette colours.

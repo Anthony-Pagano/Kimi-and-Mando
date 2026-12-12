@@ -43,6 +43,34 @@ export interface ClothPart {
   readonly glow?: string;
 }
 
+/** A bowl: hollow, and open at the top (a sink, a pan, the toilet). */
+export interface BowlPart {
+  readonly shape: "bowl";
+  /** Width (x), height (y), depth (z), outside, at its widest: the rim. */
+  readonly size: Vec3;
+  /** How round its corners are, seen from above; leave out for as round as can be (a circle, if it's as deep as it's wide). */
+  readonly corner?: number;
+  /** How thick its sides and its bottom are. The rim is rounded over. */
+  readonly wall: number;
+  /** How far in its sides curve on their way down to the foot: small for a tub, large for a soup bowl. */
+  readonly curve: number;
+  readonly at: Vec3;
+  readonly color: string;
+  readonly turn?: Vec3;
+  readonly glow?: string;
+}
+
+/** A pipe bent softly through some points, with round ends (a tap, a handle). The points are measured from `at`. */
+export interface PipePart {
+  readonly shape: "pipe";
+  readonly radius: number;
+  readonly path: readonly Vec3[];
+  readonly at: Vec3;
+  readonly color: string;
+  readonly turn?: Vec3;
+  readonly glow?: string;
+}
+
 /**
  * One rounded piece of a model (a couch is a base, a back, two arms and
  * cushions). Only rounded shapes exist, so nothing can have a sharp edge
@@ -118,6 +146,8 @@ export type Part =
       readonly turn?: Vec3;
       readonly glow?: string;
     }
+  | BowlPart
+  | PipePart
   | ClothPart;
 
 /** A point on the floor plan: [x, z]. */
@@ -267,6 +297,8 @@ const WALLS: readonly WallSpec[] = [
 const WOOD = { light: "#E0BE98", mid: "#C9A27E", dark: "#B88F6B" };
 const PORCELAIN = "#FFFFFF";
 const METAL = "#BFC7CC";
+/** Taps, knobs and the lamps' stands. */
+const BRASS = "#F2C14E";
 const GADGET = "#4A4A5A";
 /** His instant noodles: the cup, its coloured band and foil lid, the noodles and the soup under them. */
 const NOODLES = { cup: "#FFF6E8", band: "#E0603A", lid: "#F4F1EA", noodle: "#FFE08A", soup: "#E9B64A" };
@@ -321,6 +353,15 @@ function legs(x: number, z: number, height: number, radius: number, color: strin
     at: [legX!, height / 2, legZ!],
     color,
   }));
+}
+
+/** A kitchen cupboard standing on the floor, from one x to another, with a handle near its top on the side of the audience. */
+function cupboard(from: number, to: number, height: number): Part[] {
+  const middle = (from + to) / 2;
+  return [
+    { shape: "box", size: [to - from, height, 0.62], round: 0.05, at: [middle, height / 2, 0], color: "#F3E6D3" },
+    { shape: "capsule", radius: 0.02, length: 0.14, at: [middle, height - 0.13, 0.325], turn: [0, 0, 90], color: WOOD.mid },
+  ];
 }
 
 /**
@@ -556,16 +597,17 @@ const FURNITURE: readonly FurnitureSpec[] = [
   // --- Kitchen ---------------------------------------------------------------
   {
     // An island: he stands behind it, so he cooks and washes up facing the
-    // camera. Low enough to see his hands over it.
+    // camera. Low enough to see his hands over it. A row of cupboards, each
+    // a block of its own so a soft groove shows between them, with a gap in
+    // the row for the sink.
     name: "counter",
     room: "kitchen",
     at: [0.95, -1.95],
     parts: [
-      { shape: "box", size: [3, 0.64, 0.62], at: [0, 0.32, 0], color: "#F3E6D3" },
-      { shape: "box", size: [3.1, 0.06, 0.68], round: 0.03, at: [0, 0.67, 0], color: "#D9C7A0" },
-      { shape: "sphere", radius: 0.03, at: [-1, 0.5, 0.32], color: WOOD.mid },
-      { shape: "sphere", radius: 0.03, at: [0, 0.5, 0.32], color: WOOD.mid },
-      { shape: "sphere", radius: 0.03, at: [1, 0.5, 0.32], color: WOOD.mid },
+      { shape: "box", size: [2, 0.06, 0.68], round: 0.03, at: [-0.55, 0.67, 0], color: "#D9C7A0" },
+      { shape: "box", size: [0.4, 0.06, 0.68], round: 0.03, at: [1.35, 0.67, 0], color: "#D9C7A0" },
+      // Each cupboard, from one x to another, and its handle.
+      ...[[-1.5, -0.85], [-0.85, -0.2], [-0.2, 0.45], [1.15, 1.5]].flatMap(([from, to]) => cupboard(from!, to!, 0.65)),
     ],
   },
   {
@@ -633,28 +675,35 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
   {
-    // Sits in the counter top, turned to him, its tap on the far side.
+    // A deep white tub on a cupboard of its own, in the gap in the counter:
+    // its rim stands a little above the counter top, and its front shows
+    // between the cupboards, so it's a sink from any side. Turned to him; the
+    // tap stands on the far rim and bends over the tub towards him.
     name: "sink",
     room: "kitchen",
     at: [1.75, -1.95],
     turn: 180,
-    restsOn: "counter",
     parts: [
-      { shape: "box", size: [0.7, 0.04, 0.45], round: 0.02, at: [0, 0.71, 0], color: "#CFE6EA" },
-      { shape: "capsule", radius: 0.03, length: 0.25, at: [0, 0.86, -0.2], color: METAL },
-      { shape: "capsule", radius: 0.025, length: 0.15, at: [0, 0.98, -0.12], turn: [90, 0, 0], color: METAL },
+      { shape: "box", size: [0.7, 0.55, 0.62], round: 0.05, at: [0, 0.275, 0], color: "#F3E6D3" },
+      { shape: "capsule", radius: 0.02, length: 0.14, at: [0, 0.42, -0.325], turn: [0, 0, 90], color: WOOD.mid },
+      { shape: "bowl", size: [0.7, 0.24, 0.7], corner: 0.1, wall: 0.07, curve: 0.04, at: [0, 0.62, 0], color: PORCELAIN },
+      { shape: "cylinder", radius: 0.045, height: 0.02, at: [0, 0.575, 0.08], color: METAL },
+      // The tap: its neck, and a knob on each side.
+      { shape: "pipe", radius: 0.03, path: [[0, 0, 0], [0, 0.15, 0], [0, 0.231, 0.034], [0, 0.265, 0.115], [0, 0.231, 0.196], [0, 0.15, 0.23]], at: [0, 0.735, -0.305], color: BRASS },
+      { shape: "sphere", radius: 0.04, stretch: [1, 0.9, 1], at: [-0.13, 0.755, -0.305], color: BRASS },
+      { shape: "sphere", radius: 0.04, stretch: [1, 0.9, 1], at: [0.13, 0.755, -0.305], color: BRASS },
     ],
     pieces: [
       {
-        // Water running from the tap, and a heap of foam in the bowl.
+        // The tub full of water, more running in from the tap, and a heap of foam.
         name: "water",
         pivot: [0, 0.73, 0],
         parts: [
-          { shape: "capsule", radius: 0.014, length: 0.2, at: [0, 0.12, -0.03], color: "#BFE3F2" },
-          { shape: "sphere", radius: 0.12, stretch: [1.3, 0.5, 1], at: [-0.12, 0.035, 0.04], color: PORCELAIN },
-          { shape: "sphere", radius: 0.1, stretch: [1.2, 0.6, 1], at: [0.12, 0.035, 0.06], color: PORCELAIN },
-          { shape: "sphere", radius: 0.08, stretch: [1, 0.7, 1], at: [0.02, 0.04, 0.12], color: "#F1FAFD" },
-          { shape: "sphere", radius: 0.07, stretch: [1, 0.7, 1], at: [0.22, 0.025, -0.06], color: "#F1FAFD" },
+          { shape: "box", size: [0.58, 0.02, 0.58], round: 0.01, at: [0, -0.045, 0], color: "#BFE3F2" },
+          { shape: "capsule", radius: 0.016, length: 0.17, at: [0, 0.06, -0.075], color: "#BFE3F2" },
+          ...([[-0.17, 0.09, 0.1], [-0.04, 0.16, 0.09], [0.1, 0.14, 0.1], [0.2, 0.05, 0.075], [-0.2, -0.05, 0.07], [0.03, 0.06, 0.06]] as const).map(
+            ([x, z, radius], puff): Part => ({ shape: "sphere", radius, stretch: [1, 0.75, 1], at: [x, -0.02, z], color: puff % 2 ? "#F1FAFD" : PORCELAIN }),
+          ),
         ],
         on: "show",
       },
@@ -935,9 +984,15 @@ const FURNITURE: readonly FurnitureSpec[] = [
     room: "bathroom",
     at: [-3.2, 1.4],
     parts: [
-      { shape: "cylinder", radius: 0.09, height: 0.7, at: [0, 0.35, 0], color: PORCELAIN },
-      { shape: "cylinder", radius: 0.28, height: 0.16, at: [0, 0.78, 0], color: PORCELAIN },
-      { shape: "capsule", radius: 0.025, length: 0.1, at: [0, 0.92, -0.18], color: METAL },
+      // A foot, a stem, and a hollow bowl on top with a shelf along its back for the tap.
+      { shape: "cylinder", radius: 0.15, height: 0.05, at: [0, 0.025, 0], color: PORCELAIN },
+      { shape: "cylinder", radius: 0.085, height: 0.68, at: [0, 0.35, 0], color: PORCELAIN },
+      { shape: "bowl", size: [0.58, 0.22, 0.5], corner: 0.2, wall: 0.05, curve: 0.13, at: [0, 0.76, 0.03], color: PORCELAIN },
+      { shape: "box", size: [0.46, 0.1, 0.14], round: 0.04, at: [0, 0.835, -0.21], color: PORCELAIN },
+      { shape: "cylinder", radius: 0.032, height: 0.02, at: [0, 0.702, 0.02], color: METAL },
+      { shape: "pipe", radius: 0.024, path: [[0, 0, 0], [0, 0.05, 0], [0, 0.096, 0.019], [0, 0.115, 0.065], [0, 0.096, 0.111], [0, 0.05, 0.13]], at: [0, 0.88, -0.215], color: BRASS },
+      { shape: "sphere", radius: 0.032, stretch: [1, 0.9, 1], at: [-0.12, 0.895, -0.215], color: BRASS },
+      { shape: "sphere", radius: 0.032, stretch: [1, 0.9, 1], at: [0.12, 0.895, -0.215], color: BRASS },
     ],
   },
   {
@@ -4246,6 +4301,8 @@ export const VISUALS = {
     curveSegments: 32,
     /** Points along each rounded rim or corner curve. */
     rimSegments: 6,
+    /** Steps along a bent pipe between each two of its points. */
+    pipeSegments: 6,
     /** Points along each side of a cloth: more = smoother bumps. */
     clothSteps: 28,
     /** How tightly a cloth follows two bumps side by side: more = a sharper valley between them. */

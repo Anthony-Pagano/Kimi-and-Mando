@@ -1,7 +1,22 @@
-import { Box3, Color, MeshStandardMaterial, Raycaster, Vector3 } from "three";
+import { Box3, Color, MeshStandardMaterial, Raycaster, Vector3, type BufferGeometry } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, type Part } from "../config/visuals";
 import { makePart } from "./shapes";
+
+/** The sides of a shape's triangles that no other triangle shares: none, if it's closed all round. */
+function openSides(geometry: BufferGeometry): string[] {
+  const position = geometry.getAttribute("position");
+  const name = (index: number): string => [position.getX(index), position.getY(index), position.getZ(index)].map((n) => (n + 0).toFixed(5).replace("-0.00000", "0.00000")).join();
+  const corners = [...geometry.index!.array].map(name);
+  const sides = new Map<string, number>();
+  for (let i = 0; i < corners.length; i += 3) {
+    for (const [from, to] of [[0, 1], [1, 2], [2, 0]] as const) {
+      const side = [corners[i + from]!, corners[i + to]!].sort().join(" ");
+      sides.set(side, (sides.get(side) ?? 0) + 1);
+    }
+  }
+  return [...sides].filter(([, count]) => count < 2).map(([side]) => side);
+}
 
 /** The size of a mesh's own shape (before it's moved or turned). */
 function shapeSize(part: Part): Vector3 {
@@ -85,21 +100,39 @@ describe("makePart", () => {
     expect(heights(0.98, 0.48)).toEqual([]);
     expect(shapeSize(cloth).x).toBeCloseTo(2, 3);
     // No open edge: every side of every triangle is shared with another one.
-    const position = mesh.geometry.getAttribute("position");
-    const name = (index: number): string => [position.getX(index), position.getY(index), position.getZ(index)].map((n) => (n + 0).toFixed(5).replace("-0.00000", "0.00000")).join();
-    const corners = [...mesh.geometry.index!.array].map(name);
-    const sides = new Map<string, number>();
-    for (let i = 0; i < corners.length; i += 3) {
-      for (const [from, to] of [[0, 1], [1, 2], [2, 0]] as const) {
-        const side = [corners[i + from]!, corners[i + to]!].sort().join(" ");
-        sides.set(side, (sides.get(side) ?? 0) + 1);
-      }
-    }
-    expect([...sides.values()].filter((count) => count < 2)).toEqual([]);
+    expect(openSides(mesh.geometry)).toEqual([]);
     expect(mesh.morphTargetInfluences).toBeUndefined();
     const breathing = makePart({ ...cloth, bumps: [{ ...bump, breath: 0.1 }] }, VISUALS);
     breathing.morphTargetInfluences!.fill(1);
     expect(new Box3().setFromObject(breathing, true).max.y).toBeCloseTo(0.6, 2);
+  });
+
+  it("makes a bowl as big as asked, hollow down to the thickness of its bottom, and closed all round", () => {
+    const bowl: Part = { shape: "bowl", size: [0.6, 0.3, 0.4], corner: 0.1, wall: 0.05, curve: 0.08, at: [0, 0.15, 0], color: "#fff" };
+    for (const part of [bowl, { ...bowl, corner: undefined }]) {
+      expect(shapeSize(part).toArray().map((n) => +n.toFixed(3))).toEqual([0.6, 0.3, 0.4]);
+      const mesh = makePart(part, VISUALS);
+      mesh.updateMatrixWorld(true);
+      // Looking straight down: the first thing met is its top there (its skin faces outwards, or the ray would go through).
+      const topAt = (x: number, z: number): number | undefined => new Raycaster(new Vector3(x, 5, z), new Vector3(0, -1, 0)).intersectObject(mesh)[0]?.point.y;
+      expect(topAt(0.001, 0.002)).toBeCloseTo(0.05, 3);
+      expect(topAt(0.275, 0.002)).toBeCloseTo(0.3, 2);
+      expect(topAt(0.299, 0.199)).toBeUndefined();
+      expect(openSides(mesh.geometry)).toEqual([]);
+    }
+  });
+
+  it("bends a pipe through its points, round at both ends and closed all round", () => {
+    const pipe: Part = { shape: "pipe", radius: 0.03, path: [[0, 0, 0], [0, 0.3, 0], [0, 0.3, 0.2]], at: [0, 0, 0], color: "#fff" };
+    const mesh = makePart(pipe, VISUALS);
+    const box = new Box3().setFromObject(mesh, true);
+    // A radius past its first and last point, and as wide as it's thick.
+    expect(box.min.y).toBeLessThan(-0.02);
+    expect(box.max.z).toBeCloseTo(0.23, 2);
+    expect(box.max.x - box.min.x).toBeCloseTo(0.06, 3);
+    expect(openSides(mesh.geometry)).toEqual([]);
+    mesh.updateMatrixWorld(true);
+    expect(new Raycaster(new Vector3(5, 0.15, 0.001), new Vector3(-1, 0, 0)).intersectObject(mesh)[0]?.point.x).toBeCloseTo(0.03, 2);
   });
 
   it("rounds a cylinder's rims instead of leaving sharp edges", () => {

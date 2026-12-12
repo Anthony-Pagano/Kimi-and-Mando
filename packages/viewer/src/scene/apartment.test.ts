@@ -102,6 +102,25 @@ describe("createApartment", () => {
     expect(light.getWorldPosition(new Vector3()).distanceTo(new Vector3(0.95, 1.62, -3.45))).toBeLessThan(0.5);
   });
 
+  it("runs the kitchen tap's water from its mouth down into the tub, with the foam inside the rim", () => {
+    const { sink } = apartment.furniture;
+    const tub = boundsOf(sink!.children[specOf("sink").parts.findIndex(({ shape }) => shape === "bowl")]!);
+    const tap = boundsOf(sink!.children[specOf("sink").parts.findIndex(({ shape }) => shape === "pipe")]!);
+    const [water, stream, ...foam] = apartment.pieces["sink.water"]!.children.map(boundsOf);
+    const middle = stream!.getCenter(new Vector3());
+    // It starts inside the tap's neck, over the tub, and ends in the water.
+    expect(stream!.max.y).toBeGreaterThan(tap.max.y - 0.15);
+    expect(tap.containsPoint(new Vector3(middle.x, stream!.max.y, middle.z))).toBe(true);
+    expect(stream!.min.y).toBeLessThan(water!.max.y);
+    expect(water!.max.y).toBeLessThan(tub.max.y);
+    for (const each of [water!, stream!, ...foam]) {
+      expect(each.min.x).toBeGreaterThan(tub.min.x);
+      expect(each.max.x).toBeLessThan(tub.max.x);
+      expect(each.min.z).toBeGreaterThan(tub.min.z);
+      expect(each.max.z).toBeLessThan(tub.max.z);
+    }
+  });
+
   it("puts each piece of furniture in its room's group", () => {
     for (const spec of VISUALS.apartment.furniture) {
       expect(apartment.furniture[spec.name]!.parent).toBe(apartment.rooms[spec.room]);

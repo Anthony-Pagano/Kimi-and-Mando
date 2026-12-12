@@ -20,6 +20,7 @@ import {
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { degrees, type Part, type PartGroup, type Visuals } from "../config/visuals";
 import { clothGeometry } from "./cloth";
+import { bowlGeometry, pipeGeometry } from "./soft-shapes";
 
 /**
  * A cylinder with rounded rims. three.js's own cylinder has sharp edges, so
@@ -84,6 +85,10 @@ function makeGeometry(part: Part, visuals: Visuals): BufferGeometry {
       return new TorusGeometry(part.radius, part.tube, rounding.rimSegments * 2, rounding.curveSegments);
     case "slice":
       return slice(part, visuals);
+    case "bowl":
+      return bowlGeometry(part, visuals);
+    case "pipe":
+      return pipeGeometry(part, visuals);
     case "cloth":
       return clothGeometry(part, visuals);
   }

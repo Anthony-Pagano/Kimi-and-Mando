@@ -72,7 +72,7 @@ function everyScene(): Scene[] {
   return [...found.values()];
 }
 
-/** A solid thing, as its flat sides: a point is inside if it's behind every one. (All our shapes bulge outwards, so that holds.) */
+/** A solid thing, as its flat sides: a point is inside if it's behind every one. (Nearly all our shapes bulge outwards, so that holds. A hollow one, the sink's tub or a bent tap, counts as open: his hands belong in the tub.) */
 interface Solid {
   readonly name: string;
   readonly box: Box3;

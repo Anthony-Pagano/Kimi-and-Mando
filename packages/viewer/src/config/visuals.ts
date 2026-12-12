@@ -2392,6 +2392,7 @@ export const CLIP_NAMES = [
   "emptyMug",
   "teethInLens",
   "hairWontLie",
+  "slipSave",
   "shinySpot",
   "soapWins",
   "dogShake",
@@ -2622,6 +2623,7 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   emptyMug: DRAWN_STAND_INS.sit,
   teethInLens: DRAWN_STAND_INS.sit,
   hairWontLie: DRAWN_STAND_INS.talk,
+  slipSave: DRAWN_STAND_INS.talk,
   shinySpot: DRAWN_STAND_INS.talk,
   soapWins: DRAWN_STAND_INS.talk,
   dogShake: DRAWN_STAND_INS.talk,
@@ -9206,6 +9208,13 @@ const SOAP: readonly Part[] = [
   { shape: "sphere", radius: 0.02, at: [-0.04, 0.04, 0.02], color: "#FFFFFF" },
 ];
 
+/** Wet floor: a flat puddle with a bit of light on it. */
+const PUDDLE: readonly Part[] = [
+  { shape: "cylinder", radius: 0.3, height: 0.016, at: [0, 0, 0], color: "#A9DDF2", glow: "#23424F" },
+  { shape: "cylinder", radius: 0.17, height: 0.016, at: [0.24, -0.001, 0.12], color: "#A9DDF2", glow: "#23424F" },
+  { shape: "cylinder", radius: 0.15, height: 0.016, at: [-0.23, -0.001, -0.1], color: "#A9DDF2", glow: "#23424F" },
+  { shape: "cylinder", radius: 0.06, height: 0.004, at: [0.08, 0.009, 0.14], color: "#FFFFFF" },
+];
 /** The spot he has rubbed until it shines, lying flat, and his own face in it, its chin towards him. */
 const SHINY: readonly Part[] = [
   { shape: "cylinder", radius: 0.21, height: 0.012, at: [0, 0, 0], color: "#DDF6FF", glow: "#5A7E8C" },
@@ -9382,6 +9391,35 @@ const MANDO_BUSY_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       },
       hair2: anotherHair(6.05, [0.03, 0.47, 0.05], 8),
       hair3: anotherHair(6.2, [-0.16, 0.43, 0.04], 38),
+    },
+  },
+  // He slips on the wet floor, runs on the spot, saves it, and it was a dance all along.
+  slipSave: {
+    during: "deepClean",
+    // Not in the living area or the bathroom: there his arms swing into Kimi.
+    spots: ["cleanBedroom", "cleanKitchen"],
+    seconds: 6.4,
+    clip: "slipSave",
+    holds: [MOP_GOES_WITH_HAND],
+    faces: [
+      { at: 0.62, face: "guilty" },
+      { at: 2.9, face: "smug" },
+      { at: 4.4, face: "guilty" },
+      { at: 5.3, face: "bored" },
+    ],
+    things: {
+      puddle: {
+        parts: PUDDLE,
+        keys: [
+          { at: 0.05, on: "set", to: [0, 0.022, 0.16], size: [0, 0, 0] },
+          { at: 0.35, on: "set", to: [0, 0.022, 0.16] },
+          { at: 5.2, on: "set", to: [0, 0.022, 0.16] },
+          { at: 6.1, on: "set", to: [0, 0.022, 0.16], size: [0, 0, 0] },
+        ],
+      },
+      ...Object.fromEntries([0.8, 0.95, 1.1, 1.25, 1.4, 1.55, 1.7].map((at, i) => [`splash${i + 1}`, dropFlies(at, [i % 2 ? 0.12 : -0.12, 0.06, 0.2], [(i % 2 ? 1 : -1) * (0.45 + (i % 3) * 0.08), 0.05, 0.3 + (i % 3) * 0.12], 0.4)])),
+      ta: { parts: sparkle(0.16, "#F2C14E"), keys: twinkles(3.1, "left", [0.06, 0.16, 0], 0) },
+      da: { parts: sparkle(0.12, "#F2C14E"), keys: twinkles(3.4, "left", [-0.12, 0.2, 0.04], 0) },
     },
   },
   // He rubs one spot until he can see himself in it, admires himself, and steps on it.
@@ -10571,6 +10609,7 @@ const CHARACTERS = {
         emptyMug: "sit",
         teethInLens: "sit",
         hairWontLie: "stand",
+        slipSave: "stand",
         shinySpot: "stand",
         soapWins: "stand",
         dogShake: "stand",
@@ -10718,6 +10757,7 @@ const CHARACTERS = {
         emptyMug: "emptyMug",
         teethInLens: "teethInLens",
         hairWontLie: "hairWontLie",
+        slipSave: "slipSave",
         shinySpot: "shinySpot",
         soapWins: "soapWins",
         dogShake: "dogShake",

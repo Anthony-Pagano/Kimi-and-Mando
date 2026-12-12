@@ -126,6 +126,7 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
       body.position.set(rest.body.x + add.side, rest.body.y + add.bob * bobAt(time, motion) + add.up, rest.body.z + add.forward);
       stretchAt(time, flying, motion, body.scale, add.stretch);
       body.rotation.x = degrees(motion.lean) * flying + degrees(motion.listen.leanIn) * leaningIn + degrees(add.pitch);
+      body.rotation.y = degrees(add.spin);
       body.rotation.z = degrees(add.roll);
 
       // Wings: a running phase, so changing beat speed never makes them jump.

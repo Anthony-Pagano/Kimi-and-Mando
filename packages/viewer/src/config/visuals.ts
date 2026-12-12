@@ -2337,6 +2337,8 @@ export const KIMI_GESTURE_PARTS = [
   "forward",
   /** Longer along her body (0.3 = 30%), and thinner to match. */
   "stretch",
+  /** Her whole body round its own long axis, to her left (+) or right: a spin on the spot, or a roll like a log when she lies flat (`pitch` 90). */
+  "spin",
 ] as const;
 export type KimiGesturePart = (typeof KIMI_GESTURE_PARTS)[number];
 
@@ -3850,6 +3852,31 @@ export interface KimiActionGag {
   /** What she does: the action's own place, with another gesture and, if need be, something else in her paws. */
   readonly gesture: KimiGestureName;
   readonly holds?: KimiStage["holds"];
+  /** Which part of the action she has to be at for it (0 = the first, as its `stages` say). Left out: any. */
+  readonly part?: number;
+  /** A place of its own close by, where she goes for it, and back after. Left out: she stays where she is, and doesn't hop about. */
+  readonly at?: KimiSpotName;
+  /** What changes as the gag goes on, in order. Once it's over, all is as the action has it. */
+  readonly steps?: readonly KimiGagStep[];
+}
+
+/**
+ * One step of a gag of hers, from `after` seconds into it until the next one.
+ * What's left out is as the gag has it, or else the action: a step doesn't
+ * carry over from the one before.
+ * - `holds`: what she has with her (null: nothing);
+ * - `shows`: what of her work lies there, instead of what the action has lying there;
+ * - `effects`: the particles she lets out, instead of the action's;
+ * - `ringLight`: whether she has the ring light on;
+ * - `takes`: the thing of his she has in her paws for now, so it doesn't lie in its place too.
+ */
+export interface KimiGagStep {
+  readonly after: number;
+  readonly holds?: KimiHoldName | null;
+  readonly shows?: readonly KimiThingName[];
+  readonly effects?: readonly EffectName[];
+  readonly ringLight?: boolean;
+  readonly takes?: "controller" | "phone";
 }
 /** Her gags while she works on him: waiting, talking, praising, guilt and his failures. */
 const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {};

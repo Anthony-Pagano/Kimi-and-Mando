@@ -15,7 +15,7 @@ import type { WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS, isForced, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
-import { bigMomentForKimi, bigMomentForMando, fightMomentForKimi, fightMomentForMando, isRoutine, rememberBig, type LongTermMemory } from "../memory/long-term";
+import { fightMomentForKimi, fightMomentForMando, rememberBig, rememberEventForKimi, rememberEventForMando, type LongTermMemory } from "../memory/long-term";
 import { heardMando, kimiTurnEnded, NO_WATCH, syncWatch, uncovered, type LieWatch } from "../memory/lie-watch";
 import { rememberAction, type ShortTermMemory } from "../memory/short-term";
 import type { PromptFile } from "../prompt/prompt-file";
@@ -112,8 +112,7 @@ export function startRun(world: WorldState): RunState {
 
 const remember = (memory: ShortTermMemory, at: number, text: string | null) =>
   text === null ? memory : rememberAction(memory, { at, text });
-const keepBig = (memory: LongTermMemory, at: number, text: string | null, routine = false) =>
-  text === null ? memory : rememberBig(memory, routine ? { at, text, routine } : { at, text });
+const keepBig = (memory: LongTermMemory, at: number, text: string | null) => (text === null ? memory : rememberBig(memory, { at, text }));
 
 /** One step: the opening turns if the run hasn't begun, otherwise one tick and the turns it leads to. */
 export async function stepRun(state: RunState, options: StepOptions): Promise<RunState> {
@@ -195,8 +194,8 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
     const ownStart = event.type === "actionStarted" && !isForced(event.action);
     if (!ownStart) mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
     if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
-    mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, bigMomentForMando(event, world), isRoutine(event)) };
-    kimi = { ...kimi, longTerm: keepBig(kimi.longTerm, event.at, bigMomentForKimi(event), isRoutine(event)) };
+    mando = { ...mando, longTerm: rememberEventForMando(mando.longTerm, event, world) };
+    kimi = { ...kimi, longTerm: rememberEventForKimi(kimi.longTerm, event) };
     if (event.type === "itemFound" && event.caughtKimi) mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, uncovered(lies, event.item)) };
   }
   lies = syncWatch(lies, world);

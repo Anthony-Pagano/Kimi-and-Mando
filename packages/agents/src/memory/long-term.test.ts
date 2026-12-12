@@ -9,27 +9,30 @@ import {
   fightMomentForMando,
   longTermText,
   rememberBig,
+  rememberEventForKimi,
+  rememberEventForMando,
   rememberReflection,
+  type LongTermMemory,
 } from "./long-term";
 
 const AT = Date.parse("2026-12-15T21:00:00Z"); // Wed 16 Dec 08:00 Sydney
 const world = createWorld(AT);
 const finished = (action: string): WorldEvent => ({ type: "actionFinished", at: AT, action } as WorldEvent);
+const posted = (outcome: "flop" | "decent" | "viral", at = AT): WorldEvent => ({ type: "contentPosted", at, outcome, coins: 1, followers: 9 });
 
 describe("big moments", () => {
-  it("Mando keeps his big actions, a viral post, rent day and catching Kimi; not sleep or small things", () => {
+  it("Mando keeps his big actions, his posts, rent day and catching Kimi; not sleep or small things", () => {
     expect(bigMomentForMando(finished("workShift"), world)).toBe("finished workShift");
     expect(bigMomentForMando(finished("sleep"), world)).toBeNull();
     expect(bigMomentForMando(finished("scrollPhone"), world)).toBeNull();
-    expect(bigMomentForMando({ type: "contentPosted", at: AT, outcome: "viral", coins: 40, followers: 300 } as WorldEvent, world)).toContain("viral");
-    expect(bigMomentForMando({ type: "contentPosted", at: AT, outcome: "flop", coins: 0, followers: 2 } as WorldEvent, world)).toBeNull();
+    expect(bigMomentForMando(posted("viral"), world)).toContain("viral");
     expect(bigMomentForMando({ type: "rentPaid", at: AT, rent: 100, coinsLeft: 5 }, world)).toContain("rent came out");
     expect(bigMomentForMando({ type: "evicted", at: AT, coinsTaken: 40, followersLost: 10 }, world)).toContain("evicted");
     expect(bigMomentForMando({ type: "itemFound", at: AT, item: "controller", searching: true, caughtKimi: true }, world)).toContain("Kimi hid it");
     expect(bigMomentForMando({ type: "itemFound", at: AT, item: "controller", searching: true, caughtKimi: false }, world)).toBeNull();
   });
 
-  it("Kimi keeps his big actions, viral posts and rent day, but is never told he caught her", () => {
+  it("Kimi keeps his big actions, his posts and rent day, but is never told he caught her", () => {
     expect(bigMomentForKimi(finished("filmContent"))).toBe("Mando finished filmContent");
     expect(bigMomentForKimi(finished("sleep"))).toBeNull();
     expect(bigMomentForKimi({ type: "rentPaid", at: AT, rent: 100, coinsLeft: 5 })).toContain("rent came out");
@@ -44,6 +47,29 @@ describe("big moments", () => {
     expect(fightMomentForKimi("guiltTrip", "Rent, Mando.")).toBe('you guilt-tripped Mando: "Rent, Mando."');
     expect(fightMomentForKimi("bringUpPastFailures", "Like last week.")).toBe('you brought up Mando\'s past failures: "Like last week."');
     expect(fightMomentForKimi("encourageOrPraise", "Nice.")).toBeNull();
+  });
+});
+
+describe("a posted video", () => {
+  const texts = (memory: LongTermMemory) => memory.events.map((e) => e.text);
+  const his = (events: readonly WorldEvent[]) => events.reduce((m, e) => rememberEventForMando(m, e, world), EMPTY_LONG_TERM);
+  const hers = (events: readonly WorldEvent[]) => events.reduce(rememberEventForKimi, EMPTY_LONG_TERM);
+
+  it("its post takes the place of the filming, for both of them", () => {
+    const events = [finished("filmContent"), finished("workShift"), posted("flop", AT + 1)];
+    expect(texts(his(events))).toEqual(["finished workShift", "filmed and posted a video: flop, +1 coins, +9 followers"]);
+    expect(texts(hers(events))).toEqual(["Mando finished workShift", "Mando filmed and posted a video: flop, +1 coins, +9 followers"]);
+  });
+
+  it("a video still waiting to be posted is still remembered as filmed", () => {
+    const events = [finished("filmContent"), finished("filmContent"), posted("decent")];
+    expect(texts(his(events))).toEqual(["finished filmContent", "filmed and posted a video: decent, +1 coins, +9 followers"]);
+  });
+
+  it("only a viral one is a key moment; the rest are routine, like the filming was", () => {
+    expect(his([posted("flop")]).events[0]?.routine).toBe(true);
+    expect(his([posted("decent")]).events[0]?.routine).toBe(true);
+    expect(his([posted("viral")]).events[0]?.routine).toBeUndefined();
   });
 });
 

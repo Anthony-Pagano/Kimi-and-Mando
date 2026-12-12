@@ -46,6 +46,13 @@
 - **Spent on live runs:** $2.39 of $3. The key's usage was $1.42 at the start and is now $3.81.
 - **Stuck on:** nothing.
 
+## Fix: videos that don't exist (2026-12-12, branch `fix-phantom-videos`, waiting for review)
+
+- **What was wrong:** Mando reacted to a video he'd already posted. Kimi had written a content idea about it ("It just needs posting"), and ideas stay until he next films. Separately, long-term memory kept every filming but only viral posts.
+- **What changed:** Kimi can't write an idea while he's filming or has a video to post. Once a video is posted, the post replaces the filming in both agents' long-term memory.
+- **Not checked:** no live run with the AI yet.
+- **Known:** her plan for the day can still say "post the video" until midnight. No phantom came from a plan in the saved runs, so it's left alone.
+
 ## Current step
 
 **Steps 1 to 8 are done.** Next is your call: the balance findings and the prompt suggestions above. After that the roadmap (`design/roadmap.md`) has the 3D apartment and website (the viewer session's work), then visitor interaction and launch; saving moves to Postgres before going public. The viewer's live connection to the server is reviewed and merged too: to watch, run the server and open the viewer (see the Frontend section).

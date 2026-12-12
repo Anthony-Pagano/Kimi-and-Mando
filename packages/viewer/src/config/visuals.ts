@@ -4574,6 +4574,10 @@ export interface KimiGag {
   readonly seconds: number;
   readonly stage: Omit<KimiStage, "from">;
   readonly needsCloud?: boolean;
+  /** Things that are only there during it, as in her gags at what she does (`KimiActionGag.things`). */
+  readonly things?: KimiActionGag["things"];
+  /** A piece of furniture she pushes round, as in his gags (`MandoGag.turns`). */
+  readonly turns?: MandoGag["turns"];
 }
 
 /** Kimi home alone, with nothing to do (her moves are in `KIMI_GESTURES`). */

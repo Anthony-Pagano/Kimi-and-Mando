@@ -18,6 +18,8 @@ export interface GagStage {
   putBack(): void;
   /** Puts everything where the gag has it, `seconds` into it, with him standing (or sitting) `at` a point on the floor plan, `facing` so many degrees; null for no gag. Call it each frame, once he and the furniture have moved. */
   show(gag: MandoGag | null, seconds: number, at: FloorPoint, facing: number): void;
+  /** Turns a piece of the furniture as a gag has it, `seconds` into it: his, or one of Kimi's. Call it each frame, after `putBack`. */
+  turn(turns: NonNullable<MandoGag["turns"]>, seconds: number): void;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -37,6 +39,9 @@ export function createGagStage(mando: CharacterModel, apartment: Apartment, visu
   group.name = "gagThings";
   const furniture = (name: string): Object3D | undefined => apartment.pieces[name] ?? apartment.furniture[name];
   const things = new Map<MandoGag, ReadonlyMap<string, Object3D>>();
+  for (const [name, { turns }] of Object.entries<Pick<MandoGag, "turns">>({ ...visuals.gags.mandoHome, ...visuals.gags.kimi })) {
+    if (turns && !furniture(turns.piece)) throw new Error(`The gag "${name}" turns "${turns.piece}", but there's no such furniture`);
+  }
   for (const [name, gag] of Object.entries(visuals.gags.mandoHome)) {
     const built = new Map<string, Object3D>();
     for (const [thing, { parts }] of Object.entries(gag.things ?? {})) {
@@ -46,20 +51,27 @@ export function createGagStage(mando: CharacterModel, apartment: Apartment, visu
       built.set(thing, shape);
     }
     things.set(gag, built);
-    if (gag.turns && !furniture(gag.turns.piece)) throw new Error(`The gag "${name}" turns "${gag.turns.piece}", but there's no such furniture`);
     for (const piece of gag.hides ?? []) if (!apartment.pieces[piece]) throw new Error(`The gag "${name}" hides "${piece}", but no furniture has such a piece`);
   }
   const mover = createThingMover({ set: group, right: mando.pieces.gripRight!, left: mando.pieces.gripLeft!, head: mando.pieces.head! });
   let shown: MandoGag | null = null;
   /** Each piece out of sight now, and whether it was there to be seen before. */
   const hidden = new Map<Object3D, boolean>();
-  /** The piece he has knocked round, and how it stood before. */
+  /** The piece he has knocked round (or Kimi has pushed), and how it stood before. */
   let turned: Object3D | null = null;
   const stood = new Quaternion();
   const more = new Quaternion();
 
+  function turn({ piece, keys }: NonNullable<MandoGag["turns"]>, seconds: number): void {
+    if (turned) return;
+    turned = furniture(piece)!;
+    stood.copy(turned.quaternion);
+    turned.quaternion.multiply(more.setFromAxisAngle(UP, degrees(turnAt(keys, seconds))));
+  }
+
   return {
     group,
+    turn,
     putBack() {
       for (const [piece, visible] of hidden) piece.visible = visible;
       hidden.clear();
@@ -75,11 +87,7 @@ export function createGagStage(mando: CharacterModel, apartment: Apartment, visu
         if (!hidden.has(piece)) hidden.set(piece, piece.visible);
         piece.visible = false;
       }
-      if (gag.turns && !turned) {
-        turned = furniture(gag.turns.piece)!;
-        stood.copy(turned.quaternion);
-        turned.quaternion.multiply(more.setFromAxisAngle(UP, degrees(turnAt(gag.turns.keys, seconds))));
-      }
+      if (gag.turns) turn(gag.turns, seconds);
       if (!gag.things) return;
       group.position.set(x, visuals.apartment.floorThickness, z);
       group.rotation.y = degrees(facing);

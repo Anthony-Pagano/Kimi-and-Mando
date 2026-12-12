@@ -19,7 +19,7 @@ import { createGagStage } from "./gag-stage";
 import { gagClip, gagFace, gagHolds, hisGagsFor } from "./home-gags";
 import { createKimiFlight } from "./kimi-flight";
 import { thingsLeft } from "./kimi-now";
-import { createKimiProps } from "./kimi-props";
+import { createKimiProps, type KimiGagNow } from "./kimi-props";
 import { placeholderMando, type MandoModel } from "./load-mando";
 import { createMandoAnimator } from "./mando-animator";
 import { createMandoClothes } from "./mando-clothes";
@@ -590,6 +590,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     return moves.pose;
   }
 
+  /** The gag she's having home alone, in her place for it, and how many seconds into it she is; or null. */
+  const aloneIn = (): KimiGagNow | null => (turns.on?.who === "kimi" && flight.atGag === turns.on.name ? { name: turns.on.name, seconds: turns.on.seconds } : null);
+
   function moveKimi(seconds: number): void {
     if (world === null) return;
     // His pieces' places in the room are only current after this; the renderer does the same each frame.
@@ -615,7 +618,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
       mood: moods.kimi,
     });
-    kimiProps.show({ holds: flight.holds, things: new Set([...left, ...(pickingUp ? [pickingUp] : []), ...flight.things]), gag: flight.inGag });
+    kimiProps.show({ holds: flight.holds, things: new Set([...left, ...(pickingUp ? [pickingUp] : []), ...flight.things]), gag: flight.inGag ?? aloneIn() });
     // His head's part in her gag, from its first moment; broken off, he looks back.
     const gagOfHers = flight.inGag?.name ?? null;
     if (gagOfHers !== herGagShown) {
@@ -708,6 +711,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       showRoom();
       reactions.update(seconds);
       gagStage.show(gagShown, gagInto, moves.position, moves.facing);
+      const hers = aloneIn();
+      const pushed = hers && kimiAlone[hers.name]!.turns;
+      if (pushed) gagStage.turn(pushed, hers.seconds);
       particles.update(seconds);
     },
   };

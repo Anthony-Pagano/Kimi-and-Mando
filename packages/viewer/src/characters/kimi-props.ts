@@ -6,12 +6,12 @@
 // are here too: they follow their list of moments, as the cloud's do.
 
 import { Group, Object3D } from "three";
-import { degrees, type CloudKey, type KimiHold, type KimiHoldName, type KimiThingMoment, type KimiThingName, type Visuals } from "../config/visuals";
+import { degrees, type CloudKey, type KimiActionGag, type KimiHold, type KimiHoldName, type KimiThingMoment, type KimiThingName, type Visuals } from "../config/visuals";
 import { buildThing, createThingMover } from "../scene/moving-things";
 import { buildGroup } from "../scene/shapes";
 import type { CharacterModel } from "./models";
 
-/** The gag at home that she's in the middle of, and how many seconds into it. */
+/** The gag she's in the middle of, at what she does or home alone, and how many seconds into it. */
 export interface KimiGagNow {
   readonly name: string;
   readonly seconds: number;
@@ -68,7 +68,7 @@ export function createKimiProps(kimi: CharacterModel, visuals: Visuals): KimiPro
     return tip;
   }
   const mover = createThingMover({ set: kimi.root, head: hands, left: wingTip(1), right: wingTip(-1) });
-  const inGags = Object.entries(visuals.gags.kimiHome).flatMap(([gag, spec]) =>
+  const inGags = Object.entries<Pick<KimiActionGag, "things">>({ ...visuals.gags.kimi, ...visuals.gags.kimiHome }).flatMap(([gag, spec]) =>
     Object.entries(spec.things ?? {}).map(([name, { parts, keys }]) => {
       const thing = buildThing(name, parts, visuals);
       thing.visible = false;

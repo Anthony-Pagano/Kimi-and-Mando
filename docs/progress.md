@@ -239,11 +239,12 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 
 - Looks, round 2, part two: Mando's clips (2026-12-12, waiting for review). Spec: `plans/2026-12-12-viewer-looks-mando.md`, sections B and C.
   - New movements, so each action is told apart: he stirs, scrubs, lathers up, mops, carries boxes (on the way to the door too), eats with a fork or chopsticks, games, types, films at the desk or with his phone held out, and searches.
-  - Three phone poses (slumped scrolling, phone up and "sent!", peering at the numbers), the phone's edge shining in a colour for each.
+  - Four ways with his phone (slumped scrolling, punching it up when a post is sent, peering at the numbers, at his ear to order), its edge shining in a colour for each.
   - Asleep: eyes shut whatever his mood, slow breathing, and a blanket for a night's sleep but not for a nap.
   - His legs hang in front of every seat, and the TV no longer hides them when he talks in the kitchen.
   - Tests measure the real model: the spatula's blade in the pan, the sponge on the plate, the mop on the floor, the fork at his mouth, claws on the keys, his legs under the blanket.
   - Polish: the blanket follows his belly and feet, with its top folded over; his breathing shows, with or without it; talking while standing has three clear poses; he searches with a slow look each way, hands on hips; his nose stays clear of his phone; with nothing to do he shifts his weight and scratches his belly.
+  - After the clips' review: his hands keep out of Kimi's place, the furniture and the walls, checked at every place he does each thing (`src/characters/mando-reach.test.ts`); watching TV, he taps a foot, tips his head and scratches his belly.
 
 - Looks, round 2: Kimi (2026-12-12, waiting for review). Spec: `plans/2026-12-12-viewer-looks-kimi.md`; where we left it is in `decisions.md`.
   - All 14 of her actions look different. The four ways she talks to him differ in height, in which way she's turned, and by hearts or a grey cloud. The rest have her at work: writing with a pencil, fussing round the ring light until it flickers on, prepping a meal between the fridge and the island, carrying his clothes to the door, tidying low over the floor with a cloth in every room, and carrying off his phone or the controller.

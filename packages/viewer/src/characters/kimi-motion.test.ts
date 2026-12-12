@@ -86,6 +86,23 @@ describe("Kimi's animator", () => {
     });
   });
 
+  it("gestures with one wing up and the other down, then the other way round, as she talks", () => {
+    const kimi = createKimi(VISUALS);
+    const animator = createKimiAnimator(kimi, VISUALS);
+    const left = kimi.pieces.wingLeft!;
+    const right = kimi.pieces.wingRight!;
+    const [restLeft, restRight] = [left.rotation.z, right.rotation.z];
+    /** How much higher her left wing is than her right one, in degrees. */
+    const apart: number[] = [];
+    let seconds = 0;
+    collect(6, () => {
+      animator.update(FRAME, { speed: 0, lookAt: null, speaker: null, gesture: { name: "talk", seconds: (seconds += FRAME) } });
+      apart.push((left.rotation.z - restLeft + (right.rotation.z - restRight)) / degrees(1));
+    });
+    expect(Math.max(...apart)).toBeGreaterThan(80);
+    expect(Math.min(...apart)).toBeLessThan(-80);
+  });
+
   it("leans forward into her flight, more at top speed, up to the lean limit", () => {
     const kimi = createKimi(VISUALS);
     const animator = createKimiAnimator(kimi, VISUALS);

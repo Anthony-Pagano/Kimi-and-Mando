@@ -183,6 +183,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const { distance, direction } = stage.comesRound || view.mando.talking ? talking : config.beside;
       goal.copy(view.mando.head).addScaledVector(offset.set(...direction).normalize(), distance);
       goal.y += up[view.mando.pose];
+      const over = stage.staysAbove;
+      if (over && Math.hypot(goal.x - over.at[0], goal.z - over.at[1]) < over.within) goal.y = Math.max(goal.y, floor + over.up);
       // Not in a wall or a door he's walking past.
       steering.clear(goal);
     } else if (at === "wander") {

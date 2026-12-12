@@ -1012,8 +1012,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
 export const EFFECT_NAMES = [
   "kimiSmoke",
   "kimiFlame",
+  "speech",
   "hearts",
-  "gloomCloud",
   "sparkles",
   "cookSteam",
   "dishBubbles",
@@ -1032,7 +1032,7 @@ export const EFFECT_NAMES = [
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
 /** The shapes a particle can have. */
-export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "cloud" | "sparkle" | "star" | "arrow";
+export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "speechLines" | "cloud" | "sparkle" | "star" | "arrow";
 
 /**
  * A particle's shape, about 1 from its middle to its edge (an effect's
@@ -1040,9 +1040,10 @@ export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "cl
  * blur that melts away towards its edge (a see-through ball has a hard
  * outline, so steam made of them looks like a pile of discs).
  * `facesCamera`: a flat shape that always turns to the camera, so it can be
- * read from anywhere (a soft one always does).
+ * read from anywhere (a soft one always does). `pointsAhead`: its front (+z)
+ * goes the way the front of what let it out was turned just then.
  */
-export type ParticleShape = { readonly parts: readonly Part[]; readonly facesCamera?: boolean } | { readonly parts: "soft" };
+export type ParticleShape = { readonly parts: readonly Part[]; readonly facesCamera?: boolean; readonly pointsAhead?: boolean } | { readonly parts: "soft" };
 
 const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
   ball: { parts: [{ shape: "sphere", radius: 1, at: [0, 0, 0], color: "#FFFFFF" }] },
@@ -1051,6 +1052,18 @@ const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
   heart: {
     facesCamera: true,
     parts: [1, -1].map((side) => ({ shape: "capsule", radius: 0.46, length: 0.72, at: [side * 0.3, 0.08, 0], turn: [0, 0, side * -42], color: "#FFFFFF" })),
+  },
+  // Three short lines fanning out forwards and up and down, as a comic draws a voice.
+  speechLines: {
+    pointsAhead: true,
+    parts: [42, 0, -42].map((up) => ({
+      shape: "capsule",
+      radius: 0.14,
+      length: 0.55,
+      at: [0, 0.85 * Math.sin(degrees(up)), 0.85 * Math.cos(degrees(up))],
+      turn: [90 - up, 0, 0],
+      color: "#FFFFFF",
+    })),
   },
   // A soft four-pointed twinkle: two crossed pills, the upright one longer.
   sparkle: {
@@ -1143,6 +1156,9 @@ export interface EffectSpec {
   readonly burst?: number;
 }
 
+/** How long each thing Kimi says to him lasts, in seconds: her wings, her bounce and the lines by her snout keep time with it. A whole number of them fits in a minute, so they do on a page opened in the middle too (`LONG_AGO`). */
+const PHRASE = 0.8;
+
 /** Just in front of Kimi's snout, in her head's frame. */
 const SNOUT: EffectSource = { of: "kimi", name: "head", at: [0, 0.07, 0.13] };
 
@@ -1193,6 +1209,20 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     opacity: [0.95, 0],
     glow: 1,
   },
+  // Kimi talking: three short lines out of her snout with each phrase, gone before the next.
+  speech: {
+    shape: "speechLines",
+    from: SNOUT,
+    spread: [0, 0, 0],
+    colors: ["#FFFFFF"],
+    every: PHRASE,
+    life: 0.8 * PHRASE,
+    velocity: [0, 0, 0],
+    drift: 0,
+    size: [0.1, 0.13],
+    opacity: [1, 0.7],
+    glow: 0.8,
+  },
   // Kimi praising him: soft pink hearts rising from her, about three at a time.
   hearts: {
     shape: "heart",
@@ -1206,20 +1236,6 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     size: [0.05, 0.075],
     opacity: [1, 0.5],
     glow: 0.45,
-  },
-  // Kimi bringing up his failures: one small grey cloud above her head. Each lasts only a moment and the next takes its place, so it keeps up with her.
-  gloomCloud: {
-    shape: "cloud",
-    from: { of: "kimi", name: "head", at: [0, 0.1, 0], above: 0.24 },
-    spread: [0, 0, 0],
-    colors: ["#8B8699"],
-    every: 0.05,
-    life: 0.1,
-    velocity: [0, 0, 0],
-    drift: 0,
-    size: [0.14, 0.14],
-    opacity: [1, 1],
-    glow: 0.15,
   },
   // Kimi scrubbing the floor: white and gold twinkles popping up round her.
   sparkles: {
@@ -2097,8 +2113,10 @@ const KIMI_SPOTS = {
   cameraBack: { room: "bedroom", at: [-0.72, -2.72], up: 1, towards: [-1.3, -2.4] },
   // The far end of the desk, to the right of the ring light as the audience sees it: at the near end she'd be in front of Mando when he sits there.
   desk: { room: "bedroom", at: [-1.35, -3], up: 0.89, facing: 36 },
+  // The same, a little higher: the sheet with her idea is propped up.
+  deskPropped: { room: "bedroom", at: [-1.33, -2.97], up: 0.94, facing: 36 },
   // Beside the ring light, at its top right as the audience sees it.
-  ringSide: { room: "bedroom", at: [-0.95, -2.78], up: 1, towards: [-1.3, -2.56] },
+  ringSide: { room: "bedroom", at: [-1.04, -2.72], up: 1.05, towards: [-1.3, -2.56] },
   // Before the fridge, out of its door's way, and the clear bit of the island between the stove and the sink.
   fridge: { room: "kitchen", at: [4.85, -2.2], up: 1.05, towards: [4.7, -3.5] },
   island: { room: "kitchen", at: [0.86, -1.95], up: 0.8, towards: [0.86, -1.95] },
@@ -2143,6 +2161,8 @@ export const KIMI_GESTURE_PARTS = [
   /** Her wings: up (+) or drooping, and swept back against her body. */
   "wingLift",
   "wingFold",
+  /** One wing against the other: her left up and her right down (+), or the other way round, as hands go while talking. */
+  "wingsApart",
   /** Her tail, round to one side (+) or the other. */
   "tail",
   /** Her place: to her left (+) or right, up or down, and forward or back, in metres. */
@@ -2213,12 +2233,18 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   sigh: { pose: { up: -0.22, pitch: 14, nod: 26, wingLift: -35 }, wingSpeed: 0.5, wingSwing: 8 / 35, bob: 0, moves: [{ part: "up", by: -0.06, shape: "loop", lasts: 1.6 }] },
   // Not speaking to him: nose in the air, wings folded flat, tail lashing.
   snub: { pose: { pitch: -18, nod: -16, wingLift: -45, wingFold: 60 }, wingSwing: 8 / 35, sway: 0, bob: 0.5, moves: [{ part: "tail", by: 55, shape: "swing", lasts: 1, every: 1.1 }] },
-  // Level with him, leaning in, head bobbing in bursts as she talks, and a little closer with each.
+  // Level with him, turned to the audience so both her wings show, but her head to him. A phrase every `PHRASE` seconds, with one wing thrown up as a hand would be, then the other, and a bounce of her whole body.
   talk: {
-    pose: { pitch: 18, nod: -8, wingLift: 17 },
+    pose: { pitch: 6, headTurn: -80, nod: -8, wingLift: 5 },
+    wingSwing: 0.15,
+    bob: 0.5,
     moves: [
-      { part: "nod", by: 8, shape: "swing", lasts: 1.2, every: 1.7, times: 2 },
-      { part: "forward", by: 0.06, shape: "hold", lasts: 1.2, every: 1.7 },
+      { part: "wingsApart", by: 45, shape: "hold", lasts: PHRASE, every: 2 * PHRASE },
+      { part: "wingsApart", by: -45, shape: "hold", lasts: PHRASE, every: 2 * PHRASE, after: PHRASE },
+      { part: "roll", by: 12, shape: "hold", lasts: PHRASE, every: 2 * PHRASE },
+      { part: "roll", by: -12, shape: "hold", lasts: PHRASE, every: 2 * PHRASE, after: PHRASE },
+      { part: "up", by: 0.08, shape: "loop", lasts: PHRASE, every: PHRASE },
+      { part: "nod", by: 12, shape: "loop", lasts: PHRASE, every: PHRASE, times: 2 },
     ],
   },
   // High and open: leaning back, wings wide and fast, with a little upright loop.
@@ -2245,12 +2271,16 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   frozen: { pose: { wingLift: -45, wingFold: 60, pitch: -8, stretch: 0.08 }, wingSpeed: 0, wingSwing: 0, bob: 0, sway: 0 },
   // Nobody has worked out it was her: nose in the air, looking anywhere but at him.
   innocent: { pose: { headTurn: -60, nod: -25, pitch: -8 }, sway: 1.6 },
-  // Low and bowed, wings drooping, sinking a little with each sigh. Standing, his elbow swings out as he talks, so she hangs back from him (she's half turned: away is back and to her left).
+  // Reading out a long list that hangs from her paws: her head goes down it a step at a time, and back up; then she looks at him. Standing, his elbow swings out as he talks, so she hangs back from him (she's turned to the audience: away is to her left).
   failures: {
-    pose: { up: -0.2, forward: -0.12, side: 0.12, pitch: 14, nod: 26, wingLift: -35 },
-    wingSpeed: 0.5,
-    wingSwing: 8 / 35,
-    moves: [{ part: "up", by: -0.04, shape: "loop", lasts: 2, every: 2 }],
+    pose: { up: 0.13, side: 0.17, pitch: 8, nod: 10, wingLift: 10 },
+    wingSpeed: 0.7,
+    bob: 0.5,
+    moves: [
+      ...[0, 0.7, 1.4].map((after): KimiMove => ({ part: "nod", by: 14, shape: "hold", lasts: 2.4 - after, every: 4, after })),
+      { part: "headTurn", by: -75, shape: "hold", lasts: 1.4, every: 4, after: 2.5 },
+      { part: "nod", by: -14, shape: "hold", lasts: 1.4, every: 4, after: 2.5 },
+    ],
   },
   // Bent right down over her paper, small quick strokes from side to side, then a lift to look at it.
   scribble: {
@@ -2480,6 +2510,8 @@ export interface KimiStage {
   readonly ringLight?: "flickers" | "on";
   /** Beside Mando, she comes round to where he can look at her (`beside.talking`). */
   readonly comesRound?: boolean;
+  /** Near this point on the floor plan (nearer than `within` metres), she keeps at least `up` metres above the floor, so what she holds isn't in front of what's there. */
+  readonly staysAbove?: { readonly at: FloorPoint; readonly within: number; readonly up: number };
 }
 
 /**
@@ -2686,6 +2718,32 @@ const PROPS = {
 /** Paper, the blue of what Kimi writes on it, and a faint glow that keeps it bright in the shade (it's small, and has to be found at a glance). */
 const PAPER = { white: "#FFFFFF", whiteGlow: "#57534E", yellow: "#FFD84A", yellowGlow: "#6B5410", blue: KIMI_COLORS.body };
 
+/** A big dark play sign, as on a video, pointing to +x. It shows on both sides of a thin sheet. */
+const PLAY_SIGN: readonly Part[] = (
+  [
+    // Its three sides, then the lines that fill it: [x, y, length, turn].
+    [-0.055, 0, 0.14, 0],
+    [0.006, 0.036, 0.14, 60],
+    [0.006, -0.036, 0.14, -60],
+    [-0.028, 0, 0.1, 0],
+    [0, 0, 0.05, 0],
+    [0.025, 0, 0.02, 0],
+  ] as const
+).map(([x, y, length, turn]) => ({ shape: "capsule", radius: 0.02, length, at: [x, y, 0], turn: [0, 0, turn], color: GADGET }));
+
+/** Her idea for a video, standing up. */
+const IDEA_SQUARE: readonly Part[] = [{ shape: "box", size: [0.26, 0.26, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }, ...PLAY_SIGN];
+
+/** Everything he has got wrong: a long sheet hanging from its top edge, curled up at the end, with a red cross at each line. */
+const FAILURE_LIST: readonly Part[] = [
+  { shape: "box", size: [0.27, 0.62, 0.014], round: 0.006, at: [0, -0.31, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+  { shape: "capsule", radius: 0.028, length: 0.215, at: [0, -0.63, 0.014], turn: [0, 0, 90], color: PAPER.white, glow: PAPER.whiteGlow },
+  ...[-0.1, -0.24, -0.38, -0.52].flatMap((y): Part[] => [
+    ...[45, -45].map((turn): Part => ({ shape: "capsule", radius: 0.014, length: 0.085, at: [-0.065, y, 0.008], turn: [0, 0, turn], color: "#E23B3B", glow: "#5A1010" })),
+    { shape: "capsule", radius: 0.012, length: 0.07, at: [0.06, y, 0.006], turn: [0, 0, 90], color: "#8B8699" },
+  ]),
+];
+
 /**
  * What Kimi holds or carries. Each is measured from between her feet as she
  * hovers level (x to her left, y up, z forward), and hangs there however
@@ -2695,27 +2753,33 @@ const KIMI_HOLDS = {
   pencil: {
     name: "pencil",
     pivot: [0, -0.12, 0.15],
-    turn: [-35, 0, 0],
+    // Out past her right paw, not up into her belly.
+    turn: [-10, 0, 42],
     parts: [
-      { shape: "capsule", radius: 0.016, length: 0.1, at: [0, 0.095, 0], color: "#F2A93A" },
+      { shape: "capsule", radius: 0.017, length: 0.2, at: [0, 0.145, 0], color: "#F2A93A" },
       { shape: "sphere", radius: 0.013, stretch: [1, 1.8, 1], at: [0, 0.022, 0], color: GADGET },
     ],
   },
   ideaSquare: {
     name: "ideaSquare",
-    pivot: [0, -0.16, 0.02],
-    parts: [{ shape: "box", size: [0.26, 0.26, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }],
+    // Out in front of her, between her paws, its sign towards the audience as she flies to the ring light.
+    pivot: [0, 0.08, 0.2],
+    turn: [0, 75, 0],
+    parts: IDEA_SQUARE,
   },
+  // From both paws, down past her feet.
+  failureList: { name: "failureList", pivot: [0, 0.1, 0.13], turn: [0, 35, 0], parts: FAILURE_LIST },
   // Under her claws, on the floor she's cleaning.
   cloth: { name: "cloth", pivot: [0, -0.13, 0.05], parts: [{ shape: "box", size: [0.26, 0.03, 0.2], round: 0.014, at: [0, 0, 0], color: "#FFD23F" }] },
   mealOpen: { name: "mealOpen", pivot: [0, -0.2, 0.02], parts: MEAL_OPEN },
   mealShut: { name: "mealShut", pivot: [0, -0.22, 0.02], parts: MEAL_SHUT },
   workPile: { name: "workPile", pivot: [0, -0.33, 0.02], parts: WORK_PILE },
   // Hanging by one edge, so its face shows: flat, it would be a thin dark line.
-  controller: { name: "carriedController", pivot: [0, -0.1, 0.03], turn: [55, 0, 0], parts: PROPS.controller.parts },
+  controller: { name: "carriedController", pivot: [0, -0.05, 0.06], turn: [55, 0, 0], parts: PROPS.controller.parts },
   phone: {
     name: "carriedPhone",
-    pivot: [0, -0.14, 0.03],
+    // Its top edge in front of her feet, so she has hold of it.
+    pivot: [0, -0.06, 0.07],
     parts: [
       { shape: "box", size: [0.12, 0.21, 0.022], round: 0.01, at: [0, 0, 0], color: GADGET },
       { shape: "box", size: [0.1, 0.18, 0.01], round: 0.004, at: [0, 0, 0.009], color: "#7FA6D9" },
@@ -2747,8 +2811,8 @@ const KIMI_THINGS = {
       ...[-0.07, 0, 0.07].map((z): Part => ({ shape: "box", size: [0.24, 0.006, 0.022], round: 0.002, at: [0, 0.007, z], color: PAPER.blue })),
     ],
   },
-  // Her idea for a video: a big yellow square.
-  ideaPaper: { at: [-1.26, 0.775, -2.87], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.28, 0.012, 0.28], round: 0.005, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
+  // Her idea for a video: a big yellow square with a play sign, its far edge propped up so the audience sees the sign.
+  ideaPaper: { at: [-1.26, 0.83, -2.83], turn: [-66, 36, 0], parts: IDEA_SQUARE },
   // The meal on the island while she works on it: its lid lying beside it, then on.
   mealOpen: {
     at: [0.86, 0.7, -1.95],
@@ -2786,8 +2850,8 @@ const KIMI_THINGS = {
       })),
     ],
   },
-  // Her content idea, stuck to the ring light's top right.
-  ideaSquare: { at: [-1.25, 1.17, -2.55], turn: [0, 60, 0], parts: [{ shape: "box", size: [0.26, 0.26, 0.02], round: 0.007, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
+  // Her content idea, stuck to the ring light's top right: its left edge is against the ring.
+  ideaSquare: { at: [-1.27, 1.17, -2.57], turn: [0, 66, 0], parts: IDEA_SQUARE },
 } as const satisfies Record<string, KimiThing>;
 export type KimiThingName = keyof typeof KIMI_THINGS;
 
@@ -2958,11 +3022,12 @@ const ROUND_THE_MEAL: readonly Vec3[] = [
 /** How each of Kimi's actions looks (packages/viewer/plans/2026-12-12-viewer-looks-kimi.md). */
 const KIMI_LOOKS = {
   wait: all({ at: "mando", gesture: "fidget" }),
-  // The four ways she talks to him are told apart by height and by which way she's turned: her head is too small to see.
-  talkToMando: all({ at: "mando", comesRound: true, turned: 0, gesture: "talk" }),
+  // The four ways she talks to him are told apart by height, by which way she's turned and by what comes with it: her head is too small to see.
+  talkToMando: all({ at: "mando", comesRound: true, turned: 100, gesture: "talk", effects: ["speech"] }),
   encourageOrPraise: all({ at: "mando", comesRound: true, turned: 0, gesture: "praise", effects: ["hearts"] }),
   guiltTrip: all({ at: "mando", comesRound: true, turned: 180, gesture: "guilt", effects: ["kimiSmoke"] }),
-  bringUpPastFailures: all({ at: "mando", comesRound: true, turned: 45, gesture: "failures", effects: ["gloomCloud"] }),
+  // While he films, the ring light is right where her list would hang: she holds it over that.
+  bringUpPastFailures: all({ at: "mando", comesRound: true, turned: 80, gesture: "failures", holds: "failureList", staysAbove: { at: [-1.3, -2.4], within: 0.5, up: 1.72 } }),
   // He's always asleep, so she goes on tiptoe.
   hidePhone: {
     stages: hiding("phone", "nightstand", "pastPillow", "tiptoe", 0.5),
@@ -2973,7 +3038,7 @@ const KIMI_LOOKS = {
   makePlan: all({ at: "desk", gesture: "scribble", holds: "pencil", shows: ["planPaper"] }),
   prepareContentIdea: {
     stages: [
-      { from: 0, at: "desk", gesture: "scribble", holds: "pencil", shows: ["ideaPaper"] },
+      { from: 0, at: "deskPropped", gesture: "scribble", holds: "pencil", shows: ["ideaPaper"] },
       // Then she takes it to the ring light and sticks it on.
       { from: 0.6, at: "ringSide", flying: "carry", gesture: "putDown", holds: "ideaSquare", letsGoAfter: 0.4, leaves: "ideaSquare" },
     ],

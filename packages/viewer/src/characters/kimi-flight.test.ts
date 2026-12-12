@@ -2,7 +2,7 @@
 // the director on the real apartment.
 
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
-import { Vector3 } from "three";
+import { Box3, Mesh, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, degrees } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
@@ -55,6 +55,11 @@ const headOf = (director: Director): Vector3 => {
   director.mando.root.updateMatrixWorld(true);
   return director.mando.pieces.head!.localToWorld(new Vector3(0, VISUALS.characters.mando.headMiddle, 0));
 };
+/** The audience's right, on the floor plan, from the camera's first place. */
+function audiencesRight(): Vector3 {
+  const { position, target } = VISUALS.camera;
+  return new Vector3(position[2] - target[2], 0, target[0] - position[0]).normalize();
+}
 /** How many of an effect's particles are out. */
 const particles = (director: Director, name: string): number =>
   director.group.getObjectByName("particles")!.getObjectByName(name)!.children.filter((each) => each.visible).length;
@@ -96,14 +101,56 @@ describe("the four ways Kimi talks to him", () => {
       }),
     ) as Record<(typeof TALKS)[number], { height: number; turned: number }>;
     expect(seen.encourageOrPraise.height).toBeGreaterThan(seen.talkToMando.height + 0.1);
-    expect(seen.bringUpPastFailures.height).toBeLessThan(seen.talkToMando.height - 0.15);
-    expect(seen.talkToMando.turned).toBeLessThan(degrees(10));
+    // Both turned to the audience: to see her wings as she talks, and to see the list.
+    expect(seen.talkToMando.turned).toBeGreaterThan(degrees(60));
+    expect(seen.talkToMando.turned).toBeLessThan(degrees(110));
+    expect(seen.bringUpPastFailures.turned).toBeGreaterThan(degrees(60));
+    expect(seen.bringUpPastFailures.turned).toBeLessThan(degrees(100));
     expect(seen.encourageOrPraise.turned).toBeLessThan(degrees(10));
     expect(seen.guiltTrip.turned).toBeGreaterThan(degrees(130));
   });
 
-  it("let out hearts for praise, a huff for a guilt trip and a grey cloud for his failures, only while she's at it", () => {
-    for (const [kimi, effect] of [["encourageOrPraise", "hearts"], ["guiltTrip", "kimiSmoke"], ["bringUpPastFailures", "gloomCloud"]] as const) {
+  it("has a long list hanging from her paws only as she brings up his failures, and clear of him", () => {
+    for (const mando of [["livingArea", "scrollPhone"], ["kitchen", "cookMeal"], ["livingArea", "talkToKimi"]] as const) {
+      const director = opened({ mando, kimi: "bringUpPastFailures" });
+      expect(held(director)).toEqual(["failureList"]);
+      const list = director.kimi.root.getObjectByName("failureList")!;
+      const right = audiencesRight();
+      const point = new Vector3();
+      run(director, 4, () => {
+        director.group.updateMatrixWorld(true);
+        // As the audience sees them, side by side: all of him is left of all of it.
+        const edge = (thing: Object3D, side: 1 | -1): number => {
+          let furthest = -Infinity;
+          thing.traverseVisible((each) => {
+            if (!(each instanceof Mesh)) return;
+            const points = each.geometry.getAttribute("position");
+            for (let index = 0; index < points.count; index += 3) furthest = Math.max(furthest, side * right.dot(point.fromBufferAttribute(points, index).applyMatrix4(each.matrixWorld)));
+          });
+          return side * furthest;
+        };
+        expect(edge(list, -1), mando[1]).toBeGreaterThan(edge(director.mando.pieces.head!, 1));
+      });
+      show(director, { mando });
+      director.tick(1 / 30);
+      expect(held(director)).toEqual([]);
+    }
+  });
+
+  it("never has the list in front of the ring light while he films", () => {
+    const director = opened({ mando: ["bedroom", "filmContent"], kimi: "bringUpPastFailures" });
+    run(director, 2);
+    const list = new Box3();
+    const ring = new Box3().setFromObject(apartment.furniture["ringLight"]!.getObjectByName("ring")!);
+    run(director, 4, () => {
+      director.group.updateMatrixWorld(true);
+      list.setFromObject(director.kimi.root.getObjectByName("failureList")!);
+      expect(list.min.y).toBeGreaterThan(ring.max.y);
+    });
+  });
+
+  it("let out lines by her snout as she talks, hearts for praise and a huff for a guilt trip, only while she's at it", () => {
+    for (const [kimi, effect] of [["talkToMando", "speech"], ["encourageOrPraise", "hearts"], ["guiltTrip", "kimiSmoke"]] as const) {
       const director = opened({ kimi });
       expect(particles(director, effect), kimi).toBeGreaterThan(0);
       show(director, {});
@@ -195,6 +242,26 @@ describe("Kimi writing", () => {
     expect(lying(director)).toEqual(["ideaSquare"]);
     show(director, {});
     expect([...held(director), ...lying(director)]).toEqual([]);
+  });
+
+  it("sticks her idea right on the ring light", () => {
+    const director = opened({ kimi: "prepareContentIdea", done: 0.9 });
+    director.group.updateMatrixWorld(true);
+    const ring = VISUALS.apartment.furniture.find(({ name }) => name === "ringLight")!.pieces!.find(({ name }) => name === "ring")!.parts[0]!;
+    if (ring.shape !== "torus") throw new Error("the ring isn't a ring");
+    const square = director.group.getObjectByName("ideaSquare")!;
+    const { size } = things.ideaSquare.parts[0] as { size: readonly [number, number, number] };
+    const ringPiece = apartment.furniture["ringLight"]!.getObjectByName("ring")!;
+    ringPiece.updateWorldMatrix(true, false);
+    const placed = director.group.getObjectByName("kimiThings")!.getObjectByName("ideaSquare") ?? square;
+    let nearest = Infinity;
+    for (let angle = 0; angle < 2 * Math.PI; angle += 0.02) {
+      // A point in the middle of the ring's tube, as the square sees it.
+      const point = placed.worldToLocal(ringPiece.localToWorld(new Vector3(Math.cos(angle) * ring.radius, Math.sin(angle) * ring.radius, 0)));
+      const out = [Math.abs(point.x) - size[0] / 2, Math.abs(point.y) - size[1] / 2, Math.abs(point.z) - size[2] / 2].map((far) => Math.max(0, far));
+      nearest = Math.min(nearest, Math.hypot(...out));
+    }
+    expect(nearest).toBeLessThan(ring.tube);
   });
 
   it("starts a page opened near the end at the last part", () => {

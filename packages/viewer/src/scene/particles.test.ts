@@ -199,6 +199,18 @@ describe("every effect", () => {
   });
 });
 
+describe("the lines by her snout as she talks", () => {
+  it("point the way her head is turned as they come out", () => {
+    const { things, particles, run, out } = setUp();
+    things.kimi.rotation.y = 1;
+    particles.show(["speech"]);
+    run(VISUALS.effects.speech.every + 2 * FRAME);
+    const [lines] = out("speech");
+    const ahead = new Vector3(0, 0, 1);
+    expect(ahead.clone().applyQuaternion(lines!.quaternion).angleTo(ahead.clone().applyQuaternion(things.kimi.quaternion))).toBeLessThan(0.001);
+  });
+});
+
 describe("flat shapes", () => {
   it('turn to face the camera, so a "Z" is never seen from the side or backwards', () => {
     const { particles, run, out } = setUp();

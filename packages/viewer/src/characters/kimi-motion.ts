@@ -135,7 +135,7 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
       const flap = degrees(add.wingLift) + add.wingSwing * degrees(motion.wings.angle) * Math.sin(TURN * wingPhase);
       for (let index = 0; index < wings.length; index++) {
         const [wing, lift] = wings[index]!;
-        wing.rotation.z = rest.wings[index]!.lift + lift * flap;
+        wing.rotation.z = rest.wings[index]!.lift + lift * flap + degrees(add.wingsApart);
         wing.rotation.y = rest.wings[index]!.fold + lift * degrees(add.wingFold);
       }
 

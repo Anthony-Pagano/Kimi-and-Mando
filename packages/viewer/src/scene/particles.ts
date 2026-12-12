@@ -38,6 +38,7 @@ interface Particle {
 interface Emitter {
   readonly spec: EffectSpec;
   readonly source: Object3D;
+  readonly pointsAhead: boolean;
   readonly particles: readonly Particle[];
   on: boolean;
   /** How many more are to come out of a burst. */
@@ -130,14 +131,14 @@ export function createParticles(
       set.add(mesh);
       particles.push({ mesh, velocity: new Vector3(), age: 0 });
     }
-    emitters.set(name, { spec, source: findSource(spec.from), particles, on: false, toCome: 0, waiting: 0, left: 1 });
+    emitters.set(name, { spec, source: findSource(spec.from), pointsAhead: "pointsAhead" in look && look.pointsAhead === true, particles, on: false, toCome: 0, waiting: 0, left: 1 });
   }
 
   const color = new Color();
   /** A random number between −1 and 1. */
   const either = (): number => random() * 2 - 1;
 
-  function letOut({ spec, source, particles }: Emitter): void {
+  function letOut({ spec, source, pointsAhead, particles }: Emitter): void {
     const free = particles.find((particle) => !particle.mesh.visible);
     if (!free) return; // all out: skip this one
     const { mesh, velocity } = free;
@@ -153,6 +154,7 @@ export function createParticles(
     velocity.x += Math.cos(angle) * drift;
     velocity.z += Math.sin(angle) * drift;
     free.age = 0;
+    if (pointsAhead) source.getWorldQuaternion(mesh.quaternion);
     mesh.scale.setScalar(spec.size[0]);
     mesh.material.opacity = spec.opacity[0];
     color.set(spec.colors[Math.floor(random() * spec.colors.length)]!);

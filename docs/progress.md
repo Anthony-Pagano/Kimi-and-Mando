@@ -296,6 +296,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Kimi fidgets beside him now and then, where there's room for it.
   - Lines that used to go missing show now: one still waiting as the next turn comes, and his on a short way out.
   - Her three hellos at the front door are told apart from afar, and she's there in time, also after a pause.
+  - After the last blind test (23 of Kimi's 27 pictures named, the bar is 90%): a list of red crosses for his failures, a play sign on her video idea, and wings and lines by her snout that show her talking. She also has hold of what she hides, and her pencil is beside her. Still to do: test the changed pictures again with a fresh person.
 
 - After the last blind test (34 of Mando's 37 pictures named, 92%), its three misses (2026-12-12, waiting for the next test).
   - His follower numbers are a bar chart on his phone that the audience can see, and he counts along it.

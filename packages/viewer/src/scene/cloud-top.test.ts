@@ -7,7 +7,7 @@ import type { MandoActionName } from "@kimi-mando/shared";
 import { InstancedMesh, Mesh, Vector3, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { loadMando, type MandoModel } from "../characters/load-mando";
-import { VISUALS } from "../config/visuals";
+import { degrees, VISUALS } from "../config/visuals";
 import { createCloud } from "./cloud";
 
 const fs = (await import("node:fs" as string)) as { readFileSync(path: URL): Uint8Array };
@@ -32,19 +32,24 @@ beforeAll(async () => {
   }
 });
 
-/** How far over the cloud's middle the top of a thing is in the picture, as a share of the cloud's width. */
-function topOf(thing: Mesh): number {
-  const down = (camera.down * Math.PI) / 180;
-  const points = thing.geometry.getAttribute("position");
+const [cos, sin] = [Math.cos(degrees(camera.down)), Math.sin(degrees(camera.down))];
+/** How far over the cloud's middle a point (or the top of a ball there) is in the picture, as a share of the cloud's width. */
+function upAt(at: Vector3, radius = 0): number {
+  const [y, z] = [at.y - middle[1], at.z - middle[2]];
+  // The camera looks down a little, and what's nearer to it looks bigger.
+  return ((y * cos - z * sin + radius) * camera.distance) / (camera.distance - (z * cos + y * sin) - radius) / width;
+}
+/** The same for the top of a thing, or nothing if it can't be over `than`: most of them are far below. */
+function topOf(thing: Mesh, than: number): number {
+  const { geometry, matrixWorld } = thing;
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+  const ball = geometry.boundingSphere!.clone().applyMatrix4(matrixWorld);
+  if (upAt(ball.center, ball.radius) <= than) return -Infinity;
+  const points = geometry.getAttribute("position");
   const at = new Vector3();
   let top = -Infinity;
-  for (let index = 0; index < points.count; index++) {
-    at.fromBufferAttribute(points, index).applyMatrix4(thing.matrixWorld).sub(new Vector3(...middle));
-    // The camera looks down a little, and what's nearer to it looks bigger.
-    const near = camera.distance - (at.z * Math.cos(down) + at.y * Math.sin(down));
-    top = Math.max(top, ((at.y * Math.cos(down) - at.z * Math.sin(down)) * camera.distance) / near);
-  }
-  return top / width;
+  for (let index = 0; index < points.count; index++) top = Math.max(top, upAt(at.fromBufferAttribute(points, index).applyMatrix4(matrixWorld)));
+  return top;
 }
 const isCloud = (part: Object3D | null, ofCloud: readonly string[]): boolean => part !== null && (ofCloud.includes(part.name) || isCloud(part.parent, ofCloud));
 
@@ -55,12 +60,12 @@ describe("what he throws in the cloud", () => {
     const cloud = createCloud(mando, VISUALS);
     const { seconds } = scenes[scene]!.gags[gag]!;
     const ofCloud = scenes[scene]!.ofCloud ?? [];
-    let highest = { top: -Infinity, name: "", at: 0 };
+    let highest = { top: 0.3, name: "", at: 0 };
     for (let at = 0; at < seconds - FRAME; at += FRAME) {
       cloud.update(FRAME, { wanted: scene, atOnce: true, gag, time: null });
       cloud.scene.traverseVisible((part) => {
         if (!(part instanceof Mesh) || part instanceof InstancedMesh || part.material.transparent || isCloud(part, ofCloud)) return;
-        const top = topOf(part);
+        const top = topOf(part, highest.top);
         if (top > highest.top) highest = { top, name: part.name || part.parent?.name || "", at };
       });
     }

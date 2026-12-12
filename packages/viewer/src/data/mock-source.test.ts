@@ -292,7 +292,7 @@ describe("createMockSource", () => {
     expect(updates).toHaveLength(3);
   });
 
-  it("sends Kimi's refused turn as her thought with the reason, changing nothing", () => {
+  it("sends Kimi's refused turn as her thought with the reason and the line he never heard, changing nothing", () => {
     const refusing = createMockSource({
       script: [
         {
@@ -323,7 +323,7 @@ describe("createMockSource", () => {
           trigger: "heartbeat",
           outcome: "rejected",
           reason: "He's asleep and can't hear her.",
-          words: null,
+          words: "unheard",
           response: { thought: "Wake up!", speech: "Rise and shine!", action: "talkToMando" },
         },
       },

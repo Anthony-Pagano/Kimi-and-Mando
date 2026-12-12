@@ -114,7 +114,7 @@ export interface KimiBeat {
    * (away or asleep). Left out means said aloud and heard.
    */
   readonly words?: "written" | "unheard";
-  /** Set when the world refuses the action: the reason. Then only her thought is shown. */
+  /** Set when the world refuses the action: the reason. Then nothing happens, and what she'd have said goes unheard. */
   readonly rejected?: string;
   /** Real seconds this beat plays before the next, if not the usual. */
   readonly realSeconds?: number;

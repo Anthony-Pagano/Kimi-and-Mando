@@ -48,6 +48,10 @@ export interface Director {
    * their latest. Nothing else reacts.
    */
   catchUp(entries: readonly LogEntry[]): void;
+  /** Whether a character is where they'll say their next line: at their place, or on the way out (it has to come before he's gone). */
+  inPlace(who: "mando" | "kimi"): boolean;
+  /** Someone says a line aloud, now: Kimi pays attention to it for a while. */
+  hear(who: "mando" | "kimi"): void;
   /** Takes in a world update: sets where each of them is heading. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
@@ -336,15 +340,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     catchUp(entries) {
       feel(nextMoods(DEFAULT_MOODS, entries));
     },
+    inPlace: (who) => (who === "mando" ? settled() || moves.target === "away" : flight.there),
+    hear(who) {
+      speaker = who;
+      attentionUntil = elapsed + config.kimi.motion.listen.seconds;
+    },
     apply(update) {
       const { state, log } = update;
-      // A line said aloud (not written or unheard) catches her attention.
-      for (const entry of log) {
-        if (entry.kind === "mind" && entry.mind.words === "aloud") {
-          speaker = entry.mind.who;
-          attentionUntil = elapsed + config.kimi.motion.listen.seconds;
-        }
-      }
       feel(nextMoods(moods, log));
       // Nothing bursts out for what happened before the page opened, or while he's out.
       const pops = world !== null && moves.visible ? popsFor(log) : [];
@@ -367,6 +369,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       showLying();
     },
     tick(seconds) {
+      // Nobody's on stage until the world says where they are. (Not hidden
+      // from the start: warm-up.ts draws them once before the first frame.)
+      group.visible = world !== null;
       elapsed += seconds;
       refresh();
       moveMando(seconds);

@@ -70,7 +70,7 @@ const daylight = createDaylight(stage, apartment, VISUALS);
 const history = createHistoryStore(VISUALS.history.limit);
 const panel = createHistoryPanel(history, VISUALS);
 container.appendChild(panel.element);
-const bubbles = createBubbles({ mando: director.mando, kimi: director.kimi }, VISUALS, (who) => panel.open(who));
+const bubbles = createBubbles(director, VISUALS, (who) => panel.open(who));
 stage.scene.add(bubbles.group);
 listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) =>
   panel.open(who),

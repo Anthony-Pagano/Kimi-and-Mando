@@ -274,6 +274,11 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - His phone bursts with hearts, arrows or a grey puff when his followers answer (`src/characters/event-pops.ts`), and he stays to see it. The made-up day has him check his stats at 21:20. The studio page takes `pop=viral` (or decent, flop, gained, noGain).
   - Small fixes: half as many dish bubbles, away from his face and the plate; Kimi's cloth right under her as she cleans.
   - Known: a burst is small from the audience's camera: its colour and shape read, not how many there are.
+- Round 5, the words (2026-12-12, waiting for review).
+  - One bubble at a time: the thought, then the line once he's where he says it, then a "…" puff that fades after 3 s (`src/ui/bubbles.ts`). A puff is on screen in 12% of the made-up day, down from 94%. Both show together only when time runs too fast for one after the other.
+  - A line nobody heard says why, and a refused turn shows the world's reason under his thought.
+  - The home is empty until the first update arrives. The pointer shows that a character can be clicked.
+  - The change to when bubbles show is provisional: the old way is written down in `docs/decisions.md`.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

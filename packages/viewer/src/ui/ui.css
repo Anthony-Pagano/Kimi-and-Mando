@@ -98,14 +98,27 @@
 .bubble.speech.written {
   border-style: dashed;
 }
-/* Said where nobody could hear: faded. */
-.bubble.speech.unheard {
-  opacity: var(--bubble-unheard-opacity);
+/* Said where nobody could hear: a faded edge and letters, over the same solid fill. */
+.bubble.speech.unheard,
+.bubble.speech.unheard::after {
+  color: color-mix(in srgb, var(--ink) var(--bubble-unheard-text), transparent);
+  border-color: color-mix(in srgb, var(--edge) var(--bubble-unheard-edge), transparent);
+}
+/* Why nobody heard it stays as clear as any label. */
+.bubble.speech.unheard .tag {
+  color: var(--ink);
 }
 .bubble .tag {
   display: block;
   font-size: 0.8em;
   opacity: 0.75;
+}
+/* Why the world said no, under his thought: upright, so it doesn't read as his own words. */
+.bubble.thought .tag {
+  margin-top: 0.3em;
+  font-size: 0.9em;
+  font-style: normal;
+  opacity: 1;
 }
 
 /* A thought above a line of speech leaves room for its trailing puffs between them. */
@@ -153,7 +166,7 @@
   left: calc(var(--bubble-padding) * 1.2);
 }
 
-/* Once read, a bubble shrinks to a little "…" puff, still there to click for the history. */
+/* Once read, a bubble shrinks to a little "…" puff, which soon fades away. */
 .bubble.puff {
   width: var(--bubble-puff-size);
   height: var(--bubble-puff-size);
@@ -251,7 +264,7 @@
   font-style: italic;
 }
 .history .speech.unheard {
-  opacity: var(--bubble-unheard-opacity);
+  opacity: var(--bubble-unheard-text);
 }
 .history .tag {
   font-size: 0.8em;

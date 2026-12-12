@@ -23,7 +23,7 @@ function setUp() {
   const press = (type: string, x: number, extra: PointerEventInit = {}): void => {
     canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: 100, button: 0, isPrimary: true, ...extra }));
   };
-  return { picked, press };
+  return { picked, press, canvas };
 }
 
 describe("listening for clicks on a character", () => {
@@ -48,5 +48,15 @@ describe("listening for clicks on a character", () => {
     press("pointerdown", 100, { isPrimary: false });
     press("pointerup", 100, { isPrimary: false });
     expect(picked).toEqual([]);
+  });
+
+  it("shows over a character that there's something to click, but not as the camera is turned", () => {
+    const { press, canvas } = setUp();
+    press("pointermove", 100);
+    expect(canvas.style.cursor).toBe("pointer");
+    press("pointermove", 10);
+    expect(canvas.style.cursor).toBe("");
+    press("pointermove", 100, { buttons: 1 });
+    expect(canvas.style.cursor).toBe("");
   });
 });

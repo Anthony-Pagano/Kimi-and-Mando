@@ -176,11 +176,19 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
       ...(beat.mood ? { mood: beat.mood } : {}),
     };
     if (beat.rejected !== undefined) {
-      // Refused: only her thought, with the reason. Nothing is said or done.
+      // Refused: only her thought, with the reason. Nothing is done, and he hears none of what she'd have said.
       return [
         {
           kind: "mind",
-          mind: { who: "kimi", at: time, trigger: MOCK_TRIGGER, outcome: "rejected", reason: beat.rejected, words: null, response },
+          mind: {
+            who: "kimi",
+            at: time,
+            trigger: MOCK_TRIGGER,
+            outcome: "rejected",
+            reason: beat.rejected,
+            words: beat.speech === "" ? null : "unheard",
+            response,
+          },
         },
       ];
     }

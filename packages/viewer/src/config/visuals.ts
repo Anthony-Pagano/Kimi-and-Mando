@@ -3455,7 +3455,7 @@ export const VISUALS = {
     /** Corner rounding of a speech bubble. Thought bubbles are fully rounded clouds. */
     round: 16,
     edgeWidth: 2,
-    /** Space between a character's two bubbles. */
+    /** Space between a character's two bubbles (both show at once only when time runs too fast for one after the other). */
     gap: 6,
     /** How close to the window's edges they may come (CSS pixels); they slide inwards to stay inside. */
     margin: 8,
@@ -3463,13 +3463,18 @@ export const VISUALS = {
     headHalf: { mando: 0.32, kimi: 0.26 },
     /** Size of the little "…" puff a bubble shrinks to once read. */
     puffSize: 26,
-    /** Faded speech that went unheard: how see-through (1 = solid). */
-    unheardOpacity: 0.55,
+    /** A line that went unheard: how strong its edge and its letters are (1 = as ever). Its fill stays solid, so it can be read over anything. */
+    unheard: { edge: 0.4, text: 0.7 },
     /**
-     * How long a bubble stays open: long enough to read its text, within limits.
-     * Seconds = clamp(perCharacter × the longer text's length, min, max).
+     * How long each bubble stays open, in seconds: long enough to read its
+     * text, about 16 letters a second. start + perCharacter × its length, and
+     * never under min or over max.
      */
-    readSeconds: { perCharacter: 0.07, min: 6, max: 20 },
+    readSeconds: { start: 1, perCharacter: 0.06, min: 2.5, max: 9 },
+    /** After the thought, the line waits for whoever says it to get to their place: at most this many seconds more. */
+    waitForPlace: 5,
+    /** The puff: how many seconds it stays, the last `fade` of them fading away. */
+    puffSeconds: { up: 3, fade: 0.6 },
   },
 
   /** The history panel: a character's past thoughts, speech and actions (step 7). */

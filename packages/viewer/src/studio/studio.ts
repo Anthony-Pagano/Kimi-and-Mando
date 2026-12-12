@@ -114,8 +114,9 @@ view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? orbit
 if (still) {
   const log = studioLog(address);
   const over = Number(address.get("over") ?? 0);
-  director.apply({ state: studioState(address), log, pace: over > 0 ? (VISUALS.studio.actionMinutes * MINUTE_MS) / (over * 1000) : 0 });
-  bubbles.show(log);
+  const update = { state: studioState(address), log, pace: over > 0 ? (VISUALS.studio.actionMinutes * MINUTE_MS) / (over * 1000) : 0 };
+  director.apply(update);
+  bubbles.show(update);
   const pop = (): void => director.apply({ state: studioState(address), log: studioPop(address) });
   window.studio = { advance, pop, view };
 } else {
@@ -128,8 +129,9 @@ if (still) {
   const log = studioLog(address);
   const play = (): void => {
     // As the action ends and starts again, its news comes in (the page's first start has none).
-    director.apply({ state: studioState(fromStart), log: [...log, ...studioPop(address)], pace });
-    bubbles.show(log);
+    const update = { state: studioState(fromStart), log: [...log, ...studioPop(address)], pace };
+    director.apply(update);
+    bubbles.show(update);
   };
   play();
   setInterval(play, actionSeconds * 1000);

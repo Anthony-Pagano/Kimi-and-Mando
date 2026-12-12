@@ -33,7 +33,7 @@ describe("following the world", () => {
     const shown: (readonly LogEntry[])[] = [];
     followWorld(source, history, {
       director: { apply: (update) => applied.push(update), catchUp: () => {} },
-      bubbles: { show: (entries) => shown.push(entries) },
+      bubbles: { show: (update) => shown.push(update.log) },
     });
 
     const line = kimiTurn(1, "Come on.", "Rent's due Monday.", "aloud");
@@ -57,7 +57,7 @@ describe("following the world", () => {
     const caughtUp: (readonly LogEntry[])[] = [];
     followWorld(source, history, {
       director: { apply: (update) => applied.push(update), catchUp: (entries) => caughtUp.push(entries) },
-      bubbles: { show: (entries) => shown.push(entries) },
+      bubbles: { show: (update) => shown.push(update.log) },
     });
     send([mandoTurn(1, "Before the connection dropped.")]);
 

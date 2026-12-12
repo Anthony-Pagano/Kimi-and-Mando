@@ -1,7 +1,8 @@
 // Plain words for what happened: the times, names and sentences the bubbles
 // and the history panel show. Pure functions, so they're easy to test.
 
-import type { WorldEvent } from "@kimi-mando/shared";
+import type { WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { Visuals } from "../config/visuals";
 import type { Mind, Words } from "../data/feed";
 
 export const NAMES = { mando: "Mando", kimi: "Kimi" } as const;
@@ -84,4 +85,38 @@ export function turnWords(mind: Mind): TurnWords | null {
     // Anything but "started" means the action didn't happen (refused now; the world may add others).
     refused: mind.outcome !== "started" ? (mind.reason ?? "not possible right now") : null,
   };
+}
+
+/**
+ * The world's reasons for refusing him that are written for his AI ("you", or
+ * an action's name in code), each with what the audience reads instead. The
+ * rest of them already read well. (The history panel shows them all as they are.)
+ */
+const PLAIN_REASONS: readonly (readonly [reason: RegExp, plain: string])[] = [
+  [/^Mando is busy with .*$/, "He's still busy with something else."],
+  [/^Choose how long to .*$/, "He didn't decide how long."],
+  [/^(\w+ always takes|\w+ must last|Lengths must be) .*$/, "It can't be done in that time."],
+  [/^(Not enough coins:) \w+/, "$1 it"],
+  [/^You've been talking a while.*$/, "They've talked enough for now."],
+  [/^You chose to talk to Kimi but .*$/, "He didn't say anything."],
+];
+
+/** Why the world refused his turn, in words for the audience. */
+export function refusalWords(reason: string): string {
+  const plain = PLAIN_REASONS.find(([pattern]) => pattern.test(reason));
+  if (plain) return reason.replace(...plain);
+  // A reason we don't know: at least no names in code ("filmContent").
+  return reason.replace(/\b[a-z]+[A-Z]\w*/g, actionWords);
+}
+
+/** Why nobody heard a line, as a short tag. `state` is the world as the turn arrived. */
+export function unheardWords(mind: Mind, state: WorldState, visuals: Visuals): string {
+  const { location, activity } = state.mando;
+  // She's always home and awake: his line went unheard because his turn was refused.
+  if (mind.who === "mando") return "not said";
+  if (location === "away") return "he's out";
+  if (activity && visuals.characters.mando.looks[activity.action].asleep) return "he's asleep";
+  // Refused for something else (no points left, say), she never said it, though he'd have heard.
+  const deaf = mind.outcome === "started" || /\b(busy with|can't hear)\b/.test(mind.reason ?? "");
+  return deaf ? "he's busy" : "not said";
 }

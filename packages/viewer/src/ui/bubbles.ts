@@ -2,14 +2,19 @@
 // of HTML pinned to a point above a head: three.js's CSS2DRenderer moves it
 // there every frame. HTML keeps the text sharp, wraps it, and can be clicked.
 //
+// A turn shows its thought first, and then the line in its place, once whoever
+// says it is where they say it. Each stays long enough to read. All of that is
+// timed in the page's own seconds, never in game time. Only when game time
+// runs so fast that the action would be over first do both show at once.
+//
 // The words come from the AIs, so they're only ever set as plain text
 // (textContent), never as HTML: a line with "<script>" in it shows as typed.
 
 import { Box3, Group, MathUtils, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import type { Visuals } from "../config/visuals";
-import type { LogEntry, Mind } from "../data/feed";
-import { turnWords, WORDS_TAG } from "./describe";
+import type { Mind, WorldUpdate } from "../data/feed";
+import { refusalWords, turnWords, unheardWords, WORDS_TAG } from "./describe";
 import { keepInside } from "./keep-inside";
 
 type Who = "mando" | "kimi";
@@ -20,12 +25,20 @@ export interface BubbleTarget {
   readonly pieces: Readonly<Record<string, Object3D>>;
 }
 
+/** What the bubbles need of the stage (the director). */
+export interface BubbleStage extends Readonly<Record<Who, BubbleTarget>> {
+  /** Whether a character is where they'll say their line. */
+  inPlace(who: Who): boolean;
+  /** Told when a line said aloud shows: that's when the other one hears it. */
+  hear(who: Who): void;
+}
+
 export interface Bubbles {
   /** The anchors, one per character: add this to the scene. */
   readonly group: Group;
-  /** Shows the latest turn of each character among these new entries. */
-  show(entries: readonly LogEntry[]): void;
-  /** Follows the heads, and shrinks bubbles that have been up long enough (call every frame). */
+  /** Shows the latest turn of each character among an update's new entries. */
+  show(update: WorldUpdate): void;
+  /** Follows the heads, and moves on from bubbles that have been up long enough (call every frame). */
   tick(seconds: number): void;
   /** Slides each character's bubbles inside the window, as `camera` sees them (call it once the camera has moved). */
   fit(camera: PerspectiveCamera, window: { readonly width: number; readonly height: number }): void;
@@ -42,14 +55,46 @@ interface CharacterBubbles {
   readonly puff: HTMLElement;
   /** From the head to just above the top of the character, measured once at the start. */
   readonly above: number;
-  /** When (seconds on this page's clock) the open bubbles shrink to a puff. */
+  /** When (seconds on this page's clock) what's open has been up long enough. */
   closesAt: number;
+  /** The line still to come after the thought, if there's one. */
+  next: Line | null;
+}
+
+/** A line waiting for its turn. */
+interface Line {
+  /** Said aloud, so it's heard when it shows. */
+  readonly aloud: boolean;
+  /** How long it stays. */
+  readonly seconds: number;
+  /** When it shows at the latest, in place or not. */
+  readonly latest: number;
 }
 
 /** Seconds to leave a bubble open: long enough to read `characters` of text, within the config's limits. */
 export function readingSeconds(characters: number, visuals: Visuals): number {
-  const { perCharacter, min, max } = visuals.bubbles.readSeconds;
-  return Math.min(max, Math.max(min, perCharacter * characters));
+  const { start, perCharacter, min, max } = visuals.bubbles.readSeconds;
+  return Math.min(max, Math.max(min, start + perCharacter * characters));
+}
+
+/**
+ * The real seconds there are for a turn's words before that character's next
+ * turn may come: until the action it started is over, or the next update if it
+ * started none. No end to it while game time stands still.
+ */
+function secondsFor({ who, at }: Mind, { state, pace = 0, until = Infinity }: WorldUpdate): number {
+  if (pace <= 0) return Infinity;
+  const { activity } = state[who];
+  const gameMs = activity?.startedAt === at ? activity.endsAt - activity.startedAt : until - state.time;
+  return gameMs / pace / 1000;
+}
+
+/** A little label in a bubble. */
+function tagOf(text: string): HTMLElement {
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  tag.textContent = text;
+  return tag;
 }
 
 /**
@@ -57,7 +102,7 @@ export function readingSeconds(characters: number, visuals: Visuals): number {
  * clicked (to open their history).
  */
 export function createBubbles(
-  characters: Readonly<Record<Who, BubbleTarget>>,
+  stage: BubbleStage,
   visuals: Visuals,
   onClick: (who: Who) => void,
 ): Bubbles {
@@ -69,7 +114,7 @@ export function createBubbles(
   let now = 0;
 
   function build(who: Who): CharacterBubbles {
-    const target = characters[who];
+    const target = stage[who];
     const element = document.createElement("div");
     element.className = `bubble-anchor ${who}`;
     const stack = document.createElement("div");
@@ -81,7 +126,7 @@ export function createBubbles(
       stack.append(bubble);
       return bubble;
     };
-    // Top to bottom: thought, then speech nearest the head, or the puff once read.
+    // One of them at a time; both at once, the thought is above, and the speech nearest the head.
     const thought = make("thought");
     const speech = make("speech");
     const puff = make("puff");
@@ -97,53 +142,91 @@ export function createBubbles(
     target.root.updateMatrixWorld(true);
     const top = new Box3().setFromObject(target.root).max.y;
     const above = top - target.pieces.head!.getWorldPosition(head).y + visuals.bubbles.headroom;
-    return { who, target, anchor, stack, thought, speech, puff, above, closesAt: 0 };
+    return { who, target, anchor, stack, thought, speech, puff, above, closesAt: 0, next: null };
   }
 
   const all: Record<Who, CharacterBubbles> = { mando: build("mando"), kimi: build("kimi") };
 
-  function showTurn(bubbles: CharacterBubbles, mind: Mind): void {
+  function showTurn(bubbles: CharacterBubbles, mind: Mind, update: WorldUpdate): void {
     const words = turnWords(mind);
     if (!words) return;
-    bubbles.thought.textContent = words.thought;
-    bubbles.thought.hidden = false;
-    if (words.speech) {
-      bubbles.speech.className = `bubble speech ${words.speech.words}`;
-      bubbles.speech.replaceChildren();
-      // Said aloud needs no label; a note or unheard words say so.
-      if (words.speech.words !== "aloud") {
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = words.speech.words === "written" ? `✎ ${WORDS_TAG.written}` : `(${WORDS_TAG.unheard})`;
-        bubbles.speech.append(tag);
+    const { who, thought, speech, puff } = bubbles;
+    const refused = who === "mando" && words.refused !== null ? refusalWords(words.refused) : "";
+    thought.textContent = words.thought;
+    if (refused) thought.append(tagOf(`✗ ${refused}`));
+    thought.hidden = false;
+    speech.hidden = true;
+    puff.hidden = true;
+    const thinking = readingSeconds(words.thought.length + refused.length, visuals);
+    bubbles.closesAt = now + thinking;
+    bubbles.next = null;
+    if (!words.speech) return;
+
+    const { text, words: said } = words.speech;
+    speech.className = `bubble speech ${said}`;
+    // Said aloud needs no label; a note says what it is, and unheard words why they were.
+    speech.replaceChildren(
+      ...(said === "written" ? [tagOf(`✎ ${WORDS_TAG.written}`)] : said === "unheard" ? [tagOf(`(${unheardWords(mind, update.state, visuals)})`)] : []),
+      text,
+    );
+    const speaking = readingSeconds(text.length, visuals);
+    const time = secondsFor(mind, update);
+    // It waits for them to get into place, if it can still be read in time after that.
+    const latest = Math.min(bubbles.closesAt + visuals.bubbles.waitForPlace, now + time - speaking);
+    bubbles.next = { aloud: said === "aloud", seconds: speaking, latest };
+    if (time >= thinking + speaking) return;
+    // No time for one after the other: both together, for as long as both take to read.
+    sayLine(bubbles, bubbles.next);
+    thought.hidden = false;
+    bubbles.closesAt = now + thinking + speaking;
+  }
+
+  /** The line takes the thought's place. */
+  function sayLine(bubbles: CharacterBubbles, line: Line): void {
+    bubbles.next = null;
+    bubbles.thought.hidden = true;
+    bubbles.speech.hidden = false;
+    bubbles.closesAt = now + line.seconds;
+    if (line.aloud) stage.hear(bubbles.who);
+  }
+
+  /** Once what's open has been up long enough: the line, then the puff, then nothing. */
+  function moveOn(bubbles: CharacterBubbles): void {
+    const { who, thought, speech, puff, next } = bubbles;
+    const { up, fade } = visuals.bubbles.puffSeconds;
+    if (now >= bubbles.closesAt) {
+      if (next) {
+        if (stage.inPlace(who) || now >= next.latest) sayLine(bubbles, next);
+      } else if (puff.hidden) {
+        thought.hidden = speech.hidden = true;
+        puff.hidden = false;
+        bubbles.closesAt = now + up;
+      } else {
+        puff.hidden = true;
       }
-      bubbles.speech.append(words.speech.text);
-      bubbles.speech.hidden = false;
-    } else {
-      bubbles.speech.hidden = true;
     }
-    bubbles.puff.hidden = true;
-    const longest = Math.max(words.thought.length, words.speech?.text.length ?? 0);
-    bubbles.closesAt = now + readingSeconds(longest, visuals);
+    if (!puff.hidden) puff.style.opacity = String(Math.min(1, (bubbles.closesAt - now) / fade));
   }
 
   return {
     group,
-    show(entries) {
+    show(update) {
       const latest: Partial<Record<Who, Mind>> = {};
       // Each character's latest turn with an answer (one without has nothing to show).
-      for (const entry of entries) if (entry.kind === "mind" && entry.mind.response !== null) latest[entry.mind.who] = entry.mind;
+      for (const entry of update.log) if (entry.kind === "mind" && entry.mind.response !== null) latest[entry.mind.who] = entry.mind;
       for (const who of ["mando", "kimi"] as const) {
         const mind = latest[who];
-        if (mind) showTurn(all[who], mind);
+        if (mind) showTurn(all[who], mind, update);
       }
     },
     tick(seconds) {
       now += seconds;
       for (const bubbles of Object.values(all)) {
         const { target, anchor } = bubbles;
-        // Hidden while the character is (Mando away), and until there's something to show.
-        const anything = !bubbles.thought.hidden || !bubbles.puff.hidden;
+        const open = (): boolean => [bubbles.thought, bubbles.speech, bubbles.puff].some((each) => !each.hidden);
+        if (open()) moveOn(bubbles);
+        // Hidden while the character is (Mando away), and while there's nothing to show.
+        const anything = open();
         anchor.visible = target.root.visible && anything;
         if (!anchor.visible) continue;
         // Brings the head's place up to date first (it may have moved this frame).
@@ -151,11 +234,6 @@ export function createBubbles(
         headPiece.updateWorldMatrix(true, false);
         headPiece.getWorldPosition(anchor.position);
         anchor.position.y += bubbles.above;
-        if (!bubbles.thought.hidden && now >= bubbles.closesAt) {
-          bubbles.thought.hidden = true;
-          bubbles.speech.hidden = true;
-          bubbles.puff.hidden = false;
-        }
       }
     },
     fit(camera, window) {

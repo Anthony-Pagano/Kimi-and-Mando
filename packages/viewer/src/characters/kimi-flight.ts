@@ -48,6 +48,8 @@ export interface KimiFlight {
   readonly things: readonly KimiThingName[];
   /** She has the ring light on. */
   readonly ringLight: boolean;
+  /** She's got to where this part of her action is (wandering, anywhere will do). */
+  readonly there: boolean;
   /** What of his she has taken from its place: it's with her, or hidden already, so it lies nowhere else. */
   readonly taken: "phone" | "controller" | null;
   /** Moves her on by `seconds` (call every frame, once the world is known). */
@@ -209,6 +211,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   let holds: KimiHoldName | null = null;
   let things: readonly KimiThingName[] = [];
   let taken: KimiFlight["taken"] = null;
+  let wandering = false;
   let ringLight = false;
 
   return {
@@ -223,6 +226,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     },
     get ringLight() {
       return ringLight;
+    },
+    get there() {
+      return there || wandering;
     },
     get taken() {
       return taken;
@@ -258,6 +264,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       steering.look(view.mando.inSight ? view.mando : null);
       const stage = stages[part]!;
       const at = placeOf(stage, view);
+      wandering = at === "wander";
       // Back from wandering: no leftover point or pause for next time.
       if (at !== "wander") [wanderPoint, wanderWait] = [null, 0];
       findGoal(stage, view);

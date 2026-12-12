@@ -5,19 +5,39 @@ import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { createKimi } from "../characters/models";
 import { placeholderMando } from "../characters/load-mando";
+import type { LogEntry, WorldUpdate } from "../data/feed";
+import { mockStartState } from "../data/mock-script";
 import { createBubbles, readingSeconds } from "./bubbles";
 import { kimiTurn, mandoTurn, noAnswerTurn } from "./test-entries";
 
+const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+const MINUTE = 60_000;
+const { waitForPlace, puffSeconds } = VISUALS.bubbles;
+
 function setUp() {
-  const characters = { mando: placeholderMando(VISUALS), kimi: createKimi(VISUALS) };
+  /** Who is in place to speak, and whose lines Kimi has been told of. */
+  const inPlace = { mando: true, kimi: true };
+  const heard: string[] = [];
+  const characters = {
+    mando: placeholderMando(VISUALS),
+    kimi: createKimi(VISUALS),
+    inPlace: (who: "mando" | "kimi") => inPlace[who],
+    hear: (who: "mando" | "kimi") => heard.push(who),
+  };
   characters.kimi.root.position.set(0.5, 1.2, 0);
   const clicks: string[] = [];
-  const bubbles = createBubbles(characters, VISUALS, (who) => clicks.push(who));
+  const { show, ...rest } = createBubbles(characters, VISUALS, (who) => clicks.push(who));
+  /** Shows these entries, as they come with a world (left out: one where nothing is going on, its time standing still). */
+  const bubbles = { ...rest, show: (log: LogEntry[], update: Partial<WorldUpdate> = {}) => show({ state: start, ...update, log }) };
   const anchor = (who: "mando" | "kimi"): CSS2DObject => bubbles.group.getObjectByName(`${who}Bubbles`) as CSS2DObject;
   const element = (who: "mando" | "kimi"): HTMLElement => anchor(who).element;
   const part = (who: "mando" | "kimi", kind: string): HTMLElement => element(who).querySelector(`.bubble.${kind}`)!;
-  return { characters, bubbles, clicks, element, part, anchor };
+  /** Everything open over someone's head, as text. */
+  const open = (who: "mando" | "kimi"): string[] => [...element(who).querySelectorAll<HTMLElement>(".bubble")].filter((each) => !each.hidden).map((each) => each.textContent!);
+  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, heard };
 }
+/** How long each stays up. */
+const reading = (text: string): number => readingSeconds(text.length, VISUALS);
 
 describe("the bubbles", () => {
   it("show a turn's thought and speech, as plain text that can't run as HTML", () => {
@@ -26,6 +46,7 @@ describe("the bubbles", () => {
     bubbles.tick(0);
     expect(part("mando", "thought").textContent).toBe("<b>bored</b>");
     expect(part("mando", "thought").querySelector("b")).toBeNull();
+    bubbles.tick(reading("<b>bored</b>"));
     expect(part("mando", "speech").textContent).toBe("<script>alert(1)</script>");
     expect(part("mando", "speech").querySelector("script")).toBeNull();
     expect(part("mando", "speech").hidden).toBe(false);
@@ -36,6 +57,7 @@ describe("the bubbles", () => {
     bubbles.show([mandoTurn(1, "first"), kimiTurn(2, "hers", "Rent!", "aloud"), mandoTurn(3, "second")]);
     expect(part("mando", "thought").textContent).toBe("second");
     expect(part("kimi", "thought").textContent).toBe("hers");
+    bubbles.tick(reading("hers"));
     expect(part("kimi", "speech").textContent).toBe("Rent!");
   });
 
@@ -55,28 +77,127 @@ describe("the bubbles", () => {
     expect(part("mando", "speech").hidden).toBe(true);
   });
 
-  it("marks written notes and unheard words, and leaves lines said aloud plain", () => {
+  it("show the thought first and then the line, never both, each long enough to read", () => {
+    const { bubbles, open, heard } = setUp();
+    const [thought, line] = ["Early night would help tomorrow. Suggest, don't push.", "Big day done. Early night?"];
+    bubbles.show([kimiTurn(1, thought, line, "aloud")]);
+    bubbles.tick(reading(thought) - 0.1);
+    expect(open("kimi")).toEqual([thought]);
+    expect(heard).toEqual([]);
+    bubbles.tick(0.1);
+    expect(open("kimi")).toEqual([line]);
+    // Only now has anyone heard it.
+    expect(heard).toEqual(["kimi"]);
+    bubbles.tick(reading(line) - 0.1);
+    expect(open("kimi")).toEqual([line]);
+    bubbles.tick(0.11);
+    expect(open("kimi")).toEqual(["…"]);
+    expect(heard).toEqual(["kimi"]);
+  });
+
+  it("keep the thought up until whoever it is has got to where they say the line, but not for ever", () => {
+    const { bubbles, open, inPlace } = setUp();
+    inPlace.mando = false;
+    bubbles.show([mandoTurn(1, "This is the one.", "Posted!", "aloud")]);
+    bubbles.tick(reading("This is the one.") + 1);
+    expect(open("mando")).toEqual(["This is the one."]);
+    inPlace.mando = true;
+    bubbles.tick(0.01);
+    expect(open("mando")).toEqual(["Posted!"]);
+
+    inPlace.mando = false;
+    bubbles.show([mandoTurn(2, "Hungry.", "Lunch!", "aloud")]);
+    bubbles.tick(reading("Hungry.") + waitForPlace - 0.1);
+    expect(open("mando")).toEqual(["Hungry."]);
+    bubbles.tick(0.1);
+    expect(open("mando")).toEqual(["Lunch!"]);
+  });
+
+  describe("when time runs fast", () => {
+    const [thought, line] = ["She's hovering again.", "What's up, Kimi?"];
+    const both = reading(thought) + reading(line);
+    /** A world where he does something for 5 minutes, with time running so that it takes `seconds` here. */
+    const lasting = (seconds: number): Partial<WorldUpdate> => ({
+      state: { ...start, mando: { ...start.mando, activity: { action: "talkToKimi", startedAt: start.time, endsAt: start.time + 5 * MINUTE } } },
+      pace: (5 * MINUTE) / (seconds * 1000),
+    });
+
+    it("show both at once if what they're doing is over before both could be read", () => {
+      const { bubbles, open, heard } = setUp();
+      bubbles.show([mandoTurn(start.time, thought, line, "aloud")], lasting(1));
+      bubbles.tick(0);
+      expect(open("mando")).toEqual([thought, line]);
+      expect(heard).toEqual(["mando"]);
+      bubbles.tick(both - 0.1);
+      expect(open("mando")).toEqual([thought, line]);
+      bubbles.tick(0.1);
+      expect(open("mando")).toEqual(["…"]);
+    });
+
+    it("don't wait so long for them to get into place that the line can't be read", () => {
+      const { bubbles, open, inPlace } = setUp();
+      inPlace.mando = false;
+      bubbles.show([mandoTurn(start.time, thought, line, "aloud")], lasting(both + 1));
+      bubbles.tick(reading(thought) + 0.9);
+      expect(open("mando")).toEqual([thought]);
+      bubbles.tick(0.1);
+      expect(open("mando")).toEqual([line]);
+    });
+
+    it("count the time to the next update for a turn that started nothing", () => {
+      const { bubbles, open } = setUp();
+      bubbles.show([kimiTurn(1, thought, line, "unheard", { outcome: "rejected", reason: "Mando is out." })], { pace: 300, until: start.time + 10 * MINUTE });
+      expect(open("kimi")).toHaveLength(2);
+      bubbles.show([kimiTurn(2, thought, line, "unheard", { outcome: "rejected", reason: "Mando is out." })], { pace: 1, until: start.time + 10 * MINUTE });
+      expect(open("kimi")).toHaveLength(1);
+    });
+  });
+
+  it("mark a written note, and leave a line said aloud plain", () => {
     const { bubbles, part } = setUp();
     bubbles.show([kimiTurn(1, "Plan.", "Budget: 300", "written")]);
+    bubbles.tick(reading("Plan."));
     expect(part("kimi", "speech").classList.contains("written")).toBe(true);
     expect(part("kimi", "speech").querySelector(".tag")!.textContent).toContain("wrote");
-    bubbles.show([kimiTurn(2, "Hm.", "Wake up!", "unheard")]);
-    expect(part("kimi", "speech").classList.contains("unheard")).toBe(true);
-    expect(part("kimi", "speech").classList.contains("written")).toBe(false);
     bubbles.show([kimiTurn(3, "Ok.", "Hi.", "aloud")]);
+    bubbles.tick(reading("Ok."));
     expect(part("kimi", "speech").querySelector(".tag")).toBeNull();
   });
 
-  it("stay open long enough to read, then shrink to a puff that's still there", () => {
+  it("say why her line went unheard, and tell nobody they heard it", () => {
+    const { bubbles, part, heard } = setUp();
+    bubbles.show([kimiTurn(2, "Hm.", "Wake up!", "unheard")], { state: { ...start, mando: { ...start.mando, location: "away" } } });
+    bubbles.tick(reading("Hm."));
+    expect(part("kimi", "speech").classList.contains("unheard")).toBe(true);
+    expect(part("kimi", "speech").querySelector(".tag")!.textContent).toBe("(he's out)");
+    expect(heard).toEqual([]);
+  });
+
+  it("say under his thought why the world refused him", () => {
     const { bubbles, part } = setUp();
-    const thought = "x".repeat(150);
-    bubbles.show([mandoTurn(1, thought)]);
-    const open = readingSeconds(thought.length, VISUALS);
-    bubbles.tick(open - 0.1);
-    expect(part("mando", "thought").hidden).toBe(false);
-    bubbles.tick(0.2);
+    bubbles.show([mandoTurn(1, "Quick scroll.", "", null, { outcome: "rejected", reason: "He doesn't have his phone." })]);
+    expect(part("mando", "thought").querySelector(".tag")!.textContent).toBe("✗ He doesn't have his phone.");
+    bubbles.show([mandoTurn(2, "Shower, then.")]);
+    expect(part("mando", "thought").querySelector(".tag")).toBeNull();
+  });
+
+  it("shrink to a puff once read, which fades away", () => {
+    const { bubbles, part, anchor } = setUp();
+    bubbles.show([mandoTurn(1, "Nap time.")]);
+    bubbles.tick(reading("Nap time."));
     expect(part("mando", "thought").hidden).toBe(true);
     expect(part("mando", "puff").hidden).toBe(false);
+    bubbles.tick(puffSeconds.up - puffSeconds.fade);
+    expect(Number(part("mando", "puff").style.opacity)).toBeCloseTo(1);
+    bubbles.tick(puffSeconds.fade / 2);
+    expect(Number(part("mando", "puff").style.opacity)).toBeCloseTo(0.5);
+    bubbles.tick(puffSeconds.fade / 2);
+    expect(part("mando", "puff").hidden).toBe(true);
+    expect(anchor("mando").visible).toBe(false);
+    // The next one is as solid as ever.
+    bubbles.show([mandoTurn(2, "Snack.")]);
+    bubbles.tick(reading("Snack."));
+    expect(Number(part("mando", "puff").style.opacity)).toBeCloseTo(1);
   });
 
   it("give short lines the minimum time, and long ones no more than the maximum", () => {

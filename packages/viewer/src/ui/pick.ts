@@ -36,7 +36,10 @@ export function isClick(moved: number, seconds: number, visuals: Visuals): boole
   return moved <= visuals.pick.clickPixels && seconds <= visuals.pick.clickSeconds;
 }
 
-/** Listens for clicks on `canvas` and calls `onPick` with the character clicked. */
+/**
+ * Listens for clicks on `canvas` and calls `onPick` with the character
+ * clicked. Over a character the pointer shows there's something to click.
+ */
 export function listenForPicks(
   canvas: HTMLElement,
   camera: Camera,
@@ -44,6 +47,14 @@ export function listenForPicks(
   visuals: Visuals,
   onPick: (who: Who) => void,
 ): void {
+  /** Who is under the pointer. */
+  function under(event: PointerEvent): Who | null {
+    const box = canvas.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * 2 - 1;
+    const y = -((event.clientY - box.top) / box.height) * 2 + 1;
+    return pickAt(new Vector2(x, y), camera, characters);
+  }
+
   let press: { x: number; y: number; time: number } | null = null;
   canvas.addEventListener("pointerdown", (event) => {
     // Only the main button, and the first finger: a right-drag pans the camera, a second finger pinches.
@@ -56,12 +67,11 @@ export function listenForPicks(
     const seconds = (event.timeStamp - press.time) / 1000;
     press = null;
     if (!isClick(moved, seconds, visuals)) return;
-    const box = canvas.getBoundingClientRect();
-    const point = new Vector2(
-      ((event.clientX - box.left) / box.width) * 2 - 1,
-      -((event.clientY - box.top) / box.height) * 2 + 1,
-    );
-    const who = pickAt(point, camera, characters);
+    const who = under(event);
     if (who) onPick(who);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    // With a button down the camera is being turned.
+    canvas.style.cursor = event.buttons === 0 && under(event) ? "pointer" : "";
   });
 }

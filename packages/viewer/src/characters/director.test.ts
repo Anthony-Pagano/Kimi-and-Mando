@@ -374,6 +374,7 @@ describe("the director", () => {
     expect(Math.abs(head.rotation.x) + Math.abs(head.rotation.z)).toBeLessThan(degrees(2));
     expect(Math.abs(head.rotation.y)).toBeLessThanOrEqual(degrees(21));
     director.apply(withLog(update("livingArea", "talkToKimi"), [mandoSays("aloud")]));
+    director.hear("mando");
     run(director, 2);
     // Turned towards him (her body, her head or both), with a curious tilt.
     const toMando = (): number => {
@@ -395,26 +396,60 @@ describe("the director", () => {
     director.tick(0);
     run(director, 5);
     director.apply(withLog(update("livingArea", "watchTv"), [kimiSays("aloud")]));
+    director.hear("kimi");
     run(director, 2);
     expect(headAngleToMando()).toBeLessThan(degrees(4));
     expect(director.kimi.pieces.body!.rotation.x).toBeGreaterThan(degrees(5));
   });
 
-  it("doesn't react to lines that weren't said aloud: unheard, or written in a note", () => {
-    /** How her head is turned a while after a line (or none). */
-    const headAfter = (line: LogEntry[]): number[] => {
+  it("reacts to a line only once it's heard, not as the turn arrives", () => {
+    /** How her head is turned a while after a line has come, heard or not yet. */
+    const headAfter = (line: LogEntry[], heard: boolean): number[] => {
       const fresh = createDirector(createApartment(VISUALS), VISUALS);
       fresh.apply(update("livingArea", "watchTv"));
       fresh.tick(0);
       run(fresh, 5);
       fresh.apply(withLog(update("livingArea", "watchTv"), line));
+      if (heard) fresh.hear("kimi");
       run(fresh, 2);
       const { x, y, z } = fresh.kimi.pieces.head!.rotation;
       return [x, y, z];
     };
-    const quiet = headAfter([]);
-    for (const line of [mandoSays("unheard"), kimiSays("written")]) expect(headAfter([line])).toEqual(quiet);
-    expect(headAfter([kimiSays("aloud")])).not.toEqual(quiet);
+    const quiet = headAfter([], false);
+    expect(headAfter([kimiSays("aloud")], false)).toEqual(quiet);
+    expect(headAfter([kimiSays("aloud")], true)).not.toEqual(quiet);
+  });
+
+  it("knows who is where they'll say their line: at their place, or on the way out", () => {
+    director.apply(update("livingArea", "watchTv"));
+    director.tick(0);
+    expect([director.inPlace("mando"), director.inPlace("kimi")]).toEqual([true, true]);
+    director.apply(update("kitchen", "cookMeal"));
+    run(director, 1);
+    expect(director.inPlace("mando")).toBe(false);
+    run(director, 15);
+    expect([director.inPlace("mando"), director.inPlace("kimi")]).toEqual([true, true]);
+    // Leaving: he says it as he goes.
+    director.apply(update("away", "workShift"));
+    run(director, 0.5);
+    expect(director.inPlace("mando")).toBe(true);
+    // Alone she just flies about: one place is as good as another.
+    run(director, 12);
+    expect(director.inPlace("kimi")).toBe(true);
+    // On her way to do something for him.
+    const alone = update("away", "workShift");
+    director.apply({ ...alone, state: { ...alone.state, kimi: { ...alone.state.kimi, activity: { action: "leaveNote", startedAt: 1, endsAt: 2, words: "" } } } });
+    director.tick(1 / 60);
+    expect(director.inPlace("kimi")).toBe(false);
+  });
+
+  it("keeps the stage empty until the world is known", () => {
+    const waiting = createDirector(createApartment(VISUALS), VISUALS);
+    waiting.tick(1 / 60);
+    expect(waiting.group.visible).toBe(false);
+    waiting.apply(update("livingArea", "watchTv"));
+    waiting.tick(1 / 60);
+    expect(waiting.group.visible).toBe(true);
   });
 
   it("beats Kimi's wings faster while she flies across the room than while she hovers", () => {

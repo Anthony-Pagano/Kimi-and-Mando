@@ -20,10 +20,18 @@ export function mandoTurn(at: number, thought: string, speech = "", words: Words
 }
 
 /** A turn of Kimi's at `at`. */
-export function kimiTurn(at: number, thought: string, speech = "", words: Words | null = null): LogEntry {
+export function kimiTurn(at: number, thought: string, speech = "", words: Words | null = null, change: { outcome?: "started" | "rejected"; reason?: string | null } = {}): LogEntry {
   return {
     kind: "mind",
-    mind: { at, who: "kimi", response: { thought, speech, action: "talkToMando" }, trigger: "heartbeat", outcome: "started", reason: null, words },
+    mind: {
+      at,
+      who: "kimi",
+      response: { thought, speech, action: "talkToMando" },
+      trigger: "heartbeat",
+      outcome: change.outcome ?? "started",
+      reason: change.reason ?? null,
+      words,
+    },
   };
 }
 

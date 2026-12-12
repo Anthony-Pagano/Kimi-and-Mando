@@ -43,8 +43,13 @@ export function lampsAt(time: EpochMs, visuals: Visuals): number {
 }
 
 export interface Daylight {
-  /** Lights the home for this time (call every frame). Null, before the world has said what time it is, changes nothing. */
-  show(time: EpochMs | null): void;
+  /**
+   * Lights the home for this time (call every frame, with the seconds since
+   * the last): if time has jumped ahead, it goes over to it gently. Left out,
+   * or the first time, it's there at once. Null, before the world has said
+   * what time it is, changes nothing.
+   */
+  show(time: EpochMs | null, seconds?: number): void;
 }
 
 export function createDaylight({ scene, hemisphere, key }: Stage, apartment: Apartment, visuals: Visuals): Daylight {
@@ -57,13 +62,23 @@ export function createDaylight({ scene, hemisphere, key }: Stage, apartment: Apa
   const end = new Color();
   /** Puts a colour part of the way from one to another. */
   const blend = (color: Color, from: string, to: string, share: number): Color => color.set(from).lerp(end.set(to), share);
+  /** The time the light is at: it may still be on its way to the real one. */
   let shown: EpochMs | null = null;
 
+  /** Where the light should be after `seconds` more, on its way to `time`. */
+  function onTheWay(time: EpochMs, seconds: number): EpochMs {
+    const { rate, mostHours } = visuals.daylightCatchUp;
+    const gap = shown === null ? -1 : time - shown;
+    // Under a (game) second, it's there.
+    if (gap < 1000 || gap > mostHours * 3_600_000) return time;
+    return time - gap * Math.exp(-rate * seconds);
+  }
+
   return {
-    show(time) {
+    show(time, seconds = Infinity) {
       if (time === null || time === shown) return;
-      shown = time;
-      const { from, to, share } = lookAt(time, visuals);
+      shown = onTheWay(time, seconds);
+      const { from, to, share } = lookAt(shown, visuals);
       blend(background, from.background, to.background, share);
       scene.fog?.color.copy(background);
       blend(hemisphere.color, from.sky, to.sky, share);

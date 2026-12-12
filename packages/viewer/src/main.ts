@@ -97,7 +97,7 @@ renderer.setAnimationLoop((now) => {
   timer.update(now);
   const seconds = frameSeconds(timer.getDelta(), VISUALS);
   director.tick(seconds);
-  daylight.show(director.time);
+  daylight.show(director.time, seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);

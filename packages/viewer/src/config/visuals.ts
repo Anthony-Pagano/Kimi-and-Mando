@@ -3397,6 +3397,13 @@ export const VISUALS = {
       intensity: DAY.soft,
     },
     /** One warm "sun" that casts the shadows, from the front left. */
+  /**
+   * When the time jumps (the made-up day goes from one thing to the next),
+   * the light goes over to it: each second it closes about this many times
+   * the gap that's left, so 1.5 takes about 2 seconds. It goes there at once
+   * if the time goes back, or jumps more than `mostHours`.
+   */
+  daylightCatchUp: { rate: 1.5, mostHours: 12 },
     key: {
       color: DAY.main,
       intensity: DAY.strength,

@@ -87,6 +87,42 @@ describe("the light of the time of day", () => {
     }
   });
 
+  it("goes over to a new time in about two seconds, rather than in one frame", () => {
+    const FRAME = 1 / 30;
+    const strength = (hour: number): number => lightAt(hour)[12]!;
+    const [afternoon, evening] = [strength(16.5), strength(18.5)];
+    // The first time it's shown at once; then time jumps, as on the made-up day.
+    const { daylight: fresh, stage: home } = (() => {
+      const stage = createStage(VISUALS);
+      return { stage, daylight: createDaylight(stage, apartment, VISUALS) };
+    })();
+    fresh.show(at(16.5), FRAME);
+    expect(home.hemisphere.intensity).toBeCloseTo(afternoon);
+    const seen: number[] = [afternoon];
+    for (let t = 0; t < 4; t += FRAME) {
+      fresh.show(at(18.5), FRAME);
+      seen.push(home.hemisphere.intensity);
+    }
+    const steps = seen.slice(1).map((value, index) => Math.abs(value - seen[index]!));
+    const whole = Math.abs(evening - afternoon);
+    expect(Math.max(...steps)).toBeLessThan(whole * 0.15);
+    const share = (seconds: number): number => Math.abs(seen[Math.round(seconds / FRAME)]! - afternoon) / whole;
+    expect(share(0.5)).toBeLessThan(0.7);
+    expect(share(2)).toBeGreaterThan(0.9);
+    expect(share(4)).toBeGreaterThan(0.99);
+    fresh.show(null, FRAME);
+    expect(home.hemisphere.intensity).toBe(seen.at(-1));
+  });
+
+  it("goes straight to a time that's earlier, or more than half a day on", () => {
+    for (const [from, to] of [[18.5, 12], [12, 12 + 13]] as const) {
+      const wanted = lightAt(to);
+      daylight.show(at(from));
+      daylight.show(at(to), 1 / 30);
+      expect(light()).toEqual(wanted);
+    }
+  });
+
   it("colours the window's glass: pale by day, dark by night", () => {
     const glass = (): string[] =>
       apartment.furniture.window!.children
@@ -101,7 +137,7 @@ describe("the light of the time of day", () => {
 
   it("is shown on the real page, at the time the characters are shown at", () => {
     // main.ts can't run in a test (it draws), so this only reads it.
-    expect(pageCode).toContain("daylight.show(director.time);");
+    expect(pageCode).toContain("daylight.show(director.time, seconds);");
   });
 
   it("leaves the light alone until the world has said what time it is", () => {

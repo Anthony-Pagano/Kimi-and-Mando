@@ -16,7 +16,7 @@
   In test 3, two of the twelve were guesses: posting a video in the bedroom, and watching TV with the TV outside the picture.
 - **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. His needs, coins and followers are along the top; `?stats` adds the hidden numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted`, then `?live&controls`.
 - **Yours to confirm** (provisional, in `decisions.md`): the new layout and camera; his walking speed (1 m/s, up to 1.4 in a hurry); the time of day, with the lamps and the window; one bubble at a time; the work clothes and Kimi's hellos at the door.
-- **Added since, at your say:** the rent under his coins, with what's missing, the time left and what happens if he's short; the needs, coins and followers along the top; the neon sign with the time and what he's doing; the who's-who card on a first visit; a livelier first minute; a shower without clothes.
+- **Added since, at your say:** a graph of the last game day when you point at a need; the rent under his coins, with what's missing, the time left and what happens if he's short; the needs, coins and followers along the top; the neon sign with the time and what he's doing; the who's-who card on a first visit; a livelier first minute; a shower without clothes.
 - **Known, left alone:** an arm goes into the counter at the stove and the sink; the cheer looks much like waiting; his blanket is a stiff hump; as he calls, his phone looks stuck to his cheek; his phone is a different shape for the chart, for posting and for scrolling; he holds his screen to the audience, where he couldn't see it himself.
 - **Known, in fast-forward:** short actions can be over before they've played. In a recorded game, her list was fully out in 0 of 31 talks at 1 real second per update, 12 at 3 and all 31 at 8; his posting swipe finished only at 8. He still cheers or slumps at the news.
 - **Not checked:** a real graphics card, a real phone, or a live day with the AI. No AI money was spent on this.
@@ -230,7 +230,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Review: no problems; added tests for falling back to the placeholder (no file, no answer, a file missing a piece) and that each piece hangs from her body.
 
 - The display along the top (2026-12-12), in place of the first stats panel:
-  - Top left, how Mando is: food, energy, cleanliness and fun, each a little picture with a bar. A full bar is always good. Click one, or point at it, for its number, how he feels about it, and a little line of the last 24 game hours (the page keeps what it has seen since it opened).
+  - Top left, how Mando is: food, energy, cleanliness and fun, each a little picture with a bar. A full bar is always good. Click one, or point at it, for its number, how he feels about it, and a graph of the last 24 game hours (the made-up day opens with the day before; with a live world it starts empty and fills in).
   - Top right, his followers and coins. A change floats off them ("+15").
   - The bars turn yellow when he starts to feel a need and coral when it's bad, at the design's thresholds, and the picture of a bad one rocks.
   - With `?stats` in the address, one slim line at the bottom left for the author: what he's doing and until when, belief, unposted videos, mess, shifts today, Kimi's points, fortune, weeks survived, evictions, and fridge meals. Visitors don't see it.

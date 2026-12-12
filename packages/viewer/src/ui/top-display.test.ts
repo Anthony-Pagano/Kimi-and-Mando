@@ -2,7 +2,7 @@
 import type { Clock, Needs, WorldState } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
-import type { UpdateListener, WorldSource } from "../data/feed";
+import type { NeedSample, UpdateListener, WorldSource } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { addTopDisplay, needBand, needFeeling } from "./top-display";
 
@@ -25,8 +25,8 @@ function fakeSource() {
     start() {},
     stop() {},
   };
-  const send = (state: WorldState, clock?: Clock): void => {
-    for (const listener of listeners) listener({ state, log: [], ...(clock ? { clock } : {}) });
+  const send = (state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[]): void => {
+    for (const listener of listeners) listener({ state, log: [], ...(clock ? { clock } : {}), ...(needsBefore ? { needsBefore } : {}) });
   };
   return { source, send };
 }
@@ -42,7 +42,7 @@ function display() {
   const need = (name: keyof Needs) => container.querySelector<HTMLElement>(`[data-need="${name}"]`)!;
   const gauge = (name: keyof Needs) => need(name).querySelector("button")!;
   const count = (name: string) => container.querySelector<HTMLElement>(`[data-count="${name}"]`)!;
-  /** How many samples the need's little line is drawn through. */
+  /** How many samples the need's graph is drawn through. */
   const points = (name: keyof Needs) => need(name).querySelector("polyline")!.getAttribute("points")!.split(" ").filter(Boolean).length;
   return { bubbles, send, need, gauge, count, points };
 }
@@ -186,9 +186,31 @@ describe("the display along the top", () => {
     const { send, need } = display();
     send(stateWith({ needs: { hunger: 100 } }));
     const [x, y] = need("hunger").querySelector("polyline")!.getAttribute("points")!.split(",").map(Number);
-    const { width, dotRadius } = VISUALS.stats.trend;
-    expect(x).toBeCloseTo(width - dotRadius);
-    expect(y).toBeCloseTo(dotRadius);
+    const { width, dotRadius, ring } = VISUALS.stats.trend;
+    expect(x).toBeCloseTo(width - dotRadius - ring);
+    expect(y).toBeCloseTo(dotRadius + ring);
+  });
+
+  it("draws the day before too, if the source knows it, and else says the graph fills in", () => {
+    const { send, need, points } = display();
+    const hint = () => need("energy").querySelector<SVGElement>(".hint")!.style.display;
+    send(stateWith({ needs: { energy: 40 } }));
+    expect(points("energy")).toBe(1);
+    expect(hint()).toBe("");
+    const opened = display();
+    const before = [20, 70].map((energy, i) => ({ at: start.time - (4 - i) * HOUR, needs: { ...start.mando.needs, energy } }));
+    opened.send(stateWith({ needs: { energy: 40 } }), undefined, before);
+    expect(opened.points("energy")).toBe(3);
+    const graph = opened.need("energy").querySelector("svg")!;
+    expect(graph.querySelector<SVGElement>(".hint")!.style.display).toBe("none");
+    expect(graph.getAttribute("aria-label")).toBe("Energy over the last 4 game hours: between 20 and 70");
+    // A live world's second update comes minutes later: still no line to see, so the hint stays.
+    send(stateWith({ needs: { energy: 40 }, time: start.time + HOUR / 12 }));
+    expect(hint()).toBe("");
+    // The colour under the line goes down to the bottom line at both ends.
+    const corners = graph.querySelector("polygon")!.getAttribute("points")!.split(" ");
+    expect(corners).toHaveLength(5);
+    expect(corners[0]!.split(",")[1]).toBe(corners.at(-1)!.split(",")[1]);
   });
 });
 

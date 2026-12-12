@@ -9730,7 +9730,9 @@ const MANDO_BUSY_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       mug: {
         parts: HIS_MUG,
         keys: [
-          { at: 0, on: "set", to: MUG_ON_DESK },
+          // It comes up on the desk and goes again: he has no mug there otherwise.
+          { at: 0, on: "set", to: MUG_ON_DESK, size: [0, 0, 0] },
+          { at: 0.3, on: "set", to: MUG_ON_DESK },
           { at: 0.75, on: "set", to: MUG_ON_DESK },
           { at: 0.85, on: "right", to: MUG_BY_HANDLE },
           { at: 1.15, on: "right", to: MUG_BY_HANDLE, turn: [-15, 0, 0] },
@@ -9743,7 +9745,8 @@ const MANDO_BUSY_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 5.1, on: "right", to: MUG_BY_HANDLE },
           { at: 6.25, on: "right", to: MUG_BY_HANDLE },
           { at: 6.4, on: "set", to: MUG_ON_DESK },
-          { at: 7.4, on: "set", to: MUG_ON_DESK },
+          { at: 7.1, on: "set", to: MUG_ON_DESK },
+          { at: 7.4, on: "set", to: MUG_ON_DESK, size: [0, 0, 0] },
         ],
       },
       drop: {

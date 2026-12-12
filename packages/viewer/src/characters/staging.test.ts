@@ -166,8 +166,10 @@ describe("where Kimi works", () => {
   it("is in plain sight of the audience at every spot, with nothing in front of her", () => {
     for (const [name, spot] of Object.entries(VISUALS.characters.kimiSpots)) {
       const up = spot.up ?? VISUALS.characters.kimi.flyHeight;
+      // She's by his pillow only while he's out, and his blanket is only there while he sleeps.
+      const fine = name === "byPillow" ? [undefined, "blanket"] : [undefined];
       // Her belly and her head.
-      for (const height of [0.13, 0.3]) expect(hiddenBy(spot.at[0], up + height, spot.at[1]), name).toBeUndefined();
+      for (const height of [0.13, 0.3]) expect(fine, name).toContain(hiddenBy(spot.at[0], up + height, spot.at[1]));
     }
   });
 

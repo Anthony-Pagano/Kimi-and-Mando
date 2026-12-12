@@ -558,6 +558,10 @@
   font: var(--stats-font-size) / 1.35 system-ui, sans-serif;
   pointer-events: none;
 }
+/* The apartment is offline: what they say may be old. */
+:has(> .live-status.offline) > :is(.needs, .counts) {
+  opacity: var(--stats-offline);
+}
 /* Two by two, in the empty corner: in one row they'd reach the bed, and what he says there. */
 .needs {
   left: var(--stats-inset);
@@ -847,6 +851,128 @@
 :has(> .history:not([hidden])) > .counts {
   right: calc(var(--history-width) + var(--stats-inset));
 }
+/* The banner when the rent is taken: along the bottom, over the corner buttons (and over `--under`, whatever has a row of its own under those). */
+.moments {
+  position: absolute;
+  inset-inline: var(--who-edge);
+  bottom: calc(var(--who-over-closer) + var(--who-edge) + var(--under, 0px));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.moment {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.7em 1.8em 0.8em;
+  border-radius: var(--history-round);
+  background: var(--moment-panel);
+  color: var(--moment-text);
+  font: var(--moment-text-size) / 1.35 system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 0.2em 1.2em rgb(0 0 0 / 35%);
+  animation:
+    moment-comes var(--moment-comes) ease-out,
+    moment-goes var(--moment-goes) ease-in calc(var(--moment-seconds) - var(--moment-goes)) forwards;
+}
+.moment p {
+  margin: 0;
+  text-wrap: balance;
+}
+.moment .title {
+  font-family: ui-rounded, "Trebuchet MS", "DejaVu Sans", sans-serif;
+  font-size: var(--moment-title);
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: 0 0 0.45em currentcolor;
+}
+.moment.evicted .title {
+  color: var(--moment-evicted);
+}
+.moment.paid .title {
+  color: var(--moment-paid);
+}
+@keyframes moment-comes {
+  from {
+    opacity: 0;
+    translate: 0 1em;
+  }
+}
+@keyframes moment-goes {
+  to {
+    opacity: 0;
+  }
+}
+.moment.moved .title {
+  color: var(--moment-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment {
+    animation: none;
+  }
+}
+/* He has moved out: the whole home goes dark for a moment, with the words under where he'd be saying something, and is there again. */
+@media (prefers-reduced-motion: no-preference) {
+  .moment.moved {
+    position: fixed;
+    inset: 0;
+    display: block;
+    padding-top: 62vh;
+    border-radius: 0;
+    box-shadow: none;
+    animation:
+      moment-darkens var(--moment-comes) ease-out,
+      moment-goes var(--moment-dark-goes) ease-in-out calc(var(--moment-dark-seconds) - var(--moment-dark-goes)) forwards;
+  }
+  :has(> .history:not([hidden])) > .moments > .moved {
+    right: var(--history-width);
+  }
+}
+@keyframes moment-darkens {
+  from {
+    opacity: 0;
+  }
+}
+/* A window wider than it's tall has free ground in front of the home on the left: there it's over nobody. */
+@media (orientation: landscape) {
+  .moments {
+    right: 35%;
+  }
+  :has(> .who-card:not([hidden])) > .moments {
+    left: calc(var(--who-width) + 2 * var(--who-edge));
+  }
+}
+/* A low one has little of it: all on one line, in the corner. */
+@media (max-height: 26em) {
+  .moments {
+    right: var(--who-edge);
+    bottom: calc(var(--who-over-closer) + var(--under, 0px));
+    justify-items: start;
+  }
+  .moment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6em;
+    padding: 0.2em 1em 0.3em;
+  }
+}
+/* Beside the open history. */
+:has(> .history:not([hidden])) > .moments {
+  right: calc(var(--history-width) + var(--who-edge));
+}
+/* With no room beside the open who's-who card: in the sky, under the counts, or between those and the needs. */
+@media (orientation: portrait) {
+  :has(> .who-card:not([hidden])) > .moments {
+    top: calc(var(--moment-under-counts) + var(--who-edge));
+    bottom: auto;
+  }
+}
+@media (max-height: 26em) and (orientation: landscape) {
+  :has(> .who-card:not([hidden])) > .moments {
+    inset: var(--stats-inset) var(--moment-beside-counts) auto;
+    justify-items: center;
+  }
+}
 /* The live status goes under the needs. */
 .live-status {
   top: calc(var(--stats-inset) * 2 + var(--stats-picture) * 2);
@@ -927,8 +1053,9 @@
 .history:not([hidden]) ~ .behind-scenes {
   max-width: calc(100% - var(--history-width) - 2 * var(--stats-inset));
 }
-/* The open who's-who card has its place: it waits until that's closed. */
-.who-card:not([hidden]) ~ .behind-scenes {
+/* The open who's-who card has its place, or the banner when the rent is taken: it waits until that's gone. */
+.who-card:not([hidden]) ~ .behind-scenes,
+.moments:not(:empty) ~ .behind-scenes {
   display: none;
 }
 .behind-scenes p,
@@ -979,6 +1106,9 @@
     --bar: var(--stats-bar-narrow);
     --rent-bar: var(--stats-rent-bar-narrow);
     gap: 0.4em;
+  }
+  .moment .title {
+    font-size: var(--moment-title-narrow);
   }
 }
 /* On a narrow one the open history covers it all. */

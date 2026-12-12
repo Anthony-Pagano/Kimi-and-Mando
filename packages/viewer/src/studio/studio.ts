@@ -15,7 +15,8 @@
 //                    for. A wrong name lists them all
 //   before=livingArea  he comes to it from this room, so he's seen on his way, and at his stop
 //   seated           with mando=talkToKimi: he talks from the couch
-//   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost):
+//   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost),
+//                    or the rent on rent night (rentPaid, evicted: nothing bursts):
 //                    each time the action ends, or with still, on `studio.pop()`
 //   found=phone      the same for what he finds (or controller; with caught, he
 //                    works out that Kimi hid it): with mando=searchForItem

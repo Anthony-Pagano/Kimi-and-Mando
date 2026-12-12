@@ -31,6 +31,13 @@ describe("the display clock", () => {
     expect(clock.now(60_000)).toBe(start.time + 2 * MINUTE);
   });
 
+  it("has run on since, if the world is told some while after", () => {
+    const clock = createDisplayClock();
+    clock.receive({ ...at(start.time, { pace: 1, until: start.time + 10 * MINUTE }), ago: 3 * MINUTE }, 5_000);
+    expect(clock.now(5_000)).toBe(start.time + 3 * MINUTE);
+    expect(clock.now(5_000 + MINUTE)).toBe(start.time + 4 * MINUTE);
+  });
+
   it("stands still at pace 0, or with no pace", () => {
     const paused = createDisplayClock();
     paused.receive(at(start.time, { pace: 0 }), 0);

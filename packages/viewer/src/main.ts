@@ -16,6 +16,7 @@ import { createLiveSource } from "./data/live-source";
 import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
 import { createBeach } from "./scene/beach";
+import { createBesideHistory } from "./scene/beside-history";
 import { createCloserView, opensClose } from "./scene/closer-view";
 import { createOrbit, fitOrbit } from "./scene/orbit";
 import { createNeonSign } from "./scene/neon-sign";
@@ -33,6 +34,7 @@ import { createHistoryButton } from "./ui/history-button";
 import { createHistoryPanel } from "./ui/history-panel";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
+import { addMoments } from "./ui/moments";
 import { listenForPicks } from "./ui/pick";
 import { addBehindScenes } from "./ui/behind-scenes";
 import { addTopDisplay } from "./ui/top-display";
@@ -89,6 +91,8 @@ const bubbles = createBubbles(director, VISUALS, (who) => panel.open(who));
 // On a stage of their own: looking for them in all of the home takes a while, every frame.
 const bubbleScene = new Scene();
 bubbleScene.add(bubbles.group);
+// They keep clear of the open history.
+const besideHistory = createBesideHistory();
 listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) => panel.open(who), director.cloud, apartment.group);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
@@ -124,11 +128,13 @@ renderer.setAnimationLoop((now) => {
   director.tick(seconds);
   daylight.show(director.time, seconds);
   beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight }, director.cloud.there);
+  topDisplay.at(director.time);
   sign.follow(world, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);
-  bubbles.fit(stage.camera, bubbleLayer.getSize());
+  const seen = besideHistory(stage.camera, bubbleLayer.getSize(), panel.isOpen ? VISUALS.history.width : 0);
+  bubbles.fit(seen.camera, seen.window);
   placeShown(stage.scene);
   renderer.render(stage.scene, stage.camera);
   director.cloud.draw(renderer, container.clientWidth, container.clientHeight);
@@ -155,9 +161,11 @@ if (liveUrl === null) {
 }
 // Every update goes through the history to the characters and bubbles.
 followWorld(source, history, { director, bubbles });
+// A banner when the rent is taken, and the dark when he has moved out: over the home, and under all the rest.
+addMoments(renderer.domElement, source, VISUALS);
 source.subscribe(({ state }) => (world = state));
 // How he is and what he has, along the top, follow every update too, from
 // either source; and with `?stats`, what's behind the scenes, for the author.
-addTopDisplay(bubbleLayer.domElement, source, VISUALS);
+const topDisplay = addTopDisplay(bubbleLayer.domElement, source, VISUALS);
 addBehindScenes(container, source, address, VISUALS);
 source.start();

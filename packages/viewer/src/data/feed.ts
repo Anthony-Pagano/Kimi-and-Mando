@@ -61,6 +61,8 @@ export interface WorldUpdate {
   readonly pace?: number;
   /** The game time not to run past before the next update. Left out: no limit. */
   readonly until?: EpochMs;
+  /** How many real milliseconds ago the world was like this, if it's told late: the shown time has run on since. */
+  readonly ago?: number;
 }
 
 /** Called with every update a source sends. */

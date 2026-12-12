@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { kimiTurn, mandoTurn } from "../ui/test-entries";
 import type { WorldUpdate } from "./feed";
-import { createLiveSource, livePace, readMessage, type Connection, type SocketLike } from "./live-source";
+import { createLiveSource, livePace, openedLate, readMessage, type Connection, type SocketLike } from "./live-source";
 import { mockStartState } from "./mock-script";
 
 const state = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
@@ -44,6 +44,8 @@ class FakeSocket implements SocketLike {
 
 /** The real time the source reads (a stand-in for the page's clock), in milliseconds. */
 let realNow = 0;
+/** The time on the visitor's own clock. */
+let clockNow = 0;
 
 function setUp() {
   realNow = 0;
@@ -53,6 +55,7 @@ function setUp() {
     retrySeconds: 3,
     displayClock: VISUALS.displayClock,
     realNow: () => realNow,
+    clockNow: () => clockNow,
     open: (url) => {
       const socket = new FakeSocket(url);
       sockets.push(socket);
@@ -286,6 +289,35 @@ describe("the live world source", () => {
     realNow = 1000;
     last().says(update([], "realTime"));
     expect(updates.at(-1)).toMatchObject({ pace: 1, until: limit });
+  });
+
+  it("in real time, says how long ago the world was like this as the page opens on it, but not at the steps after", () => {
+    const { source, updates, last } = setUp();
+    clockNow = state.time + 3 * 60_000;
+    source.start();
+    last().opens();
+    last().says(JSON.stringify({ ...JSON.parse(hello()), clock: { ...clock, speed: "realTime" } }));
+    expect(updates.at(-1)!.ago).toBe(3 * 60_000);
+    last().says(update([], "realTime"));
+    expect(updates.at(-1)).not.toHaveProperty("ago");
+    // The connection dropped and is back: it's somewhere between two steps again.
+    last().drops();
+    vi.advanceTimersByTime(3000);
+    last().opens();
+    clockNow += 60_000;
+    last().says(JSON.stringify({ ...JSON.parse(hello()), clock: { ...clock, speed: "realTime" } }));
+    expect(updates.at(-1)!.ago).toBe(4 * 60_000);
+  });
+
+  it("goes by the visitor's clock for one step at most, and not at all if it's plainly wrong", () => {
+    const late = (minutes: number, speed: Clock["speed"] = "realTime"): number => openedLate(0, speed, minutes * 60_000, VISUALS.displayClock) / 60_000;
+    expect(late(2)).toBe(2);
+    // The next step is a little slow to come (the AI is thinking).
+    expect(late(5.5)).toBe(5);
+    expect(late(-60)).toBe(0);
+    expect(late(60)).toBe(0);
+    expect(late(2, "fastForward")).toBe(0);
+    expect(late(2, "paused")).toBe(0);
   });
 
   describe("the pace in fast-forward", () => {

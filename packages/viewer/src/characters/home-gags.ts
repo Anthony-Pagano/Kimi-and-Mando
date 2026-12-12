@@ -59,3 +59,23 @@ export function herGagsFor({ action, part, his }: { readonly action: KimiActionN
 export function withGag(stage: KimiStage, gag: KimiActionGag): KimiStage {
   return { ...stage, gesture: gag.gesture, holds: gag.holds === undefined ? stage.holds : (gag.holds ?? undefined), turned: gag.turned ?? stage.turned };
 }
+
+/**
+ * What the gag's step has changed, `seconds` into it, laid over the rest:
+ * what a step leaves out is as it was without it. Once the gag is over, or
+ * broken off, nothing of this is left: it's worked out afresh each frame.
+ */
+export function withStep(stage: KimiStage, { steps = [] }: KimiActionGag, seconds: number): KimiStage {
+  const step = steps.findLast(({ after }) => after <= seconds);
+  if (!step) return stage;
+  const { holds, shows, effects = stage.effects, ringLight, takes = stage.takes } = step;
+  return {
+    ...stage,
+    effects,
+    takes,
+    holds: holds === undefined ? stage.holds : (holds ?? undefined),
+    // Instead of all that the action has lying there: what it left, too.
+    ...(shows ? { shows, leaves: undefined } : {}),
+    ...(ringLight === undefined ? {} : { ringLight: ringLight ? "on" : undefined }),
+  };
+}

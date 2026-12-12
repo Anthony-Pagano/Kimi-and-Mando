@@ -8,7 +8,7 @@ import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3 } from "three";
 import { degrees, type EffectName, type KimiActionGag, type KimiGestureName, type KimiHoldName, type KimiMoodName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
-import { herGagsFor, withGag } from "./home-gags";
+import { herGagsFor, withGag, withStep } from "./home-gags";
 import { reachOf, roomFor, type KimiGagPlace } from "./kimi-gag";
 import { createKimiAnimator } from "./kimi-motion";
 import { flickerAt, hopAt, kimiLook, stageFor } from "./kimi-now";
@@ -205,7 +205,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     if (stage.at !== "mando" && mando.inSight && besideHim) return [];
     return herGagsFor({ action: world.kimi.activity?.action, part, his: world.mando.activity?.action }, visuals).filter((name) => {
       const gag = visuals.gags.kimiHome[name]!;
-      return roomFor(gag, gagPlace(withGag(stage, gag), view), steering, visuals);
+      // Beside him she can be anywhere in the home: is there room? The places she works at never change, and at some she's right up against things: a test sees to those.
+      return stage.at !== "mando" || roomFor(gag, gagPlace(withGag(stage, gag), view), steering, visuals);
     });
   }
 
@@ -446,6 +447,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const inGag = workGag(doing, view.gag);
       if (inGag) {
         stage = withGag(stage, inGag);
+        stage = withStep(stage, inGag, gagSeconds);
         gestureSeconds = gagSeconds;
       }
       if (view.found && foundOut) {
@@ -497,9 +499,10 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const letGo = there && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
       taken = stage.takes ?? null;
       // What she took is back with him if he has started using it.
-      const gone = letGo || (taken !== null && !view.lying[taken]);
-      const gagHolds = inGag?.holds !== undefined;
-      holds = at !== stage.at || (gone && !gagHolds) || (stage.onlyThere && !tookOut) ? null : (stage.holds ?? null);
+      const his = taken !== null && !view.lying[taken];
+      // What she let go of is there, not with her. What a gag gives her is.
+      const gagHolds = inGag !== null && (inGag.holds !== undefined || stage.holds !== stages[part]!.holds);
+      holds = at !== stage.at || his || (letGo && !gagHolds) || (stage.onlyThere && !tookOut) ? null : (stage.holds ?? null);
       ringLight = stage.ringLight === "on" || (stage.ringLight === "flickers" && there && flickerAt(partSeconds, visuals));
       things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];
       onNow = inGag && { name: view.gag!, seconds: gagSeconds };

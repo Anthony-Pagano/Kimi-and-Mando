@@ -684,6 +684,27 @@ describe("the director, as an action goes on", () => {
     expect(at(director, "cleanLiving")).toBe(true);
   });
 
+  it("hurries when game time runs so fast that the way would take over a third of his action, and only then", () => {
+    /** The fastest he goes from the kitchen to the shower, half an hour long, with that going by in this many real seconds. */
+    const fastest = (realSeconds: number): number => {
+      director.apply(update("kitchen", null));
+      // Let him get there from wherever the last run left him.
+      run(director, 20);
+      director.apply(timed("bathroom", "shower", 0.5, 0, { pace: realSeconds === Infinity ? 0 : (HOUR * 0.5) / 1000 / realSeconds }));
+      let most = 0;
+      let [x, z] = floorPointOf(director);
+      run(director, 12, () => {
+        const [nextX, nextZ] = floorPointOf(director);
+        most = Math.max(most, Math.hypot(nextX - x, nextZ - z) * 30);
+        [x, z] = [nextX, nextZ];
+      });
+      return most;
+    };
+    expect(fastest(60)).toBeCloseTo(walking.speed, 1);
+    expect(fastest(9)).toBeCloseTo(walking.hurrySpeed, 1);
+    expect(fastest(Infinity), "paused").toBeCloseTo(walking.speed, 1);
+  });
+
   it("starts a page opened in the middle of a round at the stop for that time", () => {
     director.apply(timed("livingArea", "deepClean", 4, 2.5));
     director.tick(0);

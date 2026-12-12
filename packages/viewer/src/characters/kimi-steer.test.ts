@@ -175,7 +175,8 @@ describe("Kimi finding her way", () => {
   });
 });
 
-describe("Kimi beside him as he comes and goes", () => {
+// With no time to lose (a second for each action), he hurries.
+describe.each([["at his ease", 0], ["in a hurry", 1]])("Kimi beside him as he comes and goes, %s", (_, pace) => {
   it("stays clear of the doors, the furniture and his head", () => {
     setDoors("shut");
     // Mid-swing, a box round a door is mostly air: each is measured shut, and she's turned into its place instead.
@@ -200,7 +201,7 @@ describe("Kimi beside him as he comes and goes", () => {
     ];
     const through = new Set<string>();
     day.forEach(([location, action, seconds], index) => {
-      director.apply({ state: { ...start, mando: { ...start.mando, location, activity: { action, startedAt: index, endsAt: index + 1 } } }, log: [], pace: 0 });
+      director.apply({ state: { ...start, mando: { ...start.mando, location, activity: { action, startedAt: index, endsAt: index + 1000 } } }, log: [], pace });
       for (let t = 0; t < seconds; t += FRAME) {
         director.tick(FRAME);
         const her = herself(director.kimi.root.position);
@@ -244,7 +245,7 @@ describe("Kimi beside him as he comes and goes", () => {
     const nearest = new Map<string, number>();
     const head = new Vector3();
     round.forEach(([location, action, seconds], index) => {
-      director.apply({ state: { ...start, mando: { ...start.mando, location, activity: { action, startedAt: index, endsAt: index + 1 } } }, log: [], pace: 0 });
+      director.apply({ state: { ...start, mando: { ...start.mando, location, activity: { action, startedAt: index, endsAt: index + 1000 } } }, log: [], pace });
       for (let t = 0; t < seconds; t += FRAME) {
         director.tick(FRAME);
         director.mando.pieces.head!.localToWorld(head.set(0, mandoConfig.headMiddle, 0)).sub(director.kimi.root.position);

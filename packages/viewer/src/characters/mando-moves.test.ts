@@ -189,6 +189,42 @@ describe("his stop on the way", () => {
   });
 });
 
+describe("hurrying", () => {
+  /** How fast he went at most, and how long he took, from one end of the home to the other. */
+  function across(seconds?: number): { readonly fastest: number; readonly time: number } {
+    const moves = newMoves("cleanKitchen");
+    moves.goTo("bathroomIdle", null, seconds);
+    let fastest = 0;
+    const time = go(moves, () => (fastest = Math.max(fastest, moves.speed)));
+    return { fastest, time };
+  }
+
+  it("takes it easy with time enough, or when nobody says how long he has", () => {
+    expect(across().fastest).toBeCloseTo(walking.speed);
+    expect(across(60).fastest).toBeCloseTo(walking.speed);
+  });
+
+  it("goes as fast as it takes, and never faster than his hurry", () => {
+    const { time } = across();
+    const some = across(time * 0.8).fastest;
+    expect(some).toBeGreaterThan(walking.speed * 1.05);
+    expect(some).toBeLessThan(walking.hurrySpeed);
+    const hurried = across(1);
+    expect(hurried.fastest).toBeCloseTo(walking.hurrySpeed);
+    expect(hurried.time).toBeLessThan(time * 0.8);
+  });
+
+  it("counts the rest of the way, and the wait, after a stop", () => {
+    const moves = newMoves("bathroomIdle");
+    const { time } = across();
+    // Enough for the walk to the fridge alone, but not for the way back too.
+    moves.goTo("bathroomIdle", "fridge", time * 1.2);
+    let fastest = 0;
+    go(moves, () => (fastest = Math.max(fastest, moves.speed)), () => moves.doing === "waiting");
+    expect(fastest).toBeGreaterThan(walking.speed * 1.2);
+  });
+});
+
 describe("coming and going", () => {
   it("is out of sight only once he's outside, and comes back in from there", () => {
     const moves = newMoves("livingIdle");

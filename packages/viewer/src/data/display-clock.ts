@@ -20,6 +20,8 @@ export interface DisplayClock {
   receive(update: WorldUpdate, realMs: number): void;
   /** The game time to show at `realMs`, or null before the first update. */
   now(realMs: number): EpochMs | null;
+  /** How fast game time runs, in game milliseconds per real one; 0 while it stands still, or nobody has said. */
+  readonly pace: number;
 }
 
 export function createDisplayClock(): DisplayClock {
@@ -50,5 +52,8 @@ export function createDisplayClock(): DisplayClock {
       last = { time: state.time, pace: pace ?? 0, until: until ?? Infinity, realMs, from, action };
     },
     now,
+    get pace() {
+      return last?.pace ?? 0;
+    },
   };
 }

@@ -38,6 +38,8 @@ export interface MandoNow {
   readonly asleep: boolean;
   /** The fridge opens for him while he's near it. */
   readonly usesFridge: boolean;
+  /** How much of his action he spends at this place, from 0 to 1: all of it, but for the stops of a round. */
+  readonly share: number;
   /** How far through his action he is, from 0 to (just short of) 1. */
   readonly done: number;
 }
@@ -127,6 +129,7 @@ export function mandoNow(
     via: look?.via ?? null,
     asleep: look?.asleep ?? false,
     usesFridge: look?.usesFridge ?? false,
+    share: 1 / Math.max(1, route.length),
     done: fraction,
   };
 }

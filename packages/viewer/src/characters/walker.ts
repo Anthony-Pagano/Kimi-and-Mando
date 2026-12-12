@@ -106,6 +106,8 @@ export class Walker {
   private passed = 0;
   private finalFacing: number;
   private metresPerSecond = 0;
+  /** The fastest he goes on this route. */
+  private topSpeed: number;
 
   constructor(
     start: FloorPoint,
@@ -115,6 +117,7 @@ export class Walker {
     this.position = start;
     this.facing = facing;
     this.finalFacing = facing;
+    this.topSpeed = walking.speed;
   }
 
   /** True once it's at the end of its route (it may still be turning). */
@@ -149,11 +152,13 @@ export class Walker {
 
   /**
    * Walk this route (starting from where it is), then turn to `finalFacing`.
-   * Corners are rounded where `isFree` says there's room.
+   * Corners are rounded where `isFree` says there's room. `topSpeed` is the
+   * fastest he goes on it (left out: his usual speed).
    */
-  setRoute(route: readonly FloorPoint[], finalFacing: number, isFree: (point: FloorPoint) => boolean): void {
+  setRoute(route: readonly FloorPoint[], finalFacing: number, isFree: (point: FloorPoint) => boolean, topSpeed = this.walking.speed): void {
     const { cornerCut, cornerMerge } = this.walking;
     this.finalFacing = finalFacing;
+    this.topSpeed = topSpeed;
     this.along = 0;
     this.passed = 0;
     const line = rounded(withoutTwitches([this.position, ...route.slice(1)], cornerMerge, isFree), cornerCut, isFree);
@@ -178,11 +183,11 @@ export class Walker {
 
   /** The line as points close together, each with the fastest he may go there. */
   private paced(corners: readonly FloorPoint[]): PathPoint[] {
-    const { speed: topSpeed, turnSpeed, acceleration, turnFirst } = this.walking;
+    const { turnSpeed, acceleration, turnFirst } = this.walking;
     // Where one corner's curve ends as the next one starts, the same point comes twice (give or take rounding): once is enough.
     const line = corners.filter((point, index) => index === 0 || distanceBetween(corners[index - 1]!, point) > 1e-6);
     if (line.length < 2) return [];
-    const path: PathPoint[] = [{ at: line[0]!, along: 0, limit: topSpeed }];
+    const path: PathPoint[] = [{ at: line[0]!, along: 0, limit: Infinity }];
     for (let index = 1; index < line.length; index++) {
       const [from, to] = [line[index - 1]!, line[index]!];
       const length = distanceBetween(from, to);
@@ -190,7 +195,7 @@ export class Walker {
       const pieces = Math.max(1, Math.ceil(length / PIECE));
       for (let piece = 1; piece <= pieces; piece++) {
         const share = piece / pieces;
-        path.push({ at: piece === pieces ? to : between(from, to, share), along: start + length * share, limit: topSpeed });
+        path.push({ at: piece === pieces ? to : between(from, to, share), along: start + length * share, limit: Infinity });
       }
     }
     /** How sharply the path turns at each point, in degrees. */
@@ -215,11 +220,13 @@ export class Walker {
   }
 
   private step(seconds: number): void {
-    const { speed: topSpeed, turnSpeed, acceleration, turnFirst } = this.walking;
+    const { turnSpeed, acceleration, turnFirst } = this.walking;
     if (this.path.length > 0) {
       const [from, to] = [this.path[this.passed]!, this.path[this.passed + 1]!];
       // How far he's turned from the way the path goes right here.
       const off = Math.abs(turnBetween(this.facing, facingOf(from.at, to.at)));
+      // Done hurrying, he slows down to his usual speed, not all at once.
+      const topSpeed = Math.max(this.topSpeed, this.metresPerSecond - acceleration * seconds);
       // The fastest he may go here: easing down to the next point's limit at the same steady rate.
       const allowed = Math.min(
         topSpeed * Math.cos((off * Math.PI) / 180),

@@ -122,7 +122,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     lastAction = action;
     if (moves.target === null) moves.placeAt(now.target);
     // A new action also drops a stop still ahead for the one before it, even if it ends at the same spot.
-    else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via);
+    else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via, secondsToGetThere(now));
+  }
+
+  /** The real seconds his way to where he should be may take before he hurries: a share of the time he has there, as fast as game time runs. */
+  function secondsToGetThere(look: MandoNow): number {
+    const activity = world?.mando.activity;
+    if (!activity || clock.pace === 0) return Infinity;
+    const seconds = (activity.endsAt - activity.startedAt) / clock.pace / 1000;
+    return seconds * look.share * config.walking.hurriesAfter;
   }
 
   function moveMando(seconds: number): void {

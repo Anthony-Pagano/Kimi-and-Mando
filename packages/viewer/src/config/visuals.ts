@@ -3088,6 +3088,9 @@ const CHARACTERS = {
   walking: {
     /** Metres per second. */
     speed: 1,
+    /** The fastest he goes when he's short of time: an easy walk would take more than `hurriesAfter` of the time he has at a place (in fast-forward, say). Then he goes only as fast as it takes. */
+    hurrySpeed: 1.4,
+    hurriesAfter: 1 / 3,
     /** How fast his walking clips go over the floor, in metres per second: each is played at his speed over this, or his feet would slide. From blender/build_mando.py: stride / (share of the loop a foot is down × seconds a loop). */
     clipSpeed: 0.42 / (0.56 * 0.8),
     /** How fast he speeds up and slows down, in metres per second, each second. */

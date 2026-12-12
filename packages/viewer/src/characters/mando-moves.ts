@@ -43,7 +43,7 @@ export interface MandoMoves {
   /** Puts him straight at a target, in its pose. */
   placeAt(target: Target): void;
   /** Sends him to a target, by way of a stop at `via` (null: straight there). */
-  goTo(target: Target, via: SpotName | null): void;
+  goTo(target: Target, via: SpotName | null, seconds?: number): void;
   /** Moves him on by `seconds`. */
   update(seconds: number): void;
 }
@@ -88,6 +88,12 @@ function pointTowards(from: FloorPoint, to: FloorPoint, distance: number): Floor
   return [mix([from[0], to[0]], share), mix([from[1], to[1]], share)];
 }
 
+/** How long the way through these points is, in metres. */
+const lengthOf = (points: readonly FloorPoint[]): number =>
+  points.reduce((sum, point, index) => (index === 0 ? 0 : sum + Math.hypot(point[0] - points[index - 1]![0], point[1] - points[index - 1]![1])), 0);
+/** The floor he gets to a spot over. */
+const wayInTo = (spot: Spot): FloorPoint => spot.from ?? spot.at;
+
 /** `doorstep` is the front door's place on the floor plan: he faces it as he comes home. */
 export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: Visuals): MandoMoves {
   const { spots, walking, hop } = visuals.characters;
@@ -98,6 +104,8 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
   /** His stop on the way, and the seconds he still waits there once he has come to it. Null with none ahead. */
   let stop: { readonly name: SpotName; left: number } | null = null;
   let madeStop = false;
+  /** The seconds he still has to get there at an easy walk; with less, he hurries. */
+  let timeLeft = Infinity;
   let there = false;
   let visible = false;
   let pose: Pose = "stand";
@@ -125,6 +133,17 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
   /** Which way he faces, hopping on and off: his back to the seat. */
   const hopFacing = (spot: SeatSpot): number => (shifts(spot) ? facingOf(spot.at, spot.from) : spot.facing);
   const heightIn = (inPose: Pose, spot: Spot): number => liftFor(inPose, spot.seat ?? 0, visuals);
+
+  /** How fast he walks these points and the rest of his trip after them: easily, or as fast as it takes to be there in time. */
+  function speedFor(points: readonly FloorPoint[]): number {
+    let metres = lengthOf(points);
+    if (stop && target !== null) {
+      const onward = target === "away" ? outside : wayInTo(spots[target]);
+      metres += lengthOf(grid.route(wayInTo(spots[stop.name]), onward));
+    }
+    const seconds = timeLeft - (stop?.left ?? 0);
+    return seconds > 0 ? Math.min(walking.hurrySpeed, Math.max(walking.speed, metres / seconds)) : walking.hurrySpeed;
+  }
 
   function raiseTo(wanted: number): void {
     raising = { height: [height, wanted], seconds: 0 };
@@ -210,11 +229,11 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
     const leg = stop?.name ?? target;
     const spot = leg === "away" ? null : spots[leg];
     const seat = spot && isSeat(spot) ? spot : null;
-    points.push(...grid.route(points.at(-1)!, spot ? (spot.from ?? spot.at) : outside).slice(1));
+    points.push(...grid.route(points.at(-1)!, spot ? wayInTo(spot) : outside).slice(1));
     if (seat) points.push(hopsFrom(seat));
     else if (spot?.from) points.push(spot.at);
     const lastLeg = points.length > 1 ? facingOf(points.at(-2)!, points.at(-1)!) : walker.facing;
-    walker.setRoute(points, seat ? hopFacing(seat) : spot ? spot.facing : lastLeg, grid.isFree);
+    walker.setRoute(points, seat ? hopFacing(seat) : spot ? spot.facing : lastLeg, grid.isFree, speedFor(points));
   }
 
   /** The way in (`from`) of the spot whose short leg from `from` to `at` passes nearest a point. */
@@ -317,8 +336,9 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
       on = spot && isSeat(spot) ? { name: next as SpotName, inPlace: true } : null;
       walker.placeAt(spot?.at ?? outside, spot?.facing ?? 0);
     },
-    goTo(next, via) {
+    goTo(next, via, seconds = Infinity) {
       target = next;
+      timeLeft = seconds;
       stop = via ? { name: via, left: visuals.characters.fridge.lingerSeconds } : null;
       madeStop = false;
       there = false;
@@ -338,6 +358,7 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
     update(seconds) {
       // Nowhere to be until he's been put somewhere.
       if (target === null) return;
+      timeLeft -= seconds;
       if (move) {
         carryOn(move, seconds);
         return;

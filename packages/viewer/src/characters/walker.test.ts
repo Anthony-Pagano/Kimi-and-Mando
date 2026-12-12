@@ -41,6 +41,16 @@ describe("Walker", () => {
     expect(time).toBeCloseTo(3 / walking.speed + walking.speed / walking.acceleration, 1);
   });
 
+  it("goes faster on a route that says so, and slows down gently on the next that doesn't", () => {
+    const walker = newWalker();
+    walker.setRoute([[0, 0], [0, 6]], 0, free, walking.hurrySpeed);
+    walk(walker, () => {}, 1.5);
+    expect(walker.speed).toBeCloseTo(walking.hurrySpeed);
+    walker.setRoute([walker.position, [0, 6]], 0, free);
+    walk(walker, (before) => expect(before.speed - walker.speed).toBeLessThanOrEqual(walking.acceleration * FRAME + 1e-9), 0.5);
+    expect(walker.speed).toBeCloseTo(walking.speed);
+  });
+
   it("stops exactly at the end and says it has arrived", () => {
     const walker = newWalker();
     walker.setRoute([[0, 0], [1, 0], [1, 2]], 0, free);

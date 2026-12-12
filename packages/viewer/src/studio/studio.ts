@@ -13,6 +13,7 @@
 //   gag=spinningDough  one gag, over and over, with a little of the action between: the
 //                    page puts him or her into the action (the room, the moment) it's
 //                    for. A wrong name lists them all
+//   before=livingArea  he comes to it from this room, so he's seen on his way, and at his stop
 //   seated           with mando=talkToKimi: he talks from the couch
 //   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost):
 //                    each time the action ends, or with still, on `studio.pop()`
@@ -147,6 +148,14 @@ function view(cam: readonly number[], look: readonly number[]): void {
 const numbers = (name: string): number[] | null => address.get(name)?.split(",").map(Number) ?? null;
 view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? orbit.target.toArray());
 
+/** Has him in the room he comes from first, if the address asks for that. */
+function comeFrom(): void {
+  if (!address.has("before")) return;
+  const before = new URLSearchParams(address);
+  before.delete("mando");
+  before.set("room", address.get("before")!);
+  director.apply({ state: studioState(before), log: [] });
+}
 // On the couch already as he starts talking.
 if (address.has("seated")) {
   const before = new URLSearchParams(address);
@@ -157,6 +166,7 @@ if (still) {
   const log = studioLog(address);
   const over = Number(address.get("over") ?? 0);
   const update = { state: studioState(address), log, pace: over > 0 ? (VISUALS.studio.actionMinutes * MINUTE_MS) / (over * 1000) : 0 };
+  comeFrom();
   director.apply(update);
   bubbles.show(update);
   if (signOn) signWorld = update.state;
@@ -176,6 +186,7 @@ if (still) {
   const play = (): void => {
     // As the action ends and starts again, its news comes in (the page's first start has none).
     const update = { state: studioState(fromStart), log: [...log, ...studioPop(address)], pace };
+    comeFrom();
     director.apply(update);
     bubbles.show(update);
     if (signOn) signWorld = update.state;

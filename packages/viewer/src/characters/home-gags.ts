@@ -13,7 +13,10 @@ const PHONES: readonly PropName[] = ["phone", "phoneChart", "phonePost"];
 /** What he's at, for choosing a gag. */
 export interface HisMoment {
   readonly action: MandoActionName | undefined;
+  /** How he looks, with the place he's at as its target. */
   readonly look: MandoNow;
+  /** He's only stopping there on his way: just the gags that name that place. */
+  readonly stopping?: boolean;
   readonly items: WorldState["items"];
   /** The clips his model has: without its clip, a gag would have him stand up in the middle of the couch. */
   readonly clips: ReadonlySet<string>;
@@ -31,7 +34,7 @@ export const gagFace = ({ face, faces = [] }: MandoGag, seconds: number): MandoF
  * the controller in his hands needs him to have it, or it would claim to know
  * where it is.
  */
-export function hisGagsFor({ action, look, items, clips }: HisMoment, visuals: Visuals): string[] {
+export function hisGagsFor({ action, look, stopping = false, items, clips }: HisMoment, visuals: Visuals): string[] {
   const { spots: places, mando } = visuals.characters;
   const { target } = look;
   if (target === "away") return [];
@@ -41,7 +44,7 @@ export function hisGagsFor({ action, look, items, clips }: HisMoment, visuals: V
       const { during, spots, within, holds = [] } = gag;
       const clip = gagClip(gag, pose);
       if (during !== action || !clips.has(clip) || mando.clips.poses[clip] !== pose) return false;
-      if ((spots && !spots.includes(target)) || (within && within !== look.clip)) return false;
+      if ((spots ? !spots.includes(target) : stopping) || (within && within !== look.clip)) return false;
       if (holds.some(({ prop }) => PHONES.includes(prop)) && (items.phone !== "withMando" || look.phone === "rest")) return false;
       return !holds.some(({ prop }) => prop === "controller") || look.controller === "hands";
     })

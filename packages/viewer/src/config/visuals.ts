@@ -3829,7 +3829,7 @@ const KIMI_GAGS: Readonly<Record<string, KimiGag>> = {
 export interface MandoGag {
   /** What he has to be doing for it. */
   readonly during: MandoActionName;
-  /** Only at these places of his. Left out: wherever he does it. */
+  /** Only at these places of his. Left out: wherever he does it. His stop on the way there (`via`: the fridge) counts as one, if it's named: he stays there until the gag is over. */
   readonly spots?: readonly SpotName[];
   /** Only while the action has him play this clip, if it looks different at different times (the call for his takeout: not yet the food). Left out: all through it. */
   readonly within?: ClipName;

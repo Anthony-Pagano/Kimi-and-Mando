@@ -67,6 +67,13 @@ export function withGagsAction(asked: URLSearchParams, visuals: Visuals = VISUAL
     return address;
   }
   fill("mando", his.during);
+  const { via } = visuals.characters.mando.looks[his.during];
+  if (via && his.spots?.includes(via)) {
+    // It's on his way there: he has to come from somewhere, and be just starting on it.
+    fill("before", "livingArea");
+    fill("at", "0");
+    return address;
+  }
   const rooms = address.has("room") ? [address.get("room")!] : [roomFor(his.during), ...Object.keys(visuals.apartment.rooms)];
   const shares = address.has("at") ? [Number(address.get("at"))] : SHARES;
   for (const seated of address.has("seated") ? [true] : [false, true]) {

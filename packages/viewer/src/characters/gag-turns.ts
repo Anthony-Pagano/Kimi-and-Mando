@@ -41,6 +41,8 @@ export interface Chance {
   readonly ready: boolean;
   /** What they're at, if a gag is a moment inside that: any other word here breaks off the one that's on. */
   readonly doing?: string;
+  /** It's now or never (he's only stopping on his way): they needn't be at it for a while first. */
+  readonly atOnce?: boolean;
   /** One that's on goes on through the line being said. Left out: the line breaks it off. */
   readonly throughLines?: boolean;
 }
@@ -134,7 +136,7 @@ export function createGagTurns(rules: GagRules, random: () => number): GagTurns 
         // At something new, they're at that for a while first.
         if (!chance || chance.doing !== doing[who]) due[who] = null;
         doing[who] = chance?.doing;
-        if (chance) due[who] ??= time + (onlyThis !== null ? 0 : somewhereIn(home ? atHome.first : first[who]));
+        if (chance) due[who] ??= time + (onlyThis !== null || chance.atOnce ? 0 : somewhereIn(home ? atHome.first : first[who]));
       }
       if (on || speaking || time < quietUntil) return;
       // Whoever has waited longest goes first.

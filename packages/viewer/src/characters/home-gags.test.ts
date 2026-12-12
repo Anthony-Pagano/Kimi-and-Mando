@@ -168,6 +168,30 @@ describe("gags at home", () => {
     expect(() => createDirector(apartment, withGags({ bad: { ...CHEERS, hides: ["stove.wok"] } }))).toThrow(/stove.wok/);
   }, 60_000);
 
+  it("can be at his stop on the way to eat: he stays there for it, and then goes on", () => {
+    const stares: MandoGag = { during: "eatFromFridge", spots: ["fridge"], seconds: 4, clip: "found", holds: [] };
+    const atFridge = (director: Director): number => {
+      const { x, z } = director.mando.root.position;
+      return Math.hypot(x - VISUALS.characters.spots.fridge.at[0], z - VISUALS.characters.spots.fridge.at[1]);
+    };
+    const director = opened(withGags({ stares, cheers: { ...CHEERS, during: "eatFromFridge" } }), world("livingArea", null));
+    play(director, 1);
+    director.apply(world("kitchen", "eatFromFridge", { gone: 0 }));
+    const [first] = play(director, 25, () => {
+      if (director.gag?.name === "stares") expect(atFridge(director)).toBeLessThan(0.05);
+    });
+    expect(first!.name).toBe("stares");
+    expect(first!.to - first!.from).toBeCloseTo(4, 0);
+    expect(director.mandoClip).toBe("eat");
+    // A page opened with him at the table already: only the other one.
+    expect(new Set(play(opened(withGags({ stares, cheers: { ...CHEERS, during: "eatFromFridge" } }), world("kitchen", "eatFromFridge")), 60).map(({ name }) => name))).toEqual(new Set(["cheers"]));
+    // In fast-forward there's no time to stand about.
+    const fast = opened(withGags({ stares }), world("livingArea", null));
+    play(fast, 1);
+    fast.apply(world("kitchen", "eatFromFridge", { seconds: 10, gone: 0 }));
+    expect(play(fast, 10)).toEqual([]);
+  }, 60_000);
+
   it("turns a piece of the furniture and has a light go out for it, and puts both back", () => {
     const visuals = withGags({
       knocks: { during: "filmContent", seconds: 3, clip: "slump", turns: { piece: "ringLight", keys: [[0.5, 0], [1, 120], [2.5, 120], [3, 0]] }, off: { reaction: "ringLight", from: 1, to: 2 } },

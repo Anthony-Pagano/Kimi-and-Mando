@@ -5,7 +5,7 @@
 
 import type { EpochMs, KimiActionName, MandoActionName, Room, WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type MandoGag, type PhoneRest, type Pose, type PropHold, type RoomSpec, type Spot, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type MandoGag, type PhoneRest, type Pose, type PropHold, type RoomSpec, type Spot, type SpotName, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
@@ -307,7 +307,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // Nothing to do until the first update says where he is (a live world
     // takes a moment to say hello, and frames keep coming meanwhile).
     if (now === null) return;
-    moves.update(seconds);
+    // At his stop on the way he stays until his gag there is over.
+    moves.update(hisGag() !== null && stopNow() !== null ? 0 : seconds);
     seeToClothes(!inSight);
     inSight = true;
     seeToGreeting();
@@ -372,13 +373,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const stepClip = doing === "turning" && walkClip === "walk" ? "turnStep" : walkClip;
     const gag = hisGag();
     const own = gag ? gagClip(gag, pose) : (reaction ?? look.clip);
-    mandoAnimator.play(clipFor(atIt ? own : doing === "waiting" ? look.viaClip : null, pose, onFoot(), stepClip, visuals));
+    mandoAnimator.play(clipFor(atIt ? own : doing === "waiting" ? (gag ? own : look.viaClip) : null, pose, onFoot(), stepClip, visuals));
     const holds = newsOnPhone ? look.holds.map((hold) => (hold.hand === newsOnPhone!.hand ? newsOnPhone! : hold)) : look.holds;
     // For a gag, and after it, things are in his claws at once: there's no time for them to grow.
     const swaps = gag !== gagShown;
     gagShown = gag;
     gagInto = gag ? turns.on!.seconds + frame : 0;
-    held.show(atIt && found ? [found.hold] : atIt ? (gag?.holds ?? holds) : laden ? look.fromStop : look.walkHolds, swaps);
+    held.show(atIt && found ? [found.hold] : atIt ? (gag?.holds ?? holds) : (gag?.holds ?? (laden ? look.fromStop : look.walkHolds)), swaps);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.
@@ -428,11 +429,14 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** How many times the shown time has leapt: what they were at before one is over. */
   let leaps = 0;
 
+  /** The stop he's at on his way to where he does it (the fridge), or null. */
+  const stopNow = (): SpotName | null => (moves.doing === "waiting" && moves.stopAhead ? (now?.via ?? null) : null);
+
   /** What he's at, as far as a gag inside it goes: the action, the place and the part of it. */
-  const hisDoing = (): string => `${actionNow()} ${now?.target} ${now?.clip} ${leaps}`;
+  const hisDoing = (): string => `${actionNow()} ${stopNow() ?? now?.target} ${now?.clip} ${leaps}`;
 
   /** The gag he's having at home, or null. One that began in something else is over at once, whatever the turns still say. */
-  const hisGag = (): MandoGag | null => (turns.on?.who === "mando" && settled() && turns.on.doing === hisDoing() ? (mandoHome[turns.on.name] ?? null) : null);
+  const hisGag = (): MandoGag | null => (turns.on?.who === "mando" && (settled() || stopNow() !== null) && turns.on.doing === hisDoing() ? (mandoHome[turns.on.name] ?? null) : null);
 
   /** Nobody has a gag at home now: there are words to read, or he's taking something in (or on his way to). */
   const noGagsNow = (): boolean => reading || kept !== null || elapsed < watchingUntil;
@@ -447,7 +451,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** The gags he could have inside what he's doing at home: only in his place for it, and only as its clip starts over. */
   function hisChance(): Chance | null {
     const action = world?.mando.activity?.action;
-    if (!action || now === null || now.target === "away" || !settled() || moves.stopAhead || actionNow() !== lastAction || noGagsNow()) return null;
+    if (!action || now === null || now.target === "away" || actionNow() !== lastAction || noGagsNow()) return null;
+    const stop = stopNow();
+    if (stop !== null) {
+      // As long as it may take him to get there.
+      const left = secondsUntil(now.share * config.walking.hurriesAfter, "mando");
+      const look: MandoNow = { ...now, target: stop, clip: now.viaClip };
+      return left === null ? null : { gags: hisGagsFor({ action, look, stopping: true, items: world!.items, clips: hisClips }, visuals), seconds: left, mayStart: true, ready: true, doing: hisDoing(), atOnce: true };
+    }
+    if (!settled() || moves.stopAhead) return null;
     const seconds = secondsUntil(now.until, "mando");
     if (seconds === null) return null;
     const { playing, blending } = mandoAnimator;

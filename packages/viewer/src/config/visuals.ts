@@ -2448,6 +2448,16 @@ export const CLIP_NAMES = [
   "heartByAccident",
   "scratchAndKick",
   "wideAwake",
+  // His second helping for the bed, posting and his followers.
+  "giantZ",
+  "dreamDrives",
+  "blanketRoll",
+  "kissPhone",
+  "holdsBreath",
+  "sitsOnPhone",
+  "armsLength",
+  "wipesScreen",
+  "refreshes",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2653,6 +2663,16 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   heartByAccident: DRAWN_STAND_INS.sitPhone,
   scratchAndKick: DRAWN_STAND_INS.lieDown,
   wideAwake: DRAWN_STAND_INS.lieDown,
+  // His second helping for the bed, posting and his followers.
+  giantZ: DRAWN_STAND_INS.lieDown,
+  dreamDrives: DRAWN_STAND_INS.lieDown,
+  blanketRoll: DRAWN_STAND_INS.lieDown,
+  kissPhone: DRAWN_STAND_INS.sitPhone,
+  holdsBreath: DRAWN_STAND_INS.sitPhone,
+  sitsOnPhone: DRAWN_STAND_INS.sitPhone,
+  armsLength: DRAWN_STAND_INS.sitPhone,
+  wipesScreen: DRAWN_STAND_INS.sitPhone,
+  refreshes: DRAWN_STAND_INS.sitPhone,
 };
 
 /**
@@ -8280,8 +8300,376 @@ const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
   },
 };
 
+// --- His second helping for the bed, posting and his followers ---
+// The clips are in blender/gag_clips_more_bed.py. Every `at` below is a moment
+// of the gag's own clip, so change the two together.
+
+/** His phone as a thing of a gag's own: with the video still to be sent on it, or with the chart as while he just looks. */
+const POST_TO_KISS: readonly Part[] = [...PROPS.phonePost.parts, ...PROPS.phonePost.children[1].parts.map((part) => ({ ...part, at: vec3(part.at[0], part.at[1], part.at[2] + PROPS.phonePost.children[1].pivot[2]) }))];
+const CHART_TO_READ: readonly Part[] = [...PROPS.phoneChart.parts.map((part) => ("glow" in part ? { ...part, glow: PHONE_GLOW.stats } : part)), ...PROPS.phoneChart.children[0].parts];
+/** A heart for luck, its front to the audience. */
+const LUCKY_HEART: readonly Part[] = [1, -1].map((side): Part => ({ shape: "capsule", radius: 0.052, length: 0.08, at: [side * 0.034, 0.01, 0], turn: [0, 0, side * -42], color: "#F2719F", glow: "#7A2E4C" }));
+/** All the air he held, in three clouds. */
+const HIS_BREATH: readonly Part[] = ([[0, 0, 0, 0.1], [0.1, -0.02, 0.02, 0.075], [-0.09, -0.01, 0.03, 0.08], [0.02, 0.08, 0, 0.075]] as const).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF", glow: "#8A8F9C" }));
+/** He breathes on the screen. */
+const ON_THE_SCREEN: readonly Part[] = ([[0, 0, 0, 0.06], [0.06, 0.01, 0, 0.045], [-0.06, 0, 0.01, 0.05], [0.01, 0.045, 0, 0.045]] as const).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF", glow: "#8A8F9C" }));
+/** A "Z" like the ones he snores, but as tall as his head. */
+const GIANT_Z: readonly Part[] = [
+  ...[1, -1].map((end): Part => ({ shape: "capsule", radius: 0.042, length: 0.24, at: [0, end * 0.17, 0], turn: [0, 0, 90], color: "#3E8E9B", glow: "#1F474E" })),
+  { shape: "capsule", radius: 0.042, length: 0.36, at: [0, 0, 0], turn: [0, 0, -35], color: "#3E8E9B", glow: "#1F474E" },
+];
+/** His dream: a soft white cloud, the two puffs that lead up to it, and the little red car he's driving in it. */
+const DREAM: readonly Part[] = ([[0, 0, 0.3], [0.26, -0.03, 0.22], [-0.26, -0.02, 0.23], [0.13, 0.15, 0.22], [-0.13, 0.14, 0.23], [0.12, -0.15, 0.2], [-0.13, -0.15, 0.2]] as const).map(([x, y, radius]): Part => ({ shape: "sphere", radius, stretch: [1, 1, 0.4], at: [x, y, 0], color: "#FFFFFF", glow: "#9AA3B8" }));
+const DREAM_DOTS: readonly Part[] = [
+  { shape: "sphere", radius: 0.07, at: [-0.04, 0.08, 0], color: "#FFFFFF", glow: "#9AA3B8" },
+  { shape: "sphere", radius: 0.045, at: [0.06, -0.06, 0], color: "#FFFFFF", glow: "#9AA3B8" },
+];
+const DREAM_CAR: readonly Part[] = [
+  { shape: "box", size: [0.36, 0.1, 0.1], round: 0.045, at: [0, 0.02, 0], color: "#E8503A", glow: "#6A2018" },
+  { shape: "box", size: [0.2, 0.11, 0.09], round: 0.04, at: [-0.02, 0.1, 0], color: "#E8503A", glow: "#6A2018" },
+  { shape: "box", size: [0.14, 0.06, 0.02], round: 0.009, at: [-0.02, 0.105, 0.042], color: "#BFE3F2", glow: "#4A6A78" },
+  ...[-1, 1].map((side): Part => ({ shape: "cylinder", radius: 0.05, height: 0.04, at: [side * 0.105, -0.03, 0.045], turn: [90, 0, 0], color: "#3A3A48" })),
+];
+/** His blanket rolled up round him like a pancake: his head sticks out at one end, his feet at the other. */
+const BLANKET_ROLL: readonly Part[] = [
+  { shape: "cylinder", radius: 0.38, height: 0.62, at: [0, 0, 0.02], turn: [90, 0, 0], color: BLANKET },
+  { shape: "cylinder", radius: 0.395, height: 0.12, at: [0, 0, -0.27], turn: [90, 0, 0], color: BLANKET_FOLD },
+  // Round and round, as the end of a roll looks.
+  ...[0.31, 0.21, 0.11].map((radius): Part => ({ shape: "torus", radius, tube: 0.018, at: [0, 0, 0.325], color: BLANKET_FOLD })),
+  // The loose edge, along its length.
+  { shape: "capsule", radius: 0.03, length: 0.56, at: [0.21, 0.315, 0.02], turn: [90, 0, 0], color: BLANKET_FOLD },
+];
+
 /** A second helping for the bed, posting and his followers. */
-const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
+  // --- Sleeping: 10 seconds each, two of his breaths, so he and the blanket are in step after it ---
+  // One "Z" comes out much bigger than the rest, hangs over him, and drops on his nose. It wakes him up for a second.
+  giantZ: {
+    during: "sleep",
+    spots: ["bed"],
+    seconds: 10,
+    clip: "giantZ",
+    faces: [{ at: 4.52, face: "excited" }, { at: 5.05, face: "guilty" }, { at: 6.95, face: "asleep" }],
+    things: {
+      bigZ: {
+        parts: GIANT_Z,
+        keys: [
+          { at: 1.95, on: "set", to: [0.08, 1.12, -1.08], turn: [-26, 29, 16], size: [0.1, 0.1, 0.1] },
+          { at: 2.7, on: "set", to: [0.2, 1.62, -1], turn: [-21, 31, 24], size: [0.6, 0.6, 0.6] },
+          { at: 3.5, on: "set", to: [0.1, 2.05, -1], turn: [-30, 29, 9], size: [1.5, 1.5, 1.5] },
+          { at: 3.85, on: "set", to: [0.14, 2.12, -1], turn: [-20, 32, 25], size: [1.6, 1.6, 1.6] },
+          { at: 4.2, on: "set", to: [0.1, 2.12, -1], turn: [-32, 28, 5], size: [1.6, 1.6, 1.6] },
+          { at: 4.5, on: "set", to: [0.08, 1.52, -1], turn: [-26, 29, 16], size: [1.6, 1.6, 1.6], by: "down" },
+          { at: 4.58, on: "set", to: [0.08, 1.4, -1], turn: [-26, 29, 16], size: [1.9, 0.9, 1.6], by: "evenly" },
+          { at: 4.95, on: "set", to: [0.6, 1.75, -0.6], turn: [-71, 44, -48], size: [1.3, 1.3, 1.3], by: "up" },
+          { at: 5.45, on: "set", to: [1, 0.55, -0.2], turn: [169, 144, -37], size: [0.7, 0.7, 0.7], by: "down" },
+          { at: 5.6, on: "set", to: [1.05, 0.5, -0.2], turn: [159, 149, -24], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // His arms steer something in a dream: we see what. Bends, the horn, a very long corner, and a bump.
+  dreamDrives: {
+    during: "sleep",
+    spots: ["bed"],
+    seconds: 10,
+    clip: "dreamDrives",
+    things: {
+      dots: {
+        parts: DREAM_DOTS,
+        keys: [
+          { at: 0.2, on: "set", to: [-0.36, 1.45, -1.2], turn: [-26, 29, 16], size: [0, 0, 0] },
+          { at: 0.5, on: "set", to: [-0.36, 1.45, -1.2], turn: [-26, 29, 16] },
+          { at: 7.1, on: "set", to: [-0.36, 1.45, -1.2], turn: [-26, 29, 16] },
+          { at: 7.4, on: "set", to: [-0.36, 1.45, -1.2], turn: [-26, 29, 16], size: [0, 0, 0] },
+        ],
+      },
+      dream: {
+        parts: DREAM,
+        keys: [
+          { at: 0.5, on: "set", to: [-0.62, 1.98, -1.15], turn: [-26, 29, 16], size: [0, 0, 0] },
+          { at: 0.95, on: "set", to: [-0.62, 1.98, -1.15], turn: [-26, 29, 16], size: [1.08, 1.08, 1.08] },
+          { at: 1.1, on: "set", to: [-0.62, 1.98, -1.15], turn: [-26, 29, 16] },
+          { at: 7, on: "set", to: [-0.62, 1.98, -1.15], turn: [-26, 29, 16] },
+          { at: 7.35, on: "set", to: [-0.62, 1.98, -1.15], turn: [-26, 29, 16], size: [0, 0, 0] },
+        ],
+      },
+      car: {
+        parts: DREAM_CAR,
+        keys: [
+          { at: 0.55, on: "set", to: [-0.617, 2.026, -0.963], turn: [-26, 29, 16], size: [0, 0, 0] },
+          { at: 0.95, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 1.45, on: "set", to: [-0.46, 2.026, -1.065], turn: [-35, 28, 0] },
+          { at: 1.75, on: "set", to: [-0.46, 2.026, -1.065], turn: [-35, 28, 0] },
+          { at: 2.2, on: "set", to: [-0.616, 2.026, -0.963], turn: [-14, 34, 33] },
+          { at: 2.5, on: "set", to: [-0.616, 2.026, -0.963], turn: [-14, 34, 33] },
+          { at: 2.95, on: "set", to: [-0.451, 2.026, -1.071], turn: [-36, 28, -2] },
+          { at: 3.2, on: "set", to: [-0.451, 2.026, -1.071], turn: [-36, 28, -2] },
+          { at: 3.5, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 3.8, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 3.95, on: "set", to: [-0.547, 2.069, -1.038], turn: [-26, 29, 16] },
+          { at: 4.1, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 4.25, on: "set", to: [-0.547, 2.069, -1.038], turn: [-26, 29, 16] },
+          { at: 4.4, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 4.9, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 5.4, on: "set", to: [-0.404, 2.026, -1.102], turn: [-41, 29, -12] },
+          { at: 6.2, on: "set", to: [-0.39, 2.026, -1.111], turn: [-43, 29, -15] },
+          { at: 6.5, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 6.7, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 6.85, on: "set", to: [-0.566, 2.13, -1.068], turn: [-26, 29, 16] },
+          { at: 7, on: "set", to: [-0.533, 2.026, -1.017], turn: [-26, 29, 16] },
+          { at: 7.3, on: "set", to: [-0.469, 2.006, -1.101], turn: [-26, 29, 16], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // He turns over and takes the whole blanket with him like a pancake roll. Later he rolls back.
+  blanketRoll: {
+    during: "sleep",
+    spots: ["bed"],
+    seconds: 10,
+    clip: "blanketRoll",
+    hides: ["bed.blanket"],
+    things: {
+      sheet: {
+        parts: BLANKET_OVER_HIM.parts,
+        keys: [
+          { at: 0, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
+          { at: 1.1, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
+          { at: 1.45, on: "set", to: [0.045, 0.55, -0.85], size: [0.85, 0.2, 1] },
+          { at: 2.3, on: "set", to: [0.27, 0.55, -0.85], size: [0.1, 0.1, 1], by: "evenly" },
+          { at: 2.35, on: "set", to: [0.3, 0.55, -0.85], size: [0, 0, 1] },
+          { at: 7.15, on: "set", to: [0.3, 0.55, -0.85], size: [0, 0, 1] },
+          { at: 7.2, on: "set", to: [0.27, 0.55, -0.85], size: [0.1, 0.1, 1] },
+          { at: 7.6, on: "set", to: [0.075, 0.55, -0.85], size: [0.75, 0.2, 1], by: "evenly" },
+          { at: 8, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
+          { at: 10, on: "set", to: [0, 0.55, -0.85] },
+        ],
+      },
+      roll: {
+        parts: BLANKET_ROLL,
+        keys: [
+          { at: 1.3, on: "set", to: [0, 0.87, -0.48], size: [0, 0, 0] },
+          { at: 1.5, on: "set", to: [0.05, 0.87, -0.48], turn: [0, 0, -60], size: [0.75, 0.75, 1] },
+          { at: 1.75, on: "set", to: [0.125, 0.87, -0.48], turn: [0, 0, -150], size: [0.85, 0.85, 1] },
+          { at: 2, on: "set", to: [0.2, 0.87, -0.48], turn: [0, 0, -240], size: [0.92, 0.92, 1] },
+          { at: 2.25, on: "set", to: [0.267, 0.87, -0.48], turn: [0, 0, -320], size: [0.98, 0.98, 1] },
+          { at: 2.45, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -366], size: [1.04, 1.04, 1] },
+          { at: 2.6, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
+          { at: 3, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
+          { at: 3.2, on: "set", to: [0.292, 0.87, -0.48], turn: [0, 0, -350], size: [1, 1, 1] },
+          { at: 3.4, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -370], size: [1, 1, 1] },
+          { at: 3.6, on: "set", to: [0.292, 0.87, -0.48], turn: [0, 0, -350], size: [1, 1, 1] },
+          { at: 3.8, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -370], size: [1, 1, 1] },
+          { at: 4, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
+          { at: 4.9, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1.04, 1.04, 1] },
+          { at: 5.8, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
+          { at: 6.6, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
+          { at: 6.8, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -372], size: [1, 1, 1] },
+          { at: 7.1, on: "set", to: [0.242, 0.87, -0.48], turn: [0, 0, -290], size: [0.98, 0.98, 1] },
+          { at: 7.35, on: "set", to: [0.167, 0.87, -0.48], turn: [0, 0, -200], size: [0.9, 0.9, 1] },
+          { at: 7.6, on: "set", to: [0.083, 0.87, -0.48], turn: [0, 0, -100], size: [0.8, 0.8, 1] },
+          { at: 7.75, on: "set", to: [0.025, 0.87, -0.48], turn: [0, 0, -30], size: [0.7, 0.7, 1] },
+          { at: 7.85, on: "set", to: [0, 0.87, -0.48], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // --- Posting ---
+  // Nobody looking? He gives his phone a long kiss for luck.
+  kissPhone: {
+    during: "postContent",
+    seconds: 6.6,
+    clip: "kissPhone",
+    faces: [{ at: 1, face: "guilty" }, { at: 2.1, face: "asleep" }, { at: 3.4, face: "excited" }, { at: 3.9, face: "smug" }, { at: 5.6, face: "bored" }],
+    holds: [],
+    things: {
+      phone: {
+        parts: POST_TO_KISS,
+        keys: [
+          { at: 0, on: "right", to: [0.111, 0.072, -0.064], turn: [-42, -40, -49] },
+          { at: 0.7, on: "right", to: [0.081, 0.123, 0], turn: [0, -170, -34] },
+          { at: 5, on: "right", to: [0.081, 0.123, 0], turn: [0, -170, -34] },
+          { at: 6.2, on: "right", to: [0.111, 0.072, -0.064], turn: [-42, -40, -49] },
+        ],
+      },
+      heart1: {
+        parts: LUCKY_HEART,
+        keys: [
+          { at: 3.42, on: "right", to: [0.1, 0.2, 0], turn: [-22, -37, -18], size: [0.1, 0.1, 0.1] },
+          { at: 3.72, on: "right", to: [-0.04, 0.38, 0.04], turn: [-22, -37, -18], size: [1, 1, 1], by: "up" },
+          { at: 4.52, on: "right", to: [-0.14, 0.78, 0.04], turn: [-22, -37, -18], size: [0.9, 0.9, 0.9], by: "evenly" },
+          { at: 4.72, on: "right", to: [-0.14, 0.86, 0.04], turn: [-22, -37, -18], size: [0, 0, 0] },
+        ],
+      },
+      heart2: {
+        parts: LUCKY_HEART,
+        keys: [
+          { at: 3.6, on: "right", to: [0.1, 0.2, 0], turn: [-22, -37, -18], size: [0.1, 0.1, 0.1] },
+          { at: 3.9, on: "right", to: [0.18, 0.38, 0.04], turn: [-22, -37, -18], size: [0.7, 0.7, 0.7], by: "up" },
+          { at: 4.7, on: "right", to: [0.212, 0.78, 0.04], turn: [-22, -37, -18], size: [0.63, 0.63, 0.63], by: "evenly" },
+          { at: 4.9, on: "right", to: [0.212, 0.86, 0.04], turn: [-22, -37, -18], size: [0, 0, 0] },
+        ],
+      },
+      heart3: {
+        parts: LUCKY_HEART,
+        keys: [
+          { at: 3.85, on: "right", to: [0.1, 0.2, 0], turn: [-22, -37, -18], size: [0.1, 0.1, 0.1] },
+          { at: 4.15, on: "right", to: [0.04, 0.38, 0.04], turn: [-22, -37, -18], size: [0.85, 0.85, 0.85], by: "up" },
+          { at: 4.95, on: "right", to: [-0.012, 0.78, 0.04], turn: [-22, -37, -18], size: [0.765, 0.765, 0.765], by: "evenly" },
+          { at: 5.15, on: "right", to: [-0.012, 0.86, 0.04], turn: [-22, -37, -18], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // He takes one enormous breath, and forgets to let it out until it's sent.
+  holdsBreath: {
+    during: "postContent",
+    seconds: 8.2,
+    clip: "holdsBreath",
+    faces: [{ at: 2.2, face: "guilty" }, { at: 4.3, face: "asleep" }, { at: 5.7, face: "excited" }, { at: 6.3, face: "bored" }],
+    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "holdsBreath", away: [1.6, 2.1], fills: [2.3, 5.6], back: [7.5, 7.9] } }],
+    things: {
+      puff1: {
+        parts: HIS_BREATH,
+        keys: [
+          { at: 5.78, on: "set", to: [-0.06, 1.2, 0.46], size: [0.2, 0.2, 0.2], by: "jump" },
+          { at: 6.15, on: "set", to: [-0.15, 1.186, 0.873], size: [1.15, 1.15, 1.15], by: "up" },
+          { at: 7.1, on: "set", to: [-0.23, 1.52, 0.982], size: [0, 0, 0] },
+        ],
+      },
+      puff2: {
+        parts: HIS_BREATH,
+        keys: [
+          { at: 5.84, on: "set", to: [-0.06, 1.2, 0.46], size: [0.2, 0.2, 0.2], by: "jump" },
+          { at: 6.21, on: "set", to: [0.09, 1.316, 0.835], size: [0.92, 0.92, 0.92], by: "up" },
+          { at: 7.16, on: "set", to: [0.13, 1.62, 0.935], size: [0, 0, 0] },
+        ],
+      },
+      puff3: {
+        parts: HIS_BREATH,
+        keys: [
+          { at: 5.9, on: "set", to: [-0.06, 1.2, 0.46], size: [0.2, 0.2, 0.2], by: "jump" },
+          { at: 6.27, on: "set", to: [-0.07, 1.42, 0.925], size: [1.035, 1.035, 1.035], by: "up" },
+          { at: 7.22, on: "set", to: [-0.11, 1.7, 1.049], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // He sits on his phone so he can't look, and looks. Only on the couch: the phone has to lie on the seat.
+  sitsOnPhone: {
+    during: "postContent",
+    spots: ["couch"],
+    seconds: 8.6,
+    clip: "sitsOnPhone",
+    faces: [{ at: 0.4, face: "guilty" }, { at: 1.6, face: "smug" }, { at: 3.8, face: "guilty" }, { at: 4.3, face: "smug" }, { at: 4.95, face: "guilty" }, { at: 6.2, face: "smug" }, { at: 7, face: "bored" }],
+    holds: [],
+    things: {
+      phone: {
+        parts: POST_TO_KISS,
+        keys: [
+          { at: 0, on: "right", to: [0.111, 0.072, -0.064], turn: [-42, -40, -49] },
+          { at: 0.7, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
+          { at: 1.05, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
+          { at: 1.3, on: "set", to: [-0.26, 0.605, 0.09], turn: [52, -135, -78] },
+          { at: 7.15, on: "set", to: [-0.26, 0.605, 0.09], turn: [52, -135, -78] },
+          { at: 7.35, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
+          { at: 8.1, on: "right", to: [0.111, 0.072, -0.064], turn: [-42, -40, -49] },
+        ],
+      },
+    },
+  },
+  // --- Checking his followers ---
+  // He holds it at arm's length and squints, like an old man with a menu. Up to his nose. Away again.
+  armsLength: {
+    during: "checkFollowerStats",
+    seconds: 7,
+    clip: "armsLength",
+    faces: [{ at: 0.9, face: "guilty" }, { at: 5.2, face: "bored" }],
+    holds: [],
+    things: {
+      phone: {
+        parts: CHART_TO_READ,
+        keys: [
+          { at: 0, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
+          { at: 0.5, on: "right", to: [-0.032, 0.052, 0.078], turn: [33, -152, -29] },
+          { at: 2.5, on: "right", to: [-0.032, 0.052, 0.078], turn: [33, -152, -29] },
+          { at: 2.85, on: "right", to: [-0.062, 0.077, 0.014], turn: [4, -174, -14] },
+          { at: 3.5, on: "right", to: [-0.062, 0.077, 0.014], turn: [4, -174, -14] },
+          { at: 3.85, on: "right", to: [-0.032, 0.052, 0.078], turn: [33, -152, -29] },
+          { at: 4.2, on: "right", to: [-0.032, 0.052, 0.078], turn: [33, -152, -29] },
+          { at: 4.5, on: "right", to: [-0.062, 0.077, 0.014], turn: [4, -174, -14] },
+          { at: 4.8, on: "right", to: [-0.062, 0.077, 0.014], turn: [4, -174, -14] },
+          { at: 5.2, on: "right", to: [-0.032, 0.052, 0.078], turn: [33, -152, -29] },
+          { at: 6, on: "right", to: [-0.032, 0.052, 0.078], turn: [33, -152, -29] },
+          { at: 6.7, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
+        ],
+      },
+    },
+  },
+  // He breathes on the screen and wipes it, in case a number was hidden under the dirt.
+  wipesScreen: {
+    during: "checkFollowerStats",
+    seconds: 7.4,
+    clip: "wipesScreen",
+    faces: [{ at: 3.2, face: "guilty" }, { at: 5.7, face: "smug" }, { at: 6.7, face: "bored" }],
+    holds: [],
+    things: {
+      phone: {
+        parts: CHART_TO_READ,
+        keys: [
+          { at: 0, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
+          { at: 7.4, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
+        ],
+      },
+      huff1: {
+        parts: ON_THE_SCREEN,
+        keys: [
+          { at: 1, on: "right", to: [0.02, 0.22, -0.06], size: [0.2, 0.2, 0.2], by: "jump" },
+          { at: 1.25, on: "right", to: [0.064, 0.073, 0.054], size: [1, 0.8, 1], by: "up" },
+          { at: 1.55, on: "right", to: [0.064, 0.073, 0.054], size: [1.1, 0.8, 1.1] },
+          { at: 1.85, on: "right", to: [0.043, 0.116, 0.067], size: [0, 0, 0] },
+        ],
+      },
+      huff2: {
+        parts: ON_THE_SCREEN,
+        keys: [
+          { at: 3.95, on: "right", to: [0.02, 0.22, -0.06], size: [0.2, 0.2, 0.2], by: "jump" },
+          { at: 4.2, on: "right", to: [0.064, 0.073, 0.054], size: [1, 0.8, 1], by: "up" },
+          { at: 4.5, on: "right", to: [0.064, 0.073, 0.054], size: [1.1, 0.8, 1.1] },
+          { at: 4.8, on: "right", to: [0.043, 0.116, 0.067], size: [0, 0, 0] },
+        ],
+      },
+      glint: {
+        parts: GLINT,
+        keys: [
+          { at: 5.6, on: "right", to: [0.171, 0.098, 0.108], turn: [-22, -37, -18], size: [0, 0, 0] },
+          { at: 5.8, on: "right", to: [0.171, 0.098, 0.108], turn: [-13, -40, -28], size: [1.3, 1.3, 1.3] },
+          { at: 6, on: "right", to: [0.171, 0.098, 0.108], turn: [-3, -46, -37], size: [0.7, 0.7, 0.7] },
+          { at: 6.2, on: "right", to: [0.171, 0.098, 0.108], turn: [9, -53, -45], size: [1.2, 1.2, 1.2] },
+          { at: 6.5, on: "right", to: [0.171, 0.098, 0.108], turn: [25, -65, -51], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // He refreshes. He refreshes. He refreshes.
+  refreshes: {
+    during: "checkFollowerStats",
+    seconds: 7.4,
+    clip: "refreshes",
+    faces: [{ at: 2.7, face: "excited" }, { at: 4.7, face: "guilty" }, { at: 5.8, face: "smug" }, { at: 6.7, face: "bored" }],
+    holds: [],
+    things: {
+      phone: {
+        parts: CHART_TO_READ,
+        keys: [
+          { at: 0, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
+          { at: 7.4, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
+        ],
+      },
+    },
+  },
+};
 
 /** A second helping for the dishes, talking and searching. */
 const MANDO_TALK_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
@@ -9335,6 +9723,16 @@ const CHARACTERS = {
         heartByAccident: "sit",
         scratchAndKick: "lie",
         wideAwake: "lie",
+        // His second helping for the bed, posting and his followers.
+        giantZ: "lie",
+        dreamDrives: "lie",
+        blanketRoll: "lie",
+        kissPhone: "sit",
+        holdsBreath: "sit",
+        sitsOnPhone: "sit",
+        armsLength: "sit",
+        wipesScreen: "sit",
+        refreshes: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -9458,6 +9856,16 @@ const CHARACTERS = {
         heartByAccident: "heartByAccident",
         scratchAndKick: "scratchAndKick",
         wideAwake: "wideAwake",
+        // His second helping for the bed, posting and his followers.
+        giantZ: "giantZ",
+        dreamDrives: "dreamDrives",
+        blanketRoll: "blanketRoll",
+        kissPhone: "kissPhone",
+        holdsBreath: "holdsBreath",
+        sitsOnPhone: "sitsOnPhone",
+        armsLength: "armsLength",
+        wipesScreen: "wipesScreen",
+        refreshes: "refreshes",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

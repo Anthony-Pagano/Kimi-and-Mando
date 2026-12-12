@@ -3497,8 +3497,10 @@ export const VISUALS = {
     seconds: { unseen: 2, caught: 3 },
     looksAtHer: 0.7,
   },
-  /** News that comes while he's still on his way there with his phone waits for him: this many seconds at most, and not once he's started on something else. Then it's dropped. */
+  /** News that comes while he's still on his way there with his phone waits for him, this many seconds at most, and what he does next waits too. Then it's dropped. */
   newsKeeps: 6,
+  /** However short of time he is, he takes at least this many seconds over his news before he goes on. */
+  newsGets: 1.6,
   particleShapes: PARTICLE_SHAPES,
   particleDetail: { curveSegments: 14, rimSegments: 4 },
   /** The picture on a soft puff, in pixels each way. */

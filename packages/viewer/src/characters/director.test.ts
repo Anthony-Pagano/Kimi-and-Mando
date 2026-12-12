@@ -42,6 +42,12 @@ const floorPointOf = (director: Director): [number, number] => [
   director.mando.root.position.x,
   director.mando.root.position.z,
 ];
+/** Whether he's at one of his spots. */
+const at = (director: Director, spot: SpotName): boolean => {
+  const [x, z] = floorPointOf(director);
+  const [spotX, spotZ] = VISUALS.characters.spots[spot].at;
+  return Math.hypot(x - spotX, z - spotZ) < 0.05;
+};
 const kimiPosition = (director: Director): Vector3 => director.kimi.root.position.clone();
 /** The middle of his head, in the room. */
 const headOf = (director: Director): Vector3 => {
@@ -667,17 +673,24 @@ describe("the director", () => {
       expect(comeOut()).toEqual({});
     });
 
-    it("doesn't keep him if he's still on his way when the news comes", () => {
+    // He used to turn round at once. In fast-forward the next thing has always begun by the time the news is there, so he never reacted.
+    it("goes on to his seat with news that comes on the way, wherever he's wanted next, and then goes there", () => {
       const idle = VISUALS.characters.spots.kitchenIdle.at;
       const fromHome = (): number => Math.hypot(floorPointOf(director)[0] - idle[0], floorPointOf(director)[1] - idle[1]);
       director.apply(update("kitchen", null));
       run(director, 0.5);
       director.apply(update("livingArea", "postContent"));
-      run(director, 2);
+      run(director, 3.5);
       expect(fromHome()).toBeGreaterThan(0.5);
       director.apply(withLog(update("kitchen", null), [posted("flop")]));
-      // Straight back, in less time than the news would have kept him.
-      run(director, staysFor(posted("flop")) - 0.1);
+      let slumped = 0;
+      run(director, VISUALS.newsKeeps + staysFor(posted("flop")), () => {
+        if (director.mandoClip !== "slump") return;
+        slumped += 1 / 30;
+        expect(at(director, "couch")).toBe(true);
+      });
+      expect(slumped).toBeGreaterThan(staysFor(posted("flop")) - 0.1);
+      run(director, 8);
       expect(fromHome()).toBeLessThan(0.1);
     });
 
@@ -738,14 +751,25 @@ describe("the director", () => {
       expect(director.inPlace("mando") || director.mandoClip === "walk").toBe(true);
     });
 
-    it("drops it once he's at something else, or it's too old", () => {
-      newsOnTheWay(update("kitchen", "cookMeal"));
-      run(director, 10, () => {
-        expect(out()).toBe(0);
-        expect(director.mandoClip).not.toBe("cheer");
-      });
+    it("reacts first when the next thing has begun already, and only once he's sitting", () => {
+      for (const next of [update("kitchen", "cookMeal"), update("livingArea", "watchTv"), update("away", "workShift")]) {
+        director = createDirector(createApartment(VISUALS), VISUALS);
+        newsOnTheWay(next);
+        let cheered = 0;
+        run(director, 8, () => {
+          if (director.mandoClip !== "cheer") return;
+          cheered += 1 / 30;
+          // In his seat, not on his feet.
+          expect(at(director, "couch")).toBe(true);
+        });
+        expect(cheered).toBeGreaterThan(VISUALS.newsGets - 0.1);
+        run(director, 15);
+        expect(director.inPlace("mando")).toBe(true);
+      }
+    });
+
+    it("drops it when it's too old, and goes on", () => {
       // From the far end of the home it's old before he's there.
-      director = createDirector(createApartment(VISUALS), VISUALS);
       director.apply(update("bedroom", "sleep"));
       run(director, 0.5);
       director.apply(update("livingArea", "postContent"));
@@ -784,8 +808,9 @@ describe("the director", () => {
       expect(director.mandoClip).toBe("slump");
     });
 
-    it("stays for less of it when what's next is short, and hurries there", () => {
-      // Cooking takes three real seconds here: he has a third of that to look.
+    // It used to be cut after a third of what's next, however short: in fast-forward that was over before it could be seen. Now it always gets `newsGets` seconds.
+    it("stays for less of it when what's next is short and somewhere else, but long enough to see, and hurries there", () => {
+      // Cooking takes three real seconds here: a third of that is gone long before he's done.
       const start = update("kitchen", "cookMeal");
       const activity = start.state.mando.activity!;
       const pace = (activity.endsAt - activity.startedAt) / 3000;
@@ -793,9 +818,9 @@ describe("the director", () => {
       director.apply(update("livingArea", "postContent"));
       run(director, 0.5);
       director.apply({ state, log: [posted("flop")], pace, until: activity.endsAt });
-      run(director, 0.9);
+      run(director, VISUALS.newsGets - 0.1);
       expect(director.mandoClip).toBe("slump");
-      run(director, 0.4);
+      run(director, 0.2);
       expect(director.mandoClip).not.toBe("slump");
       let [last, fastest] = [floorPointOf(director), 0];
       run(director, 2, () => {
@@ -804,6 +829,20 @@ describe("the director", () => {
         last = at;
       });
       expect(fastest).toBeGreaterThan(VISUALS.characters.walking.speed * 1.2);
+    });
+
+    it("slumps all the way through when what's next is in the same seat, however short", () => {
+      const start = update("livingArea", "watchTv");
+      const activity = start.state.mando.activity!;
+      director.apply(update("livingArea", "postContent"));
+      run(director, 0.5);
+      director.apply({ state: { ...start.state, time: activity.startedAt }, log: [posted("flop")], pace: (activity.endsAt - activity.startedAt) / 4000, until: activity.endsAt });
+      // Shorter than this and it's over as his head has only just gone down.
+      expect(staysFor(posted("flop"))).toBeGreaterThanOrEqual(3);
+      run(director, staysFor(posted("flop")) - 0.1);
+      expect(director.mandoClip).toBe("slump");
+      run(director, 0.2);
+      expect(director.mandoClip).toBe("watch");
     });
   });
 
@@ -957,10 +996,6 @@ describe("the director, as an action goes on", () => {
       ...clock,
     };
   }
-  const at = (director: Director, spot: SpotName): boolean => {
-    const [x, z] = floorPointOf(director);
-    return Math.hypot(x - spots[spot].at[0], z - spots[spot].at[1]) < 0.05;
-  };
   const roomProp = (director: Director, name: string): boolean => director.group.getObjectByName(name)!.visible;
 
   it("walks from stop to stop as the shown time moves", () => {

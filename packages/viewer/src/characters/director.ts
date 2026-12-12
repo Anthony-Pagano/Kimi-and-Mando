@@ -101,6 +101,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let lastAction = "none";
   /** Until when he stays where he is, taking in what came of his video: the world has moved on, only the picture waits. */
   let watchingUntil = -Infinity;
+  /** Since when he's been taking in the last of his news. */
+  let reactsSince = -Infinity;
   /** News that came before he was in his place for it, and until when it's kept for him. */
   let kept: { readonly news: News; readonly until: number } | null = null;
   /** What he does about it meanwhile: a cheer, a slump, or (null) he just looks. */
@@ -143,9 +145,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
    * him get up and go comes through here, and nothing else does.
    */
   function refresh(): void {
-    if (world === null || (elapsed < watchingUntil && !shortOfTime())) return;
-    // On his way to news that's kept for him, he goes on: nothing else has begun, and he's wanted in no other room.
-    if (kept !== null && elapsed < kept.until && !onToSomethingElse() && headedForHisRoom()) return;
+    if (world === null || (elapsed < watchingUntil && !(elapsed >= reactsSince + visuals.newsGets && shortOfTime()))) return;
+    // On his way to news that's kept for him, he goes on, whatever the world has him at by now: in fast-forward the next thing has always begun.
+    if (kept !== null && elapsed < kept.until) return;
     kept = null;
     watchingUntil = -Infinity;
     reaction = null;
@@ -167,15 +169,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     return activity ? `${activity.action} ${activity.startedAt}` : "none";
   }
 
-  /** Whether the spot he's at or on his way to is in the room the world has him in. */
-  const headedForHisRoom = (): boolean => moves.target !== null && moves.target !== "away" && config.spots[moves.target].room === world?.mando.location;
-
   /** Whether the world has him at something else than he was last seen at (nothing at all doesn't count). */
   const onToSomethingElse = (): boolean => !!world?.mando.activity && actionNow() !== lastAction;
 
   /** He takes news in, in his place for it: he stays there and reacts. */
   function takeIn({ pops, item }: News): void {
     kept = null;
+    reactsSince = elapsed;
     if (item) {
       const { clip, holds, seconds } = visuals.found;
       found = { caughtKimi: item.caughtKimi, since: elapsed, hold: holds[item.item] };
@@ -199,10 +199,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     return { total: (activity.endsAt - activity.startedAt) / perSecond, gone: (clock.now(elapsed * 1000)! - activity.startedAt) / perSecond };
   }
 
-  /** Whether he has no time left to stay and look: the new thing he should be doing by now has used up the share of its time that getting there may take. */
+  /** Whether he has no time left to stay and look: the new thing he should be doing by now is somewhere else, and has used up the share of its time that getting there may take. */
   function shortOfTime(): boolean {
     const time = realSeconds();
-    return onToSomethingElse() && time !== null && time.gone > time.total * config.walking.hurriesAfter;
+    if (world === null || !onToSomethingElse() || time === null || time.gone <= time.total * config.walking.hurriesAfter) return false;
+    return mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals).target !== moves.target;
   }
 
   /** The real seconds until he's back, if he's out; or never, for all we know. */

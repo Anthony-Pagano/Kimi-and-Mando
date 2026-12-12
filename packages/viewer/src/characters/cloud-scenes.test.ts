@@ -146,7 +146,7 @@ describe("the cloud he's in while he's out", () => {
     const director = page();
     director.apply({ ...world("away", action, { gone: 20 }), pace: 0 });
     const gags = new Set<string>();
-    for (let t = 0; t < 120; t += FRAME) {
+    for (let t = 0; t < 240; t += FRAME) {
       director.tick(FRAME);
       if (director.gag?.who === "mando") gags.add(director.gag.name);
     }

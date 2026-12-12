@@ -2242,6 +2242,11 @@ export const CLIP_NAMES = [
   "spinDough",
   "throwDough",
   "stealSlice",
+  // At the pizza shop, a second helping (blender/gag_clips_pizza.py).
+  "wearDough",
+  "tossAsleep",
+  "stackBoxes",
+  "pizzaFace",
   // His gags in the kitchen, and while he talks or searches.
   "flipPan",
   "allTheSalt",
@@ -2439,6 +2444,11 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   spinDough: DRAWN_STAND_INS.talk,
   throwDough: DRAWN_STAND_INS.talk,
   stealSlice: DRAWN_STAND_INS.talk,
+  // At the pizza shop, a second helping (blender/gag_clips_pizza.py).
+  wearDough: DRAWN_STAND_INS.talk,
+  tossAsleep: DRAWN_STAND_INS.talk,
+  stackBoxes: DRAWN_STAND_INS.talk,
+  pizzaFace: DRAWN_STAND_INS.talk,
   // His gags in the kitchen, and while he talks or searches.
   flipPan: DRAWN_STAND_INS.talk,
   allTheSalt: DRAWN_STAND_INS.talk,
@@ -5104,9 +5114,324 @@ const CHEEKS = { on: "head", to: vec3(0, 0.125, 0.15) } as const;
 /** A slice hanging out of his mouth, its crust down. */
 const IN_MOUTH = { on: "head", turn: vec3(72, -90, 0) } as const;
 
+// --- The pizza shop, a second helping ---
+/** Which way he faces there, in degrees: a little to the home. */
+const SHOP_TURNED = -4;
+/** The dough as a poncho, measured from his neck: over his shoulders, with drips all round and a thick collar. */
+const PONCHO: readonly Part[] = [
+  { shape: "sphere", radius: 0.46, stretch: [1, 0.5, 0.8], at: [0, -0.03, 0.02], color: PIZZA.dough },
+  ...Array.from({ length: 12 }, (_, index): Part => {
+    const angle = degrees(index * 30);
+    return { shape: "sphere", radius: 0.1 + (index % 2) * 0.02, stretch: [1, 1.05, 0.85], at: [0.4 * Math.cos(angle), -0.08, 0.02 + 0.31 * Math.sin(angle)], color: PIZZA.dough };
+  }),
+  { shape: "torus", radius: 0.19, tube: 0.055, at: [0, 0.14, 0.03], turn: [90, 0, 0], color: PIZZA.dough },
+  ...([[0.2, 0.09, 0.28, 0.05], [-0.14, 0.06, 0.33, 0.06], [-0.32, 0.07, 0.15, 0.045], [0.05, -0.02, 0.39, 0.035]] as const).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, stretch: [1, 0.6, 0.6], at: [x, y, z], color: PIZZA.flour })),
+];
+/** The bubble at his nose as he sleeps, and the drops when it pops. */
+const SNORE: readonly Part[] = [
+  { shape: "sphere", radius: 0.1, at: [0, 0, 0], color: "#BFE6F2" },
+  { shape: "sphere", radius: 0.022, at: [-0.04, 0.045, 0.078], color: "#FFFFFF" },
+];
+const DROPS: readonly Part[] = Array.from({ length: 8 }, (_, index): Part => ({ shape: "capsule", radius: 0.013, length: 0.035, at: [0.13 * Math.cos(degrees(index * 45)), 0.13 * Math.sin(degrees(index * 45)), 0], turn: [0, 0, index * 45 - 90], color: "#BFE6F2" }));
+const SNORE_Z: readonly Part[] = [
+  { shape: "capsule", radius: 0.018, length: 0.1, at: [0, 0.065, 0], turn: [0, 0, 90], color: "#3E8E9B" },
+  { shape: "capsule", radius: 0.018, length: 0.15, at: [0, 0, 0], turn: [0, 0, -40], color: "#3E8E9B" },
+  { shape: "capsule", radius: 0.018, length: 0.1, at: [0, -0.065, 0], turn: [0, 0, 90], color: "#3E8E9B" },
+];
+
+/** How far he steps to his left to stack the boxes, in metres. */
+const BOX_PILE_STEP = 0.13;
+/** His pile of boxes, beside him on the counter: three at a time, three times. */
+const BOX_PILE = { boxes: 9, at: [0.56, 0.36] as const, from: 0.685, tall: 0.095, lifts: [0.5, 1.85, 3.2] as const };
+const pileName = (index: number): string => `pile${index}`;
+/** One of the boxes, every other one in the lighter card. */
+const boxInPile = (index: number): readonly Part[] => [
+  { shape: "box", size: [0.42, 0.088, 0.34], round: 0.018, at: [0, 0, 0], color: index % 2 ? "#F8ECD6" : PIZZA.card },
+  { shape: "box", size: [0.2, 0.042, 0.02], round: 0.009, at: [0, 0, 0.167], color: PIZZA.cardLine },
+];
+/** How far it leans, in degrees, by when: to his left, away from him (+), or over him. It bends, as each box leans a little more than the one under it. */
+const BOX_PILE_LEANS = [[4.3, 0], [4.55, 2], [4.8, 0], [5.3, 0], [6.4, 11], [7.2, 16], [7.9, -8], [8.75, 24], [9.15, 28]] as const;
+function inPile(index: number, lean: number): Pick<CloudKey, "to" | "turn"> {
+  let [x, y] = [BOX_PILE.at[0], BOX_PILE.from];
+  for (let under = 0; under < index; under++) {
+    const angle = degrees((lean * (under + 1)) / BOX_PILE.boxes);
+    x += BOX_PILE.tall * Math.sin(angle);
+    y += BOX_PILE.tall * Math.cos(angle);
+  }
+  return { to: [x, y + BOX_PILE.tall / 2, BOX_PILE.at[1]], turn: [0, ((index * 5) % 9) - 4, (-lean * (index + 1)) / BOX_PILE.boxes] };
+}
+/** A box's way: up from under the counter in his claws with two others, onto the pile, along as it leans, and off with the rest, over the side of the cloud. */
+function pileKeys(index: number): readonly CloudKey[] {
+  const from = BOX_PILE.lifts[Math.floor(index / 3)]!;
+  const carried = { on: "right", to: vec3(0.2, (index < 6 ? -0.0525 : 0.0075) + (index % 3) * BOX_PILE.tall, 0) } as const;
+  const last = inPile(index, 28);
+  const falls = 9.15 + (BOX_PILE.boxes - index) * 0.045;
+  return [
+    { at: from, ...carried, size: NONE },
+    { at: from + 0.06, ...carried, by: "jump" },
+    { at: from + 0.8, ...carried },
+    { at: from + 0.92, on: "set", ...inPile(index, 0) },
+    ...BOX_PILE_LEANS.map(([at, lean]): CloudKey => ({ at, on: "set", ...inPile(index, lean) })),
+    { at: falls, on: "set", ...last },
+    { at: falls + 0.2, on: "set", to: [last.to[0] + 0.3, last.to[1] - 0.02, BOX_PILE.at[1]], turn: [0, 0, -50 - index * 4], by: "evenly" },
+    { at: falls + 0.7, on: "set", to: [1.2 + index * 0.02, -0.5, BOX_PILE.at[1]], turn: [0, 0, -170 - index * 12], by: "down" },
+    { at: falls + 0.71, on: "set", to: [1.2, -0.5, BOX_PILE.at[1]], size: NONE, by: "jump" },
+  ];
+}
+
+/** The pizza he puts a face on: where its middle is, and how far it's tipped up to us. */
+const FACE_PIZZA = { at: vec3(-0.3, 0.93, 0.44), tipped: 60 };
+const FACE_COLORS = { olive: "#37313F", mozzarella: "#FFF8E8", onion: "#8A5CC9", pepper: "#4F9A4A", pineapple: "#F2B632", pineappleDark: "#D08A22", leaf: "#3F9A55" };
+/** A place on it: to its left, and down from its middle as we see it. `off` is how far off its crust that is. */
+const onFace = (x: number, down: number, off = 0.03): Vec3 => {
+  const [sin, cos] = [Math.sin(degrees(FACE_PIZZA.tipped)), Math.cos(degrees(FACE_PIZZA.tipped))];
+  return [FACE_PIZZA.at[0] + x, FACE_PIZZA.at[1] + off * cos - down * sin, FACE_PIZZA.at[2] + off * sin + down * cos];
+};
+const lower = ([x, y, z]: Vec3): Vec3 => [x, y - 0.45, z - 0.1];
+const FACE_TURN = vec3(FACE_PIZZA.tipped, 0, 0);
+const FACE_GOES = [9.75, 10.2] as const;
+/** Something on the pizza goes back under the counter with it. */
+const goesUnder = (to: Vec3): readonly CloudKey[] => [
+  { at: FACE_GOES[0], on: "set", to, turn: FACE_TURN },
+  { at: FACE_GOES[1], on: "set", to: lower(to), turn: FACE_TURN },
+  { at: FACE_GOES[1] + 0.05, on: "set", to: lower(to), turn: FACE_TURN, size: NONE, by: "jump" },
+];
+/** What he takes in the tips of his claws at `from`, and puts on the pizza half a second later. */
+const putOn = (from: number, to: Vec3): readonly CloudKey[] => [
+  { at: from, on: "right", to: [0.01, -0.06, 0], turn: FACE_TURN, size: NONE },
+  { at: from + 0.08, on: "right", to: [0.01, -0.06, 0], turn: FACE_TURN },
+  { at: from + 0.4, on: "right", to: [0.01, -0.03, -0.045], turn: FACE_TURN },
+  { at: from + 0.48, on: "set", to, turn: FACE_TURN },
+  ...goesUnder(to),
+];
+const OLIVE_EYE: readonly Part[] = [
+  { shape: "cylinder", radius: 0.05, height: 0.014, at: [0, 0, 0], color: FACE_COLORS.mozzarella },
+  { shape: "sphere", radius: 0.036, stretch: [1, 0.6, 1], at: [0, 0.014, 0], color: FACE_COLORS.olive },
+];
+/** Where the pineapple stands: on top of the pizza's edge, like a hairdo. */
+const ON_TOP_OF_FACE: Vec3 = [onFace(0, -0.26)[0], onFace(0, -0.26)[1] + 0.1, onFace(0, -0.26)[2]];
+const IN_CLAW = { on: "right", to: vec3(0.11, 0.01, 0.03) } as const;
+
+const PIZZA_SHOP_MORE_THINGS: Readonly<Record<string, readonly Part[]>> = {
+  poncho: PONCHO,
+  snore: SNORE,
+  drops: DROPS,
+  snoreZ: SNORE_Z,
+  nextSnoreZ: SNORE_Z,
+  ...Object.fromEntries(Array.from({ length: BOX_PILE.boxes }, (_, index) => [pileName(index), boxInPile(index)])),
+  // Two slices of pepperoni are her cheeks already.
+  facePizza: [
+    { shape: "cylinder", radius: 0.26, height: 0.035, at: [0, 0, 0], color: PIZZA.dough },
+    { shape: "torus", radius: 0.245, tube: 0.032, at: [0, 0.01, 0], turn: [90, 0, 0], color: PIZZA.crust },
+    { shape: "cylinder", radius: 0.22, height: 0.03, at: [0, 0.012, 0], color: PIZZA.cheese },
+    ...[1, -1].map((side): Part => ({ shape: "cylinder", radius: 0.036, height: 0.014, at: [side * 0.145, 0.03, 0.06], color: PIZZA.pepperoni })),
+  ],
+  oneEye: OLIVE_EYE,
+  otherEye: OLIVE_EYE,
+  // She's sure she's right, in strips of olive.
+  mouth: ([[-0.036, -0.01, 115], [0, 0, 90], [0.036, -0.01, 65]] as const).map(([x, z, turn]): Part => ({ shape: "capsule", radius: 0.011, length: 0.03, at: [x, 0.005, z], turn: [90, 0, turn], color: FACE_COLORS.olive })),
+  // Her two horns, of red onion, and a frown of green pepper.
+  hornsAndBrows: [1, -1].flatMap((side): Part[] => [
+    { shape: "capsule", radius: 0.026, length: 0.06, at: [side * 0.1, 0.005, -0.02], turn: [90, 0, side * 24], color: FACE_COLORS.onion },
+    { shape: "capsule", radius: 0.012, length: 0.06, at: [side * 0.08, 0.018, 0.078], turn: [90, 0, side * 66], color: FACE_COLORS.pepper },
+  ]),
+  pineapple: [
+    { shape: "sphere", radius: 0.095, stretch: [1, 1.2, 1], at: [0, 0, 0], color: FACE_COLORS.pineapple },
+    ...[-0.06, 0, 0.06].flatMap((y, row) => [-50, 0, 50].map((turn): Part => {
+      const [angle, out] = [degrees(turn + (row % 2) * 25), 0.093 * Math.sqrt(1 - (y / 0.114) ** 2)];
+      return { shape: "sphere", radius: 0.013, at: [out * Math.sin(angle), y, out * Math.cos(angle)], color: FACE_COLORS.pineappleDark };
+    })),
+    ...([[0, 0, 0.11], [0.032, -34, 0.08], [-0.032, 34, 0.08], [0.055, -62, 0.05], [-0.055, 62, 0.05]] as const).map(([x, turn, length]): Part => ({ shape: "capsule", radius: 0.021, length, at: [x, 0.15 - Math.abs(x) * 0.4, 0], turn: [0, 0, turn], color: FACE_COLORS.leaf })),
+  ],
+};
+
+/** The dough goes under the counter for a while, and is back in his claws before the end. */
+const doughAway = (from: number, to: number, end: number): readonly CloudKey[] => [
+  { at: 0, ...HELD },
+  { at: from, ...HELD },
+  { at: from + 0.05, ...HELD, size: NONE, by: "jump" },
+  { at: to, ...HELD, by: "jump" },
+  { at: end, ...HELD },
+];
+/** The dough on his claw, `size` times as wide, tipped to us, and turned so far. */
+const wideOnClaw = (at: number, size: number, turned: number): CloudKey => ({ at, on: "right", to: [-0.02, 0.08 + (size - 1) * 0.06, 0.02 + (size - 1) * 0.16], turn: [34 + (size - 1) * 30, turned, 0], size: [size, 1, size], by: "evenly" });
+/** His nose, and the bubble on it, `size` times as big. */
+const atNose = (size: number): Pick<CloudKey, "on" | "to" | "size"> => ({ on: "head", to: [0.01, 0.14, 0.28 + 0.09 * size], size: [size, size, size] });
+/** The dough goes up as he breathes in, and comes down as he breathes out. */
+const slowToss = (from: number, high: number, turned: number): readonly CloudKey[] => [
+  { at: from + 0.1, ...HELD, turn: [16, turned, 0] },
+  { at: from + 0.3, ...HELD, turn: [16, turned, 0] },
+  { at: from + 1, on: "set", to: [-0.4, high, 0.38], turn: [30, turned + 180, 0], by: "up" },
+  { at: from + 1.75, ...HELD, turn: [16, turned + 360, 0], by: "down" },
+];
+const floatsUp = (from: number): readonly CloudKey[] => [
+  { at: from, on: "set", to: [0.26, 1.42, 0.36], size: NONE },
+  { at: from + 0.3, on: "set", to: [0.31, 1.52, 0.36], turn: [0, 0, -8] },
+  { at: from + 1.1, on: "set", to: [0.45, 1.8, 0.36], turn: [0, 0, 8], size: [1.4, 1.4, 1.4], by: "evenly" },
+  { at: from + 1.35, on: "set", to: [0.48, 1.88, 0.36], size: NONE, by: "evenly" },
+];
+
+const PIZZA_SHOP_MORE_GAGS: Readonly<Record<string, CloudAct>> = {
+  // The dough gets wider with every spin, until it's wearing him like a poncho.
+  doughPoncho: {
+    clip: "wearDough",
+    seconds: 10,
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.9, face: "smug" },
+      { at: 2.3, face: "excited" },
+      { at: 4.65, face: "bored" },
+      { at: 7.05, face: "smug" },
+      { at: 8.7, face: "bored" },
+    ],
+    things: {
+      dough: [
+        { at: 0, ...HELD },
+        { at: 0.45, ...HELD },
+        wideOnClaw(0.95, 1, 360),
+        wideOnClaw(1.6, 1, 1080),
+        wideOnClaw(1.8, 1.35, 1300),
+        wideOnClaw(2.3, 1.35, 1840),
+        wideOnClaw(2.5, 1.7, 2060),
+        wideOnClaw(3, 1.7, 2600),
+        // Both arms for it now, and up.
+        { at: 3.4, on: "right", to: [0.34, 0.06, 0.16], turn: [74, 2880, 0], size: [1.9, 1, 1.9] },
+        { at: 3.62, on: "right", to: [0.32, 0.12, 0.2], turn: [60, 2950, 0], size: [1.9, 1, 1.9] },
+        { at: 4.05, on: "set", to: [0, 2.15, 0.2], turn: [14, 3240, 0], size: [2.2, 1, 2.2], by: "up" },
+        { at: 4.3, on: "set", to: [0, 2.12, 0.12], turn: [6, 3420, 0], size: [2.2, 1, 2.2], by: "evenly" },
+        { at: 4.66, on: "set", to: [0, 1.12, 0.02], turn: [0, 3600, 0], size: [2, 1, 1.8], by: "down" },
+        { at: 4.67, on: "set", to: [0, 1.12, 0.02], size: NONE, by: "jump" },
+        // Off over his head, and back into his claws.
+        { at: 9.15, on: "right", to: IN_HAND, turn: [60, 0, 0], size: NONE, by: "jump" },
+        { at: 9.3, on: "right", to: IN_HAND, turn: [50, 0, 0], size: [1.15, 1, 1.15] },
+        { at: 9.6, ...HELD },
+        { at: 10, ...HELD },
+      ],
+      poncho: [
+        { at: 4.66, on: "set", to: [0, 0.97, 0.02], size: [1.15, 0.75, 1.15], by: "jump" },
+        { at: 4.85, on: "set", to: [0, 0.9, 0.02], size: [0.95, 1.1, 0.95] },
+        { at: 5.05, on: "set", to: [0, 0.905, 0] },
+        { at: 6.9, on: "set", to: [0, 0.905, 0] },
+        // It swings a little further than he turns.
+        { at: 7.3, on: "set", to: [0, 0.915, 0], turn: [0, -36, 4], size: [1.06, 1, 1.06] },
+        { at: 7.55, on: "set", to: [0, 0.905, 0], turn: [0, -24, 0] },
+        { at: 7.8, on: "set", to: [0, 0.905, 0], turn: [0, -24, 0] },
+        { at: 8.2, on: "set", to: [0, 0.915, 0], turn: [0, 36, -4], size: [1.06, 1, 1.06] },
+        { at: 8.4, on: "set", to: [0, 0.905, 0], turn: [0, 24, 0] },
+        { at: 8.6, on: "set", to: [0, 0.905, 0], turn: [0, 24, 0] },
+        { at: 8.85, on: "set", to: [0, 0.98, 0.04], size: [0.95, 1, 0.95] },
+        { at: 9.15, on: "set", to: [-0.06, 1.42, 0.12], size: [0.75, 0.9, 0.75] },
+        { at: 9.28, on: "set", to: [-0.2, 1.42, 0.22], size: NONE, by: "evenly" },
+      ],
+    },
+  },
+  // He falls asleep on his claw, still tossing, and the dough keeps time with his snoring.
+  tossingAsleep: {
+    clip: "tossAsleep",
+    seconds: 10.2,
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.2, face: "asleep" },
+      { at: 7.7, face: "excited" },
+      { at: 8.75, face: "guilty" },
+      { at: 9.7, face: "bored" },
+    ],
+    things: {
+      dough: [
+        { at: 0, ...HELD },
+        { at: 0.52, ...HELD },
+        { at: 0.93, on: "set", to: [-0.4, 1.5, 0.38], turn: [30, 180, 0], by: "up" },
+        { at: 1.34, ...HELD, turn: [16, 360, 0], by: "down" },
+        ...slowToss(2.4, 1.6, 360),
+        ...slowToss(4.4, 1.7, 720),
+        // So deep a breath that it's gone from the picture for a moment.
+        { at: 6.5, ...HELD, turn: [16, 1080, 0] },
+        { at: 6.7, ...HELD, turn: [16, 1080, 0] },
+        { at: 7.65, on: "set", to: [-0.38, 2.15, 0.38], turn: [30, 1350, 0], by: "up" },
+        { at: 8.35, ...IN_BOTH, turn: [16, 1800, 0], by: "down" },
+        { at: 9.5, ...IN_BOTH, turn: [16, 1800, 0] },
+        { at: 10, ...HELD, turn: [16, 1800, 0] },
+        { at: 10.2, ...HELD, turn: [16, 1800, 0] },
+      ],
+      snore: [
+        { at: 2.2, ...atNose(0.1), size: NONE },
+        ...[2.4, 4.4].flatMap((at): CloudKey[] => [
+          { at, ...atNose(0.25) },
+          { at: at + 1, ...atNose(1.1) },
+          { at: at + 1.8, ...atNose(0.25) },
+        ]),
+        { at: 6.4, ...atNose(0.25) },
+        { at: 7.4, ...atNose(1.8) },
+        { at: 7.68, ...atNose(2) },
+        { at: 7.69, ...atNose(2), size: NONE, by: "jump" },
+      ],
+      drops: [
+        { at: 7.69, ...atNose(1.2) },
+        { at: 7.95, ...atNose(2.2), by: "up" },
+        { at: 8.05, ...atNose(2.4), size: NONE, by: "evenly" },
+      ],
+      snoreZ: floatsUp(3.3),
+      nextSnoreZ: floatsUp(5.3),
+    },
+  },
+  // He stacks the boxes, proud. It leans. So does he.
+  leaningPile: {
+    clip: "stackBoxes",
+    seconds: 11.7,
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 4.5, face: "smug" },
+      { at: 6.6, face: "excited" },
+      { at: 9.95, face: "guilty" },
+      { at: 11, face: "bored" },
+    ],
+    // A step over to the pile, and back.
+    him: ([[0, 0], [0.5, 0], [1.25, BOX_PILE_STEP], [4, BOX_PILE_STEP], [4.6, 0]] as const).map(([at, x]): CloudKey => ({ at, on: "set", to: [x, 0, 0], turn: [0, SHOP_TURNED, 0] })),
+    things: {
+      dough: doughAway(0.45, 11.05, 11.7),
+      ...Object.fromEntries(Array.from({ length: BOX_PILE.boxes }, (_, index) => [pileName(index), pileKeys(index)])),
+    },
+  },
+  // Olives, one at a time, with great care: it's a face, and it's hers. Then a pineapple on top.
+  pizzaWithHerFace: {
+    clip: "pizzaFace",
+    seconds: 11,
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 4.6, face: "smug" },
+      { at: 6.2, face: "excited" },
+      { at: 7.9, face: "smug" },
+      { at: 10.2, face: "bored" },
+    ],
+    things: {
+      dough: doughAway(0.45, 10.35, 11),
+      facePizza: [
+        { at: 0.6, on: "set", to: lower(FACE_PIZZA.at), turn: FACE_TURN },
+        { at: 1, on: "set", to: FACE_PIZZA.at, turn: FACE_TURN },
+        ...goesUnder(FACE_PIZZA.at),
+      ],
+      oneEye: putOn(1.35, onFace(0.085, -0.02)),
+      otherEye: putOn(2.1, onFace(-0.085, -0.02)),
+      mouth: putOn(2.85, onFace(0, 0.1)),
+      hornsAndBrows: putOn(3.7, onFace(0, -0.16)),
+      pineapple: [
+        { at: 5.9, ...IN_CLAW, size: NONE },
+        { at: 5.98, ...IN_CLAW, by: "jump" },
+        { at: 7.2, ...IN_CLAW },
+        { at: 7.38, on: "set", to: [ON_TOP_OF_FACE[0], ON_TOP_OF_FACE[1] - 0.01, ON_TOP_OF_FACE[2]], size: [1.12, 0.82, 1.12], by: "down" },
+        { at: 7.55, on: "set", to: ON_TOP_OF_FACE, size: [0.94, 1.1, 0.94] },
+        { at: 7.7, on: "set", to: ON_TOP_OF_FACE },
+        { at: FACE_GOES[0], on: "set", to: ON_TOP_OF_FACE },
+        { at: FACE_GOES[1], on: "set", to: lower(ON_TOP_OF_FACE) },
+        { at: FACE_GOES[1] + 0.05, on: "set", to: lower(ON_TOP_OF_FACE), size: NONE, by: "jump" },
+      ],
+    },
+  },
+};
+
 const PIZZA_SHOP: CloudScene = {
-  // A little to the home. His legs are behind the counter.
-  turned: -4,
+  // His legs are behind the counter.
+  turned: SHOP_TURNED,
   hides: ["mixamorigLeftUpLeg", "mixamorigRightUpLeg"],
   set: {
     name: "pizzaShop",
@@ -5159,6 +5484,7 @@ const PIZZA_SHOP: CloudScene = {
     secondSlice: pizzaSlice(),
     box: PIZZA_BOX,
     cheeks: [1, -1].map((side): Part => ({ shape: "sphere", radius: 0.085, at: [side * 0.125, 0, 0.02], color: MANDO_COLORS.face })),
+    ...PIZZA_SHOP_MORE_THINGS,
   },
   // Chin in his claws, he tosses it without looking, and sighs.
   plain: {
@@ -5295,6 +5621,7 @@ const PIZZA_SHOP: CloudScene = {
         ],
       },
     },
+    ...PIZZA_SHOP_MORE_GAGS,
   },
 };
 
@@ -8514,6 +8841,11 @@ const CHARACTERS = {
         spinDough: "stand",
         throwDough: "stand",
         stealSlice: "stand",
+        // At the pizza shop, a second helping (blender/gag_clips_pizza.py).
+        wearDough: "stand",
+        tossAsleep: "stand",
+        stackBoxes: "stand",
+        pizzaFace: "stand",
         // His gags in the kitchen, and while he talks or searches.
         flipPan: "stand",
         allTheSalt: "stand",
@@ -8628,6 +8960,11 @@ const CHARACTERS = {
         spinDough: "spinDough",
         throwDough: "throwDough",
         stealSlice: "stealSlice",
+        // At the pizza shop, a second helping (blender/gag_clips_pizza.py).
+        wearDough: "wearDough",
+        tossAsleep: "tossAsleep",
+        stackBoxes: "stackBoxes",
+        pizzaFace: "pizzaFace",
         // His gags in the kitchen, and while he talks or searches.
         flipPan: "flipPan",
         allTheSalt: "allTheSalt",

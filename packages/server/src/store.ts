@@ -2,13 +2,13 @@
 // it stopped. For now it's one JSON file (Postgres isn't set up yet); anything
 // with `load` and `save` can replace it without touching the rest.
 //
-// A save is written to a temporary file and then renamed over the old one. A
-// rename is all-or-nothing, so a crash mid-save leaves the last good save.
+// A save is written whole or not at all (write-whole.ts), so a crash mid-save
+// leaves the last good save.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import type { DiceStates, RunState } from "@kimi-mando/agents";
 import { SPEEDS, type LogEntry, type Speed } from "@kimi-mando/shared";
+import { writeWhole } from "./write-whole";
 
 /** Bumped whenever SavedGame changes shape, so an old save is refused instead of misread. A test fingerprints the shape and fails until this is bumped. */
 export const SAVE_VERSION = 1;
@@ -53,12 +53,7 @@ function check(data: unknown, path: string): SavedGame {
 }
 
 export function fileStore(path: string): GameStore {
-  const save = (game: SavedGame) => {
-    mkdirSync(dirname(path), { recursive: true });
-    const temporary = `${path}.tmp`;
-    writeFileSync(temporary, JSON.stringify(game));
-    renameSync(temporary, path);
-  };
+  const save = (game: SavedGame) => writeWhole(path, JSON.stringify(game));
   return {
     load() {
       if (!existsSync(path)) return null;

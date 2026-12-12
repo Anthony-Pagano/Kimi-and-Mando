@@ -2642,7 +2642,7 @@ const KIMI_SPOTS = {
   onTheLid: { room: "kitchen", at: [0.86, -1.95], up: 0.86, facing: 36 },
   // At the edge of her plan, side-on, so she can lie along it; and standing on the desk before it, her back to the desk's edge.
   besidePlan: { room: "bedroom", at: [-1.34, -2.81], up: 0.96, facing: 126 },
-  beforePlan: { room: "bedroom", at: [-1.5, -2.88], up: 0.8, facing: 85 },
+  beforePlan: { room: "bedroom", at: [-1.48, -2.98], up: 0.8, facing: 85 },
   // Where he sits to film: straight before the camera.
   beforeCamera: { room: "bedroom", at: [-1.97, -2.4], up: 0.88, facing: 90 },
   // A little way off the coffee table, to creep up on it; and her back to the front of the kitchen counter.
@@ -3692,7 +3692,7 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "wingLift", by: 50, shape: "hold", lasts: 1.1, snap: 0.5 },
       { part: "reach", by: 1, shape: "hold", lasts: 3.2, snap: 1.15, after: 1 },
       // All of it on the side away from him.
-      { part: "side", by: 0.34, shape: "hold", lasts: 3.1, snap: 0.3, after: 1 },
+      { part: "side", by: 0.34, shape: "hold", lasts: 3.1, snap: 0.42, after: 1 },
       { part: "side", by: 0.3, shape: "swing", lasts: 1.2, times: 2, after: 1.05 },
       { part: "roll", by: 45, shape: "swing", lasts: 1.2, times: 2, after: 1.05 },
       { part: "spin", by: -720, shape: "turn", lasts: 1.2, after: 1 },

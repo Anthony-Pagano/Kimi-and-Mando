@@ -212,9 +212,9 @@ describe("the doors", () => {
     /** Walks him to what he's doing next, and checks every door all the way there. */
     const walk = (location: WorldState["mando"]["location"], action: NonNullable<WorldState["mando"]["activity"]>["action"] | null): void => {
       director.apply(going(location, action));
-      // Till he's out, or has been in one place for longer than his stop at the fridge.
+      // Till he's out, or has been in one place for longer than his stop at the fridge, with a gag of his there.
       const last = new Vector3();
-      for (let still = 0; still < 2; still = director.mando.root.position.distanceTo(last) < 1e-6 ? still + FRAME : 0) {
+      for (let still = 0; still < 12; still = director.mando.root.position.distanceTo(last) < 1e-6 ? still + FRAME : 0) {
         last.copy(director.mando.root.position);
         director.tick(FRAME);
         const { x, z } = director.mando.root.position;

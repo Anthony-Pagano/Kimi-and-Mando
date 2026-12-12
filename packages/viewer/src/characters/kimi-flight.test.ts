@@ -2,7 +2,7 @@
 // the director on the real apartment.
 
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
-import { Box3, Mesh, Vector3, type Object3D } from "three";
+import { Box3, Color, Mesh, Vector3, type MeshStandardMaterial, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, degrees } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
@@ -59,6 +59,32 @@ const headOf = (director: Director): Vector3 => {
 function audiencesRight(): Vector3 {
   const { position, target } = VISUALS.camera;
   return new Vector3(position[2] - target[2], 0, target[0] - position[0]).normalize();
+}
+/** From the home to the camera's first place. */
+const toAudience = new Vector3(...VISUALS.camera.position).sub(new Vector3(...VISUALS.camera.target)).normalize();
+/** Every point of what's drawn in one of these colours within something, in the room. */
+function pointsIn(thing: Object3D, ...colors: string[]): Vector3[] {
+  thing.updateWorldMatrix(true, true);
+  const points: Vector3[] = [];
+  thing.traverse((each) => {
+    if (!(each instanceof Mesh) || !colors.some((color) => new Color(color).equals((each.material as MeshStandardMaterial).color))) return;
+    const all = each.geometry.getAttribute("position");
+    for (let index = 0; index < all.count; index++) points.push(new Vector3().fromBufferAttribute(all, index).applyMatrix4(each.matrixWorld));
+  });
+  return points;
+}
+/** How far points reach along a direction, from the least to the most. */
+const reach = (points: readonly Vector3[], way: Vector3): number => {
+  const along = points.map((point) => point.dot(way));
+  return Math.max(...along) - Math.min(...along);
+};
+/** Everything that stands in the home: each part of the furniture, and the walls, by name. */
+function standing(): [name: string, box: Box3][] {
+  apartment.group.updateMatrixWorld(true);
+  return [
+    ...Object.entries(apartment.furniture).flatMap(([name, piece]) => (name === "frontDoor" ? [] : piece.children.filter((part) => part instanceof Mesh).map((part) => [name, part] as const))),
+    ...apartment.walls.children.flatMap((wall) => wall.children).map((part) => ["a wall", part] as const),
+  ].map(([name, part]) => [name, new Box3().setFromObject(part)]);
 }
 /** How many of an effect's particles are out. */
 const particles = (director: Director, name: string): number =>
@@ -132,8 +158,82 @@ describe("the four ways Kimi talks to him", () => {
         expect(edge(list, -1), mando[1]).toBeGreaterThan(edge(director.mando.pieces.head!, 1));
       });
       show(director, { mando });
-      director.tick(1 / 30);
+      // Rolled up in no time.
+      run(director, 0.2);
       expect(held(director)).toEqual([]);
+    }
+  });
+
+  it("shows the audience the list's face, a red cross at each of four lines, and reads down it before she looks up at him", () => {
+    const { parts } = VISUALS.characters.kimi.holds.failureList;
+    const [sheet] = parts;
+    const red = parts.filter(({ color }) => color === "#E23B3B");
+    // Two strokes crossing at each line.
+    const lines = new Set(red.map(({ at }) => at[1]));
+    expect(lines.size).toBe(4);
+    for (const line of lines) expect(red.filter(({ at }) => at[1] === line).map((stroke) => ("turn" in stroke ? stroke.turn![2] : 0))).toEqual([45, -45]);
+
+    const director = opened({ mando: ["livingArea", "scrollPhone"], kimi: "bringUpPastFailures" });
+    const list = director.kimi.root.getObjectByName("failureList")!;
+    const head = director.kimi.pieces.head!;
+    const nods: number[] = [];
+    const turns: number[] = [];
+    run(director, 4, () => {
+      list.updateWorldMatrix(true, true);
+      expect(new Vector3(0, 0, 1).transformDirection(list.matrixWorld).dot(toAudience)).toBeGreaterThan(0.7);
+      nods.push(head.rotation.x);
+      turns.push(head.rotation.y);
+    });
+    // The crosses stand out on that face, and are big enough to see.
+    const crosses = pointsIn(list, "#E23B3B");
+    const front = Math.max(...pointsIn(list, sheet!.color).filter(({ y }) => y > crosses[0]!.y - 0.05).map((point) => point.dot(new Vector3(0, 0, 1).transformDirection(list.matrixWorld))));
+    expect(Math.max(...crosses.map((point) => point.dot(new Vector3(0, 0, 1).transformDirection(list.matrixWorld))))).toBeGreaterThan(front + 0.003);
+    expect(reach(crosses, audiencesRight())).toBeGreaterThan(0.07);
+    // Down the list, looking straight ahead of her; then up, and round to him.
+    const lowest = nods.indexOf(Math.max(...nods));
+    expect(nods[lowest]! - Math.min(...nods)).toBeGreaterThan(degrees(35));
+    expect(Math.abs(turns[lowest]!)).toBeLessThan(degrees(10));
+    const atHim = turns.indexOf(Math.min(...turns));
+    expect(turns[atHim]!).toBeLessThan(degrees(-60));
+    expect(nods[atHim]!).toBeLessThan(nods[lowest]! - degrees(35));
+  });
+
+  it("takes her list out only once she's beside him, and puts it away when he walks off, so it's never dragged through anything", () => {
+    for (const [before, ...rooms] of [
+      // She sets off from the fridge, the desk or wherever she's tidying; then he goes to another room while she's still at it.
+      ["prepMeal", ["kitchen", "eatFromFridge"], ["livingArea", "watchTv"]],
+      ["makePlan", ["kitchen", "cookMeal"], ["bedroom", "filmContent"]],
+      ["leaveNote", ["bedroom", "filmContent"], ["kitchen", "doDishes"]],
+      ["tidyApartment", ["livingArea", "scrollPhone"], ["kitchen", "eatFromFridge"]],
+      ["makePlan", ["livingArea", "gamingMarathon"], ["bathroom", null]],
+    ] as [KimiActionName, ...[MandoLocation, MandoActionName | null][]][]) {
+      const director = opened({ mando: rooms[0]!, kimi: before });
+      const solid = standing();
+      const list = director.kimi.root.getObjectByName("failureList")!;
+      const through = new Set<string>();
+      for (const [index, mando] of rooms.entries()) {
+        show(director, { mando, kimi: "bringUpPastFailures", done: 0.3 + index * 0.3 });
+        let hidden = 0;
+        run(director, 20, () => {
+          if (!list.visible) {
+            hidden += 1;
+            return;
+          }
+          director.group.updateMatrixWorld(true);
+          // A net of points over the sheet, as far as it's unrolled.
+          for (const across of [-0.13, 0, 0.13]) {
+            for (let down = 0.02; down < 0.65; down += 0.07) {
+              const point = list.localToWorld(new Vector3(across, -down, 0));
+              for (const [name, box] of solid) if (box.containsPoint(point)) through.add(`${mando.join(" ")}: ${name}`);
+              if (point.distanceTo(headOf(director)) < 0.27) through.add(`${mando.join(" ")}: his head`);
+            }
+          }
+        });
+        expect(hidden, `on her way, ${mando.join(" ")}`).toBeGreaterThan(30);
+        expect(held(director), `beside him, ${mando.join(" ")}`).toEqual(["failureList"]);
+        expect(list.scale.y, "unrolled").toBe(1);
+      }
+      expect([...through], `after ${before}`).toEqual([]);
     }
   });
 
@@ -260,6 +360,33 @@ describe("Kimi writing", () => {
     expect(lying(director)).toEqual(["ideaSquare"]);
     show(director, {});
     expect([...held(director), ...lying(director)]).toEqual([]);
+  });
+
+  it("shows the audience a big play sign on her idea: on the sheet, in her paws and on the ring light", () => {
+    const right = audiencesRight();
+    const up = toAudience.clone().cross(right);
+    const writing = opened({ kimi: "prepareContentIdea", done: 0.4 });
+    const stuck = opened({ kimi: "prepareContentIdea", done: 0.9 });
+    // Where it was in her paws as she got to the ring light.
+    const carrying = opened({ kimi: "prepareContentIdea", done: 0.5 });
+    show(carrying, { kimi: "prepareContentIdea", done: 0.65 });
+    const inPaws = carrying.kimi.root.getObjectByName("ideaSquare")!;
+    run(carrying, 8);
+    for (const [where, square] of [
+      ["on the sheet", writing.group.getObjectByName("kimiThings")!.getObjectByName("ideaPaper")!],
+      ["in her paws", inPaws],
+      ["on the ring light", stuck.group.getObjectByName("kimiThings")!.getObjectByName("ideaSquare")!],
+    ] as const) {
+      const sign = pointsIn(square, VISUALS.characters.kimi.holds.ideaSquare.parts[1]!.color);
+      const [wide, high] = [reach(sign, right), reach(sign, up)];
+      expect(wide, where).toBeGreaterThan(0.1);
+      expect(high, where).toBeGreaterThan(0.1);
+      // It points to the audience's right: tall at its left end, and nearly nothing at its right.
+      const left = Math.min(...sign.map((point) => point.dot(right)));
+      const [start, end] = [sign.filter((point) => point.dot(right) < left + wide / 3), sign.filter((point) => point.dot(right) > left + (wide * 5) / 6)];
+      expect(reach(start, up), where).toBeGreaterThan(2 * reach(end, up));
+      expect(new Vector3(0, 0, 1).transformDirection(square.matrixWorld).dot(toAudience), where).toBeGreaterThan(0.6);
+    }
   });
 
   it("sticks her idea right on the ring light", () => {

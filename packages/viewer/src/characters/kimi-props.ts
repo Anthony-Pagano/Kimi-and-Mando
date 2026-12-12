@@ -4,7 +4,7 @@
 // (kimi-flight.ts for what she's doing, kimi-now.ts for what the state says).
 
 import { Group, type Object3D } from "three";
-import { degrees, type KimiHoldName, type KimiThingName, type Visuals } from "../config/visuals";
+import { degrees, type KimiHold, type KimiHoldName, type KimiThingName, type Visuals } from "../config/visuals";
 import { buildGroup } from "../scene/shapes";
 import type { CharacterModel } from "./models";
 
@@ -13,8 +13,8 @@ export interface KimiProps {
   readonly group: Group;
   /** Shows exactly what she holds (or nothing, for null), and exactly these things in the room. */
   show(now: { readonly holds: KimiHoldName | null; readonly things: ReadonlySet<KimiThingName> }): void;
-  /** Keeps what she holds under her as she bobs and dips. Call it every frame, after her motion has moved her. */
-  update(): void;
+  /** Keeps what she holds under her as she bobs and dips, and unrolls it or rolls it up. Call it every frame, after her motion has moved her. */
+  update(seconds: number): void;
 }
 
 export function createKimiProps(kimi: CharacterModel, visuals: Visuals): KimiProps {
@@ -26,7 +26,8 @@ export function createKimiProps(kimi: CharacterModel, visuals: Visuals): KimiPro
   hands.name = "kimiHolds";
   kimi.root.add(hands);
   const holds = new Map<KimiHoldName, Object3D>();
-  for (const [name, spec] of Object.entries(config.holds) as [KimiHoldName, (typeof config.holds)[KimiHoldName]][]) {
+  let held: KimiHoldName | null = null;
+  for (const [name, spec] of Object.entries(config.holds) as [KimiHoldName, KimiHold][]) {
     const shape = buildGroup(spec, {}, visuals);
     shape.visible = false;
     hands.add(shape);
@@ -48,10 +49,18 @@ export function createKimiProps(kimi: CharacterModel, visuals: Visuals): KimiPro
   return {
     group,
     show(now) {
-      for (const [name, shape] of holds) shape.visible = name === now.holds;
+      held = now.holds;
       for (const [name, shape] of things) shape.visible = now.things.has(name);
     },
-    update() {
+    update(seconds) {
+      for (const [name, shape] of holds) {
+        const { unrolls } = config.holds[name] as KimiHold;
+        // How much of it is down: all or nothing, unless it unrolls.
+        const before = shape.visible ? shape.scale.y : 0;
+        const down = !unrolls ? Number(name === held) : name === held ? Math.min(1, before + seconds / unrolls.opens) : Math.max(0, before - seconds / unrolls.shuts);
+        shape.visible = down > 0;
+        if (shape.visible) shape.scale.y = down;
+      }
       hands.position.subVectors(body.position, restingAt);
     },
   };

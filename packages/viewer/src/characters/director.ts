@@ -445,7 +445,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       mood: moods.kimi,
     });
     kimiProps.show({ holds: flight.holds, things: new Set([...left, ...(pickingUp ? [pickingUp] : []), ...flight.things]) });
-    kimiProps.update();
+    kimiProps.update(seconds);
   }
 
   return {

@@ -2258,7 +2258,7 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   innocent: { pose: { headTurn: -60, nod: -25, pitch: -8 }, sway: 1.6 },
   // Reading out a long list that hangs from her paws: her head goes down it a step at a time, and back up; then she looks at him. Standing, his elbow swings out as he talks, so she hangs back from him (she's turned to the audience: away is to her left).
   failures: {
-    pose: { up: 0.13, side: 0.17, pitch: 8, nod: 10, wingLift: 10 },
+    pose: { up: 0.13, side: 0.17, forward: -0.12, pitch: 8, nod: 10, wingLift: 10 },
     wingSpeed: 0.7,
     bob: 0.5,
     moves: [
@@ -2509,6 +2509,8 @@ export interface KimiStage {
   readonly effects?: readonly EffectName[];
   readonly holds?: KimiHoldName;
   readonly letsGoAfter?: number;
+  /** She takes out what she holds only once she's in her place there, turned the right way, and puts it away as soon as she has to move on (`takesOut`). */
+  readonly onlyThere?: boolean;
   readonly leaves?: KimiThingName;
   readonly shows?: readonly KimiThingName[];
   readonly takes?: "controller" | "phone";
@@ -2771,6 +2773,11 @@ const FAILURE_LIST: readonly Part[] = [
   ]),
 ];
 
+/** Something she holds. `unrolls`: it comes down from its top edge as she takes it out, and goes back up as she puts it away, over these many seconds. */
+export interface KimiHold extends PartGroup {
+  readonly unrolls?: { readonly opens: number; readonly shuts: number };
+}
+
 /**
  * What Kimi holds or carries. Each is measured from between her feet as she
  * hovers level (x to her left, y up, z forward), and hangs there however
@@ -2794,8 +2801,8 @@ const KIMI_HOLDS = {
     turn: [0, 75, 0],
     parts: IDEA_SQUARE,
   },
-  // From both paws, down past her feet.
-  failureList: { name: "failureList", pivot: [0, 0.1, 0.13], turn: [0, 35, 0], parts: FAILURE_LIST },
+  // From both paws, down past her feet. It unrolls as she takes it out.
+  failureList: { name: "failureList", pivot: [0, 0.1, 0.13], turn: [0, 35, 0], parts: FAILURE_LIST, unrolls: { opens: 0.5, shuts: 0.15 } },
   // Under her claws, on the floor she's cleaning.
   cloth: { name: "cloth", pivot: [0, -0.13, 0.05], parts: [{ shape: "box", size: [0.26, 0.03, 0.2], round: 0.014, at: [0, 0, 0], color: "#FFD23F" }] },
   mealOpen: { name: "mealOpen", pivot: [0, -0.2, 0.02], parts: MEAL_OPEN },
@@ -2812,7 +2819,7 @@ const KIMI_HOLDS = {
       { shape: "box", size: [0.1, 0.18, 0.01], round: 0.004, at: [0, 0, 0.009], color: "#7FA6D9" },
     ],
   },
-} as const satisfies Record<string, PartGroup>;
+} as const satisfies Record<string, KimiHold>;
 export type KimiHoldName = keyof typeof KIMI_HOLDS;
 
 /**
@@ -3077,7 +3084,7 @@ const KIMI_LOOKS = {
   encourageOrPraise: all({ at: "mando", comesRound: true, turned: 0, gesture: "praise", effects: ["hearts"] }),
   guiltTrip: all({ at: "mando", comesRound: true, turned: 180, gesture: "guilt", effects: ["kimiSmoke"] }),
   // While he films, the ring light is right where her list would hang: she holds it over that.
-  bringUpPastFailures: all({ at: "mando", comesRound: true, turned: 80, gesture: "failures", holds: "failureList", staysAbove: { at: [-1.3, -2.4], within: 0.5, up: 1.72 } }),
+  bringUpPastFailures: all({ at: "mando", comesRound: true, turned: 80, gesture: "failures", holds: "failureList", onlyThere: true, staysAbove: { at: [-1.3, -2.4], within: 0.5, up: 1.82 } }),
   // He's always asleep, so she goes on tiptoe.
   hidePhone: {
     stages: hiding("phone", "nightstand", "pastPillow", "tiptoe", 0.5),
@@ -3357,6 +3364,8 @@ const CHARACTERS = {
     /** Her gesture starts when she's this close to her place, and stops when she's left this far behind (he walks off), in metres. */
     gestureWithin: 0.15,
     gestureLostAt: 0.8,
+    /** What she only takes out once she's there (`onlyThere`): after this many seconds in her place, turned to within this many degrees of the right way (so not while he only stops to turn or sit down). She puts it away once her place is this many metres off. */
+    takesOut: { after: 1, turnedWithin: 15, putsAwayAt: 0.25 },
     /** Crossing the home: with more than `distance` metres to go she rises to her flying height, and comes down at the end. */
     crossing: { distance: 0.7 },
     /**

@@ -211,6 +211,17 @@ describe("the lines by her snout as she talks", () => {
   });
 });
 
+describe("the lines by her snout as she talks, to the audience", () => {
+  it("are three, big enough to see, and there for most of each phrase", () => {
+    const { every, life, size, shape } = VISUALS.effects.speech;
+    expect(VISUALS.particleShapes[shape].parts).toHaveLength(3);
+    expect(size[0]).toBeGreaterThanOrEqual(0.1);
+    expect(life).toBeGreaterThan(every / 2);
+    // Gone before the next.
+    expect(life).toBeLessThan(every);
+  });
+});
+
 describe("flat shapes", () => {
   it('turn to face the camera, so a "Z" is never seen from the side or backwards', () => {
     const { particles, run, out } = setUp();

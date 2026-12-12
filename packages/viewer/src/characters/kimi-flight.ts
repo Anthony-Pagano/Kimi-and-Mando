@@ -81,6 +81,10 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   let without = 0;
   let overAll = false;
 
+  /** How long she has been in her place, turned the right way, to take out what she only takes out there; and whether she has. */
+  let settled = 0;
+  let tookOut = false;
+
   /** Notices when she's on her way but getting nowhere. From then until she's there, she goes over everything. */
   function seeIfStuck(frame: number): void {
     const { after, within } = config.steering.stuck;
@@ -322,7 +326,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         // The page has just been opened: she's at the part the time says, and has been for a while.
         part = wanted;
         there = true;
-        seconds = partSeconds = LONG_AGO;
+        seconds = partSeconds = settled = LONG_AGO;
         findGoal(stages[part]!, view);
         position.copy(goal);
         placed = true;
@@ -355,7 +359,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       }
 
       const speed = fly(frame, stage.pace ?? 1, there && stage.hops ? config.hop.catchUp : config.catchUp);
-      facing = turnTowards(facing, wantedFacing(stage, at, view), config.turnSpeed * frame);
+      const turn = wantedFacing(stage, at, view);
+      facing = turnTowards(facing, turn, config.turnSpeed * frame);
       kimi.root.rotation.y = degrees(facing);
       // With him away, there's nobody to do it to.
       const acting = there && at === stage.at;
@@ -365,11 +370,15 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const gesture = wants === "fidget" && (attending || !roomToFidget()) ? "awake" : wants;
       // On her rounds it's only the scrubbing that lets anything out, not the look at it after.
       effects = acting && !(at === "rounds" && seconds > rounds.scrubs) ? (stage.effects ?? []) : [];
+      const { after, turnedWithin, putsAwayAt } = config.takesOut;
+      const inPlace = acting && away < config.gestureWithin && Math.cos(degrees(turn - facing)) > Math.cos(degrees(turnedWithin));
+      settled = inPlace ? settled + frame : 0;
+      tookOut = settled > after || (tookOut && acting && away < putsAwayAt);
       const letGo = there && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
       taken = stage.takes ?? null;
       // What she took is back with him if he has started using it.
       const gone = letGo || (taken !== null && !view.lying[taken]);
-      holds = at !== stage.at || gone ? null : (stage.holds ?? null);
+      holds = at !== stage.at || gone || (stage.onlyThere && !tookOut) ? null : (stage.holds ?? null);
       ringLight = stage.ringLight === "on" || (stage.ringLight === "flickers" && there && flickerAt(partSeconds, visuals));
       things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];
       animator.update(frame, {

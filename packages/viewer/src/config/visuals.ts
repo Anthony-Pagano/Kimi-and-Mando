@@ -2294,6 +2294,9 @@ export const CLIP_NAMES = [
   "foamStyles",
   "bottomStays",
   "hugPillow",
+  // His second helping of gags on the couch and in bed (blender/gag_clips_more_couch.py).
+  "ownHighFive",
+  "quitsTheGame",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2481,6 +2484,9 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   foamStyles: DRAWN_STAND_INS.talk,
   bottomStays: DRAWN_STAND_INS.idle,
   hugPillow: DRAWN_STAND_INS.idle,
+  // His second helping of gags on the couch and in bed (blender/gag_clips_more_couch.py).
+  ownHighFive: DRAWN_STAND_INS.sitGaming,
+  quitsTheGame: DRAWN_STAND_INS.sitGaming,
 };
 
 /**
@@ -7118,8 +7124,85 @@ export interface KimiThingMoment extends Omit<CloudKey, "on"> {
   readonly on: "her" | "place" | "leftWing" | "rightWing";
 }
 
+// --- His second helping of gags on the couch and in bed ---
+// The clips are in blender/gag_clips_more_couch.py. Every `at` below is a
+// moment of the gag's own clip, so change the two together.
+
+/** The controller in his right claws, just where it is while he plays, so it can leave them. */
+const CONTROLLER_PLAYS = { on: "right", to: vec3(0.12, -0.01, 0.02), turn: vec3(-12, 0, 0) } as const;
+
+/** Two claws meeting: short strokes of light all round. */
+const CLAP: readonly Part[] = [0, 45, 90, 135, 180, 225, 270, 315].map((turn): Part => {
+  const [x, y] = [Math.sin(degrees(turn)), Math.cos(degrees(turn))];
+  return { shape: "capsule", radius: 0.012, length: 0.06, at: [-x * 0.15, y * 0.15, 0], turn: [0, 0, turn], color: "#FFF3B0", glow: "#FFE27A" };
+});
+
 /** A second helping for the couch and the bed, so the same gags don't come round too soon. */
-const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
+  // --- Gaming ---
+  // He wins, holds up a paw for a high five, gets none, and gives it to himself.
+  ownHighFive: {
+    during: "gamingMarathon",
+    seconds: 5.7,
+    clip: "ownHighFive",
+    faces: [
+      { at: 0.4, face: "excited" },
+      { at: 2.6, face: "bored" },
+      { at: 3.97, face: "smug" },
+      { at: 5.3, face: "bored" },
+    ],
+    things: {
+      controller: {
+        parts: PROPS.controller.parts,
+        keys: [
+          { at: 0, ...CONTROLLER_PLAYS },
+          { at: 0.4, ...CONTROLLER_PLAYS },
+          // Into his lap as his arms go up.
+          { at: 0.62, on: "set", to: [0, 0.85, 0.27], by: "down" },
+          { at: 0.82, on: "set", to: [0, 0.81, 0.27], by: "down" },
+          { at: 5.2, on: "set", to: [0, 0.81, 0.27] },
+          { at: 5.32, ...CONTROLLER_PLAYS },
+        ],
+      },
+      clap: {
+        parts: CLAP,
+        keys: [
+          { at: 3.97, on: "set", to: [-0.3, 1.47, 0.22], turn: [0, -50, 0], size: [0.3, 0.3, 0.3] },
+          { at: 4.09, on: "set", to: [-0.3, 1.47, 0.22], turn: [0, -50, 0], size: [1.2, 1.2, 1.2] },
+          { at: 4.35, on: "set", to: [-0.3, 1.47, 0.22], turn: [0, -50, 0], size: [0, 0, 0], by: "down" },
+        ],
+      },
+    },
+  },
+  // He loses, puts the controller down with great dignity, and picks it straight up again.
+  quitsTheGame: {
+    during: "gamingMarathon",
+    seconds: 7,
+    clip: "quitsTheGame",
+    faces: [
+      { at: 0.35, face: "guilty" },
+      { at: 1.5, face: "bored" },
+      { at: 2.9, face: "asleep" },
+      { at: 4.45, face: "guilty" },
+      { at: 5.25, face: "asleep" },
+      { at: 5.85, face: "excited" },
+      { at: 6.6, face: "bored" },
+    ],
+    things: {
+      controller: {
+        parts: PROPS.controller.parts,
+        keys: [
+          { at: 0, ...CONTROLLER_PLAYS },
+          { at: 1.5, ...CONTROLLER_PLAYS },
+          { at: 2.2, on: "right", to: [0.12, -0.02, 0.01] },
+          { at: 2.32, on: "set", to: [-0.38, 0.607, -0.04] },
+          { at: 5.97, on: "set", to: [-0.38, 0.607, -0.04] },
+          { at: 6.05, ...CONTROLLER_PLAYS },
+        ],
+      },
+    },
+  },
+};
 // --- His second helping of gags in the kitchen, and while he talks or searches ---
 // The clips are in blender/gag_clips_more_kitchen.py. Every `at` below is a
 // moment of the gag's own clip, so change the two together. ("set" is the
@@ -8356,6 +8439,9 @@ const CHARACTERS = {
         foamStyles: "stand",
         bottomStays: "stand",
         hugPillow: "stand",
+        // His second helping of gags on the couch and in bed (blender/gag_clips_more_couch.py).
+        ownHighFive: "sit",
+        quitsTheGame: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -8461,6 +8547,9 @@ const CHARACTERS = {
         foamStyles: "foamStyles",
         bottomStays: "bottomStays",
         hugPillow: "hugPillow",
+        // His second helping of gags on the couch and in bed (blender/gag_clips_more_couch.py).
+        ownHighFive: "ownHighFive",
+        quitsTheGame: "quitsTheGame",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

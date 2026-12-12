@@ -34,6 +34,14 @@ export const VIDEO_SETTINGS = {
     sadTrombone: "afterLine",
   } satisfies Record<Exclude<ShotSound, "none">, "first" | "afterLine">,
 
+  voice: {
+    /** Mando's voice. Change this one line to change it. */
+    name: "am_puck",
+    /** The free male voices worth hearing (am: American, bm: British; there's no Australian one). */
+    candidates: ["am_puck", "am_michael", "am_fenrir", "bm_george", "bm_fable", "bm_lewis"],
+    model: { id: "onnx-community/Kokoro-82M-v1.0-ONNX", precision: "q8" },
+  },
+
   /** Below this share of his loudest moment, his mouth is shut. */
   mouthShutBelow: 0.12,
 } as const;

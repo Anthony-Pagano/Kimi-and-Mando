@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
     "@kimi-mando/shared": "*",
-    "@kimi-mando/sim": "*"
+    "@kimi-mando/sim": "*",
+    "kokoro-js": "^1.2.1"
   },
   "scripts": {
     "test": "vitest run",

@@ -193,12 +193,13 @@ export interface PartGroup {
  * - "glow": its parts with a `glow` light up; dark while off;
  * - "hinge": it swings to `openAngle` degrees about the upright axis;
  * - "grow": its parts appear one after another, the more it's on;
- * Every piece starts off. `from` keeps it off until its reaction is on by
+ * - "always": it's simply there, unless one of his gags needs it out of sight.
+ * Every other piece starts off. `from` keeps it off until its reaction is on by
  * at least that much. `light` is light it throws on what's around it
  * while it's on: from `at` (measured like its parts), reaching `reach` metres.
  */
 export interface FurniturePiece extends PartGroup {
-  readonly on: "show" | "glow" | "hinge" | "grow";
+  readonly on: "show" | "glow" | "hinge" | "grow" | "always";
   readonly from?: number;
   readonly openAngle?: number;
   /**
@@ -326,6 +327,18 @@ const UNDER_BLANKET: readonly ClothBump[] = [
   { at: [-0.13, 0.82], reach: [0.28, 0.21], height: 0.32 },
   { at: [0.13, 0.82], reach: [0.28, 0.21], height: 0.32 },
 ];
+/** His blanket when it's pulled up over him, and his pillow: pieces of the bed, and the same ones move in his gags in bed. Each is measured from the middle of the bed. */
+const BLANKET_OVER_HIM = {
+  pivot: [0, 0.55, 0],
+  parts: [
+    { shape: "cloth", size: [1.58, 0.07, 0.97], corner: 0.08, bumps: UNDER_BLANKET, at: [0, 0, 0.545], color: BLANKET },
+    { shape: "cloth", size: [1.6, 0.06, 0.2], corner: 0.08, bumps: UNDER_BLANKET, at: [0, 0.04, 0.14], color: BLANKET_FOLD },
+  ],
+} as const satisfies Omit<PartGroup, "name">;
+const PILLOW = {
+  pivot: [0, 0.58, -0.72],
+  parts: [{ shape: "box", size: [0.9, 0.16, 0.4], round: 0.08, at: [0, 0, 0], color: PORCELAIN }],
+} as const satisfies Omit<PartGroup, "name">;
 /** His moving boxes, and the tape round them. */
 const CARDBOARD = { box: "#C9A27A", tape: "#B88F6B" };
 const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4" };
@@ -872,22 +885,18 @@ const FURNITURE: readonly FurnitureSpec[] = [
       // His duvet, hanging down over the mattress on three sides, folded back at the top.
       { shape: "box", size: [1.57, 0.27, 1.38], round: 0.07, at: [0, 0.455, 0.365], color: BLANKET },
       { shape: "box", size: [1.59, 0.2, 0.22], round: 0.07, at: [0, 0.5, -0.27], color: BLANKET_FOLD },
-      { shape: "box", size: [0.9, 0.16, 0.4], round: 0.08, at: [0, 0.58, -0.72], color: PORCELAIN },
     ],
     pieces: [
       {
         // Pulled up over his legs and belly while he sleeps, folded over at the top, his near arm out on top of it.
         name: "blanket",
-        pivot: [0, 0.55, 0],
-        parts: [
-          { shape: "cloth", size: [1.58, 0.07, 0.97], corner: 0.08, bumps: UNDER_BLANKET, at: [0, 0, 0.545], color: BLANKET },
-          { shape: "cloth", size: [1.6, 0.06, 0.2], corner: 0.08, bumps: UNDER_BLANKET, at: [0, 0.04, 0.14], color: BLANKET_FOLD },
-        ],
+        ...BLANKET_OVER_HIM,
         on: "show",
         // It slides up from the foot of the bed, billowing over his toes. As he gets up it's off him at a throw, before his legs move.
         comes: { seconds: 0.5, goesIn: 0.1, from: [0, 0, 1.03], along: [0, 0, 1], billows: 0.5 },
         breathes: true,
       },
+      { name: "pillow", ...PILLOW, on: "always" },
     ],
   },
   {

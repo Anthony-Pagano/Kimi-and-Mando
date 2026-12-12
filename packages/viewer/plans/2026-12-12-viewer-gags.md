@@ -1,6 +1,8 @@
-# Viewer: little gags for everything Mando and Kimi do (draft)
+# Viewer: little gags for everything Mando and Kimi do
 
-Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone. A draft to pick from: cross out, change, or add. ★ marks the ones to build first, and ✓ the ones that are built.
+**Built on 2026-12-13:** 160 gags. Mando has 91 at home and 13 in the cloud; Kimi has 49 beside him and 7 while she's home alone. A few jokes here were swapped or dropped because they didn't read from the audience's camera. What was built is in `src/config/visuals.ts` (`gags` and `cloud.scenes`), each with a line saying what happens; `/studio.html?gag=NAME` plays one. The ✓ marks below are from the first round only.
+
+Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone. ★ marks the ones that were built first.
 
 ## How they work
 

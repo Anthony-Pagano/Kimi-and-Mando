@@ -868,11 +868,21 @@ HIPS_MOVES = {
     "carry": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 0, -0.04, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
 }
 
-# Breathing: how much his belly swells (sideways, along his body, forwards), as
-# a share of its size, in and out once a loop. Far more than life: he's small
-# on the screen, and this is 7 cm. (The viewer lifts his blanket in step:
-# `breath` in visuals.ts.)
-BREATH = {"lieDown": (0.1, 0, 0.32)}
+# Breathing: how much his belly swells with a full breath (sideways, along his
+# body, forwards), as a share of its size. Far more than life: he's small on the
+# screen, and this is 7 cm. (The viewer lifts his blanket in step: `breath` in
+# visuals.ts.)
+FULL_BREATH = (0.1, 0, 0.32)
+# How full of air he is, as (seconds, share of a full breath). Other clips leave his chest alone.
+BREATH = {"lieDown": [(0, 0), (2.5, 1), (5, 0)]}
+
+# Where his hips go and how he breathes in his gags at home: a file that needs
+# it has a `hips_moves(base)` or a `breaths(base)`, written as the two above
+# are. Every clip he sits in needs its hips at (0, base.SIT_RAISE, 0).
+for gags in (gag_clips_couch, gag_clips_kitchen, gag_clips_busy):
+    for table, name in ((HIPS_MOVES, "hips_moves"), (BREATH, "breaths")):
+        if hasattr(gags, name):
+            table.update(getattr(gags, name)(sys.modules[__name__]))
 
 
 def build_clips(arm):
@@ -923,9 +933,9 @@ def build_clips(arm):
             # Spine2, which his head and arms hang from, shrinks by as much as
             # the belly below it swells, so they stay the size they are. (At
             # rest both bones' sides are his: sideways, along, forwards.)
-            full = [1 + share for share in BREATH[clip]]
-            for bone_name, at_full in (("Spine1", full), ("Spine2", [1 / size for size in full])):
-                for t, size in ((0, (1, 1, 1)), (seconds / 2, at_full), (seconds, (1, 1, 1))):
+            for t, air in BREATH[clip]:
+                swollen = [1 + share * air for share in FULL_BREATH]
+                for bone_name, size in (("Spine1", swollen), ("Spine2", [1 / each for each in swollen])):
                     bones[PREFIX + bone_name].scale = size
                     bones[PREFIX + bone_name].keyframe_insert("scale", frame=t * FPS)
         # Smooth in and out of each key; but straight from one to the next in

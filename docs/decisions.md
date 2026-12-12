@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-12 | The builder may edit the files in `prompts/` for the Instagram feature, and shows the author the changes at each review | The author gave permission |
 | 2026-12-12 | Mando gets a real Instagram account, Instagram only, and posts videos with his own titles and captions. He can't read or answer comments. Built on the branch `step-9-instagram` (`design/instagram.md`, waiting for approval) | The author wants to see how his ideas do with real people |
 | 2026-12-12 | The videos star his own 3D figure in his apartment, talking to the camera, not AI-generated clips | He's always himself, the set already exists, and the picture costs nothing |
 | 2026-12-12 | He gets a small studio: filming makes a draft he can reopen, rewrite, cut, reorder and bin before posting, all through a shot list | Every creative choice is his, without running code written by a model |

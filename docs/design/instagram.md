@@ -59,7 +59,9 @@ CAPTION  day 1 of my comeback #sydney
 
 ### His prompts
 
-He needs two new prompts, one for writing a shot list and one for editing, plus the new action in `prompts/mando.md`. The author writes the prompts, so the builder drafts them in `docs/prompt-suggestions.md` and asks before adding anything to `prompts/`.
+He needs two new prompts, one for writing a shot list and one for editing, plus the new action in `prompts/mando.md`. The author has given permission to edit the prompts for this feature, so the builder writes them straight into `prompts/`, in Mando's existing voice, and shows the author what changed at each step's review.
+
+**(proposed)** One line also needs changing before it goes live. His prompt says one of his videos once got 40,000 views, which won't be true of the new account, so it becomes a video on an old account he lost.
 
 ### The finished video
 

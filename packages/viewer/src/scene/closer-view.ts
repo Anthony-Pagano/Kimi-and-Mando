@@ -1,7 +1,8 @@
 // The closer view: a fixed place for the camera in front of each room, near
 // enough to see Mando's face. It's only for someone who asks for it
-// (ui/closer-button.ts); then the camera glides there, and to the next room
-// once he's there himself. It never follows him about. With him out, it
+// (ui/closer-button.ts), and on from the start on a phone held upright, where
+// the whole home is too small. Then the camera glides there, and to the next
+// room once he's there himself. It never follows him about. With him out, it
 // shows the whole home, for Kimi has that to herself. The moment someone
 // drags or scrolls, the camera is theirs again.
 
@@ -32,6 +33,11 @@ interface View {
 
 /** How far the camera may be from where it was left and still count as untouched, in metres: rounding, not a setting. */
 const UNTOUCHED = 1e-3;
+
+/** Whether the page opens with it on, in a window this big: on a phone held upright, where the whole home is too small to make out his face. */
+export function opensClose(width: number, height: number, { closerView }: Visuals): boolean {
+  return width < height && width < closerView.opensUnder;
+}
 
 export function createCloserView(controls: OrbitControls, camera: PerspectiveCamera, visuals: Visuals): CloserView {
   const { closerView } = visuals;

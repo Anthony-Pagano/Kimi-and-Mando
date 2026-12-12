@@ -11826,6 +11826,8 @@ export const VISUALS = {
     crossing: 2.5,
     /** Seconds the camera takes to glide there, to the next room, or back. */
     glideSeconds: 1.4,
+    /** The page opens with it on in a window taller than it's wide and narrower than this many CSS pixels: a phone held upright. He's about 35 pixels tall in the whole home there. */
+    opensUnder: 600,
   },
 
   apartment: {

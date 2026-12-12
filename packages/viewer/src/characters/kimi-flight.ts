@@ -101,8 +101,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     else backFor += frame;
     if (world.kimi.activity) door = null;
     else if (!mando.home) door = mando.inSight || goneFor < staysAfter ? "goodbye" : mando.backIn <= waitsFor ? "wait" : null;
-    // Only if she was there already as he came.
-    else door = (door === "wait" || door === "hello") && backFor <= hello.seconds ? "hello" : null;
+    // Only if she was there already as he came: still on her way, she goes straight beside him.
+    else door = ((door === "wait" && there) || door === "hello") && backFor <= hello.seconds ? "hello" : null;
   }
 
   /** What she does at the door: facing him, or (he's out) where he'll come in. */

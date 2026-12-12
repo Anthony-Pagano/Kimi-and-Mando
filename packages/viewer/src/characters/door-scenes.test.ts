@@ -3,14 +3,16 @@
 // is there when he's back.
 
 import type { MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
+import { Box3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import type { LogEntry } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createDirector, type Director } from "./director";
+import { createKimi } from "./models";
 
-const { spots, kimiSpots, kimi: { door } } = VISUALS.characters;
+const { spots, kimiSpots, kimi: { door }, mando: { headMiddle } } = VISUALS.characters;
 const FRAME = 1 / 30;
 const HOUR = 3_600_000;
 const morning = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
@@ -140,27 +142,102 @@ describe("Kimi at the front door", () => {
     expect(distance(waiting.kimi.root.position, kimiSpots.atFrontDoor.at)).toBeGreaterThan(0.5);
   });
 
-  it("says hello by her mood: two hops, nothing, or turned half away", () => {
-    const hello = (mood: string): { hops: number; turned: number } => {
-      const director = opened(world("away", "workShift", { seconds: 10, gone: 6 }));
-      director.apply({ ...world("away", "workShift", { seconds: 10, gone: 8 }), log: [feeling(mood)] });
-      run(director, 1.5);
+  it("is at the door in time, wherever she has been wandering", () => {
+    const seconds = 20;
+    const late: string[] = [];
+    for (let seed = 1; seed <= 24; seed++) {
+      // Any numbers will do, as long as they're the same ones each time.
+      let last = seed * 7919;
+      const random = (): number => (last = (last * 16807) % 2147483647) / 2147483647;
+      const director = createDirector(apartment, VISUALS, { random });
+      director.apply(world("away", "workShift", { seconds: seconds + (seed % 10) }));
+      run(director, seconds + (seed % 10) - 1);
+      const away = distance(director.kimi.root.position, kimiSpots.atFrontDoor.at);
+      if (away > 0.1) late.push(`${seed}: ${away.toFixed(1)} m`);
+    }
+    expect(late).toEqual([]);
+  });
+
+  it("goes on waiting while time stands still", () => {
+    const director = opened(world("away", "workShift", { seconds: 10, gone: 4 }));
+    run(director, 1);
+    expect(distance(director.kimi.root.position, kimiSpots.atFrontDoor.at)).toBeLessThan(0.1);
+    const paused = { ...world("away", "workShift", { seconds: 10, gone: 7 }), pace: 0 };
+    director.apply(paused);
+    let furthest = 0;
+    run(director, 15, () => (furthest = Math.max(furthest, distance(director.kimi.root.position, kimiSpots.atFrontDoor.at))));
+    expect(furthest).toBeLessThan(0.1);
+    // And her hello still comes once he's back.
+    director.apply(world("livingArea", null));
+    run(director, door.hello.seconds / 2);
+    expect(distance(director.kimi.root.position, kimiSpots.atFrontDoor.at)).toBeLessThan(0.1);
+  });
+
+  it("has no hello for him if she wasn't at the door as he came", () => {
+    // Back long before his time, as she's wandering; or as she's still on her way to the door.
+    for (const onHerWay of [false, true]) {
+      const director = opened(world("away", "workShift", { seconds: onHerWay ? 10 : 60 }));
+      const toDoor = (): number => distance(director.kimi.root.position, kimiSpots.atFrontDoor.at);
+      for (let t = 0; onHerWay && toDoor() > 1.5 && t < 10; t += FRAME) director.tick(FRAME);
+      expect(toDoor()).toBeGreaterThan(1.4);
+      director.apply(world("livingArea", null));
+      let nearest = Infinity;
+      run(director, 8, () => (nearest = Math.min(nearest, toDoor())));
+      expect(nearest).toBeGreaterThan(0.1);
+      expect(distance(director.kimi.root.position, [director.mando.root.position.x, director.mando.root.position.z])).toBeLessThan(0.8);
+    }
+  });
+
+  it("keeps clear of his head as he walks past her hello, in every mood", () => {
+    const [head, feet] = [new Vector3(), new Vector3()];
+    for (const mood of ["calm", "frustrated", "fed up"]) {
+      const director = opened(world("away", "workShift", { seconds: 10, gone: 4 }));
+      director.apply({ ...world("away", "workShift", { seconds: 10, gone: 6 }), log: [feeling(mood)] });
+      run(director, 3.5);
+      const { body } = director.kimi.pieces;
+      const rest = createKimi(VISUALS).pieces.body!.position;
+      director.apply(world("livingArea", null));
+      let touching = 0;
+      run(director, 6, () => {
+        // Where her feet would be, her hops counted in.
+        feet.copy(body!.position).sub(rest).applyEuler(director.kimi.root.rotation).add(director.kimi.root.position);
+        director.mando.pieces.head!.localToWorld(head.set(0, headMiddle, 0));
+        const hers = new Box3(new Vector3(-0.1, 0.03, -0.1).add(feet), new Vector3(0.1, 0.4, 0.1).add(feet));
+        if (new Box3().setFromCenterAndSize(head, new Vector3(0.44, 0.44, 0.44)).intersectsBox(hers)) touching += FRAME;
+      });
+      expect(touching, mood).toBe(0);
+    }
+  });
+
+  it("says hello by her mood: two high hops facing him, a sigh side-on and low, or her back to him", () => {
+    const hello = (mood: string): { hops: number; high: number; low: number; turned: number } => {
+      const director = opened(world("away", "workShift", { seconds: 10, gone: 4 }));
+      director.apply({ ...world("away", "workShift", { seconds: 10, gone: 6 }), log: [feeling(mood)] });
+      run(director, 3.5);
+      const up = (): number => director.kimi.pieces.body!.getWorldPosition(new Vector3()).y;
+      const waiting = up();
       director.apply(world("livingArea", null));
       const heights: number[] = [];
       let turned = 0;
       run(director, door.hello.seconds - 0.1, () => {
-        director.kimi.root.updateMatrixWorld(true);
-        heights.push(director.kimi.pieces.body!.matrixWorld.elements[13]!);
+        heights.push(up());
         turned = turnedFromHim(director);
       });
-      const middle = (Math.max(...heights) + Math.min(...heights)) / 2;
+      const [high, low] = [Math.max(...heights) - waiting, waiting - Math.min(...heights)];
+      const middle = waiting + 0.15;
       const hops = heights.filter((height, index) => index > 0 && heights[index - 1]! < middle && height >= middle).length;
-      return { hops: Math.max(...heights) - Math.min(...heights) > 0.1 ? hops : 0, turned };
+      return { hops, high, low, turned };
     };
-    expect(hello("calm").hops).toBe(2);
-    expect(hello("calm").turned).toBeLessThan(25);
-    expect(hello("frustrated").hops).toBe(0);
-    expect(hello("fed up").hops).toBe(0);
-    expect(hello("fed up").turned).toBeGreaterThan(40);
+    const [calm, frustrated, fedUp] = [hello("calm"), hello("frustrated"), hello("fed up")];
+    expect(calm.hops).toBe(2);
+    expect(calm.high).toBeGreaterThan(0.24);
+    expect(calm.turned).toBeLessThan(25);
+    expect(frustrated.hops).toBe(0);
+    expect(frustrated.low).toBeGreaterThan(0.15);
+    expect(frustrated.turned).toBeGreaterThan(45);
+    expect(frustrated.turned).toBeLessThan(100);
+    expect(fedUp.hops).toBe(0);
+    expect(fedUp.low).toBeLessThan(0.1);
+    expect(fedUp.turned).toBeGreaterThan(120);
   });
 });

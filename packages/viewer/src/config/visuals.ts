@@ -2096,7 +2096,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "frozen", "innocent"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -2175,8 +2175,12 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTilt", by: 22, shape: "hold", lasts: 1.6, every: 7, after: 4 },
     ],
   },
-  // Two quick hops.
-  hello: { listens: true, bob: 0, moves: [{ part: "up", by: 0.12, shape: "loop", lasts: 0.8, times: 2 }] },
+  // Glad he's back: two high hops, wings up and fast.
+  hello: { listens: true, pose: { wingLift: 40 }, wingSpeed: 2, bob: 0, moves: [{ part: "up", by: 0.32, shape: "loop", lasts: 1.2, times: 2 }] },
+  // He's back, and she's had enough of today: sunk low, head and wings hanging, and one long sigh.
+  sigh: { pose: { up: -0.22, pitch: 14, nod: 26, wingLift: -35 }, wingSpeed: 0.5, wingSwing: 8 / 35, bob: 0, moves: [{ part: "up", by: -0.06, shape: "loop", lasts: 1.6 }] },
+  // Not speaking to him: nose in the air, wings folded flat, tail lashing.
+  snub: { pose: { pitch: -18, nod: -16, wingLift: -45, wingFold: 60 }, wingSwing: 8 / 35, sway: 0, bob: 0.5, moves: [{ part: "tail", by: 55, shape: "swing", lasts: 1, every: 1.1 }] },
   // Level with him, leaning in, head bobbing in bursts as she talks, and a little closer with each.
   talk: {
     pose: { pitch: 18, nod: -8, wingLift: 17 },
@@ -3109,18 +3113,18 @@ const CHARACTERS = {
      * Seeing Mando off at the front door, and being there when he's back
      * (from her spot `atFrontDoor`), when she has nothing of her own to do.
      * She stays `staysAfter` seconds after he's gone, and waits for the last
-     * `waitsFor` real seconds before he's back: it can take her 4 to get there.
+     * `waitsFor` real seconds before he's back: it can take her 7 to get there.
      */
     door: {
       staysAfter: 3,
-      waitsFor: 6,
+      waitsFor: 9,
       /** Her hello, as he comes in, by her mood: what she does, and how far she's turned from facing him, in degrees. Then she goes beside him. */
       hello: {
-        seconds: 1.6,
+        seconds: 2,
         byMood: {
           calm: { gesture: "hello", turned: 0 },
-          frustrated: { gesture: "none", turned: 0 },
-          "fed up": { gesture: "none", turned: 45 },
+          frustrated: { gesture: "sigh", turned: -70 },
+          "fed up": { gesture: "snub", turned: 180 },
         } as Readonly<Record<KimiMoodName, { readonly gesture: KimiGestureName; readonly turned: number }>>,
       },
     },

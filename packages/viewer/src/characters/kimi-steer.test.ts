@@ -177,6 +177,18 @@ describe("Kimi finding her way", () => {
   });
 });
 
+describe("Kimi right beside a door", () => {
+  it("is moved out of its way once, and not held there", () => {
+    setDoors("shut");
+    const steering = createKimiSteering(apartment, VISUALS);
+    steering.look(null);
+    // Just left of the fridge's door.
+    const point = new Vector3(4.15, 1.37, -2.99);
+    expect(steering.dodge(point)).toBe(true);
+    expect(steering.dodge(point)).toBe(false);
+  });
+});
+
 // With no time to lose (a second for each action), he hurries.
 describe.each([["at his ease", 0], ["in a hurry", 1]])("Kimi beside him as he comes and goes, %s", (_, pace) => {
   it("stays clear of the doors, the furniture and his head", () => {

@@ -229,10 +229,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     return mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals).target !== moves.target;
   }
 
-  /** The real seconds until he's back, if he's out; or never, for all we know. */
+  /** The real seconds until he's back, if he's out; or never, for all we know. While time stands still, they stay as they were. */
+  let tillBack = Infinity;
   function secondsTillBack(): number {
-    const time = world?.mando.location === "away" ? realSeconds() : null;
-    return time ? time.total - time.gone : Infinity;
+    if (world?.mando.location !== "away") tillBack = Infinity;
+    else if (clock.pace > 0) {
+      const time = realSeconds();
+      tillBack = time ? time.total - time.gone : Infinity;
+    }
+    return tillBack;
   }
 
   /**

@@ -173,7 +173,8 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
    */
   function leave(at: Vector3, box: Box3): boolean {
     const share = keeps(box);
-    if (room(at, box) >= share) return false;
+    // Right at the edge of it, give or take rounding, is out of it: or she'd be moved there again every frame, and hang there for good.
+    if (room(at, box) >= share - 1e-6) return false;
     const ways = ([
       ["x", box.min.x - grow.min.x * share],
       ["x", box.max.x + grow.max.x * share],

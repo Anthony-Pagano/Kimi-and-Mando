@@ -225,9 +225,9 @@ Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone.
 She's tiny on the screen, so hers are big, clear moves of her whole body: up, down, round, a puff of smoke, a spin. A face alone won't show.
 
 ### Home alone (he's out, and she has nothing to do)
-1. ★ She looks up at the cloud, sees him at work, and does a slow, proud loop.
-2. ★ She sits down in his spot on the couch. It's far too big. She tries to slouch like him.
-3. ★ She plays him: shuffles along the floor with her belly out, then shakes it off, embarrassed.
+1. ★ ✓ She looks up at the cloud, sees him at work, and does a slow, proud loop.
+2. ★ ✓ She sits down in his spot on the couch. It's far too big. She tries to slouch like him.
+3. ★ ✓ She plays him: shuffles along the floor with her belly out, then shakes it off, embarrassed.
 4. She flies to the door, listens, and goes back. A moment later, again.
 5. She pushes a cushion straight, one centimetre. Looks at it. One centimetre back.
 6. She races her own tail round the lamp, and stops dead, as if someone had walked in.

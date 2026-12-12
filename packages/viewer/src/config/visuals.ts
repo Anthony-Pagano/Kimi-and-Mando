@@ -2190,6 +2190,12 @@ const KIMI_SPOTS = {
   nightstand: { room: "bedroom", at: [-2.75, -3.36], up: 0.64, facing: 36 },
   couchArm: { room: "livingArea", at: [-0.12, 0.62], up: 0.86, facing: 36 },
   pastPillow: { room: "bedroom", at: [-4.74, -3.42], up: 0.95, facing: 330 },
+  // Home alone (`KIMI_GAGS`). Over open floor, side-on to the audience, where she can look up at the cloud he's in.
+  underCloud: { room: "livingArea", at: [2.5, 0.1], up: 1.05, facing: 115 },
+  // Just over the seat of the couch, where he always sits.
+  hisSeat: { room: "livingArea", at: [0.25, 1.7], up: 0.68, facing: 70 },
+  // Down on open floor, to play him walking about.
+  hisWalk: { room: "livingArea", at: [2, 0.75], up: 0.1, facing: 80 },
 } as const satisfies Record<string, KimiSpot>;
 
 /** The name of one of Kimi's spots. */
@@ -2200,7 +2206,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -2234,13 +2240,17 @@ export type KimiGesturePart = (typeof KIMI_GESTURE_PARTS)[number];
  * `after` seconds. It always starts and ends at nothing, so it can repeat.
  * - "swing": to one side and the other, `times` over;
  * - "loop": out and back, `times` over (with a "swing" it makes a circle);
- * - "hold": out, stays there, and back.
+ * - "hold": out, stays there, and back. It takes `snap` seconds to get
+ *   there, and back again (left out: a quarter of `lasts` each);
+ * - "turn": right round, at one speed (`by` is 360 or -360), and so back
+ *   where it began.
  */
 export interface KimiMove {
   readonly part: KimiGesturePart;
   readonly by: number;
-  readonly shape: "swing" | "loop" | "hold";
+  readonly shape: "swing" | "loop" | "hold" | "turn";
   readonly lasts: number;
+  readonly snap?: number;
   readonly every?: number;
   readonly after?: number;
   readonly times?: number;
@@ -2412,6 +2422,71 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "up", by: -0.1, shape: "loop", lasts: 0.8 },
       { part: "up", by: -0.07, shape: "loop", lasts: 0.7, after: 1, times: 2 },
       { part: "pitch", by: 14, shape: "loop", lasts: 0.7, after: 1, times: 2 },
+    ],
+  },
+  // --- Home alone (`KIMI_GAGS`) ---
+  // She looks up at him in his cloud, leaning back to see. He's working! A dip to get going, one big slow loop, nose first, and then she hangs there with her chest out and looks round at us, as proud as if she'd done it herself.
+  proudLoop: {
+    wingSpeed: 1.2,
+    bob: 0.4,
+    moves: [
+      { part: "nod", by: -32, shape: "hold", lasts: 2.2, snap: 0.4 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 2.2, snap: 0.5 },
+      { part: "up", by: 0.12, shape: "loop", lasts: 0.4, after: 1.2 },
+      { part: "up", by: -0.2, shape: "loop", lasts: 0.7, after: 2 },
+      { part: "pitch", by: -360, shape: "turn", lasts: 2.2, after: 2.6 },
+      { part: "up", by: 0.75, shape: "loop", lasts: 2.2, after: 2.6 },
+      { part: "forward", by: 0.42, shape: "swing", lasts: 2.2, after: 2.6 },
+      { part: "pitch", by: -24, shape: "hold", lasts: 2.2, snap: 0.35, after: 4.8 },
+      { part: "headTurn", by: -75, shape: "hold", lasts: 1.5, snap: 0.2, after: 5.4 },
+      { part: "nod", by: -14, shape: "hold", lasts: 2.2, snap: 0.35, after: 4.8 },
+      { part: "wingLift", by: 45, shape: "hold", lasts: 2.2, snap: 0.3, after: 4.8 },
+      { part: "stretch", by: -0.12, shape: "hold", lasts: 2.2, snap: 0.3, after: 4.8 },
+    ],
+  },
+  // Down she plumps in his seat, very upright. Now lean back, like him: but the back of the couch is a long way off for someone her size, and over she goes, flat out with her feet up. A long look at the ceiling. Up like a spring, a look each way. Then again, carefully: all of her slouched to one side, and held there, not at all comfortable.
+  hisSpot: {
+    wingSwing: 0.25,
+    sway: 0.3,
+    bob: 0,
+    moves: [
+      { part: "nod", by: 24, shape: "hold", lasts: 0.9, snap: 0.25 },
+      { part: "up", by: 0.12, shape: "hold", lasts: 0.8, snap: 0.2 },
+      { part: "up", by: -0.1, shape: "hold", lasts: 3.9, snap: 0.14, after: 0.7 },
+      { part: "stretch", by: 0.2, shape: "loop", lasts: 0.3, after: 0.8 },
+      { part: "side", by: 0.03, shape: "swing", lasts: 0.7, times: 2, after: 1.3 },
+      { part: "pitch", by: -20, shape: "hold", lasts: 1.1, snap: 0.5, after: 2.1 },
+      { part: "pitch", by: -88, shape: "hold", lasts: 2, snap: 0.16, after: 2.7 },
+      { part: "wingLift", by: -30, shape: "hold", lasts: 2, snap: 0.16, after: 2.7 },
+      { part: "up", by: 0.22, shape: "loop", lasts: 0.45, after: 4.6 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 0.5, snap: 0.1, after: 5.05 },
+      { part: "headTurn", by: -60, shape: "hold", lasts: 0.5, snap: 0.1, after: 5.55 },
+      { part: "up", by: -0.1, shape: "hold", lasts: 3.7, snap: 0.2, after: 5.2 },
+      { part: "pitch", by: -32, shape: "hold", lasts: 2.6, snap: 0.5, after: 6.2 },
+      { part: "roll", by: 30, shape: "hold", lasts: 2.6, snap: 0.5, after: 6.2 },
+      { part: "headTilt", by: 24, shape: "hold", lasts: 2.6, snap: 0.5, after: 6.2 },
+      { part: "wingsApart", by: 40, shape: "hold", lasts: 2.6, snap: 0.5, after: 6.2 },
+    ],
+  },
+  // In a shirt like his, belly out and wings hanging, she shuffles along the floor from one foot to the other. She stops, and remembers herself. Off with it, a good shake, and she's back in the air with her nose up, as if nothing had happened.
+  playsHim: {
+    wingSwing: 0.1,
+    sway: 0.2,
+    bob: 0,
+    moves: [
+      { part: "up", by: -0.1, shape: "hold", lasts: 6.9, snap: 0.4 },
+      { part: "pitch", by: -24, shape: "hold", lasts: 5, snap: 0.4, after: 1.3 },
+      { part: "nod", by: 22, shape: "hold", lasts: 4.4, snap: 0.4, after: 1.3 },
+      { part: "wingLift", by: -50, shape: "hold", lasts: 5.4, snap: 0.4, after: 1.2 },
+      { part: "forward", by: 0.8, shape: "hold", lasts: 7.6, snap: 3.4, after: 1.6 },
+      { part: "roll", by: 17, shape: "swing", lasts: 3.4, times: 3, after: 1.6 },
+      { part: "up", by: 0.04, shape: "loop", lasts: 3.4, times: 6, after: 1.6 },
+      { part: "headTurn", by: -48, shape: "hold", lasts: 1.2, snap: 0.12, after: 5.7 },
+      { part: "stretch", by: -0.15, shape: "hold", lasts: 1.2, snap: 0.1, after: 5.7 },
+      { part: "up", by: 0.5, shape: "hold", lasts: 2.8, snap: 0.3, after: 6.8 },
+      { part: "roll", by: 30, shape: "swing", lasts: 0.8, times: 4, after: 7 },
+      { part: "nod", by: -26, shape: "hold", lasts: 1.8, snap: 0.2, after: 7.8 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 1.8, snap: 0.2, after: 7.8 },
     ],
   },
 };
@@ -2844,8 +2919,9 @@ const FAILURE_LIST: readonly Part[] = [
   ]),
 ];
 
-/** Something she holds. `unrolls`: it comes down from its top edge as she takes it out, and goes back up as she puts it away, over these many seconds. */
+/** Something she holds. `unrolls`: it comes down from its top edge as she takes it out, and goes back up as she puts it away, over these many seconds. `worn`: it's on her body, and goes with it however she tips. */
 export interface KimiHold extends PartGroup {
+  readonly worn?: boolean;
   readonly unrolls?: { readonly opens: number; readonly shuts: number };
 }
 
@@ -2888,6 +2964,21 @@ const KIMI_HOLDS = {
     parts: [
       { shape: "box", size: [0.12, 0.21, 0.022], round: 0.01, at: [0, 0, 0], color: GADGET },
       { shape: "box", size: [0.1, 0.18, 0.01], round: 0.004, at: [0, 0, 0.009], color: "#7FA6D9" },
+    ],
+  },
+  // A shirt like his, round her middle, far too wide for her: to play him in.
+  hisShirt: {
+    name: "hisShirt",
+    pivot: [0, 0.13, 0.005],
+    worn: true,
+    unrolls: { opens: 0.25, shuts: 0.12 },
+    parts: [
+      { shape: "sphere", radius: 0.135, stretch: [1.08, 0.95, 1.05], at: [0, 0, 0], color: MANDO_COLORS.shirt },
+      ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.05, length: 0.05, at: [side * 0.135, 0.02, 0.02], turn: [0, 0, side * 40], color: MANDO_COLORS.shirt })),
+      ...([[0.06, 0.05], [-0.065, -0.03], [0.04, -0.075]] as const).flatMap(([x, y]): Part[] => [
+        { shape: "sphere", radius: 0.032, stretch: [1, 1, 0.4], at: [x, y, 0.128], color: MANDO_COLORS.flower },
+        { shape: "sphere", radius: 0.012, at: [x, y, 0.143], color: MANDO_COLORS.flowerCentre },
+      ]),
     ],
   },
 } as const satisfies Record<string, KimiHold>;
@@ -3612,7 +3703,14 @@ export interface KimiGag {
 }
 
 /** Kimi home alone, with nothing to do (her moves are in `KIMI_GESTURES`). */
-const KIMI_GAGS: Readonly<Record<string, KimiGag>> = {};
+const KIMI_GAGS: Readonly<Record<string, KimiGag>> = {
+  // She looks up at the cloud, sees him at work, and does one slow, proud loop.
+  proudLoop: { seconds: 7.2, stage: { at: "underCloud", gesture: "proudLoop" }, needsCloud: true },
+  // His seat on the couch. It's far too big for her.
+  hisSpot: { seconds: 9, stage: { at: "hisSeat", gesture: "hisSpot" } },
+  // She plays him.
+  playsHim: { seconds: 9.8, stage: { at: "hisWalk", gesture: "playsHim", holds: "hisShirt", onlyThere: true, letsGoAfter: 6.9 } },
+};
 
 /** Taking turns with the gags (characters/gag-turns.ts), in real seconds: how soon the first one comes, how long between two of the same one's, the pause after any of them, and how long Kimi may take to get to hers. */
 const GAGS = {

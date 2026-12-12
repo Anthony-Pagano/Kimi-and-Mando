@@ -413,7 +413,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const wanted = inCloud();
     const back = secondsTillBack();
     const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back - visuals.cloud.goesBefore, mayStart: cloud.atStart, ready: true } : null;
-    turns.update(seconds, { speaking: elapsed < attentionUntil, mando: his, kimi: null });
+    const fits = Object.keys(visuals.gags.kimi).filter((name) => !visuals.gags.kimi[name]!.needsCloud || his !== null);
+    const hers: Chance | null = flight.alone ? { gags: fits, seconds: back - config.kimi.door.waitsFor, mayStart: true, ready: flight.atGag === turns.on?.name } : null;
+    turns.update(seconds, { speaking: elapsed < attentionUntil, mando: his, kimi: hers });
     cloud.update(seconds, { wanted, atOnce, gag: turns.on?.who === "mando" ? turns.on.name : null, time: clock.now(elapsed * 1000) });
   }
 
@@ -508,6 +510,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       time: clock.now(elapsed * 1000),
       mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onFoot: onFoot(), onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
       found: found && { caughtKimi: found.caughtKimi, seconds: elapsed - found.since },
+      gag: turns.on?.who === "kimi" ? turns.on.name : null,
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
       mood: moods.kimi,

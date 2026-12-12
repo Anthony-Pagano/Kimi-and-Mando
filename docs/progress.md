@@ -352,6 +352,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - It puffs in after he has gone out of the door, and puffs away before he comes back in. Tests check every frame that he's never in both places.
   - His three starred gags at work: the dough spins on one claw and lands on his head; he throws it up and it never comes down; a slice for the box, a slice for him.
   - `src/characters/gag-turns.ts` picks whose turn it is and which one, for both of them: shuffled, one at a time, never during a line.
+  - Kimi, home alone with nothing to do: a proud loop under the cloud, his spot on the couch (too big for her), and playing him in a shirt like his. She drops it at once when she gets something to do or he's on his way back.
 
 **Next:** your call, from the ideas at the top of this file. All the milestones in `plans/2026-12-12-viewer-actions-design.md` are built. Mixamo isn't needed: both characters were made and animated without it.
 

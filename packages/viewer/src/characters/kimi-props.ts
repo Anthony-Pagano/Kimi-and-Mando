@@ -30,7 +30,7 @@ export function createKimiProps(kimi: CharacterModel, visuals: Visuals): KimiPro
   for (const [name, spec] of Object.entries(config.holds) as [KimiHoldName, KimiHold][]) {
     const shape = buildGroup(spec, {}, visuals);
     shape.visible = false;
-    hands.add(shape);
+    (spec.worn ? body : hands).add(shape);
     holds.set(name, shape);
   }
 

@@ -44,6 +44,8 @@ export interface KimiView {
   readonly lying: Readonly<Record<"phone" | "controller", boolean>>;
   /** He has just found what she hid: whether he worked that out, and how many seconds ago. Null otherwise. */
   readonly found: { readonly caughtKimi: boolean; readonly seconds: number } | null;
+  /** Home alone, the gag it's her turn for; null or left out: none. */
+  readonly gag?: string | null;
   /** Who said a line she's still paying attention to, or null. */
   readonly speaker: "mando" | "kimi" | null;
   readonly mood: KimiMoodName;
@@ -57,8 +59,12 @@ export interface KimiFlight {
   readonly things: readonly KimiThingName[];
   /** She has the ring light on. */
   readonly ringLight: boolean;
-  /** She's got to where this part of her action is (wandering, anywhere will do). */
+  /** She's got to where this part of her action is (wandering, or off to a gag, anywhere will do). */
   readonly there: boolean;
+  /** She's home alone with nothing to do, and not at the door for him: she may have a gag. */
+  readonly alone: boolean;
+  /** The gag she's in her place for, or null. */
+  readonly atGag: string | null;
   /** What of his she has taken from its place: it's with her, or hidden already, so it lies nowhere else. */
   readonly taken: "phone" | "controller" | null;
   /** Moves her on by `seconds` (call every frame, once the world is known). */
@@ -135,6 +141,18 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     if (what === "wait") return { from: 0, at: "atFrontDoor", gesture: "awake" };
     const { gesture, turned } = what === "hello" ? config.door.hello.byMood[mood] : { gesture: "none" as const, turned: 0 };
     return { from: 0, at: "atFrontDoor", gesture, turned };
+  }
+
+  // --- Home alone ---------------------------------------------------------------
+  let alone = false;
+  let atGag: string | null = null;
+  let offToGag = false;
+
+  /** Works out whether she's alone with nothing to do (waiting is nothing), and so which gag she's at, if any. Comes after `seeToDoor`. */
+  function gagNow({ mando, world, gag = null }: KimiView): string | null {
+    const { activity } = world.kimi;
+    alone = door === null && !mando.home && !mando.inSight && (activity === null || activity.action === "wait");
+    return alone ? gag : null;
   }
 
   // --- Wandering -------------------------------------------------------------
@@ -308,7 +326,13 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       return ringLight;
     },
     get there() {
-      return there || wandering;
+      return there || wandering || offToGag;
+    },
+    get alone() {
+      return alone;
+    },
+    get atGag() {
+      return atGag;
     },
     get taken() {
       return taken;
@@ -317,10 +341,11 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const { activity } = view.world.kimi;
       const look = kimiLook(activity?.action, visuals);
       seeToDoor(frame, view);
-      const stages = door ? [doorStage(door, view.mood)] : ((view.mando.onCouch ? look.onCouch : undefined) ?? look.stages);
+      const gag = gagNow(view);
+      const stages = gag !== null ? [{ from: 0, ...visuals.gags.kimi[gag]!.stage }] : door ? [doorStage(door, view.mood)] : ((view.mando.onCouch ? look.onCouch : undefined) ?? look.stages);
       const next = stages[part + 1];
       const wanted = stageFor(stages, activity, view.time, visuals);
-      const key = activity ? `${activity.action} ${activity.startedAt}` : (door ?? "none");
+      const key = gag !== null ? `gag ${gag}` : activity ? `${activity.action} ${activity.startedAt}` : (door ?? "none");
       if (key !== action) {
         action = key;
         part = 0;
@@ -363,6 +388,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         seconds += frame;
         partSeconds += frame;
       }
+
+      atGag = there ? gag : null;
+      offToGag = gag !== null;
 
       const speed = fly(frame, stage.pace ?? 1, there && stage.hops ? config.hop.catchUp : config.catchUp);
       const turn = wantedFacing(stage, at, view);

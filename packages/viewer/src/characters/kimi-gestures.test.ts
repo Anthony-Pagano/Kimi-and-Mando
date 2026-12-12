@@ -29,6 +29,17 @@ describe("a movement in a gesture", () => {
     for (const seconds of [0.6, 1, 1.4]) expect(moveAt({ ...base, shape: "hold" }, seconds)).toBeCloseTo(10);
   });
 
+  it("turns right round at one speed, and gets to a held pose in the time it's given", () => {
+    const loop: KimiMove = { ...base, by: -360, shape: "turn" };
+    for (const share of [0, 0.25, 0.5, 0.75]) expect(moveAt(loop, 2 * share)).toBeCloseTo(-360 * share);
+    // Whole turns only, or she'd end up the wrong way round.
+    for (const { moves } of Object.values(gestures)) for (const { shape, by } of moves ?? []) if (shape === "turn") expect(Math.abs(by % 360)).toBe(0);
+    const quick: KimiMove = { ...base, shape: "hold", snap: 0.1 };
+    expect(moveAt(quick, 0.05)).toBeCloseTo(5);
+    for (const seconds of [0.1, 1, 1.9]) expect(moveAt(quick, seconds)).toBeCloseTo(10);
+    expect(moveAt(quick, 2)).toBeCloseTo(0);
+  });
+
   it("waits for its start, and comes again only if it says so", () => {
     expect(moveAt({ ...base, after: 1 }, 0.5)).toBe(0);
     expect(moveAt({ ...base, after: 1 }, 1.5)).toBeCloseTo(10);

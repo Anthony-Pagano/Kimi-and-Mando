@@ -284,7 +284,7 @@ export function createBeach(stage: Stage, visuals: Visuals, calm: () => boolean 
       const bob = boat.bob * Math.sin(2 * Math.PI * turns(boat.bobSeconds));
       // It too comes in from past one side and goes out past the other.
       const way = width + 2 * places.boat;
-      sailing.put(((boat.at + drifted / boat.seconds) % 1) * way - places.boat, places.sky + places.boat * 0.22 + bob, places.boat, 1);
+      sailing.put(((boat.at + drifted / boat.seconds) % 1) * way - places.boat, places.sky + places.boat * boat.under + bob, places.boat, 1);
       uniforms.wave.value = foam.far * places.home * Math.sin(2 * Math.PI * turns(foam.seconds));
       uniforms.twinkle.value = turns(stars.seconds);
     },

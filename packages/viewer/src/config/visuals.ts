@@ -2007,8 +2007,8 @@ const BEACH = {
   ],
   /** That size: this share of the window's width, or of the sky's height if that's less. The boat is `boat` of it long. */
   islandSize: { width: 0.09, height: 0.6, boat: 0.36 },
-  /** The little boat: where it is as the page opens, as a share of the way across, the seconds it takes to cross, and how it bobs, in CSS pixels and seconds. */
-  boat: { at: 0.155, seconds: 1500, bob: 0.6, bobSeconds: 6 },
+  /** The little boat: where it is as the page opens, as a share of the way across, how far under the skyline it sails, as a share of how long it is (so far that its sail is never in front of the sun as that goes down), the seconds it takes to cross, and how it bobs, in CSS pixels and seconds. */
+  boat: { at: 0.06, under: 1.2, seconds: 1500, bob: 0.6, bobSeconds: 6 },
   /** One line of foam comes and goes on the sand: how far, as a share of the home's height, and in how many seconds. */
   foam: { far: 0.007, seconds: 14 },
   /**

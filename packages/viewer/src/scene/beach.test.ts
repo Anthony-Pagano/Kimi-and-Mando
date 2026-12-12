@@ -87,6 +87,17 @@ describe("the beach behind the home", () => {
     }
   });
 
+  it.each(WINDOWS)("has the whole boat on the water, so its sail is never in front of the sun, in a window of %i by %i", (width, height) => {
+    const stage = createStage(VISUALS);
+    const beach = createBeach(stage, VISUALS, () => false);
+    beach.show(at(18.5), 0, { width, height }, false);
+    const { home, sky, shore } = beachPlaces(width, height, VISUALS);
+    const [, y, long] = named(beach, "boat")[0]! as [number, number, number];
+    // Its sail is 1.13 times as tall as the boat is long (beach-things.glsl).
+    expect(y - 1.13 * long).toBeGreaterThan(sky);
+    expect(y).toBeLessThan(shore - home * VISUALS.beach.bends.reduce((sum, { far }) => sum + far, VISUALS.beach.foam.far));
+  });
+
   it.each(WINDOWS)("has the small clouds over the sea all the time, in a window of %i by %i", (width, height) => {
     const places = beachPlaces(width, height, VISUALS);
     for (let seconds = 0; seconds < 4000; seconds += 37) {

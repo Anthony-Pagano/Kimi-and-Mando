@@ -3,7 +3,7 @@
 // walls, and not Kimi, who hovers beside his head.
 
 import { MANDO_ACTIONS, type MandoActionName, type Room } from "@kimi-mando/shared";
-import { AnimationMixer, Box3, Mesh, Plane, Sphere, Triangle, Vector3, type Object3D } from "three";
+import { AnimationMixer, Box3, Matrix4, Mesh, Plane, Sphere, Triangle, Vector3, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { degrees, VISUALS, type ClipName, type MandoLook, type PropHold, type Spot, type SpotName } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
@@ -19,7 +19,6 @@ import { createHeldProps, type HeldProps } from "./props";
 const fs = (await import("node:fs" as string)) as { readFileSync(path: URL): Uint8Array };
 const { characters, apartment: home } = VISUALS;
 const spots = characters.spots;
-const UP = new Vector3(0, 1, 0);
 /** How many moments of each clip are looked at; of a gag's, which is longer and livelier, one this often, in seconds. */
 const STEPS = 16;
 const GAG_STEP = 1 / 8;
@@ -119,7 +118,7 @@ interface Solid {
 function solidOf(name: string, part: Mesh): Solid {
   const at = part.geometry.getAttribute("position");
   const order = part.geometry.index;
-  const corner = (index: number): Vector3 => part.localToWorld(new Vector3().fromBufferAttribute(at, order ? order.getX(index) : index));
+  const corner = (index: number): Vector3 => new Vector3().fromBufferAttribute(at, order ? order.getX(index) : index).applyMatrix4(part.matrixWorld);
   const sides = new Map<string, Plane>();
   for (let index = 0; index < (order?.count ?? at.count); index += 3) {
     const triangle = new Triangle(corner(index), corner(index + 1), corner(index + 2));
@@ -174,6 +173,9 @@ interface Reaching {
   readonly ball: Sphere;
 }
 
+/** The points of each shape, kept: the same arms are in every scene. */
+const pointsOf = new Map<Mesh["geometry"], readonly Vector3[]>();
+
 function reaching(): Reaching[] {
   const found: Reaching[] = [];
   mando.root.traverseVisible((part) => {
@@ -185,15 +187,19 @@ function reaching(): Reaching[] {
       else if (each.name.startsWith("mixamorig")) return;
     }
     if (!name) return;
-    const at = part.geometry.getAttribute("position");
-    const points = new Map<string, Vector3>();
-    for (let index = 0; index < at.count; index++) {
-      const point = new Vector3().fromBufferAttribute(at, index);
-      // One point for each 2 cm of it is plenty.
-      points.set(point.toArray().map((each) => Math.round(each * 50)).join(), point);
+    const { geometry } = part;
+    if (!pointsOf.has(geometry)) {
+      const at = geometry.getAttribute("position");
+      const points = new Map<string, Vector3>();
+      for (let index = 0; index < at.count; index++) {
+        const point = new Vector3().fromBufferAttribute(at, index);
+        // One point for each 2 cm of it is plenty.
+        points.set(point.toArray().map((each) => Math.round(each * 50)).join(), point);
+      }
+      pointsOf.set(geometry, [...points.values()]);
+      geometry.computeBoundingSphere();
     }
-    part.geometry.computeBoundingSphere();
-    found.push({ name, part, points: [...points.values()], ball: part.geometry.boundingSphere! });
+    found.push({ name, part, points: pointsOf.get(geometry)!, ball: geometry.boundingSphere! });
   });
   return found;
 }
@@ -218,6 +224,9 @@ function deepest(): Map<string, { depth: number; seconds: number }> {
   const her = solidsOf("kimi", kimi.root);
   const worst = new Map<string, { depth: number; seconds: number }>();
   const point = new Vector3();
+  /** Where a part is, seen from the solids it may go into. */
+  const toSolids = new Matrix4();
+  const asThereIs = new Matrix4();
   for (const { spot: name, clip, holds, gag, sheDodges = false } of everyScene()) {
     const spot: Spot = spots[name];
     const played = mando.clips.find((each) => each.name === clip)!;
@@ -235,7 +244,8 @@ function deepest(): Map<string, { depth: number; seconds: number }> {
     const here = clip !== "stir" ? room : holds.some(({ prop }) => prop === "spatula") ? roomCooking : roomNoodles;
     const near = here.filter(({ box }) => box.intersectsBox(reach));
     const steps = gag ? Math.ceil(played.duration / GAG_STEP) : STEPS;
-    let places: Vector3[] = [];
+    /** From the apartment to Kimi as she was measured, standing at 0: once for each place she may be in. */
+    let toHer: Matrix4[] = [];
     for (let step = 0; step < steps; step++) {
       mixer.setTime((step / steps) * played.duration);
       mando.root.updateMatrixWorld(true);
@@ -243,22 +253,21 @@ function deepest(): Map<string, { depth: number; seconds: number }> {
       mando.root.updateMatrixWorld(true);
       // Where she hovers, and where she comes round to to talk (see `beside` in visuals.ts), facing the way he does.
       const { talking, up, ...usual } = characters.kimi.beside;
-      if (!gag || step === 0) places = [usual, talking].map(({ distance, direction }) => {
+      if (!sheDodges && (!gag || step === 0)) toHer = [usual, talking].map(({ distance, direction }) => {
         const place = mando.pieces.head!.localToWorld(new Vector3(0, characters.mando.headMiddle, 0));
-        return place.addScaledVector(new Vector3(...direction).normalize(), distance).setY(place.y + up[spot.pose]);
+        place.addScaledVector(new Vector3(...direction).normalize(), distance).setY(place.y + up[spot.pose]);
+        return new Matrix4().makeRotationY(-degrees(spot.facing)).multiply(new Matrix4().makeTranslation(place.negate()));
       });
       for (const { name: what, part, points, ball } of parts) {
-        for (const [solids, toThem] of [
-          [near, (at: Vector3) => at],
-          ...(sheDodges ? [] : places).map((place) => [her, (at: Vector3) => at.sub(place).applyAxisAngle(UP, -degrees(spot.facing))] as const),
-        ] as const) {
+        for (const [solids, toThem] of [[near, asThereIs], ...toHer.map((place) => [her, place] as const)] as const) {
+          // Worked out once for all its points: `localToWorld` goes up through all his bones again for each.
+          toSolids.multiplyMatrices(toThem, part.matrixWorld);
           // Most things are nowhere near: leave them out before looking at any point.
-          const round = ball.clone().applyMatrix4(part.matrixWorld);
-          toThem(round.center);
+          const round = ball.clone().applyMatrix4(toSolids);
           const close = solids.filter(({ box }) => box.intersectsSphere(round));
           if (close.length === 0) continue;
           for (const each of points) {
-            toThem(part.localToWorld(point.copy(each)));
+            point.copy(each).applyMatrix4(toSolids);
             for (const solid of close) {
               const depth = depthIn(point, solid);
               const key = `${name} ${clip}: ${what} in ${solid.name}`;

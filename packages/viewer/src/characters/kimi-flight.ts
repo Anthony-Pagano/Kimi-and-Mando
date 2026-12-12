@@ -404,7 +404,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     // Working at a spot she keeps facing her work, even as she hops about it.
     const working = there && stage.hops !== undefined;
     if (!working && Math.hypot(dx, dz) > config.arriveDistance) return facingAlong(dx, dz);
-    if (there && at !== "mando" && at !== "wander" && at !== "rounds") {
+    // At a gag's own place she turns the way it has her before it begins.
+    if ((there || gagAt !== null) && at !== "mando" && at !== "wander" && at !== "rounds") {
       const spot = visuals.characters.kimiSpots[at];
       if (spot.towards) return facingAlong(spot.towards[0] - position.x, spot.towards[1] - position.z);
       if (spot.facing !== undefined) return spot.facing;
@@ -496,11 +497,11 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const inGag = workGag(doing, view.gag);
       seeToGagPlace(inGag?.at ?? null);
       // A gag with a place of its own only begins once she's there.
-      const begun = inGag !== null && (there || !inGag.at);
+      let begun = inGag !== null && (there || !inGag.at);
       if (inGag?.at) stage = offToGagAt(stage, inGag.at);
+      const inAction = stage;
       if (inGag && begun) {
-        stage = withGag(stage, inGag);
-        stage = withStep(stage, inGag, gagSeconds);
+        stage = withStep(withGag(inAction, inGag), inGag, gagSeconds);
         gestureSeconds = gagSeconds;
       }
       if (view.found && foundOut) {
@@ -518,7 +519,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       if (at !== "wander") [wanderPoint, wanderWait] = [null, 0];
       findGoal(stage, view);
       const away = goal.distanceTo(position);
-      if (!there && away < config.gestureWithin) {
+      // To a gag's own place she has to get all the way, and turn: its things are placed by where she is.
+      const arrived = gagAt === null ? away < config.gestureWithin : away < config.atGagPlace.within && Math.cos(degrees(wantedFacing(stage, at, view) - facing)) >= Math.cos(degrees(config.atGagPlace.turnedWithin));
+      if (!there && arrived) {
         there = true;
         // To a gag's own place and back, her action waits: she goes on where she was.
         if (!gagAt && !comingBack) [seconds, partSeconds] = [0, 0];
@@ -528,6 +531,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         // Her action waits meanwhile: she hops no further, and goes on where she was.
         gagSeconds += frame;
         gestureSeconds = gagSeconds;
+        begun = true;
+        // What changes with its steps goes by the same moment as the things in it, or one could go a frame before the other comes.
+        stage = withStep(withGag(inAction, inGag), inGag, gagSeconds);
       } else if (there) {
         seconds += frame;
         partSeconds += frame;

@@ -2,8 +2,8 @@
 
 ## Step 9, Mando's real Instagram (branch `step-9-instagram`)
 
-- **Now:** the design (`design/instagram.md`) is written and waits for the author's approval. Nothing is built.
-- **Next, once approved:** update the other design files to match, then plan build step 1: a hand-written shot list becomes one video with a voice.
+- **Now:** the design (`design/instagram.md`) is approved. Nothing is built.
+- **Next:** plan and build step 1: a hand-written shot list becomes one video with a voice.
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening): start here
 

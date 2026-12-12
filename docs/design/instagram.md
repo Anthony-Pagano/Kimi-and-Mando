@@ -1,6 +1,6 @@
 # Mando's real Instagram
 
-**Status: proposed, waiting for the author's approval.** Nothing here is built. Lines marked **(proposed)** are suggestions the author hasn't decided; everything else is the author's decision or a fact about the project.
+**Status: approved by the author on 2026-12-12.** Nothing here is built yet. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
 
 ## What it is and why
 

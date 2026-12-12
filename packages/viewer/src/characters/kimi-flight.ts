@@ -6,12 +6,12 @@
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3 } from "three";
-import { degrees, type EffectName, type KimiActionGag, type KimiGestureName, type KimiHoldName, type KimiMoodName, type KimiSpotName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
+import { degrees, type EffectName, type KimiActionGag, type KimiAfter, type KimiGestureName, type KimiHoldName, type KimiLook, type KimiMoodName, type KimiSpotName, type KimiStage, type KimiThingName, type Pose, type ReactionName, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
 import { herGagsFor, offToGagAt, showsHis, withGag, withStep } from "./home-gags";
 import { reachOf, roomFor, type KimiGagPlace } from "./kimi-gag";
 import { createKimiAnimator } from "./kimi-motion";
-import { flickerAt, hopAt, kimiLook, stageFor } from "./kimi-now";
+import { calmly, flickerAt, hopAt, inRound, kimiLook, leftToDo, stageFor, type AsItEnded } from "./kimi-now";
 import { createKimiSteering } from "./kimi-steer";
 import type { KimiGagNow } from "./kimi-props";
 import type { CharacterModel } from "./models";
@@ -54,11 +54,15 @@ export interface KimiView {
   /** Who said a line she's still paying attention to, or null. */
   readonly speaker: "mando" | "kimi" | null;
   readonly mood: KimiMoodName;
+  /** Whoever is watching asked for less motion. Left out: no. */
+  readonly calm?: boolean;
 }
 
 export interface KimiFlight {
   /** The particles what she's doing lets out right now. */
   readonly effects: readonly EffectName[];
+  /** What the room does for what she's at right now. */
+  readonly room: readonly ReactionName[];
   /** What she's holding, and what of her work lies about, right now. */
   readonly holds: KimiHoldName | null;
   readonly things: readonly KimiThingName[];
@@ -143,6 +147,12 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   let seconds = 0;
   let partSeconds = 0;
 
+  // --- When it's over ---------------------------------------------------------
+  /** The look of the action she's at, and how things stand with it, for when it ends; null with none. */
+  let atHand: { readonly look: KimiLook; readonly now: Omit<AsItEnded, "home"> } | null = null;
+  /** What she's finishing off before anything else: part by part, under a name of its own. */
+  let finishing: { readonly key: string; readonly stages: readonly (KimiAfter & KimiStage)[] } | null = null;
+
   // --- At the front door ------------------------------------------------------
   /** What she's there for, with nothing of her own to do: seeing him off, waiting for him, or her hello as he comes in. */
   let door: "goodbye" | "wait" | "hello" | null = null;
@@ -180,7 +190,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   /** Works out whether she's alone with nothing to do (waiting is nothing), and so which gag she's at, if any. Comes after `seeToDoor`. */
   function gagNow({ mando, world, gag = null }: KimiView): string | null {
     const { activity } = world.kimi;
-    alone = door === null && !mando.home && !mando.inSight && (activity === null || activity.action === "wait");
+    alone = door === null && finishing === null && !mando.home && !mando.inSight && (activity === null || activity.action === "wait");
     return alone && gag !== null && visuals.gags.kimi[gag] ? gag : null;
   }
 
@@ -420,6 +430,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   }
 
   let effects: readonly EffectName[] = [];
+  let room: readonly ReactionName[] = [];
   let holds: KimiHoldName | null = null;
   let things: readonly KimiThingName[] = [];
   let taken: KimiFlight["taken"] = null;
@@ -429,6 +440,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   return {
     get effects() {
       return effects;
+    },
+    get room() {
+      return room;
     },
     get holds() {
       return holds;
@@ -440,7 +454,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       return ringLight;
     },
     get there() {
-      return there || wandering || offToGag;
+      return finishing === null && (there || wandering || offToGag);
     },
     get alone() {
       return alone;
@@ -475,6 +489,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       atGag = gagIn = gagAt = null;
       gagSeconds = 0;
       work = onNow = null;
+      atHand = finishing = null;
       rooms.clear();
       steering.startAfresh();
     },
@@ -482,12 +497,20 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       time += frame;
       const { activity } = view.world.kimi;
       const look = kimiLook(activity?.action, visuals);
+      const doingNow = activity ? `${activity.action} ${activity.startedAt}` : null;
+      if (atHand && doingNow !== action) {
+        // It's over. What's left of it comes before anything else.
+        const left = leftToDo(atHand.look, { ...atHand.now, home: view.mando.home });
+        if (left.length > 0) finishing = { key: `after ${action}`, stages: left.map((stage) => ({ ...stage, from: 0 })) };
+        atHand = null;
+      }
+      if (finishing && action === finishing.key && there && partSeconds >= finishing.stages[part]!.lasts && part === finishing.stages.length - 1) finishing = null;
       seeToDoor(frame, view);
       const gag = gagNow(view);
-      const stages = gag !== null ? [{ from: 0, ...visuals.gags.kimi[gag]!.stage }] : door ? [doorStage(door, view.mood)] : ((view.mando.onCouch ? look.onCouch : undefined) ?? look.stages);
+      const stages = finishing ? finishing.stages : gag !== null ? [{ from: 0, ...visuals.gags.kimi[gag]!.stage }] : door ? [doorStage(door, view.mood)] : ((view.mando.onCouch ? look.onCouch : undefined) ?? look.stages);
       const next = stages[part + 1];
-      const wanted = stageFor(stages, activity, view.time, visuals);
-      const key = gag !== null ? `gag ${gag}` : activity ? `${activity.action} ${activity.startedAt}` : (door ?? "none");
+      const wanted = finishing ? part + Number(action === finishing.key && partSeconds >= finishing.stages[part]!.lasts) : stageFor(stages, activity, view.time, visuals);
+      const key = finishing ? finishing.key : gag !== null ? `gag ${gag}` : (doingNow ?? door ?? "none");
       if (key !== action) {
         action = key;
         part = 0;
@@ -506,7 +529,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         findGoal(stages[part]!, view);
         position.copy(goal);
         placed = true;
-      } else if (there && wanted > part && (!next?.takes || view.lying[next.takes])) {
+      } else if (there && wanted > part && partSeconds >= (stages[part]!.atLeast ?? 0) && (!next?.takes || view.lying[next.takes])) {
         // Off at a gag's own place, she has to come back for it first.
         there = gagAt === null && next!.at === stages[part]!.at;
         [gagAt, comingBack] = [null, false];
@@ -515,11 +538,12 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       }
 
       steering.look(view.mando.inSight ? view.mando : null);
-      let stage = stages[part]!;
+      const here = view.calm ? calmly(stages[part]!) : stages[part]!;
+      let stage = here;
       let gestureSeconds: number | null = null;
       // Her own work comes first; but beside him, she has been found out.
       const foundOut = view.found && stage.at === "mando" && view.mando.home;
-      const doing = activity && door === null && !alone && !foundOut ? `${key} ${part}` : null;
+      const doing = activity && finishing === null && door === null && !alone && !foundOut ? `${key} ${part}` : null;
       const inGag = workGag(doing, view.gag);
       seeToGagPlace(inGag?.at ?? null);
       // A gag with a place of its own only begins once she's there.
@@ -563,6 +587,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       } else if (there) {
         seconds += frame;
         partSeconds += frame;
+        // The same moment as her gesture goes by.
+        stage = inRound(stage, seconds);
       }
 
       atGag = there ? gag : null;
@@ -580,6 +606,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const gesture = wants === "fidget" && (attending || !roomToFidget()) ? "awake" : wants;
       // On her rounds it's only the scrubbing that lets anything out, not the look at it after.
       effects = acting && !(at === "rounds" && seconds > rounds.scrubs) ? (stage.effects ?? []) : [];
+      room = acting ? (stage.room ?? []) : [];
       const { after, turnedWithin, putsAwayAt } = config.takesOut;
       const inPlace = acting && away < config.gestureWithin && Math.cos(degrees(turn - facing)) > Math.cos(degrees(turnedWithin));
       settled = inPlace ? settled + frame : 0;
@@ -587,10 +614,11 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       tookOut = !view.mando.onFoot && (settled > after || (tookOut && acting && away < putsAwayAt));
       const letGo = (there || gagAt !== null || comingBack) && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
       taken = stage.takes ?? null;
+      if (activity && finishing === null) atHand = { look, now: { at: there ? stage.at : null, goingTo: stage.at, has: taken } };
       // What she took is back with him if he has started using it.
       const his = taken !== null && !view.lying[taken];
       // What she let go of is there, not with her. What a gag gives her is.
-      const gagHolds = begun && (inGag?.holds !== undefined || stage.holds !== stages[part]!.holds);
+      const gagHolds = begun && (inGag?.holds !== undefined || stage.holds !== here.holds);
       holds = at !== stage.at || his || (letGo && !gagHolds) || (stage.onlyThere && !tookOut) ? null : (stage.holds ?? null);
       ringLight = stage.ringLight === "on" || (stage.ringLight === "flickers" && there && flickerAt(partSeconds, visuals));
       things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];

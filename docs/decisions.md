@@ -4,6 +4,9 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Kimi can have fun of her own while Mando is out: play his game, dance around, or nap on his bed. She chooses it herself. (Which three, and 30 minutes each, are provisional) | The author's idea. Until now her only free choice was waiting, and her little moments home alone were only for show: not chosen, not in the history, not remembered |
+| 2026-12-13 | Her fun costs no points and changes nothing in the world (provisional) | Points are for helping him. She often runs out by Thursday, and then she still has something to do |
+| 2026-12-13 | Her fun is over the moment he walks in, and he remembers walking in on it; otherwise he never knows (provisional) | They'd be in the same bed, or both want the controller. And it gives him something on her for once, which is good for how they get on |
 | 2026-12-13 | Two lines in `prompts/kimi.md` changed for this: what she does just for herself is free, and once she has helped, or is saving her points, the place is hers for a while | The author said to change it if that's best. The old lines said every action costs points and that his time out is for preparing, so she'd hardly ever have had fun |
 | 2026-12-13 | Three outings for Mando, just for fun: the beach, shopping for fun and the arcade (provisional: made while the author was asleep) | The author asked for more he can do without filling up the apartment. He's in the cloud while he's out, so they need no new furniture |
 | 2026-12-13 | Each outing has its own catch: the beach is free but sandy and tiring (cleanliness −15, energy −8), shopping is the quickest fun (boredom −35 an hour) for 10 coins, the arcade costs 6 coins (−30 an hour) (provisional: made while the author was asleep) | Each has to ask the same question as everything else, fun now or the rent, and none may simply beat the TV (−20 an hour, free) |

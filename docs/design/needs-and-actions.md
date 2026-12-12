@@ -97,6 +97,9 @@ Posting is separate from filming, so Mando can film something and never post it.
 | Bring up past failures | 3 | 5m | Quotes a long-term memory such as an eviction; strongest right after one, and he remembers being hit with it |
 | Hide the controller | 4 | 5m | Gaming unavailable until he finds it |
 | Hide his phone | 4 | 5m | Scrolling and stats unavailable until he finds it |
+| Play his game (`playHisGame`) | 0 | 30m | Just for fun, only while he's out. Needs the controller in the living area |
+| Dance around (`danceAround`) | 0 | 30m | Just for fun, only while he's out |
+| Nap on his bed (`napOnHisBed`) | 0 | 30m | Just for fun, only while he's out |
 
 **Rules for Kimi's actions:**
 
@@ -110,6 +113,7 @@ Posting is separate from filming, so Mando can film something and never post it.
   - **Note, plan and content idea:** her words are written down, not said aloud.
   - **Any other paid action:** her words are said aloud if he can hear, and go nowhere if he can't.
   - **Waiting** is silent and free.
+- **Her own fun** (provisional) costs no points and changes nothing at home, so it never helps or harms him. It's over the moment he walks in, and then he remembers what he walked in on ("you walked in on Kimi playing your game"). If it ends before that, he never knows. Its end doesn't make her think again: her next check comes when it would have, so it adds no AI calls.
 - **How long help lasts:**
   - A note: until he gets home and reads it.
   - A plan: the Sydney day it was made.

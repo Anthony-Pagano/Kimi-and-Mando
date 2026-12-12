@@ -97,3 +97,13 @@ describe("eventForLog", () => {
     expect(eventForLog(found)).toBe("Mando found the phone (searching), and worked out Kimi hid it");
   });
 });
+
+describe("Kimi's own fun", () => {
+  it("is something Mando only knows if he walks in on it", () => {
+    expect(eventForMando(kimiDid("playHisGame"), home())).toBe("you walked in on Kimi playing your game");
+    expect(eventForMando(kimiDid("danceAround"), home())).toBe("you walked in on Kimi dancing around the living room");
+    expect(eventForMando(kimiDid("napOnHisBed"), home())).toBe("you walked in on Kimi napping on your bed");
+    expect(eventForMando(kimiDid("playHisGame"), away())).toBeNull();
+    expect(eventForKimi(kimiDid("playHisGame"))).toBe("you finished playHisGame");
+  });
+});

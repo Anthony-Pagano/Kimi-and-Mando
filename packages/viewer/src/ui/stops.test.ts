@@ -26,6 +26,11 @@ describe("the stops of the last game day", () => {
     ]);
   });
 
+  it("say what she does for her own fun in plain words", () => {
+    const words = (["playHisGame", "danceAround", "napOnHisBed"] as const).map((action) => stopsOf([moment(5, kimiTurn(at(5), "Hm.", "", null, { action }))])[0]!.words);
+    expect(words).toEqual(["Kimi is playing his game", "Kimi is dancing around", "Kimi is napping on his bed"]);
+  });
+
   it("are at the time of the world they're in, which is where the page goes", () => {
     expect(stopsOf([moment(5, mandoTurn(at(3), "Food.", "", null, { action: "cookMeal" }))])[0]!.at).toBe(at(5));
   });

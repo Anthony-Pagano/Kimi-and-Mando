@@ -22,6 +22,7 @@ export const isWriting = (action: KimiActionName) => WRITING_ACTIONS.includes(ac
 interface KimiDial {
   readonly cost: number;
   readonly minutes?: number;
+  readonly fun?: boolean;
 }
 
 const dial = (action: KimiActionName): KimiDial => DIALS.kimiActions[action];
@@ -34,6 +35,11 @@ export function kimiCost(action: KimiActionName): number {
 /** How long the action takes her, in minutes. Waiting takes no time: she just waits for the next moment to think. */
 export function kimiMinutes(action: KimiActionName): number {
   return dial(action).minutes ?? 0;
+}
+
+/** Whether it's only for her own fun: for while Mando is out, and over as soon as he's home. */
+export function isFun(action: KimiActionName): boolean {
+  return dial(action).fun === true;
 }
 
 /** Kimi's weekly points budget: base + perFortune × fortune, rounded down (economy-and-luck.md). */

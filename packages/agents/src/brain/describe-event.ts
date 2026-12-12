@@ -14,6 +14,10 @@ const KIMI_SEEN_DONE: Partial<Record<KimiActionName, string>> = {
   layOutWorkStuff: "Kimi laid out your work clothes",
   makePlan: "Kimi made a plan for you",
   prepareContentIdea: "Kimi came up with a content idea for you",
+  // Her own fun ends as he walks in, so this is the only way he ever knows.
+  playHisGame: "you walked in on Kimi playing your game",
+  danceAround: "you walked in on Kimi dancing around the living room",
+  napOnHisBed: "you walked in on Kimi napping on your bed",
 };
 
 /**

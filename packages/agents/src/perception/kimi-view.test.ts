@@ -123,3 +123,16 @@ describe("long-term memory in Kimi's prompt", () => {
     expect(kimiPromptValues(fresh(), EMPTY_MEMORY, longTerm, quiet).long_term_memories).toContain('Week 1: "He made rent. I pushed hard."');
   });
 });
+
+describe("her own fun, in her list", () => {
+  it("is there while he's out, free, with how long it takes and that it's only for fun", () => {
+    const out = startAction(fresh(), { action: "groceryRun" });
+    if (!out.ok) throw new Error(out.reason);
+    const list = values(out.world).available_actions_with_costs.split("\n");
+    for (const action of ["playHisGame", "danceAround", "napOnHisBed"]) {
+      expect(list).toContain(`- ${action} (free, 30 minutes): just for fun while he's out; it ends when he gets home`);
+      expect(values(fresh()).available_actions_with_costs).not.toContain(action);
+    }
+    expect(list).toContain("- wait (free): say nothing and do nothing for now");
+  });
+});

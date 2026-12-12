@@ -27,6 +27,8 @@ export interface Whereabouts {
   readonly kimiEffects?: readonly EffectName[];
   /** The shown game time: it says how far the lamps are on (left out: by day). */
   readonly time?: EpochMs | null;
+  /** What the room does for what she's at, once she's there (the TV, for his game). */
+  readonly kimiRoom?: readonly ReactionName[];
   /** Kimi has got the ring light on, setting the camera up. */
   readonly kimiRingLight?: boolean;
   /** The neon sign is off, so it gives no light either (the studio page). */
@@ -45,6 +47,7 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
   } else if (where.onFoot) {
     effects.push(...mando.walkEffects);
   }
+  for (const name of where.kimiRoom ?? []) reactions[name] = 1;
   // Moving out: each box lands as he gets to the pile with it, and stays.
   const boxes = where.settled ? mando.boxes.there : mando.boxes.onTheWay;
   if (boxes >= 1) reactions.firstBox = 1;

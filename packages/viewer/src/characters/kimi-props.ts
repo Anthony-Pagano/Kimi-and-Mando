@@ -39,12 +39,19 @@ export function createKimiProps(kimi: CharacterModel, visuals: Visuals): KimiPro
   hands.name = "kimiHolds";
   kimi.root.add(hands);
   const holds = new Map<KimiHoldName, Object3D>();
+  /** What comes with some of them on her head. */
+  const faces = new Map<KimiHoldName, Object3D>();
   let held: KimiHoldName | null = null;
   for (const [name, spec] of Object.entries(config.holds) as [KimiHoldName, KimiHold][]) {
     const shape = buildGroup(spec, {}, visuals);
     shape.visible = false;
     (spec.worn ? body : hands).add(shape);
     holds.set(name, shape);
+    if (!spec.face) continue;
+    const face = buildGroup({ name: `${spec.name}Face`, pivot: [0, 0, 0], parts: spec.face }, {}, visuals);
+    face.visible = false;
+    kimi.pieces.head!.add(face);
+    faces.set(name, face);
   }
 
   const group = new Group();
@@ -94,6 +101,8 @@ export function createKimiProps(kimi: CharacterModel, visuals: Visuals): KimiPro
         const down = !unrolls ? Number(name === held) : name === held ? Math.min(1, before + seconds / unrolls.opens) : Math.max(0, before - seconds / unrolls.shuts);
         shape.visible = down > 0;
         if (shape.visible) shape.scale.y = down;
+        const face = faces.get(name);
+        if (face) face.visible = shape.visible;
       }
       hands.position.subVectors(body.position, restingAt);
       const things = inGags.filter(({ gag, thing }) => thing.visible || gag === gagNow?.name);

@@ -4,7 +4,9 @@
 // doesn't include it. What the address can ask for:
 //
 //   mando=cookMeal   his action (left out: none), at=0.5 how far through it
-//   kimi=leaveNote   hers, kimiAt=0.5
+//   kimi=leaveNote   hers, kimiAt=0.5. For her own fun (playHisGame, danceAround,
+//                    napOnHisBed) he's out at work, unless mando= or room= say otherwise
+//   calm             as for someone who asked their browser for less motion
 //   time=22:00       the time of day (left out: noon)
 //   room=bedroom     where he is (left out: where the action happens)
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
@@ -85,7 +87,7 @@ const stage = createStage(VISUALS);
 const apartment = createApartment(VISUALS);
 stage.scene.add(apartment.group);
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
-const director = createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn });
+const director = createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn, calm: () => address.has("calm") });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
 const beach = createBeach(stage, VISUALS);

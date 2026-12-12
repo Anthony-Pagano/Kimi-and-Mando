@@ -9,7 +9,7 @@ import type { StepResult } from "../actions/finish-action";
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
 import { isAsleep } from "../world/status";
-import { isTalking, isWriting, kimiCost, kimiMinutes } from "./kimi-catalogue";
+import { isFun, isTalking, isWriting, kimiCost, kimiMinutes } from "./kimi-catalogue";
 
 const MS_PER_MINUTE = 60 * 1000;
 
@@ -43,6 +43,7 @@ export function checkKimiAction(world: WorldState, request: KimiRequest): string
     return `${action} needs words: put them in speech.`;
   }
   if (isTalking(action)) return whyMandoCantHear(world);
+  if (isFun(action) && world.mando.location !== "away") return "That's for when Mando is out.";
 
   switch (action) {
     case "leaveNote":
@@ -62,6 +63,8 @@ export function checkKimiAction(world: WorldState, request: KimiRequest): string
     case "hideController":
       if (items.controller === "hidden") return "The controller's already hidden.";
       return world.mando.activity?.action === "gamingMarathon" ? "He's using the controller right now." : null;
+    case "playHisGame":
+      return items.controller === "livingArea" ? null : "The controller isn't in the living area.";
     case "hidePhone":
       if (items.phone === "hidden") return "His phone's already hidden.";
       return items.phone === "withMando" && !isAsleep(world) ? "He has his phone on him." : null;
@@ -128,7 +131,7 @@ export function finishKimiAction(world: WorldState): StepResult {
       case "hidePhone":
         return { ...done, items: { ...items, phone: "hidden" } };
       default:
-        // Talking: the words were heard when she started.
+        // Talking: the words were heard when she started. Her own fun leaves nothing behind.
         return done;
     }
   })();

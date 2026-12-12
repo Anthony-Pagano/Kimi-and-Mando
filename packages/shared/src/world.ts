@@ -139,6 +139,10 @@ export const KIMI_ACTIONS = [
   "bringUpPastFailures",
   "hideController",
   "hidePhone",
+  // Just for fun, and only while he's out.
+  "playHisGame",
+  "danceAround",
+  "napOnHisBed",
 ] as const;
 
 /** One of Kimi's actions. */

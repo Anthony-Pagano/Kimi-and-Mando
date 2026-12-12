@@ -4,7 +4,7 @@
 // apartment. She never sees his thoughts or feelings: only what he says and does.
 
 import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
-import { checkKimiAction, DIALS, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday } from "@kimi-mando/sim";
+import { checkKimiAction, DIALS, isFun, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday } from "@kimi-mando/sim";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
@@ -30,6 +30,7 @@ export function kimiOptions(world: WorldState, talkAllowed: boolean): readonly K
 
 function optionLine(action: KimiActionName, points: number): string {
   const cost = kimiCost(action);
+  if (isFun(action)) return `- ${action} (free, ${kimiMinutes(action)} minutes): just for fun while he's out; it ends when he gets home`;
   if (cost === 0) {
     const broke = points === 0 ? "; you can't afford to speak until your points reset at the rent deadline" : "";
     return `- ${action} (free): say nothing and do nothing for now${broke}`;

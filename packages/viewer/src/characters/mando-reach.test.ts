@@ -307,6 +307,9 @@ const MEANT_TO: Readonly<Record<string, number>> = {
   "couch raceFall: right arm in couch": 0.07,
   // Fast asleep on the floor, on this arm, in the soft rug.
   "couchLie napFall: left arm in rug": 0.02,
+  // Rolling over his own arms, straight at his sides, in the soft mattress: they're inside the rolled-up blanket, so nobody sees it.
+  "bed blanketRoll: left arm in bed": 0.085,
+  "bed blanketRoll: right arm in bed": 0.085,
 };
 
 describe("his arms and what he holds", () => {

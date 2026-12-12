@@ -2587,6 +2587,7 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   // More of her gags home alone (`KIMI_GAGS`), and a second helping for what she does at home (`KIMI_MORE_GAGS`).
   "listensAtDoor", "straightensPillow", "chasesTail", "heartOnTv",
   "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
+  "hangsUpsideDown", "drawsPlan", "clapsAway", "deflates", "tapsCross",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3540,6 +3541,89 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "wingLift", by: -60, shape: "hold", lasts: 0.9, snap: 0.08, after: 2.45 },
       { part: "stretch", by: -0.14, shape: "hold", lasts: 0.8, snap: 0.08, after: 2.45 },
       { part: "headTurn", by: -60, shape: "hold", lasts: 0.8, snap: 0.12, after: 2.5 },
+    ],
+  },
+  // Does he make more sense the other way up? Over she goes, and hangs there like a bat, looking at him. No. Back she comes.
+  hangsUpsideDown: {
+    bob: 0.4,
+    moves: [
+      { part: "headTilt", by: 24, shape: "hold", lasts: 0.8, snap: 0.2 },
+      { part: "roll", by: -180, shape: "hold", lasts: 2.7, snap: 0.45, after: 0.6 },
+      { part: "up", by: 0.42, shape: "hold", lasts: 2.7, snap: 0.45, after: 0.6 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 1.6, snap: 0.2, after: 1.1 },
+      { part: "wingLift", by: -50, shape: "hold", lasts: 1.9, snap: 0.2, after: 1 },
+      { part: "side", by: 0.05, shape: "swing", lasts: 1.6, after: 1.1 },
+      { part: "headTurn", by: -24, shape: "swing", lasts: 0.7, times: 2, after: 3.3 },
+    ],
+  },
+  // She draws the whole plan in the air, with her wing: up, down, up, and there's the star. She shows it to him. It stays up for as long as that, and drops.
+  drawsPlan: {
+    wingSwing: 0.15,
+    bob: 0.2,
+    moves: [
+      { part: "wingsApart", by: 50, shape: "hold", lasts: 2, snap: 0.2 },
+      { part: "side", by: 0.36, shape: "hold", lasts: 2.1, snap: 1.1, after: 0.2 },
+      { part: "up", by: 0.2, shape: "swing", lasts: 1.2, times: 2, after: 0.2 },
+      { part: "up", by: 0.24, shape: "loop", lasts: 0.5, after: 1.4 },
+      { part: "headTurn", by: -70, shape: "hold", lasts: 1.6, snap: 0.2, after: 2 },
+      { part: "wingLift", by: 45, shape: "hold", lasts: 1.1, snap: 0.2, after: 2 },
+      { part: "up", by: 0.12, shape: "hold", lasts: 1.1, snap: 0.2, after: 2 },
+      { part: "up", by: -0.12, shape: "hold", lasts: 0.8, snap: 0.15, after: 3.1 },
+      { part: "nod", by: 24, shape: "hold", lasts: 0.8, snap: 0.15, after: 3.1 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 0.8, snap: 0.15, after: 3.1 },
+    ],
+  },
+  // She claps so hard that it pushes her backwards, and further. She stops. Where's he gone? Back she dashes, and claps on, a little less.
+  clapsAway: {
+    wingSwing: 0,
+    bob: 0,
+    moves: [
+      { part: "wingFold", by: -80, shape: "loop", lasts: 1.9, times: 11, after: 0.1 },
+      { part: "up", by: 0.04, shape: "loop", lasts: 1.9, times: 11, after: 0.1 },
+      { part: "pitch", by: -16, shape: "hold", lasts: 2, snap: 0.4, after: 0.1 },
+      { part: "forward", by: -0.75, shape: "hold", lasts: 3.2, snap: 1.5, after: 0.3 },
+      { part: "headTurn", by: 60, shape: "swing", lasts: 0.6, after: 2.05 },
+      { part: "pitch", by: 34, shape: "hold", lasts: 0.9, snap: 0.2, after: 2.6 },
+      { part: "wingFold", by: -80, shape: "loop", lasts: 0.6, times: 3, after: 3.4 },
+    ],
+  },
+  // She's so hurt that she swells up with it, rounder and rounder. And it all gets out at once: this way, that way, round and down, and flat on her back on the floor. Her head comes up for a look. Well?
+  deflates: {
+    wingSwing: 0.2,
+    bob: 0,
+    moves: [
+      { part: "up", by: 0.12, shape: "hold", lasts: 1.1, snap: 0.5 },
+      { part: "stretch", by: -0.36, shape: "hold", lasts: 1.1, snap: 0.5 },
+      { part: "wingLift", by: 50, shape: "hold", lasts: 1.1, snap: 0.5 },
+      { part: "reach", by: 1, shape: "hold", lasts: 3.2, snap: 1.15, after: 1 },
+      // All of it on the side away from him.
+      { part: "side", by: 0.34, shape: "hold", lasts: 3.1, snap: 0.3, after: 1 },
+      { part: "side", by: 0.3, shape: "swing", lasts: 1.2, times: 2, after: 1.05 },
+      { part: "roll", by: 45, shape: "swing", lasts: 1.2, times: 2, after: 1.05 },
+      { part: "spin", by: -720, shape: "turn", lasts: 1.2, after: 1 },
+      // Flat on her back, belly up.
+      { part: "pitch", by: -86, shape: "hold", lasts: 1.3, snap: 0.18, after: 2.1 },
+      { part: "up", by: 0.1, shape: "hold", lasts: 1.3, snap: 0.18, after: 2.1 },
+      { part: "wingLift", by: -30, shape: "hold", lasts: 1.3, snap: 0.2, after: 2.1 },
+      { part: "nod", by: 34, shape: "hold", lasts: 0.8, snap: 0.15, after: 2.6 },
+    ],
+  },
+  // This one. She taps it. And this one: this one really hurt. She can't even look.
+  tapsCross: {
+    pose: { up: 0.13, side: 0.17, forward: -0.12, pitch: 8, nod: 10, wingLift: 10 },
+    wingSwing: 0.2,
+    bob: 0,
+    moves: [
+      { part: "wingsApart", by: 50, shape: "hold", lasts: 2.2, snap: 0.2, after: 0.2 },
+      { part: "up", by: -0.1, shape: "loop", lasts: 0.4, after: 0.5 },
+      { part: "pitch", by: 20, shape: "loop", lasts: 0.4, after: 0.5 },
+      { part: "up", by: -0.16, shape: "loop", lasts: 0.4, after: 1.4 },
+      { part: "pitch", by: 30, shape: "loop", lasts: 0.4, after: 1.4 },
+      { part: "pitch", by: -32, shape: "hold", lasts: 1.6, snap: 0.15, after: 1.9 },
+      { part: "nod", by: -20, shape: "hold", lasts: 1.6, snap: 0.15, after: 1.9 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 1.6, snap: 0.2, after: 1.9 },
+      { part: "wingLift", by: -50, shape: "hold", lasts: 1.6, snap: 0.2, after: 1.9 },
+      { part: "roll", by: 8, shape: "swing", lasts: 0.8, times: 4, after: 2.2 },
     ],
   },
 };
@@ -6279,6 +6363,8 @@ const gamePiece = (color: string, size: number): Part[] => [
 ];
 /** A sheet of paper, crumpled up. */
 const PAPER_BALL: readonly Part[] = [[0, 0, 0, 0.08], [0.04, 0.03, 0.03, 0.06], [-0.04, 0.015, 0.035, 0.06], [0.01, -0.03, -0.045, 0.06]].map(([x, y, z, radius]) => ({ shape: "sphere", radius: radius!, at: [x!, y!, z!], color: PAPER.yellow, glow: PAPER.yellowGlow }));
+/** Her plan, as she draws it in the air: up and down, and up to a star, as points across and up. */
+const PLAN_LINE = [[0, 0.1], [0.16, 0.42], [0.3, 0.22], [0.46, 0.56], [0.62, 0.38]] as const;
 
 /** A second helping of hers, for all she does. */
 const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
@@ -6430,6 +6516,59 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
       { at: 3.6, on: "her", to: [0, -0.02, 0], size: [0.6, 1, 0.6] },
       { at: 3.61, on: "her", to: [0, -0.02, 0], size: NONE, by: "jump" },
     ] } },
+  },
+  // --- Working on him ---
+  // Perhaps he makes more sense this way up.
+  hangsUpsideDown: { during: "wait", seconds: 4, gesture: "hangsUpsideDown", turned: 90 },
+  // The whole plan, in the air.
+  drawsPlan: {
+    during: "talkToMando", seconds: 4, gesture: "drawsPlan", turned: 126, steps: [{ after: 0, effects: [] }],
+    things: {
+      ...Object.fromEntries(PLAN_LINE.slice(1).map((next, index) => [`line${index}`, {
+        parts: [stroke(PLAN_LINE[index]!, next, PAPER.blue, "#2E4FC0")],
+        keys: [
+          { at: 0.35 + index * 0.3, on: "place" as const, to: vec3(0.2, 0, 0.14) },
+          { at: 3 + index * 0.06, on: "place" as const, to: vec3(0.2, 0, 0.14) },
+          { at: 3.45 + index * 0.06, on: "place" as const, to: vec3(0.2, -0.32, 0.14), turn: vec3(0, 0, index % 2 ? 30 : -30), by: "down" as const },
+          { at: 3.6 + index * 0.06, on: "place" as const, to: vec3(0.2, -0.36, 0.14), size: NONE },
+        ],
+      }])),
+      star: { parts: [0, 60, 120].map((turn): Part => ({ shape: "capsule", radius: 0.022, length: 0.13, at: [0, 0, 0], turn: [0, 0, turn], color: "#FFD23F", glow: "#E0A010" })), keys: [
+        { at: 1.6, on: "place", to: [0.92, 0.62, 0.14], size: NONE },
+        { at: 1.8, on: "place", to: [0.92, 0.62, 0.14], size: [1.4, 1.4, 1.4] },
+        { at: 2, on: "place", to: [0.92, 0.62, 0.14] },
+        { at: 3.2, on: "place", to: [0.92, 0.62, 0.14] },
+        { at: 3.65, on: "place", to: [0.92, -0.3, 0.14], turn: [0, 0, -120], by: "down" },
+        { at: 3.8, on: "place", to: [0.92, -0.3, 0.14], size: NONE },
+      ] },
+    },
+  },
+  // Clapping carries her off.
+  clapsAway: { during: "encourageOrPraise", seconds: 4.1, gesture: "clapsAway", turned: 0 },
+  // A balloon with a hole in it.
+  deflates: {
+    during: "guiltTrip", seconds: 4.3, gesture: "deflates", turned: 126, reaches: "below", steps: [{ after: 0, effects: [] }],
+    things: Object.fromEntries([[0.5, 0.3], [0.62, 0.12], [0.2, -0.1], [0.06, -0.3], [0.5, -0.45]].map(([side, up], index) => [`air${index}`, {
+      parts: [{ shape: "sphere", radius: 0.09, stretch: [1, 0.85, 1], at: [0, 0, 0], color: "#D6D0E3", glow: "#5A5568" }],
+      keys: [
+        { at: 1.05 + index * 0.22, on: "her" as const, to: vec3(0, 0.15, -0.1), size: vec3(0.4, 0.4, 0.4) },
+        { at: 1.3 + index * 0.22, on: "place" as const, to: vec3(side!, up!, -0.05), size: vec3(1.2, 1.2, 1.2) },
+        { at: 1.8 + index * 0.22, on: "place" as const, to: vec3(side!, up! + 0.12, -0.05), size: NONE },
+      ],
+    }])),
+  },
+  // This one. And this one.
+  tapsCross: {
+    during: "bringUpPastFailures", seconds: 4, gesture: "tapsCross",
+    things: Object.fromEntries(([[0.6, -0.04, 1.7], [1.5, -0.28, 2.6]] as const).map(([at, up, size], index) => [`cross${index}`, {
+      parts: [45, -45].map((turn): Part => ({ shape: "capsule", radius: 0.016, length: 0.1, at: [0, 0, 0], turn: [0, 35, turn], color: "#E23B3B", glow: "#8A1818" })),
+      keys: [
+        { at, on: "her" as const, to: vec3(-0.037, up, 0.2) },
+        { at: at + 0.15, on: "her" as const, to: vec3(-0.037, up, 0.22), size: vec3(size, size, size), by: "up" as const },
+        { at: index ? 3.4 : at + 0.5, on: "her" as const, to: vec3(-0.037, up, 0.22), size: vec3(size, size, size) },
+        { at: (index ? 3.4 : at + 0.5) + 0.25, on: "her" as const, to: vec3(-0.037, up, 0.2), size: NONE },
+      ],
+    }])),
   },
 };
 

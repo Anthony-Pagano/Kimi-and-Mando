@@ -30,6 +30,11 @@ const MINE: Readonly<Record<string, readonly [MandoLocation, MandoActionName | n
   scrubsHerself: ["bedroom", "sleep"],
   clicksButton: ["bedroom", "sleep"],
   surfsPhone: ["bedroom", "sleep"],
+  hangsUpsideDown: ["livingArea", null],
+  drawsPlan: ["livingArea", null],
+  clapsAway: ["livingArea", null],
+  deflates: ["livingArea", null],
+  tapsCross: ["livingArea", null],
 };
 const NAMES = Object.keys(MINE);
 

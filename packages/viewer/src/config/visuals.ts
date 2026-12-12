@@ -12100,9 +12100,9 @@ export const VISUALS = {
      * buttons left and right of it, on a window wider than it's tall; on one
      * taller than wide it has a row of its own, and they go over that. It
      * gets no longer than `most`. `row` is how tall the part over it is, with
-     * the moment that's shown: one line, or two on a window taller than wide.
+     * the moment that's shown: one line, or two with little width.
      */
-    bar: { height: 44, most: 680, corners: { left: 214, right: 134 }, button: 34, thumb: 20, line: 6, mark: { width: 4, height: 16 }, row: { wide: 40, tall: 54 } },
+    bar: { height: 44, most: 680, corners: { left: 236, right: 134 }, button: 34, thumb: 20, line: 6, mark: { width: 4, height: 16 }, row: { wide: 40, tall: 54 } },
   },
 
   /** Playback of the mock day (src/data/mock-script.ts), shown when the page isn't watching the world server. */

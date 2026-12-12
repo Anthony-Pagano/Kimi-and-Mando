@@ -6617,12 +6617,14 @@ const CLOUD = {
     /**
      * The corners with his needs (left), and with his followers, coins and
      * rent (right, with room for big numbers): how wide each is, and how far
-     * down it goes. They're smaller in a window under `narrow` (ui/ui.css).
+     * down it goes. They're smaller in a window less wide than `narrow`, or
+     * less tall than `low` (a phone on its side), as in ui/ui.css.
      */
     corners: {
       wide: { needs: { width: 298, foot: 100 }, counts: { width: 248, foot: 134 } },
       small: { needs: { width: 164, foot: 80 }, counts: { width: 202, foot: 136 } },
       narrow: 704,
+      low: 416,
     },
     /**
      * What may not be under them: how far out it reaches to the left or

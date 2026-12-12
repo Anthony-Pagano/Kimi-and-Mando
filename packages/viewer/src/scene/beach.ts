@@ -34,7 +34,7 @@ export interface Round {
 /** Where everything that stays in its place is, in a window this big. */
 export function beachPlaces(width: number, height: number, visuals: Visuals) {
   const { skyline, shore, sun, highest, roomUnder, underNeeds, islands, islandSize } = visuals.beach;
-  const { needs } = topCorners(width, visuals);
+  const { needs } = topCorners(width, height, visuals);
   const { ends } = visuals.cloud.place;
   const { height: home, lower } = homeIn(width, height, visuals);
   const middle = height / 2 + lower;
@@ -50,6 +50,8 @@ export function beachPlaces(width: number, height: number, visuals: Visuals) {
     sky,
     shore: middle - home * shore,
     radius,
+    /** How far down his needs go. */
+    needsFoot: needs.foot,
     highest: underThem < sky * roomUnder ? underThem : sky * highest,
     /** How far across the small clouds keep clear of the cloud he's in. */
     his: { from: his.x - ends * his.width, to: his.x + ends * his.width },
@@ -92,7 +94,7 @@ export function moonAt(hour: number, places: BeachPlaces, width: number, visuals
 /** The small clouds after so many seconds: where the middle of each one's foot is, and how wide half of it is. */
 export function smallClouds(seconds: number, places: BeachPlaces, width: number, visuals: Visuals): readonly { readonly x: number; readonly y: number; readonly half: number }[] {
   const { clouds, cloudSeconds, cloudMost } = visuals.beach;
-  const { sky } = places;
+  const { sky, needsFoot } = places;
   return clouds.map(({ at, up, size, speed }) => {
     const half = Math.min(sky * size, width * cloudMost.share, cloudMost.pixels);
     // It comes in wholly from the left, and goes out wholly at the right.
@@ -100,7 +102,7 @@ export function smallClouds(seconds: number, places: BeachPlaces, width: number,
     const x = ((at + (seconds * speed) / cloudSeconds) % 1) * way - half;
     // From just over the skyline to just under his needs, if there's room there.
     const lowest = sky * 0.88;
-    const highest = Math.min(sky * 0.7, topCorners(width, visuals).needs.foot + visuals.beach.underNeeds + half * 0.75);
+    const highest = Math.min(sky * 0.7, needsFoot + visuals.beach.underNeeds + half * 0.75);
     return { x, y: lowest - (lowest - Math.min(lowest, highest)) * up, half };
   });
 }

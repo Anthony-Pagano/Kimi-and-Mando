@@ -38,6 +38,12 @@ describe("the bubble and panel theme", () => {
     expect(css).toMatch(/\.bubble\.speech\.unheard \.tag\s*\{\s*color: var\(--ink\);/);
   });
 
+  it("makes the display along the top small in the same windows as the cloud and the bubbles count on", () => {
+    const { narrow, low } = VISUALS.cloud.place.corners;
+    // An em is 16 pixels in a media query.
+    expect(css).toContain(`@media (max-width: ${narrow / 16}em), (max-height: ${low / 16}em) {\n  .needs,\n  .counts {`);
+  });
+
   it("keeps bubbles inside their own layer, so they can't cover the history panel", () => {
     const layer = css.match(/\.bubble-layer\s*\{[^}]*\}/)![0];
     expect(layer).toMatch(/isolation:\s*isolate;/);

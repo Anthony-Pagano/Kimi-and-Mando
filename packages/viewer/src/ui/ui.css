@@ -912,9 +912,9 @@
     display: none;
   }
 }
-/* On a narrow screen everything along the top is smaller, and the open history covers it all. 44em is too wide for the row: a media query can't read the
-   theme's variables. */
-@media (max-width: 44em) {
+/* On a narrow screen, or a low one (a phone held sideways), everything along the top is smaller. Both as in `corners` in visuals.ts: a media
+   query can't read the theme's variables. */
+@media (max-width: 44em), (max-height: 26em) {
   .needs,
   .counts {
     --picture: var(--stats-picture-narrow);
@@ -922,6 +922,9 @@
     --rent-bar: var(--stats-rent-bar-narrow);
     gap: 0.4em;
   }
+}
+/* On a narrow one the open history covers it all. */
+@media (max-width: 44em) {
   /* Under the rent too, which is taller here. */
   .live-status {
     top: calc(var(--stats-inset) * 4 + var(--stats-picture) * 2);

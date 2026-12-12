@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { degrees, VISUALS, type ClipName, type MandoLook, type PropHold, type Spot, type SpotName } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { gagHolds } from "./home-gags";
 import { loadKimi } from "./load-kimi";
 import { loadMando, type MandoModel } from "./load-mando";
 import { mandoNow } from "./look-now";
@@ -80,18 +81,21 @@ function everyScene(): Scene[] {
 /** His gags inside what he does, at each place he does it. (What else moves about in them is left out: most of it is meant to touch things.) */
 function gagScenes(doing: readonly Scene[]): Scene[] {
   const found = new Map<string, Scene>();
-  for (const { during, spots: only, within, clip, seatedClip, holds, things = {}, kimi: answer } of Object.values(VISUALS.gags.mandoHome)) {
+  for (const gag of Object.values(VISUALS.gags.mandoHome)) {
+    const { during, spots: only, within, clip, seatedClip, kimi: answer } = gag;
     const look: MandoLook = characters.mando.looks[during];
     const own = within ?? look.clip;
     // At his stop on the way.
-    if (look.via && only?.includes(look.via)) found.set(`${look.via} ${clip}`, { spot: look.via, clip, holds: holds ?? [], gag: true });
+    if (look.via && only?.includes(look.via)) found.set(`${look.via} ${clip}`, { spot: look.via, clip, holds: gagHolds(gag, []), gag: true });
     for (const scene of doing) {
       const seated = scene.clip === look.seatedClip;
       if (scene.clip !== own && !seated) continue;
       if (only && !only.includes(scene.spot)) continue;
+      // `everyScene` also has him at things in rooms he never does them in, standing about.
+      if (look.where !== "stay" && scene.spot.endsWith("Idle")) continue;
       const played = seated && seatedClip ? seatedClip : clip;
       if (characters.mando.clips.poses[played] !== spots[scene.spot].pose) continue;
-      const each = { spot: scene.spot, clip: played, holds: holds ?? scene.holds.filter(({ prop }) => !(prop in things)), sheDodges: answer === "ducks", gag: true };
+      const each = { spot: scene.spot, clip: played, holds: gagHolds(gag, scene.holds), sheDodges: answer === "ducks", gag: true };
       found.set(JSON.stringify(each), each);
     }
   }
@@ -187,8 +191,8 @@ function reaching(): Reaching[] {
   return found;
 }
 
-/** How deep what he reaches with goes into things, at its worst, for each thing: "couch mop left arm in wall". */
-function deepest(): Map<string, number> {
+/** How deep what he reaches with goes into things, at its worst, and when, for each thing: "couch mop left arm in wall". */
+function deepest(): Map<string, { depth: number; seconds: number }> {
   const apartment = createApartment(VISUALS);
   apartment.group.updateMatrixWorld(true);
   /** Everything solid in the apartment, all its pieces out at once, but for these. */
@@ -205,7 +209,7 @@ function deepest(): Map<string, number> {
   // Kimi, standing at 0 and facing forward: his points are moved to where she'd be, not the other way round.
   kimi.root.position.set(0, 0, 0);
   const her = solidsOf("kimi", kimi.root);
-  const worst = new Map<string, number>();
+  const worst = new Map<string, { depth: number; seconds: number }>();
   const point = new Vector3();
   for (const { spot: name, clip, holds, gag, sheDodges = false } of everyScene()) {
     const spot: Spot = spots[name];
@@ -251,7 +255,7 @@ function deepest(): Map<string, number> {
             for (const solid of close) {
               const depth = depthIn(point, solid);
               const key = `${name} ${clip}: ${what} in ${solid.name}`;
-              if (depth > (worst.get(key) ?? 0)) worst.set(key, depth);
+              if (depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, seconds: (step / STEPS) * played.duration });
             }
           }
         }
@@ -271,6 +275,9 @@ const MEANT_TO: Readonly<Record<string, number>> = {
   "stove stir: right arm in stove": 0.035,
   // Down among the noodles in the pot.
   "stove stir: chopsticks in stove": 0.035,
+  // His claws round the pan's handle, and by the pan.
+  "stove flipPan: right arm in stove": 0.035,
+  "stove allTheSalt: right arm in stove": 0.035,
   // Pressed into the rug.
   "cleanLiving mop: mop in rug": 0.02,
   "cleanLiving mopDance: mop in rug": 0.02,
@@ -283,8 +290,8 @@ const MEANT_TO: Readonly<Record<string, number>> = {
 describe("his arms and what he holds", () => {
   it("go into no furniture, no wall and never into Kimi, whatever he does and wherever", () => {
     const tooDeep = [...deepest()]
-      .filter(([what, depth]) => depth > (MEANT_TO[what] ?? TOUCHING))
-      .map(([what, depth]) => `${what}, ${(depth * 100).toFixed(1)} cm`);
+      .filter(([what, { depth }]) => depth > (MEANT_TO[what] ?? TOUCHING))
+      .map(([what, { depth, seconds }]) => `${what}, ${(depth * 100).toFixed(1)} cm, ${seconds.toFixed(1)} s in`);
     expect(tooDeep).toEqual([]);
   }, 300_000);
 });

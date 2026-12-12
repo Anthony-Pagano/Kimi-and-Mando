@@ -245,9 +245,9 @@ const BLANKET = "#9DB7E0";
 /** Its other side, where the top is folded over. */
 const BLANKET_FOLD = "#BFD1EF";
 /**
- * What lifts it while he sleeps: him, on his back, as measured from his model
- * (each a little over half way through the blanket's own thickness, so he
- * never pokes through). Places are from the middle of the bed, z towards his
+ * What lifts it while he sleeps: him, on his back, as measured from his model.
+ * The blanket's own thickness comes on top, so he never pokes through (a test
+ * checks). Places are from the middle of the bed, z towards his
  * feet; heights are over the mattress.
  */
 const UNDER_BLANKET: readonly ClothBump[] = [

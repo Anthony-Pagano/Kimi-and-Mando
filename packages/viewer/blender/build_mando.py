@@ -437,7 +437,7 @@ CLIPS = {
     "talk": (3.6, {
         # Telling Kimi something: an arm swept out, both claws up in front ("this
         # big"), then one thrown up for the big idea, each held a moment. His
-        # left claws stay low and in front: Kimi hovers on that side.
+        # left claws never reach out to the side: Kimi hovers there.
         "Hips": [(0, 0, 0, 0), (0.9, 0, -5, 0), (1.9, 0, 3, 0), (2.9, 0, -3, 0), (3.6, 0, 0, 0)],
         "Spine2": [(0, 0, 0, 0), (0.4, 0, -9, -3), (0.9, 0, -9, -3), (1.4, 0, 3, 0), (1.9, 0, 3, 0), (2.4, -6, -4, 3), (2.9, -6, -4, 3), (3.6, 0, 0, 0)],
         "Head": [(0, 0, 0, 0), (0.4, -2, -8, 7), (0.9, -2, -8, 7), (1.4, -5, 4, -6), (1.65, 1, 4, -6), (1.9, -5, 4, -6), (2.4, -9, -4, 6), (2.9, -9, -4, 6), (3.6, 0, 0, 0)],

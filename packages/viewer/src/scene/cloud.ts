@@ -90,9 +90,13 @@ export function cloudPlace(width: number, height: number, visuals: Visuals): { r
   if (big > size) return { x: width * (1 / 2 + above.across), y: (above.under + sky) / 2, width: big };
   const x = width / 2 + home * beside.at[0];
   const y = height / 2 - home * beside.at[1];
-  // In a low window it reaches up to the corner with his followers and coins: then it stays left of them.
-  const right = y - size * counts.shoulder < counts.foot ? width - counts.width : width;
-  return { x: Math.min(x, right - size / 2), y, width: size };
+  // In a low window it would reach into the corner with his followers and coins. Left of them is the neon sign, so it goes lower instead.
+  const scale = size / visuals.cloud.width;
+  const corner = (width - counts.width - x) / scale;
+  // How far each ball that reaches under the corner goes up there.
+  const tops = visuals.cloud.puffs.map(([across, up, , radius]) => up + Math.sqrt(Math.max(0, radius ** 2 - Math.max(0, corner - across) ** 2)));
+  const under = visuals.cloud.puffs.map(([across, , , radius], index) => (across + radius > corner ? counts.foot + tops[index]! * scale : 0));
+  return { x, y: Math.max(y, ...under), width: size };
 }
 
 /** A copy of him that shares his shapes but has its own colours, so drawing it in another light doesn't get in the way of the first one's. Nothing he holds is in it. */

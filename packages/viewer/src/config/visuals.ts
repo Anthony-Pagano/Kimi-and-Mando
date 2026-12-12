@@ -3804,8 +3804,8 @@ const CLOUD = {
   place: {
     beside: { size: 0.335, at: [0.552, 0.328] as const },
     above: { size: 0.72, across: 0.04, under: 88, fits: 1.28 },
-    /** The corner with his followers and coins, in CSS pixels: how wide, and how far down it goes. `shoulder`: how high the cloud's right side is over its middle, as a share of its width. */
-    counts: { width: 196, foot: 60, shoulder: 0.27 },
+    /** The corner with his followers and coins, in CSS pixels: how wide, and how far down it goes. In a low window the cloud goes lower, to stay under it. */
+    counts: { width: 196, foot: 60 },
   },
 
   /** Seconds after he's out of the door that it comes, and the seconds it takes. */

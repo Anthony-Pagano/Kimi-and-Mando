@@ -4,8 +4,11 @@
 // is worked out in gag-turns.ts.
 
 import type { ItemName, KimiActionName, MandoActionName, WorldState } from "@kimi-mando/shared";
-import type { ClipName, KimiActionGag, KimiStage, MandoFaceName, MandoGag, Pose, Visuals } from "../config/visuals";
+import type { ClipName, KimiActionGag, KimiStage, MandoFaceName, MandoGag, Pose, PropHold, Visuals } from "../config/visuals";
 import type { MandoNow } from "./look-now";
+
+/** What he holds during a gag, instead of what he had: its own list, or what he had, but for anything that's one of its things now. */
+export const gagHolds = ({ holds, things = {} }: MandoGag, had: readonly PropHold[]): readonly PropHold[] => holds ?? had.filter(({ prop }) => !(prop in things));
 
 /**
  * Whether a gag shows one of the two things of his that can go missing: in his

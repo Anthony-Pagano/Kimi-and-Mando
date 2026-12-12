@@ -3855,7 +3855,7 @@ export interface MandoGag {
   readonly face?: MandoFaceName;
   /** The same for one that changes: which face he has from when on. Before the first he has the one he had. */
   readonly faces?: readonly { readonly at: number; readonly face: MandoFaceName }[];
-  /** What he holds during it, if it isn't what the action has him hold. An empty list: nothing. */
+  /** What he holds during it. An empty list: nothing. Left out: what the action has him hold, but for what has the same name as one of the gag's `things` (the fork that flies isn't in his claws too). */
   readonly holds?: readonly PropHold[];
   /** Things that are only there during it: their shapes, and where each is when, as in the cloud (`CloudKey`). "set" is the floor straight under him, turned the way he faces. */
   readonly things?: Readonly<Record<string, { readonly parts: readonly Part[]; readonly keys: readonly CloudKey[] }>>;

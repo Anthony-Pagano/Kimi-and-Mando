@@ -175,6 +175,23 @@ describe("gags at home", () => {
     expect(() => createDirector(apartment, withGags({ bad: { ...CHEERS, hides: ["stove.wok"] } }))).toThrow(/stove.wok/);
   }, 60_000);
 
+  it("leaves what he eats in his claws when only his fork flies off", () => {
+    const fork = { parts: [], keys: [{ at: 0, on: "right", to: [0, 0, 0] }] } as const;
+    const visuals = withGags({ flies: { during: "eatFromFridge", seconds: 2, clip: "cheer", things: { fork } } });
+    for (const preppedMeal of [false, true]) {
+      const update = world("kitchen", "eatFromFridge");
+      const { mando } = update.state;
+      const director = opened(visuals, { ...update, state: { ...update.state, mando: { ...mando, activity: { ...mando.activity!, boosts: { preppedMeal } } } } });
+      const food = preppedMeal ? "preppedBox 1.00" : "foodPlate 1.00";
+      play(director, 1);
+      expect(held(director).sort()).toEqual([food, "fork 1.00"].sort());
+      until(director, "flies", 0.2);
+      expect(held(director)).toEqual([food]);
+      play(director, 2);
+      expect(held(director).sort()).toEqual([food, "fork 1.00"].sort());
+    }
+  }, 60_000);
+
   it("can be at his stop on the way to eat: he stays there for it, and then goes on", () => {
     const stares: MandoGag = { during: "eatFromFridge", spots: ["fridge"], seconds: 4, clip: "found", holds: [] };
     const atFridge = (director: Director): number => {
@@ -397,9 +414,9 @@ describe("gags at home", () => {
 
   it("plays hers in the action's own place, which waits meanwhile and then goes on", () => {
     // She hops round the ring light as she works on it.
-    const visuals = withGags({}, { loops: { during: "setUpCamera", part: 0, seconds: 3, gesture: "proudLoop" } });
+    const visuals = withGags({}, { admires: { during: "setUpCamera", part: 0, seconds: 3, gesture: "admire" } });
     const director = opened(visuals, world("livingArea", "watchTv", { kimi: "setUpCamera", gone: 600 }));
-    until(director, "loops", 0.5);
+    until(director, "admires", 0.5);
     const at = director.kimi.root.position.clone();
     for (; director.gag; ) {
       director.tick(FRAME);
@@ -413,8 +430,8 @@ describe("gags at home", () => {
   }, 60_000);
 
   it("has hers while he's out too, if it isn't beside him that she does it", () => {
-    const visuals = withGags({}, { loops: { during: "makePlan", seconds: 3, gesture: "proudLoop" }, nods: { ...NODS, during: "talkToMando" } });
-    expect(play(opened(visuals, world("away", "groceryRun", { kimi: "makePlan" })), 60).map(({ name }) => name)).toContain("loops");
+    const visuals = withGags({}, { admires: { during: "makePlan", seconds: 3, gesture: "admire" }, nods: { ...NODS, during: "talkToMando" } });
+    expect(play(opened(visuals, world("away", "groceryRun", { kimi: "makePlan" })), 60).map(({ name }) => name)).toContain("admires");
     expect(play(opened(visuals, world("away", "groceryRun", { kimi: "talkToMando" })), 60)).toEqual([]);
   }, 60_000);
 

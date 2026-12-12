@@ -16,7 +16,7 @@ import { createReactions } from "../scene/reactions";
 import { foundIn, popsFor } from "./event-pops";
 import { createGagTurns, type Chance, type GagTurns } from "./gag-turns";
 import { createGagStage } from "./gag-stage";
-import { gagClip, gagFace, hisGagsFor } from "./home-gags";
+import { gagClip, gagFace, gagHolds, hisGagsFor } from "./home-gags";
 import { createKimiFlight } from "./kimi-flight";
 import { thingsLeft } from "./kimi-now";
 import { createKimiProps } from "./kimi-props";
@@ -379,7 +379,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const swaps = gag !== gagShown;
     gagShown = gag;
     gagInto = gag ? turns.on!.seconds + frame : 0;
-    held.show(atIt && found ? [found.hold] : atIt ? (gag?.holds ?? holds) : (gag?.holds ?? (laden ? look.fromStop : look.walkHolds)), swaps);
+    const has = atIt ? holds : laden ? look.fromStop : look.walkHolds;
+    held.show(atIt && found ? [found.hold] : gag ? gagHolds(gag, has) : has, swaps);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.

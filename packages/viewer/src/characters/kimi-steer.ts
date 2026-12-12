@@ -33,7 +33,7 @@ export interface KimiSteering {
 const AXES = ["x", "y", "z"] as const;
 
 export function createKimiSteering(apartment: Apartment, visuals: Visuals): KimiSteering {
-  const { size, margin, tries, clearance, himself, swingRoom } = visuals.characters.kimi.steering;
+  const { size, margin, tries, clearance, himself, swingRoom, sticksTo } = visuals.characters.kimi.steering;
   const floor = visuals.apartment.floorThickness;
 
   // --- What's solid ------------------------------------------------------------
@@ -177,6 +177,13 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
   const keeps = (box: Box3): number => (doorBoxes.includes(box) || (box === him && upright) ? 1 : clearance);
 
   /**
+   * Which side of each box she went to last. It stays the one unless another is
+   * clearly shorter: beside him as his head sways, she'd fly from one side of
+   * the TV to the other and back.
+   */
+  const sides = new Map<Box3, number>();
+
+  /**
    * Moves a point out of a box, sideways or up: the shortest way that isn't
    * into something else, as when he stands at the fridge and its door opens
    * with her between them. If there's none, the shortest way.
@@ -191,12 +198,13 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
       ["z", box.min.z - grow.min.z * share],
       ["z", box.max.z + grow.max.z * share],
       ["y", box.max.y + grow.max.y * share],
-    ] as const).toSorted((one, other) => Math.abs(one[1] - at[one[0]]) - Math.abs(other[1] - at[other[0]]));
+    ] as const).map(([axis, to], side) => [axis, to, side, Math.abs(to - at[axis]) - (sides.get(box) === side ? sticksTo : 0)] as const).toSorted((one, other) => one[3] - other[3]);
     const free = ([axis, to]: (typeof ways)[number]): boolean => {
       point.copy(at)[axis] = to;
       return solid.every((other) => other === box || room(point, other) >= keeps(other) - 1e-6);
     };
-    const [axis, to] = ways.find(free) ?? ways[0]!;
+    const [axis, to, side] = ways.find(free) ?? ways[0]!;
+    sides.set(box, side);
     at[axis] = to;
     return true;
   }

@@ -535,7 +535,7 @@ const MESS: readonly MessHeap[] = [
     name: "messTakeout",
     level: 14,
     room: "livingArea",
-    at: [1.68, 1.95],
+    at: [1.64, 1.95],
     turn: 20,
     restsOn: "rug",
     height: 0.03,
@@ -11418,6 +11418,8 @@ const CHARACTERS = {
       himself: 0.26,
       /** How much more room a door takes up while it swings. */
       swingRoom: 0.1,
+      /** How much shorter (in metres) another way round something has to be before she gives up the side of it she's on. */
+      sticksTo: 0.3,
       /** How quickly she swings round to a new way, in times her `catchUp`: 4 or more, or she'd overshoot. */
       turns: 4,
       /** If she has been on her way this many seconds and is still within this many metres of one place, she's stuck: she rises and goes over everything instead. */

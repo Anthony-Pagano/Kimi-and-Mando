@@ -1835,8 +1835,8 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   gagGleam: { shape: "sparkle", from: { of: "kimi", name: "head", at: [0.06, 0.2, 0.05] }, spread: [0.04, 0.03, 0.03], colors: ["#FFFFFF", "#FFF3C4"], every: 0.18, life: 0.5, velocity: [0, 0.05, 0], drift: 0.04, size: [0.1, 0.02], opacity: [1, 0.8], glow: 1 },
 };
 
-/** What can burst from his phone, and the effects it's made of. */
-export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain", "lost"] as const;
+/** News that can reach him on his phone, and the effects that burst from it. The rent has none: there's a banner for that (`moments`), and nothing on his phone. */
+export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain", "lost", "rentPaid", "evicted"] as const;
 export type EventPopName = (typeof EVENT_POP_NAMES)[number];
 const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   viral: ["popHearts", "popStars"],
@@ -1845,6 +1845,8 @@ const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   gained: ["popArrows"],
   noGain: ["popPuff"],
   lost: ["popPuff"],
+  rentPaid: [],
+  evicted: [],
 };
 
 /** The moving pictures a screen can show. */
@@ -5100,7 +5102,7 @@ const CHART_IN_HAND: PropHold = right("phoneChart", { at: [0.07, 0.06, 0.05], tu
 const FALLING_CHART: PropHold = { ...CHART_IN_HAND, glow: PHONE_GLOW.lost, shows: "falling" };
 
 /**
- * What he does when his followers answer, if he's sitting there with his phone in his hand,
+ * What he does when his followers answer, or the rent is taken, if he's sitting there with his phone in his hand,
  * and how many seconds he stays for it before he goes on (only the picture
  * waits). A clip gets its full length, so he's back as he was by the end.
  * With none he just looks: nobody new is nothing to cheer or slump about.
@@ -5113,6 +5115,8 @@ const POP_REACTIONS: Readonly<Record<EventPopName, { readonly clip: ClipName | n
   gained: { clip: "cheer", seconds: 1.6 },
   noGain: { clip: null, seconds: 1.6 },
   lost: { clip: "slump", seconds: 3, phone: FALLING_CHART },
+  rentPaid: { clip: "cheer", seconds: 1.6 },
+  evicted: { clip: "slump", seconds: 3 },
 };
 
 /** Found: held up in his right claws, the screen or the buttons towards the audience (from where he searches the living area). */

@@ -33,6 +33,9 @@ const KIMI_DOING: Readonly<Record<Exclude<KimiActionName, "wait">, string>> = {
   bringUpPastFailures: "bringing up past failures",
   hideController: "hiding the controller",
   hidePhone: "hiding his phone",
+  playHisGame: "playing his game",
+  danceAround: "dancing around",
+  napOnHisBed: "napping on his bed",
 };
 
 /** What he's doing, as the sign says it. The two he goes out for are in capitals there, not here. */

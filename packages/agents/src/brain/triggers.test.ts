@@ -117,3 +117,25 @@ describe("kimiTrigger", () => {
     expect(kimiTrigger(tv(0), tv(5), talked, mind(START), true)).toBe("Mando spoke to you");
   });
 });
+
+describe("kimiTrigger: her own fun", () => {
+  const danced = (at: number) => [{ type: "kimiActionFinished" as const, at, action: "danceAround" as const, words: "" }];
+  const mind = { ...NEW_KIMI_MIND, lastThoughtAt: START, nextAloneCheckMinutes: 45 };
+
+  it("doesn't call her as it ends while he's out: her next check comes when it would have", () => {
+    const out = startAction(createWorld(START), { action: "workShift" });
+    if (!out.ok) throw new Error(out.reason);
+    const at = (minutes: number): WorldState => ({ ...out.world, time: START + minutes * MINUTE });
+    expect(kimiTrigger(at(25), at(30), danced(at(30).time), mind, false)).toBeNull();
+    expect(kimiTrigger(at(40), at(45), [], mind, false)).toBe("checking in while Mando can't hear you");
+  });
+
+  it("calls her because he's home, if that's what ended it", () => {
+    const out = startAction(createWorld(START), { action: "workShift" });
+    if (!out.ok) throw new Error(out.reason);
+    const home = { ...createWorld(START), time: START + 10 * MINUTE };
+    const events = [{ type: "actionFinished" as const, at: home.time, action: "workShift" as const }, ...danced(home.time)];
+    expect(kimiTrigger(out.world, home, events, mind, false)).toBe("Mando finished workShift");
+    expect(kimiTrigger(out.world, home, danced(home.time), mind, false)).toBe("Mando got home");
+  });
+});

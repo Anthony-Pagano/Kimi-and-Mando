@@ -443,7 +443,7 @@ export const MOCK_DAY: readonly Beat[] = [
     set: { atFinish: { help: { plan: { text: "Today: your shift, a proper lunch, one good video, bed by eleven." } } } },
   },
   {
-    at: "10:00",
+    at: "09:40",
     who: "kimi",
     action: "prepareContentIdea",
     minutes: 30,
@@ -453,7 +453,17 @@ export const MOCK_DAY: readonly Beat[] = [
     set: { atFinish: { help: { contentIdea: "Idea: 'a sloth reviews fast food at normal speed'. Film it in one take." } } },
   },
   {
-    at: "10:45",
+    // Her own fun, three times while he's out: each long enough to see the best of it, for she has to get there first.
+    at: "10:10",
+    who: "kimi",
+    action: "playHisGame",
+    minutes: 30,
+    realSeconds: 34,
+    thought: "Nobody's home. One level. Just to see what all the fuss is about.",
+    speech: "",
+  },
+  {
+    at: "10:40",
     who: "kimi",
     action: "leaveNote",
     minutes: 5,
@@ -463,7 +473,16 @@ export const MOCK_DAY: readonly Beat[] = [
     set: { atFinish: { help: { note: "Welcome home! Eat something before you sit down. The camera's yours tonight." } } },
   },
   {
-    at: "11:30",
+    at: "10:45",
+    who: "kimi",
+    action: "napOnHisBed",
+    minutes: 30,
+    realSeconds: 36,
+    thought: "I'm only lying down to check that the pillow works.",
+    speech: "",
+  },
+  {
+    at: "11:15",
     who: "kimi",
     action: "tidyApartment",
     minutes: 60,
@@ -472,8 +491,17 @@ export const MOCK_DAY: readonly Beat[] = [
     set: { atFinish: { apartment: { mess: 16 } } },
   },
   {
-    // Done tidying, with time to get to the front door before he's back at 12:50 (time runs on as fast as while she tidied).
-    at: "12:30",
+    at: "12:15",
+    who: "kimi",
+    action: "danceAround",
+    minutes: 30,
+    realSeconds: 34,
+    thought: "Clean floor, nobody looking. This is what it's for.",
+    speech: "",
+  },
+  {
+    // Done, with time to get to the front door before he's back at 12:50 (time runs on as fast as while she danced).
+    at: "12:45",
     who: "kimi",
     action: "wait",
     minutes: 0,

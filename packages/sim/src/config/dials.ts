@@ -356,6 +356,10 @@ export const DIALS = {
     bringUpPastFailures: { cost: 3, minutes: 5 },
     hideController: { cost: 4, minutes: 5 },
     hidePhone: { cost: 4, minutes: 5 },
+    // Fun of her own (`fun: true`): free, only while he's out, and over the moment he walks in. It changes nothing at home.
+    playHisGame: { cost: 0, minutes: 30, fun: true },
+    danceAround: { cost: 0, minutes: 30, fun: true },
+    napOnHisBed: { cost: 0, minutes: 30, fun: true },
   },
 
   // ---------------------------------------------------------------------------

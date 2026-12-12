@@ -36,6 +36,15 @@ describe("the studio's world", () => {
     expect(studioState(withGagsAction(new URLSearchParams("gag=hisSpot&mando=groceryRun"))).mando.activity?.action).toBe("groceryRun");
   });
 
+  it("has him out at work for her own fun, unless told otherwise", () => {
+    for (const action of ["playHisGame", "danceAround", "napOnHisBed"]) {
+      expect(ask(`kimi=${action}`)).toMatchObject({ mando: { location: "away", activity: { action: "workShift" } }, kimi: { activity: { action } } });
+      expect(ask(`kimi=${action}&mando=groceryRun`).mando.activity?.action).toBe("groceryRun");
+      expect(ask(`kimi=${action}&room=livingArea`).mando).toMatchObject({ location: "livingArea", activity: null });
+    }
+    expect(ask("kimi=tidyApartment").mando.location).toBe("livingArea");
+  });
+
   it("finds the room and the moment for a gag at home, his or hers", () => {
     const gag = { seconds: 2, clip: "cheer" } as const;
     const visuals: Visuals = {

@@ -63,3 +63,23 @@ Left as it is, each week runs one shift a day after real persuasion, then a Sund
 **Placeholders you can use:** `{{week}}`, `{{how_it_ended}}` (the rent-day line in their own words), `{{recent_memories}}`, `{{long_term_memories}}`.
 
 **What to decide:** rewrite them in your voice, or keep them. The persona lines are shorter copies of yours; if you'd rather the reflection reuse the whole stable part of `mando.md`/`kimi.md`, say so and the code can do that.
+
+## 5. Kimi's own fun (`prompts/kimi.md`)
+
+**What happens:** while Mando is out she can now play his game, dance around or nap on his bed, for free. Her list of actions shows this, but two lines in her prompt point the other way, so she may hardly ever choose it. It hasn't been tried with the live AI, so there's no log yet.
+
+**Suggested changes:**
+
+> Every action you take costs points, shown next to each action.
+
+becomes
+
+> Every action that does something for him costs points, shown next to each action. A few things are free.
+
+and
+
+> When Mando is out, you stay home. Use that time to prepare for when he gets back.
+
+becomes
+
+> When Mando is out, you stay home. Use that time to prepare for when he gets back, and when there's nothing that needs doing, enjoy having the place to yourself.

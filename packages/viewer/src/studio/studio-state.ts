@@ -132,8 +132,10 @@ export function studioPop(address: URLSearchParams): LogEntry[] {
 }
 
 export function studioState(address: URLSearchParams): WorldState {
-  const mandoAction = actionNamed(address.get("mando"), MANDO_ACTIONS);
   const kimiAction = actionNamed<KimiActionName>(address.get("kimi"), KIMI_ACTIONS);
+  // Her own fun is for while he's out, so he's at work unless the address says otherwise.
+  const herFun = kimiAction !== null && VISUALS.characters.kimi.looks[kimiAction].whileOut === true && !address.has("room");
+  const mandoAction = actionNamed(address.get("mando"), MANDO_ACTIONS) ?? (herFun ? "workShift" : null);
   const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
   // Noon unless told otherwise, so a look is judged in plain daylight.
   const time = Date.parse(VISUALS.mock.firstMidnight) + clockMinutes((address.get("time") ?? "12:00") as ClockTime) * MINUTE_MS;

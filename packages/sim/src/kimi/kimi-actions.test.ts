@@ -6,7 +6,7 @@ import { DIALS } from "../config/dials";
 import { createWorld } from "../world/create-world";
 import { runTicks } from "../world/tick";
 import { checkKimiAction, startKimiAction } from "./kimi-actions";
-import { kimiCost, kimiMinutes, weeklyPoints } from "./kimi-catalogue";
+import { isFun, kimiCost, kimiMinutes, weeklyPoints } from "./kimi-catalogue";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const TICK = DIALS.time.tickMinutes;
@@ -166,5 +166,51 @@ describe("Kimi in the tick", () => {
     expect(events).toContainEqual({ type: "newWeek", at: due, points: weeklyPoints(world.fortune) });
     // Not again on the next tick.
     expect(runTicks(world, 1).events.filter((e) => e.type === "newWeek")).toEqual([]);
+  });
+});
+
+describe("Kimi having fun on her own", () => {
+  const FUN = ["playHisGame", "danceAround", "napOnHisBed"] as const;
+  const out = (): WorldState => mandoDoing(fresh(), "groceryRun");
+
+  it("is free, and only for while he's out", () => {
+    for (const action of FUN) {
+      expect(isFun(action), action).toBe(true);
+      expect(checkKimiAction(out(), ask(action)), action).toBeNull();
+      expect(checkKimiAction(fresh(), ask(action)), action).toBe("That's for when Mando is out.");
+      // With no points left she can still do it.
+      expect(checkKimiAction({ ...out(), kimi: { points: 0, activity: null } }, ask(action)), action).toBeNull();
+    }
+    expect(isFun("wait")).toBe(false);
+    expect(isFun("tidyApartment")).toBe(false);
+  });
+
+  it("changes nothing in the world, whatever she does", () => {
+    for (const action of FUN) {
+      const { world: after, events } = kimiDoes(out(), ask(action));
+      const { world: without } = runTicks(out(), kimiMinutes(action) / TICK, unlucky);
+      expect(after, action).toEqual(without);
+      expect(events).toContainEqual({ type: "kimiActionFinished", at: after.time, action, words: "" });
+    }
+  });
+
+  it("can't be his game once the controller is hidden", () => {
+    const hidden = { ...out(), items: { controller: "hidden", phone: "withMando" } } as const;
+    expect(checkKimiAction(hidden, ask("playHisGame"))).toBe("The controller isn't in the living area.");
+    expect(checkKimiAction(hidden, ask("danceAround"))).toBeNull();
+  });
+
+  it("is over the moment he walks in, however long she had left", () => {
+    for (const action of [...FUN, "tidyApartment"] as const) {
+      // Ten minutes before he's back from his hour at the shops.
+      const { world: late } = runTicks(out(), 50 / TICK, unlucky);
+      const started = startKimiAction(late, ask(action));
+      if (!started.ok) throw new Error(started.reason);
+      const { world: after, events } = runTicks(started.world, 10 / TICK, unlucky);
+      expect(after.mando.location).toBe("livingArea");
+      // Helping him goes on; only the fun stops.
+      expect(after.kimi.activity === null, action).toBe(isFun(action));
+      expect(events.some((event) => event.type === "kimiActionFinished"), action).toBe(isFun(action));
+    }
   });
 });

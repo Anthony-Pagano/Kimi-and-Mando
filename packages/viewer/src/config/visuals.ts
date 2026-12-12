@@ -1416,11 +1416,16 @@ export const EFFECT_NAMES = [
   "gagIron",
   "gagAir",
   "gagSparks",
+  // Her own fun, with Mando out.
+  "danceNotes",
+  "danceStars",
+  "kimiZs",
+  "dreamFlame",
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
 /** The shapes a particle can have. */
-export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "speechLines" | "cloud" | "sparkle" | "star" | "arrow";
+export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "speechLines" | "cloud" | "sparkle" | "star" | "arrow" | "note";
 
 /**
  * A particle's shape, about 1 from its middle to its edge (an effect's
@@ -1493,6 +1498,15 @@ const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
   },
   // A falling drop, drawn long by its speed.
   drop: { parts: [{ shape: "capsule", radius: 0.2, length: 1.6, at: [0, 0, 0], color: "#FFFFFF" }] },
+  // Two music notes joined by a thick beam, leaning a little.
+  note: {
+    facesCamera: true,
+    parts: [
+      ...[-0.55, 0.45].map((x): Part => ({ shape: "sphere", radius: 0.36, stretch: [1.15, 0.85, 0.6], at: [x, -0.62, 0], color: "#FFFFFF" })),
+      ...[-0.22, 0.78].map((x): Part => ({ shape: "capsule", radius: 0.1, length: 1.15, at: [x, 0.02 + x * 0.12, 0], color: "#FFFFFF" })),
+      { shape: "capsule", radius: 0.2, length: 0.98, at: [0.28, 0.68, 0], turn: [0, 0, -83], color: "#FFFFFF" },
+    ],
+  },
   zed: {
     facesCamera: true,
     parts: [
@@ -1833,6 +1847,15 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   gagCheer: { shape: "star", from: { of: "kimi", name: "body", at: [0, 0.3, 0] }, spread: [0.16, 0.08, 0.16], colors: ["#FFC928", "#FFD95C", "#F2719F"], every: 0.07, life: 0.8, velocity: [0, 0.5, 0], drift: 0.45, size: [0.045, 0.02], opacity: [1, 0.7], glow: 0.6 },
   // A gleam at her horns.
   gagGleam: { shape: "sparkle", from: { of: "kimi", name: "head", at: [0.06, 0.2, 0.05] }, spread: [0.04, 0.03, 0.03], colors: ["#FFFFFF", "#FFF3C4"], every: 0.18, life: 0.5, velocity: [0, 0.05, 0], drift: 0.04, size: [0.1, 0.02], opacity: [1, 0.8], glow: 1 },
+  // --- Her own fun, with Mando out ---
+  // Music, rising all round her as she dances: big, for she's small, and it's what says this is a dance.
+  danceNotes: { shape: "note", from: { of: "kimi", name: "body", at: [0, 0.35, 0] }, spread: [0.34, 0.05, 0.2], colors: ["#7A4FE0", "#E0559A", "#2F8FD8"], every: 0.5, life: 2.2, velocity: [0, 0.42, 0], drift: 0.16, size: [0.1, 0.17], opacity: [1, 0.5], glow: 0.5, clearsIn: 0.5 },
+  // Her big finish, and a win at his game: stars flying out from her.
+  danceStars: { shape: "star", from: { of: "kimi", name: "body", at: [0, 0.25, 0] }, spread: [0.12, 0.1, 0.12], colors: ["#FFC928", "#FFD95C", "#F2719F"], every: 0.05, life: 0.9, velocity: [0, 0.35, 0], drift: 0.7, size: [0.065, 0.03], opacity: [1, 0.7], glow: 0.7 },
+  // Her "Z"s, in her own purple, drifting off to the side: straight up, they would be lost in the pictures over his bed.
+  kimiZs: { shape: "zed", from: { of: "kimi", name: "head", at: [0, 0.05, 0], above: 0.16 }, spread: [0.02, 0, 0.02], colors: ["#6A34E0"], every: 1.5, life: 3, velocity: [-0.15, 0.2, 0.11], drift: 0.03, size: [0.07, 0.16], opacity: [1, 0.6], glow: 0.5, clearsIn: 0.3 },
+  // A hiccup of flame in her sleep, straight up.
+  dreamFlame: { shape: "ball", from: SNOUT, spread: [0.012, 0.01, 0.012], colors: ["#FF8A3D", "#FFD45C", "#FF6A2B"], every: 0.012, life: 0.34, velocity: [0, 0.75, 0], drift: 0.12, size: [0.03, 0.075], opacity: [1, 0.5], glow: 1 },
 };
 
 /** News that can reach him on his phone, and the effects that burst from it. The rent has none: there's a banner for that (`moments`), and nothing on his phone. */
@@ -3039,6 +3062,13 @@ const KIMI_SPOTS = {
   besideMeal: { room: "kitchen", at: [0.5, -1.97], up: 0.78, facing: 92 },
   // Before the left of the TV, side-on to the audience, with what's in the middle of its dark screen in front of her.
   beforeTv: { room: "livingArea", at: [3.36, -0.5], up: 0.62, facing: 125 },
+  // --- Her own fun, with Mando out ---
+  // Over the controller on the coffee table, so that bending down puts her paws on it.
+  overController: { room: "livingArea", at: [1.06, 1.57], up: 0.56, facing: 36 },
+  // The middle of the living area, clear on every side, her face to the audience.
+  danceFloor: { room: "livingArea", at: [2.75, 1.15], up: 0.12, facing: 36 },
+  // On his pillow, so that she lies along it, her feet to the audience's side.
+  onPillow: { room: "bedroom", at: [-4.08, -3.5], up: 0.7, facing: 88 },
 } as const satisfies Record<string, KimiSpot>;
 
 /** The name of one of Kimi's spots. */
@@ -3059,6 +3089,9 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   "hangsUpsideDown", "drawsPlan", "clapsAway", "deflates", "tapsCross",
   // Her gags while she works on him (`KIMI_PERSUADING_GAGS`).
   "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver", "pomPoms", "dizzyLoop", "oneSpark", "faints", "ownRain", "sulksAway", "listRollsOff", "nextPage", "oneMoreThing",
+  // Her own fun, with Mando out, and the same for someone who asked for less motion.
+  "borrowsGame", "playsGame", "dances", "settlesDown", "napsOnBed", "wakesUp", "putsGameBack",
+  "playsGameCalmly", "dancesCalmly", "napsCalmly",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3140,6 +3173,29 @@ const FAILURES_POSE = { up: 0.13, side: 0.17, forward: -0.12, pitch: 8, nod: 10,
 
 /** When she claps in `clapsAway`: five times, harder and harder, and twice more once she's back. */
 const CLAPS = [0.3, 0.68, 1.06, 1.44, 1.82, 3.36, 3.7] as const;
+
+/** Her own fun goes on for as long as half an hour, so each goes round and round, in seconds: how long one round is, and when its high points come. */
+const GAME_ROUND = { every: 44, wins: 11.4 } as const;
+const DANCE = { every: 32, finish: 23.4 } as const;
+/** She turns round and lies down first. Then, each time round, counted from when she's `asleep`: she flies in her sleep, and a hiccup of flame wakes her. */
+const NAP = { asleep: 4.6, every: 34, flies: 9, hiccup: 22 } as const;
+/** One beat of the music she dances to. */
+const BEAT = 0.8;
+/** Her movements in one round of these: each comes again with the next. */
+const eachRound = (every: number, from: number, moves: readonly KimiMove[]): KimiMove[] => moves.map((move) => ({ ...move, every, after: from + (move.after ?? 0) }));
+const game = (moves: readonly KimiMove[]): KimiMove[] => eachRound(GAME_ROUND.every, 0, moves);
+const dance = (from: number, moves: readonly KimiMove[]): KimiMove[] => eachRound(DANCE.every, from, moves);
+const nap = (moves: readonly KimiMove[]): KimiMove[] => eachRound(NAP.every, NAP.asleep, moves);
+/** Into a turn with all of her, controller and all: to her right (+) or left. */
+const steer = (after: number, by: number, lasts: number): KimiMove[] => [
+  { part: "roll", by, shape: "hold", lasts, after },
+  { part: "side", by: -by * 0.003, shape: "hold", lasts, after },
+  { part: "headTilt", by: by * 0.5, shape: "hold", lasts, after },
+];
+/** Sunk into his seat. Her head is to the TV. */
+const IN_HIS_SEAT = { up: -0.1, pitch: -6, headTurn: 32, nod: -6, wingLift: -10 };
+/** Flat on her back on his pillow, her wings under her, and her face to the audience. */
+const ON_HIS_PILLOW = { pitch: -74, headTurn: -52, nod: 12, wingLift: -20 };
 
 const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   none: { listens: true },
@@ -3289,6 +3345,187 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "pitch", by: 14, shape: "loop", lasts: 0.7, after: 1, times: 2 },
     ],
   },
+  // --- Her own fun, with Mando out ---
+  // Nobody about? All of her leans to look one way and the other. Then down with her paws on the controller.
+  borrowsGame: {
+    pose: { wingLift: -10 },
+    wingSpeed: 0.8,
+    bob: 0.4,
+    moves: [
+      { part: "headTurn", by: 70, shape: "hold", lasts: 0.95, after: 0.15 },
+      { part: "roll", by: -20, shape: "hold", lasts: 0.95, after: 0.15 },
+      { part: "headTurn", by: -70, shape: "hold", lasts: 0.95, after: 1.15 },
+      { part: "roll", by: 20, shape: "hold", lasts: 0.95, after: 1.15 },
+      { part: "pitch", by: 44, shape: "hold", lasts: 0.9, snap: 0.3, after: 2.15 },
+    ],
+  },
+  // Into every turn with her whole body, a hop with every jump; right over on her side in a long one. Forward, closer and closer... won! Up in the air, round and round, and a wiggle as she comes down. The next time it goes wrong: flat on her back, feet up. A look at the ceiling. Up again, and this time she means it.
+  playsGame: {
+    pose: IN_HIS_SEAT,
+    wingSwing: 0.2,
+    sway: 0.4,
+    bob: 0,
+    moves: game([
+      ...steer(0.4, 24, 1.3),
+      ...steer(1.9, -24, 1.2),
+      { part: "up", by: 0.09, shape: "loop", lasts: 0.4, after: 3.3 },
+      { part: "up", by: 0.09, shape: "loop", lasts: 0.4, after: 3.9 },
+      ...steer(4.5, 50, 2.2),
+      { part: "wingsApart", by: -40, shape: "hold", lasts: 2.2, after: 4.5 },
+      ...steer(6.9, -20, 1),
+      // Closer and closer, shaking with it.
+      { part: "pitch", by: 30, shape: "hold", lasts: 3.4, snap: 2.2, back: 0.15, after: 8 },
+      { part: "forward", by: 0.1, shape: "hold", lasts: 3.4, snap: 2.2, back: 0.15, after: 8 },
+      { part: "nod", by: -16, shape: "hold", lasts: 3.4, snap: 2.2, back: 0.15, after: 8 },
+      { part: "side", by: 0.012, shape: "swing", lasts: 1.8, times: 14, after: 9.5 },
+      // Won.
+      { part: "up", by: 0.5, shape: "loop", lasts: 1, after: GAME_ROUND.wins },
+      { part: "spin", by: 360, shape: "turn", lasts: 0.9, after: GAME_ROUND.wins + 0.05 },
+      { part: "wingLift", by: 70, shape: "hold", lasts: 3.4, snap: 0.15, after: GAME_ROUND.wins },
+      { part: "up", by: 0.16, shape: "loop", lasts: 1.2, times: 3, after: GAME_ROUND.wins + 1.1 },
+      { part: "roll", by: 22, shape: "swing", lasts: 2.2, times: 4, after: GAME_ROUND.wins + 1.1 },
+      { part: "tail", by: 50, shape: "swing", lasts: 2.2, times: 5, after: GAME_ROUND.wins + 1.1 },
+      // Back to it.
+      ...steer(16, -26, 1.4),
+      ...steer(17.6, 26, 1.1),
+      { part: "up", by: 0.09, shape: "loop", lasts: 0.8, times: 2, after: 19 },
+      ...steer(20.2, -44, 1.9),
+      { part: "wingsApart", by: 40, shape: "hold", lasts: 1.9, after: 20.2 },
+      ...steer(22.4, 22, 1),
+      ...steer(23.6, -22, 0.9),
+      // Lost: over backwards.
+      { part: "up", by: 0.12, shape: "loop", lasts: 0.35, after: 24.9 },
+      { part: "pitch", by: -78, shape: "hold", lasts: 3.4, snap: 0.2, back: 0.25, after: 25.1 },
+      { part: "wingLift", by: -30, shape: "hold", lasts: 3.4, snap: 0.2, after: 25.1 },
+      { part: "tail", by: 45, shape: "swing", lasts: 1, times: 2, after: 26.6 },
+      { part: "up", by: 0.22, shape: "loop", lasts: 0.45, after: 28.3 },
+      // A shake of her head, and bent right over it.
+      { part: "headTurn", by: 40, shape: "swing", lasts: 0.8, times: 3, after: 28.9 },
+      { part: "pitch", by: 22, shape: "hold", lasts: 9, snap: 0.5, after: 30 },
+      { part: "forward", by: 0.08, shape: "hold", lasts: 9, snap: 0.5, after: 30 },
+      ...steer(30.8, 18, 0.7),
+      ...steer(31.6, -18, 0.7),
+      ...steer(32.4, 18, 0.7),
+      ...steer(33.2, -18, 0.7),
+      { part: "up", by: 0.12, shape: "loop", lasts: 1.2, times: 3, after: 34.2 },
+      ...steer(35.8, 46, 2.4),
+      // Phew.
+      { part: "pitch", by: -14, shape: "hold", lasts: 3, snap: 0.6, after: 39.6 },
+      { part: "stretch", by: -0.1, shape: "loop", lasts: 2.4, times: 2, after: 39.8 },
+    ]),
+  },
+  // Over the table, and down with it.
+  putsGameBack: { pose: { wingLift: -10 }, bob: 0.2, moves: [{ part: "pitch", by: 44, shape: "hold", lasts: 1, snap: 0.3 }] },
+  // Side to side, a hop to every beat; wings up and down, one against the other; two twirls. Side-on, and backwards across the floor with her head pecking. Her back to us, and her tail. Then low, lower... and up, round and round, stars and all, down with a wing in the air, and a bow.
+  dances: {
+    wingSwing: 0.3,
+    sway: 0.3,
+    bob: 0,
+    moves: [
+      ...dance(0, [
+        { part: "side", by: 0.24, shape: "swing", lasts: 8 * BEAT, times: 4 },
+        { part: "roll", by: -20, shape: "swing", lasts: 8 * BEAT, times: 4 },
+        { part: "up", by: 0.1, shape: "loop", lasts: 8 * BEAT, times: 16 },
+        { part: "wingLift", by: 25, shape: "hold", lasts: 8 * BEAT, snap: 0.3 },
+      ]),
+      ...dance(8 * BEAT, [
+        { part: "wingsApart", by: 70, shape: "swing", lasts: 4 * BEAT, times: 4 },
+        { part: "headTilt", by: 26, shape: "swing", lasts: 4 * BEAT, times: 4 },
+        { part: "roll", by: 12, shape: "swing", lasts: 4 * BEAT, times: 4 },
+        { part: "up", by: 0.12, shape: "loop", lasts: 4 * BEAT, times: 4 },
+      ]),
+      ...dance(12 * BEAT, [
+        { part: "spin", by: 720, shape: "turn", lasts: 2 * BEAT },
+        { part: "side", by: 0.3, shape: "loop", lasts: 4 * BEAT },
+        { part: "up", by: 0.22, shape: "loop", lasts: 2 * BEAT },
+        { part: "spin", by: -720, shape: "turn", lasts: 2 * BEAT, after: 2 * BEAT },
+        { part: "up", by: 0.22, shape: "loop", lasts: 2 * BEAT, after: 2 * BEAT },
+        { part: "wingLift", by: 45, shape: "hold", lasts: 4 * BEAT, snap: 0.2 },
+      ]),
+      // Backwards, side-on.
+      ...dance(16 * BEAT, [
+        { part: "spin", by: 90, shape: "hold", lasts: 6.4 * BEAT, snap: 0.25 },
+        { part: "side", by: -0.7, shape: "hold", lasts: 6.4 * BEAT, snap: 4.4 * BEAT, back: 1.6 * BEAT },
+        { part: "nod", by: 26, shape: "loop", lasts: 4.4 * BEAT, times: 9 },
+        { part: "wingLift", by: -35, shape: "hold", lasts: 4.6 * BEAT, snap: 0.3 },
+        { part: "roll", by: 8, shape: "swing", lasts: 4.4 * BEAT, times: 4 },
+      ]),
+      // Her back to us, and a look over her shoulder.
+      ...dance(22.4 * BEAT, [
+        { part: "spin", by: 180, shape: "hold", lasts: 5 * BEAT, snap: 0.3 },
+        { part: "tail", by: 65, shape: "swing", lasts: 4.4 * BEAT, times: 9, after: 0.3 },
+        { part: "roll", by: 14, shape: "swing", lasts: 4.4 * BEAT, times: 9, after: 0.3 },
+        { part: "headTurn", by: 80, shape: "hold", lasts: 2.4 * BEAT, snap: 0.3, after: 1.6 * BEAT },
+      ]),
+      // The big finish.
+      ...dance(DANCE.finish - 1.4, [
+        { part: "up", by: -0.06, shape: "hold", lasts: 1.4, snap: 0.9, back: 0.1 },
+        { part: "pitch", by: 18, shape: "hold", lasts: 1.4, snap: 0.9, back: 0.15 },
+        { part: "wingLift", by: -40, shape: "hold", lasts: 1.4, snap: 0.9, back: 0.1 },
+        { part: "up", by: 1, shape: "hold", lasts: 2.2, snap: 0.6, back: 0.55, after: 1.4 },
+        { part: "spin", by: 1080, shape: "turn", lasts: 1.6, after: 1.4 },
+        { part: "wingLift", by: 60, shape: "hold", lasts: 2, snap: 0.3, after: 1.4 },
+        // One wing up, one hip out, and held.
+        { part: "wingsApart", by: 75, shape: "hold", lasts: 2.2, snap: 0.12, after: 3.5 },
+        { part: "roll", by: 24, shape: "hold", lasts: 2.2, snap: 0.12, after: 3.5 },
+        { part: "headTilt", by: -26, shape: "hold", lasts: 2.2, snap: 0.12, after: 3.5 },
+        // A bow.
+        { part: "pitch", by: 52, shape: "hold", lasts: 1.6, snap: 0.4, after: 6.1 },
+        { part: "nod", by: 20, shape: "hold", lasts: 1.6, snap: 0.4, after: 6.1 },
+      ]),
+    ],
+  },
+  // Round and round on his pillow first, as a cat does; then over backwards.
+  settlesDown: {
+    wingSwing: 0.12,
+    wingSpeed: 0.5,
+    sway: 0.15,
+    bob: 0,
+    moves: [
+      { part: "nod", by: 26, shape: "hold", lasts: 3.4, snap: 0.3 },
+      { part: "spin", by: 720, shape: "turn", lasts: 2.8, after: 0.4 },
+      { part: "up", by: 0.05, shape: "loop", lasts: 2.8, times: 5, after: 0.4 },
+      { part: "up", by: 0.2, shape: "loop", lasts: 0.7, after: 3.3 },
+      // Held until what comes next (`napsOnBed`) has her lying there.
+      ...Object.entries(ON_HIS_PILLOW).map(([part, by]): KimiMove => ({ part: part as KimiGesturePart, by, shape: "hold", lasts: 4, snap: 0.3, after: 3.7 })),
+    ],
+  },
+  // She breathes slow and deep, and her tail twitches. She dreams she's flying: up she floats, wings going, over to one side, and down with a bump. Later a hiccup of flame wakes her: up on end, a look each way. Nothing. Down again.
+  napsOnBed: {
+    pose: ON_HIS_PILLOW,
+    wingSwing: 0.12,
+    wingSpeed: 0.5,
+    sway: 0.15,
+    bob: 0,
+    moves: [
+      // Breathing.
+      { part: "stretch", by: -0.16, shape: "loop", lasts: 3.4, every: 3.4, after: NAP.asleep },
+      { part: "up", by: 0.03, shape: "loop", lasts: 3.4, every: 3.4, after: NAP.asleep },
+      ...nap([
+        { part: "tail", by: 45, shape: "swing", lasts: 0.8, times: 3, after: 4.4 },
+        // Flying.
+        { part: "up", by: 0.42, shape: "hold", lasts: 5.6, snap: 1.6, back: 0.28, after: NAP.flies },
+        { part: "wingsApart", by: 30, shape: "swing", lasts: 4.8, times: 22, after: NAP.flies + 0.3 },
+        { part: "side", by: 0.16, shape: "swing", lasts: 4.6, times: 1, after: NAP.flies + 0.5 },
+        { part: "roll", by: 26, shape: "swing", lasts: 4.6, times: 1, after: NAP.flies + 0.5 },
+        { part: "up", by: 0.07, shape: "loop", lasts: 0.35, after: NAP.flies + 5.6 },
+        { part: "headTilt", by: 24, shape: "hold", lasts: 4, after: NAP.flies + 6.4 },
+        // Woken.
+        { part: "pitch", by: 70, shape: "hold", lasts: 3.2, snap: 0.12, back: 0.35, after: NAP.hiccup + 0.35 },
+        { part: "up", by: 0.2, shape: "loop", lasts: 0.4, after: NAP.hiccup + 0.35 },
+        { part: "wingLift", by: 60, shape: "hold", lasts: 1, snap: 0.1, after: NAP.hiccup + 0.35 },
+        { part: "headTurn", by: 65, shape: "hold", lasts: 0.8, snap: 0.12, after: NAP.hiccup + 1 },
+        { part: "headTurn", by: -65, shape: "hold", lasts: 0.8, snap: 0.12, after: NAP.hiccup + 1.9 },
+        { part: "tail", by: -45, shape: "swing", lasts: 0.8, times: 3, after: 29.5 },
+      ]),
+    ],
+  },
+  // Up on end at once, and a shake to get the sleep out.
+  wakesUp: { wingSwing: 0.4, bob: 0.3, moves: [{ part: "up", by: 0.28, shape: "loop", lasts: 0.5 }, { part: "wingLift", by: 60, shape: "hold", lasts: 0.7, snap: 0.1 }, { part: "headTurn", by: 45, shape: "swing", lasts: 0.7, times: 3, after: 0.4 }] },
+  // The three again, hardly moving: a slow lean now and then; a gentle sway; only her breath.
+  playsGameCalmly: { pose: IN_HIS_SEAT, wingSwing: 0.1, sway: 0.2, bob: 0, moves: [{ part: "roll", by: 9, shape: "swing", lasts: 7, every: 9, after: 1 }] },
+  dancesCalmly: { pose: { wingLift: 20 }, wingSwing: 0.1, sway: 0.3, bob: 0, moves: [{ part: "side", by: 0.07, shape: "swing", lasts: 4, every: 4 }, { part: "roll", by: -9, shape: "swing", lasts: 4, every: 4 }] },
+  napsCalmly: { pose: ON_HIS_PILLOW, wingSwing: 0, wingSpeed: 0, sway: 0, bob: 0, moves: [{ part: "stretch", by: -0.12, shape: "loop", lasts: 4, every: 4 }] },
   // --- Home alone (`KIMI_GAGS`) ---
   // She looks up at him in his cloud, leaning back to see. He's working! A dip to get going, one big slow loop, nose first, and then she hangs there with her chest out and looks round at us, as proud as if she'd done it herself.
   proudLoop: {
@@ -4646,6 +4883,25 @@ export interface KimiStage {
   readonly comesRound?: boolean;
   /** Near this point on the floor plan (nearer than `within` metres), she keeps at least `up` metres above the floor, so what she holds isn't in front of what's there. */
   readonly staysAbove?: { readonly at: FloorPoint; readonly within: number; readonly up: number };
+  /** What the room does for her once she's there, as for him (`LookChange.room`): the TV. */
+  readonly room?: readonly ReactionName[];
+  /** She stays at it for at least this many seconds, even if it's time for the next part. */
+  readonly atLeast?: number;
+  /** What changes as she goes on with it, over and over: from `after` seconds in, the same steps `every` so many seconds. The gesture's moves keep time with it. */
+  readonly round?: { readonly after: number; readonly every: number; readonly steps: readonly KimiGagStep[] };
+  /** For someone who asked for less motion: what she does instead, with no `round`. */
+  readonly calm?: Partial<Pick<KimiStage, "gesture" | "holds" | "effects">>;
+}
+
+/**
+ * What's left for her to do once the action is over, before she's on to
+ * anything else: `lasts` seconds once she's in her place for it. `caught`:
+ * only if it's over because he's home. What she had of his she brings back,
+ * from wherever she is; the rest only if she was in her place as it ended.
+ */
+export interface KimiAfter extends Omit<KimiStage, "from"> {
+  readonly lasts: number;
+  readonly caught?: boolean;
 }
 
 /**
@@ -4663,11 +4919,14 @@ const KIMI_FOUND_OUT: Readonly<Record<"caught" | "unseen", readonly KimiStage[]>
   unseen: [{ from: 0, at: "mando", gesture: "innocent" }],
 };
 
-/** How one of Kimi's actions looks: its parts (`onCouch`: other ones, for while he lies on the couch), and whether the fridge opens for her. */
+/** How one of Kimi's actions looks: its parts (`onCouch`: other ones, for while he lies on the couch), whether the fridge opens for her, and what she still does when it's over. */
 export interface KimiLook {
   readonly stages: readonly KimiStage[];
   readonly onCouch?: readonly KimiStage[];
   readonly usesFridge?: boolean;
+  readonly after?: readonly KimiAfter[];
+  /** It's only for while he's out (the rules see to that; here it's for the studio page and the tests). */
+  readonly whileOut?: boolean;
 }
 
 /** His work clothes: trousers folded underneath, his red shirt laid over them with its sleeves out and a cream collar, and the pizza cap in front. Too big for life: it's the sleeves that say "clothes" and the cap that says "work". */
@@ -4904,9 +5163,27 @@ const FAILURE_LIST: readonly Part[] = [
   ]),
 ];
 
-/** Something she holds. `unrolls`: it comes down from its top edge as she takes it out, and goes back up as she puts it away, over these many seconds. `worn`: it's on her body, and goes with it however she tips. */
+/** Her eyes, shut: a lid over each, and a line where it closes. Measured from her neck. */
+const SHUT_EYES: readonly Part[] = [1, -1].flatMap((side): Part[] => [
+  { shape: "sphere", radius: 0.024, stretch: [1, 1.05, 0.5], at: [side * 0.041, 0.1, 0.07], color: KIMI_COLORS.body },
+  { shape: "pipe", radius: 0.004, path: [[side * 0.022, 0.1, 0.084], [side * 0.041, 0.09, 0.083], [side * 0.058, 0.099, 0.07]], at: [0, 0, 0], color: KIMI_COLORS.eyes },
+]);
+
+/** His shirt over her as a blanket, as she lies on her back: thick over her belly, and spread out to each side. */
+const SHIRT_OVER_HER: readonly Part[] = [
+  { shape: "sphere", radius: 0.14, stretch: [1.05, 0.85, 0.75], at: [0, 0.085, 0.035], color: MANDO_COLORS.shirt },
+  { shape: "cushion", size: [0.4, 0.05, 0.24], corner: 0.5, puff: 0.5, at: [0, 0.06, -0.03], turn: [90, 0, 0], color: MANDO_COLORS.shirt },
+  ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.042, length: 0.08, at: [side * 0.2, 0.13, -0.02], turn: [0, 0, side * -52], color: MANDO_COLORS.shirt })),
+  ...([[0.06, 0.12, 0.125], [-0.07, 0.06, 0.12], [0.03, 0.02, 0.118], [-0.13, 0.13, 0.06], [0.135, 0.05, 0.055]] as const).flatMap(([x, y, z]): Part[] => [
+    { shape: "sphere", radius: 0.032, stretch: [1, 1, 0.45], at: [x, y, z], color: MANDO_COLORS.flower },
+    { shape: "sphere", radius: 0.012, at: [x, y, z + 0.013], color: MANDO_COLORS.flowerCentre },
+  ]),
+];
+
+/** Something she holds. `unrolls`: it comes down from its top edge as she takes it out, and goes back up as she puts it away, over these many seconds. `worn`: it's on her body, and goes with it however she tips. `face`: what comes with it on her head, measured from her neck. */
 export interface KimiHold extends PartGroup {
   readonly worn?: boolean;
+  readonly face?: readonly Part[];
   readonly unrolls?: { readonly opens: number; readonly shuts: number };
 }
 
@@ -5018,6 +5295,12 @@ const KIMI_HOLDS = {
       { shape: "box", size: [0.12, 0.26, 0.012], round: 0.005, at: [0.1, 0, 0.155], turn: [0, 22, 0], color: PAPER.white, glow: PAPER.whiteGlow },
     ],
   },
+  // --- Her own fun, with Mando out ---
+  // His controller up in both paws, wider than she is, and leaning with her. Tipped up, so its face shows from the side.
+  gamePad: { name: "gamePad", pivot: [0, 0.115, 0.165], turn: [38, 0, 0], worn: true, parts: PROPS.controller.parts },
+  // In bed under his shirt: awake, and asleep.
+  underShirt: { name: "underShirt", pivot: [0, 0, 0], worn: true, parts: SHIRT_OVER_HER },
+  underShirtAsleep: { name: "underShirtAsleep", pivot: [0, 0, 0], worn: true, parts: SHIRT_OVER_HER, face: SHUT_EYES },
 } as const satisfies Record<string, KimiHold>;
 export type KimiHoldName = keyof typeof KIMI_HOLDS;
 
@@ -5339,6 +5622,58 @@ const KIMI_LOOKS = {
   hideController: {
     stages: hiding("controller", "coffeeTable", "couchCushions", "carry", 0.7),
     onCouch: hiding("controller", "coffeeTable", "pastCouchArm", "carry", 0.7),
+  },
+  // --- Her own fun, with Mando out ---
+  // A look left, a look right, and his controller is hers: off to his seat with it, and the TV on. Caught, she freezes; and it goes back where it was.
+  playHisGame: {
+    whileOut: true,
+    stages: [
+      { from: 0, at: "overController", gesture: "borrowsGame", atLeast: 2.6, calm: { gesture: "none" } },
+      {
+        from: 0.001, at: "hisSeat", flying: "carry", gesture: "playsGame", takes: "controller", holds: "gamePad", room: ["tvGame"],
+        round: { after: 0, every: GAME_ROUND.every, steps: [{ after: GAME_ROUND.wins, effects: ["danceStars"] }, { after: GAME_ROUND.wins + 1.2 }] },
+        calm: { gesture: "playsGameCalmly" },
+      },
+    ],
+    after: [
+      { at: "hisSeat", gesture: "frozen", takes: "controller", holds: "gamePad", lasts: 0.8, caught: true },
+      { at: "overController", flying: "carry", gesture: "putsGameBack", takes: "controller", holds: "gamePad", lasts: 0.45 },
+    ],
+  },
+  // The whole living room is her dance floor.
+  danceAround: {
+    whileOut: true,
+    stages: [
+      {
+        from: 0, at: "danceFloor", gesture: "dances", effects: ["danceNotes"],
+        round: { after: 0, every: DANCE.every, steps: [{ after: DANCE.finish, effects: ["danceNotes", "danceStars"] }, { after: DANCE.finish + 1.2 }] },
+        calm: { gesture: "dancesCalmly" },
+      },
+    ],
+    after: [{ at: "danceFloor", gesture: "frozen", lasts: 0.8, caught: true }],
+  },
+  // On his pillow, under his shirt.
+  napOnHisBed: {
+    whileOut: true,
+    stages: [
+      { from: 0, at: "onPillow", gesture: "settlesDown", atLeast: NAP.asleep, calm: { gesture: "napsCalmly", holds: "underShirtAsleep", effects: ["kimiZs"] } },
+      {
+        from: 0.001, at: "onPillow", gesture: "napsOnBed", holds: "underShirtAsleep",
+        round: {
+          after: NAP.asleep,
+          every: NAP.every,
+          steps: [
+            { after: 0, effects: ["kimiZs"] },
+            { after: NAP.hiccup, effects: ["dreamFlame"] },
+            { after: NAP.hiccup + 0.35, holds: "underShirt" },
+            { after: NAP.hiccup + 3.4 },
+            { after: NAP.hiccup + 4.2, effects: ["kimiZs"] },
+          ],
+        },
+        calm: { gesture: "napsCalmly", effects: ["kimiZs"] },
+      },
+    ],
+    after: [{ at: "onPillow", gesture: "wakesUp", lasts: 1.1 }],
   },
 } satisfies Record<KimiActionName, KimiLook>;
 

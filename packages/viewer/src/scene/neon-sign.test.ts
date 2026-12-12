@@ -200,7 +200,7 @@ describe("the neon sign", () => {
     expect(pageCode).toContain('sign.follow(world, director.time, director.mandoAt !== "away", seconds);');
     expect(pageCode).toContain("source.subscribe(({ state }) => (world = state));");
     expect(studioCode).toContain('const signOn = address.has("sign");');
-    expect(studioCode).toContain("createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn })");
+    expect(studioCode).toContain("createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn");
     expect(studioCode.match(/signWorld = /g)).toHaveLength(2);
     expect(studioCode.match(/if \(signOn\) signWorld = update\.state;/g)).toHaveLength(2);
   });

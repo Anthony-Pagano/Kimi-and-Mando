@@ -91,7 +91,7 @@ export interface DirectorOptions {
   readonly random?: () => number;
   /** The neon sign is off (the studio page, unless asked for). Default: it's on. */
   readonly signOff?: boolean;
-  /** Says whether whoever is watching asked their browser for less motion: then his cloud stays where it is, and nobody has a gag. Asked every frame, so it can change. Default: never. */
+  /** Says whether whoever is watching asked their browser for less motion: then his cloud stays where it is, nobody has a gag, and Kimi has her own fun quietly. Asked every frame, so it can change. Default: never. */
   readonly calm?: () => boolean;
 }
 
@@ -412,7 +412,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const room = roomNow(
       world,
       now,
-      { settled: settled(), onFoot: onFoot(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight, signOff: options.signOff },
+      { settled: settled(), onFoot: onFoot(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRoom: flight.room, kimiRingLight: flight.ringLight, signOff: options.signOff },
       moods.kimi,
       visuals,
     );
@@ -627,6 +627,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
       mood: moods.kimi,
+      calm: calm(),
     });
     kimiProps.show({ holds: flight.holds, things: new Set([...left, ...(pickingUp ? [pickingUp] : []), ...flight.things]), gag: flight.inGag ?? aloneIn() });
     // His head's part in her gag, from its first moment; broken off, he looks back.

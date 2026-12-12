@@ -25,8 +25,11 @@ export const MANDO_SCRIPT: readonly string[] = [
 export const KIMI_SCRIPT: readonly string[] = [
   line({ thought: "Start gently.", speech: "Morning! Big day?", action: "talkToMando", mood: "calm", reflection: "He tried a little. I'll take it." }),
   line({ thought: "Let him be for a bit.", speech: "", action: "wait", mood: "calm", reflection: "Patience is all I have left." }),
+  line({ thought: "He's out. Nobody has to know.", speech: "", action: "playHisGame", mood: "calm", reflection: "I had a little fun too, when he was out." }),
   line({ thought: "Praise the small stuff.", speech: "That was actually great.", action: "encourageOrPraise", mood: "calm", reflection: "Praise works better than pushing." }),
   line({ thought: "He needs a plan.", speech: "Shift at two, film at six.", action: "makePlan", mood: "calm", reflection: "Plans help, when he reads them." }),
+  line({ thought: "An empty living room. Music on.", speech: "", action: "danceAround", mood: "calm", reflection: "I danced. I needed that." }),
+  line({ thought: "Just resting my eyes.", speech: "", action: "napOnHisBed", mood: "calm", reflection: "His bed is far too comfortable." }),
   line({ thought: "Ugh, again.", speech: "Rent, Mando. Rent.", action: "talkToMando", mood: "frustrated", reflection: "Sunday again, and here we are." }),
 ];
 

@@ -10,6 +10,7 @@ import { DIALS } from "../config/dials";
 import { findItems } from "../items/hidden-items";
 import { fireLuck, rollDay, rollWeek } from "../luck/weekly-luck";
 import { finishKimiAction } from "../kimi/kimi-actions";
+import { isFun } from "../kimi/kimi-catalogue";
 import { applyNeedRates } from "../needs/apply-need-rates";
 import { clamp } from "../util/clamp";
 import { rentDay, startMovingOut } from "./rent-day";
@@ -24,7 +25,7 @@ const MS_PER_MINUTE = 60 * 1000;
  * - mess builds slowly while he's awake at home,
  * - the clock moves forward by DIALS.time.tickMinutes,
  * - if his action's end time has come, it finishes and its results arrive,
- * - then the same for Kimi's action,
+ * - then the same for Kimi's action (her own fun also ends if he's just come home),
  * - if the weekly rent deadline has passed, rent day: the rent is taken or he's
  *   evicted, fortune moves and Kimi's points reset (rent-day.ts),
  * - after an eviction, moving out starts as soon as he's free,
@@ -66,7 +67,9 @@ export function tick(
   let step: StepResult = { world: moved, events: [] };
   if (activity !== null && activity.endsAt <= moved.time) step = finishAction(moved, random, findRandom);
   const kimiActivity = step.world.kimi.activity;
-  if (kimiActivity !== null && kimiActivity.endsAt <= moved.time) step = then(step, finishKimiAction(step.world));
+  // Her own fun is for while he's out: him walking in ends it.
+  const caught = kimiActivity !== null && isFun(kimiActivity.action) && step.world.mando.location !== "away";
+  if (kimiActivity !== null && (kimiActivity.endsAt <= moved.time || caught)) step = then(step, finishKimiAction(step.world));
   if (nextRentDue(world.time) <= moved.time) {
     step = then(step, rentDay(step.world));
     step = then(step, rollWeek(step.world, luckRandom));

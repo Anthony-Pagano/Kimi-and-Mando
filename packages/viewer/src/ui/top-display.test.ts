@@ -182,6 +182,15 @@ describe("the display along the top", () => {
     expect(points("energy")).toBe(1);
   });
 
+  it("starts the graphs over when it's told the day before, even an empty one: a new game isn't the old one going on", () => {
+    const { send, points } = display();
+    send(stateWith({ time: start.time }));
+    send(stateWith({ time: start.time + HOUR }));
+    // A page that stayed open: the new game starts later than the old one stopped.
+    send(stateWith({ time: start.time + 2 * HOUR }), undefined, []);
+    expect(points("energy")).toBe(1);
+  });
+
   it("puts the newest sample at the line's right edge and the scale's top at 100", () => {
     const { send, need } = display();
     send(stateWith({ needs: { hunger: 100 } }));

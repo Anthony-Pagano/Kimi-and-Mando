@@ -4,7 +4,7 @@ Everything is written in TypeScript, so the simulation, world server and 3D view
 
 - **Simulation and world server:** TypeScript on Node.js. Shared types define the world state, needs, actions, events and each agent's response (thought, speech, action).
 - **AI responses:** parsed and validated against those types (for example with Zod), so an invalid or impossible action is rejected before it reaches the world.
-- **Storage, from the memory stage:** Postgres, with vector search for memory retrieval later. For now (step 8) the world server saves one JSON file, `data/game.json`, behind a small `GameStore` interface (`load`, `save`), so Postgres can replace it without touching the rest.
+- **Storage, from the memory stage:** Postgres, with vector search for memory retrieval later. For now (step 8) the world server saves one JSON file, `data/game.json`, behind a small `GameStore` interface (`load`, `save`), so Postgres can replace it without touching the rest. The last game day, for viewers looking back, is a second file, `data/past-day.json`, which the game can do without.
 - **Viewer:** three.js in the browser, using the same types.
 - **Tests:** world rules (needs, actions, rent, the luck cap) are tested with no AI calls, using Vitest.
 - **Scripts:** tsx runs TypeScript scripts directly, such as the `npm run day` demo.

@@ -1,7 +1,8 @@
 // Turning a run into the messages the viewer receives (docs/design/server-protocol.md).
 // The run calls `tick` after every tick and `turn` after every turn; the feed
 // groups a tick's events with the turns they led to into one update, and keeps
-// the last game day of history for a viewer who connects late.
+// the last game day for a viewer who connects late: what happened, and the
+// world at every step.
 
 import {
   kimiResponseSchema,
@@ -10,6 +11,7 @@ import {
   type Clock,
   type LogEntry,
   type MindEntry,
+  type PastMoment,
   type ServerMessage,
   type Speed,
   type WorldEvent,
@@ -58,24 +60,28 @@ function entryTime(entry: LogEntry): number {
   return entry.reflection.at;
 }
 
-/** A feed starting at `initialSpeed`, with `history` (the last game day) carried over from before a restart. */
-export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntry[] = []) {
+/** A feed starting at `initialSpeed`, with the last game day (its history, and the world at every step) carried over from before a restart. */
+export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntry[] = [], initialPast: readonly PastMoment[] = []) {
   let speed = initialSpeed;
   let current: { state: WorldState; log: LogEntry[] } | null = null;
   let done: Update[] = [];
   let history: LogEntry[] = [...initialHistory];
+  let past: PastMoment[] = [...initialPast];
 
   const keepRecent = (now: number) => {
     const from = now - DIALS.viewer.backlogHours * MS_PER_HOUR;
     history = history.filter((entry) => entryTime(entry) >= from);
+    past = past.filter((moment) => moment.state.time >= from);
   };
-  // Entries join the history only when their update closes (is sent), so a
-  // viewer connecting mid-step never gets them twice: once in its backlog and
-  // again in the update that follows.
+  // A step joins the history and the past only when its update closes (is
+  // sent), so a viewer connecting mid-step never gets it twice: once in its
+  // hello and again in the update that follows.
   const close = (): Update | null => {
     if (current === null) return null;
-    const update: Update = { type: "update", state: current.state, clock: clockFor(current.state, speed), log: current.log };
-    history.push(...current.log);
+    const moment: PastMoment = { state: current.state, clock: clockFor(current.state, speed), log: current.log };
+    const update: Update = { type: "update", ...moment };
+    history.push(...moment.log);
+    past.push(moment);
     keepRecent(current.state.time);
     current = null;
     return update;
@@ -111,10 +117,10 @@ export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntr
     },
     /** Closes the update in progress (at the end of a run), or null if there is none. */
     flush: close,
-    /** What a viewer gets on connect: the world now and the last game day of history. */
+    /** What a viewer gets on connect: the world now and the last game day. */
     hello(world: WorldState): Hello {
       keepRecent(world.time);
-      return { type: "hello", protocol: PROTOCOL_VERSION, state: world, clock: clockFor(world, speed), backlog: [...history] };
+      return { type: "hello", protocol: PROTOCOL_VERSION, state: world, clock: clockFor(world, speed), backlog: [...history], past: [...past] };
     },
     setSpeed(next: Speed): void {
       speed = next;
@@ -122,6 +128,10 @@ export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntr
     /** The last game day of history, for saving. */
     history(): readonly LogEntry[] {
       return [...history];
+    },
+    /** The world at every step of the last game day, for saving. */
+    past(): readonly PastMoment[] {
+      return [...past];
     },
   };
 }

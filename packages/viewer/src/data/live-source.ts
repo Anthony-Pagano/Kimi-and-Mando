@@ -5,7 +5,7 @@
 // a speed change. If the connection drops, this tries again every few
 // seconds, and the next hello covers whatever was missed.
 
-import { PROTOCOL_VERSION, type ServerMessage, type Speed, type WorldState } from "@kimi-mando/shared";
+import { PROTOCOL_VERSION, type PastMoment, type ServerMessage, type Speed, type WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import { MINUTE_MS } from "./mock-script";
@@ -69,6 +69,16 @@ export function livePace(recent: readonly Arrival[], speed: Speed): number {
   const newest = recent.at(-1);
   if (!oldest || !newest || newest.realMs <= oldest.realMs) return 0;
   return (newest.gameMs - oldest.gameMs) / (newest.realMs - oldest.realMs);
+}
+
+/**
+ * How his needs went over the last game day, for their graphs: the server's
+ * hello has the whole world at every step of it. Empty for a new game, and
+ * left out only by a server from before it kept them.
+ */
+function needsBefore(past: readonly PastMoment[] | undefined): Pick<WorldUpdate, "needsBefore"> {
+  if (!past) return {};
+  return { needsBefore: past.map(({ state }) => ({ at: state.time, needs: state.mando.needs })) };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
@@ -165,7 +175,7 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
       greeted = true;
       setConnection("live");
       arrivals = [];
-      send({ state: message.state, clock: message.clock, log: [], backlog: message.backlog, ...timing(message.state, message.clock.speed) });
+      send({ state: message.state, clock: message.clock, log: [], backlog: message.backlog, ...needsBefore(message.past), ...timing(message.state, message.clock.speed) });
       return;
     }
     if (!greeted) return;

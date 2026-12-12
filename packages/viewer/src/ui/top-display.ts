@@ -131,7 +131,7 @@ function trendGraph(need: keyof Needs, visuals: Visuals) {
   const area = svgPart("polygon", {});
   const line = svgPart("polyline", { "stroke-width": trend.lineWidth });
   const dot = svgPart("circle", { r: trend.dotRadius, "stroke-width": trend.ring });
-  // With too little before now for a line (a live world's page opened not long ago), it says why.
+  // With too little before now for a line (a new game, or a server that has only just begun to keep the day), it says why.
   const hint = svgPart("text", { class: "hint", x: (left + right) / 2, y: heightOf(trend.hint.at, visuals), "text-anchor": "middle", "dominant-baseline": "central" }, "Fills in as you watch");
   svg.append(
     area,
@@ -280,7 +280,8 @@ export interface TopDisplay {
   readonly counts: HTMLElement;
   /**
    * Shows a world state, and adds its needs to the graphs. The clock says
-   * when the rent is due; `needsBefore` is how his needs went before it.
+   * when the rent is due; `needsBefore` is how his needs went before it, and
+   * the graphs start over from that.
    */
   show(state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[]): void;
 }
@@ -301,9 +302,13 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
   return {
     needs,
     counts,
-    show(state, clock, needsBefore = []) {
+    show(state, clock, needsBefore) {
       const { time, mando } = state;
-      for (const { at, needs } of needsBefore) samples.add(at, needs);
+      if (needsBefore) {
+        // The source's own day takes the place of what this page has seen: it's fuller, and after a new game it's another world's.
+        samples.clear();
+        for (const { at, needs } of needsBefore) samples.add(at, needs);
+      }
       samples.add(time, mando.needs);
       for (const { need, gauge } of gauges) gauge.show(time, mando.needs[need], samples.list());
       for (const { read, counter } of counters) counter.show(read(state));

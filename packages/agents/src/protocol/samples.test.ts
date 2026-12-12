@@ -19,6 +19,7 @@ describe("sampleRun: a scripted Sunday night, no AI", () => {
     const reflections = log.flatMap((e) => (e.kind === "reflection" ? [e.reflection.who] : []));
     expect(reflections).toEqual(["mando", "kimi"]);
     expect(hello.backlog).toEqual(log);
+    expect(hello.past).toEqual(updates.map(({ state, clock, log }) => ({ state, clock, log })));
   });
 
   it("sends one update per tick, five game minutes apart", async () => {

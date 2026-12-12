@@ -59,9 +59,27 @@ export interface Clock {
   readonly week: number;
 }
 
+/** One step of the past: what the update sent at the time said. */
+export interface PastMoment {
+  readonly state: WorldState;
+  readonly clock: Clock;
+  readonly log: readonly LogEntry[];
+}
+
 export type ServerMessage =
-  /** Sent once on connect: the world now, and the last game day of history so a late viewer can catch up. */
-  | { readonly type: "hello"; readonly protocol: number; readonly state: WorldState; readonly clock: Clock; readonly backlog: readonly LogEntry[] }
+  /**
+   * Sent once on connect: the world now, and the last game day so a late viewer can catch up.
+   * `backlog` is what happened, and `past` the whole world at every step, for looking back.
+   * Both are oldest first. `past` can reach less far back: it starts when the server first kept it.
+   */
+  | {
+      readonly type: "hello";
+      readonly protocol: number;
+      readonly state: WorldState;
+      readonly clock: Clock;
+      readonly backlog: readonly LogEntry[];
+      readonly past: readonly PastMoment[];
+    }
   /** Sent after every tick: the world after it, and that tick's events followed by the turns they led to. */
   | { readonly type: "update"; readonly state: WorldState; readonly clock: Clock; readonly log: readonly LogEntry[] };
 

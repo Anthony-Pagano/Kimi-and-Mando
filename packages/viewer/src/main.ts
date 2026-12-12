@@ -124,6 +124,7 @@ renderer.setAnimationLoop((now) => {
   director.tick(seconds);
   daylight.show(director.time, seconds);
   beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight }, director.cloud.there);
+  topDisplay.at(director.time);
   sign.follow(world, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.
@@ -158,6 +159,6 @@ followWorld(source, history, { director, bubbles });
 source.subscribe(({ state }) => (world = state));
 // How he is and what he has, along the top, follow every update too, from
 // either source; and with `?stats`, what's behind the scenes, for the author.
-addTopDisplay(bubbleLayer.domElement, source, VISUALS);
+const topDisplay = addTopDisplay(bubbleLayer.domElement, source, VISUALS);
 addBehindScenes(container, source, address, VISUALS);
 source.start();

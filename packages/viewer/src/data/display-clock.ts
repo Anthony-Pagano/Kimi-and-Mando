@@ -43,13 +43,13 @@ export function createDisplayClock(): DisplayClock {
   }
 
   return {
-    receive({ state, pace, until }, realMs) {
+    receive({ state, pace, until, ago = 0 }, realMs) {
       const activity = state.mando.activity;
       const action = activity ? `${activity.action} ${activity.startedAt}` : "none";
       const goesOn = last !== null && last.action === action && state.time >= last.time;
       const from = goesOn ? Math.max(state.time, now(realMs)!) : state.time;
       // No pace given: the time stays where the update put it.
-      last = { time: state.time, pace: pace ?? 0, until: until ?? Infinity, realMs, from, action };
+      last = { time: state.time, pace: pace ?? 0, until: until ?? Infinity, realMs: realMs - ago, from, action };
     },
     now,
     get pace() {

@@ -12144,6 +12144,8 @@ export const VISUALS = {
   displayClock: {
     /** Watching live: how far past the last update the shown time may run, in game minutes (about two of the world's 5-minute ticks). */
     maxAheadMinutes: 10,
+    /** Watching live in real time: the page opens somewhere between two of the world's steps, and this is how far on from the last one it may begin, in game minutes (one step). */
+    stepMinutes: 5,
     /** Watching live in fast-forward: how many recent updates its pace is measured over. */
     paceSamples: 4,
   },

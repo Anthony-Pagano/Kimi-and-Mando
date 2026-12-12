@@ -38,13 +38,13 @@ function display() {
   const { source, send } = fakeSource();
   const bubbles = document.createElement("div");
   container.append(bubbles);
-  addTopDisplay(bubbles, source, VISUALS);
+  const { at } = addTopDisplay(bubbles, source, VISUALS);
   const need = (name: keyof Needs) => container.querySelector<HTMLElement>(`[data-need="${name}"]`)!;
   const gauge = (name: keyof Needs) => need(name).querySelector("button")!;
   const count = (name: string) => container.querySelector<HTMLElement>(`[data-count="${name}"]`)!;
   /** How many samples the need's graph is drawn through. */
   const points = (name: keyof Needs) => need(name).querySelector("polyline")!.getAttribute("points")!.split(" ").filter(Boolean).length;
-  return { bubbles, send, need, gauge, count, points };
+  return { bubbles, send, at, need, gauge, count, points };
 }
 
 describe("the display along the top", () => {
@@ -157,6 +157,25 @@ describe("the display along the top", () => {
       send({ ...start, coins: 80 }, clock(10));
       expect(count("rent").classList.contains("bad")).toBe(true);
       expect(count("rent").classList.contains("good")).toBe(false);
+    });
+
+    it("counts down with the game time on show, between updates too, and each update begins at its own time", () => {
+      const { send, at, count } = display();
+      const due = (): string => part(count("rent"), ".due").textContent!;
+      // Nothing to show yet.
+      at(null);
+      send({ ...start, coins: 30 }, clock(1));
+      expect(due()).toBe("70 to go, due in 1 h");
+      at(start.time + 4 * 60_000);
+      expect(due()).toBe("70 to go, due in 56 min");
+      // Past the hour, while the world's next step is slow to come.
+      at(start.time + HOUR + 60_000);
+      expect(due()).toBe("70 to go, due in 0 min");
+      // To another moment: its own time, wherever the shown one had got to.
+      send({ ...start, coins: 30, time: start.time - HOUR }, clock(1));
+      expect(due()).toBe("70 to go, due in 2 h");
+      at(start.time - HOUR);
+      expect(due()).toBe("70 to go, due in 2 h");
     });
 
     it("opens a card with what's at stake and how they've done so far", () => {

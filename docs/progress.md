@@ -266,6 +266,8 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - The room remembers: up to eight heaps of mess, by the world's mess number and off every way he walks, and the meals Kimi prepped, in the fridge.
   - Night, dawn, day and evening, by the shown game time (`src/scene/daylight.ts`), with three lamps and a window. The studio page takes `time=22:00`.
   - His phone bursts with hearts, arrows or a grey puff when his followers answer (`src/characters/event-pops.ts`), and he stays to see it. The made-up day has him check his stats at 21:20. The studio page takes `pop=viral` (or decent, flop, gained, noGain).
+  - Small fixes: half as many dish bubbles, away from his face and the plate; Kimi's cloth right under her as she cleans.
+  - Known: a burst is small from the audience's camera: its colour and shape read, not how many there are.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

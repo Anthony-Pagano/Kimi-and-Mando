@@ -1204,12 +1204,13 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   // They drift off to his right, clear of his face.
   dishBubbles: {
     shape: "ball",
-    from: { of: "furniture", name: "sink.water", at: [0, 0.09, 0.02] },
-    spread: [0.28, 0.02, 0.1],
+    // Out of the left of the sink and away to the left, so they cross neither his mouth nor the plate.
+    from: { of: "furniture", name: "sink.water", at: [0.22, 0.09, 0.02] },
+    spread: [0.12, 0.02, 0.1],
     colors: ["#BFE3F2", "#F7C6D9", "#D9CCF5", "#FFFFFF"],
-    every: 0.16,
+    every: 0.32,
     life: 2.8,
-    velocity: [-0.2, 0.34, 0.06],
+    velocity: [-0.3, 0.3, 0.06],
     drift: 0.1,
     size: [0.04, 0.085],
     opacity: [0.85, 0.5],
@@ -1322,7 +1323,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     glow: 0.15,
   },
   // New followers: green arrows up, one after another.
-  popArrows: { ...FROM_HIS_PHONE, shape: "arrow", spread: [0.02, 0.02, 0.02], colors: ["#2FA85C"], every: 0.35, burst: 4, velocity: [0.7, 0.2, 0.15], drift: 0.04, size: [0.09, 0.11] },
+  popArrows: { ...FROM_HIS_PHONE, shape: "arrow", spread: [0.02, 0.02, 0.02], colors: ["#2FA85C"], every: 0.35, burst: 4, velocity: [0.7, 0.42, 0.1], drift: 0.04, size: [0.09, 0.11] },
 };
 
 /** What can burst from his phone, and the effects it's made of. */
@@ -2030,7 +2031,7 @@ const KIMI_SPOTS = {
   // Where she gets his work clothes: the corner of the bed, clear of him asleep in it.
   clothes: { room: "bedroom", at: [-3.66, -1.98], up: 0.92, facing: 60 },
   // In front of the open door, not behind it, where the clothes go on the floor.
-  byFrontDoor: { room: "livingArea", at: [4.5, 3.35], up: 0.33, facing: 30 },
+  byFrontDoor: { room: "livingArea", at: [4.05, 3.5], up: 0.33, facing: 30 },
   // Over the controller on the coffee table, and where she hides it: down behind the end cushion of the couch, or past its far arm when he's lying there.
   coffeeTable: { room: "livingArea", at: [1.15, 1.7], up: 0.6, facing: 36 },
   couchCushions: { room: "livingArea", at: [-0.42, 2.5], up: 0.92, facing: 300 },
@@ -2538,8 +2539,8 @@ const KIMI_HOLDS = {
     pivot: [0, -0.16, 0.02],
     parts: [{ shape: "box", size: [0.18, 0.18, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }],
   },
-  // Flat under her, on the floor she's cleaning.
-  cloth: { name: "cloth", pivot: [0, -0.2, 0.1], parts: [{ shape: "box", size: [0.26, 0.03, 0.2], round: 0.014, at: [0, 0, 0], color: "#FFD23F" }] },
+  // Under her claws, on the floor she's cleaning.
+  cloth: { name: "cloth", pivot: [0, -0.13, 0.05], parts: [{ shape: "box", size: [0.26, 0.03, 0.2], round: 0.014, at: [0, 0, 0], color: "#FFD23F" }] },
   mealOpen: { name: "mealOpen", pivot: [0, -0.2, 0.02], parts: MEAL_OPEN },
   mealShut: { name: "mealShut", pivot: [0, -0.22, 0.02], parts: MEAL_SHUT },
   workPile: { name: "workPile", pivot: [0, -0.33, 0.02], parts: WORK_PILE },
@@ -2581,7 +2582,7 @@ const KIMI_THINGS = {
   mealShut: { at: [0.86, 0.7, -1.95], turn: [0, 15, 0], parts: MEAL_SHUT },
   // His work clothes: where she finds them, on the corner of the bed, and laid out by the front door.
   clothesOnBed: { at: [-3.66, 0.585, -1.98], turn: [0, 60, 0], parts: WORK_PILE },
-  workClothes: { at: [4.5, 0, 3.35], turn: [0, 30, 0], parts: WORK_PILE },
+  workClothes: { at: [4.05, 0, 3.5], turn: [0, 30, 0], parts: WORK_PILE },
   // A folded card standing on the kitchen table, with a blue bottom edge.
   noteCard: {
     at: [3.5, 0.78, -3.3],
@@ -3027,7 +3028,7 @@ const CHARACTERS = {
      */
     rounds: {
       places: [[-2.8, -0.8], [-4.6, -0.8], [-4.2, 3], [-2.8, 2.3], [1.8, 3.2], [3, 0.5], [4.8, -2], [2.6, -2.6]] as readonly FloorPoint[],
-      up: 0.22,
+      up: 0.15,
       stays: 2.4,
       scrubs: 1.5,
       clearOfMando: 0.8,

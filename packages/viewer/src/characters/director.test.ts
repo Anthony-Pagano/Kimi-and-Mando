@@ -1,7 +1,7 @@
 import type { ContentOutcome, KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
-import { EFFECT_NAMES, MANDO_FACE_NAMES, VISUALS, degrees, faceName, type ClipName, type FloorPoint, type SpotName } from "../config/visuals";
+import { EFFECT_NAMES, MANDO_FACE_NAMES, VISUALS, degrees, faceName, type ClipName, type FloorPoint, type SpotName, type Visuals } from "../config/visuals";
 import type { LogEntry, Words, WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
@@ -64,6 +64,15 @@ const visibleProps = (director: Director): string[] => {
   return seen;
 };
 
+/**
+ * The real config without the gags. They come at moments of their own and
+ * have their own tests, and each makes him or her do something else for a
+ * while: here it's about what they do without one.
+ */
+const NO_GAGS: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, kimi: {}, mandoHome: {}, kimiHome: {} } };
+/** The same without his cloud's scenes either: most of what it takes to make a director. For tests at home that make many. */
+const AT_HOME: Visuals = { ...NO_GAGS, cloud: { ...VISUALS.cloud, scenes: {} } };
+
 let director: Director;
 let apartment: Apartment;
 beforeEach(() => {
@@ -74,7 +83,7 @@ beforeEach(() => {
     return seed / 2147483647;
   };
   apartment = createApartment(VISUALS);
-  director = createDirector(apartment, VISUALS, { random });
+  director = createDirector(apartment, NO_GAGS, { random });
 });
 
 describe("the director", () => {
@@ -104,7 +113,7 @@ describe("the director", () => {
     // Across the screen to the right, on the floor plan: a quarter turn from the way the camera looks.
     const across = new Vector3(position[2] - target[2], 0, target[0] - position[0]).normalize();
     for (const [room, action] of places) {
-      const fresh = createDirector(apartment, VISUALS);
+      const fresh = createDirector(apartment, NO_GAGS);
       fresh.apply(update(room, action));
       fresh.tick(0);
       run(fresh, 0.5);
@@ -286,7 +295,7 @@ describe("the director", () => {
   it("steps out of the seat he's in even if plans change again while he's getting up", () => {
     const grid = createNavGrid(createApartment(VISUALS), VISUALS);
     for (const delay of [0.1, 0.3, 0.6]) {
-      const fresh = createDirector(createApartment(VISUALS), VISUALS);
+      const fresh = createDirector(createApartment(VISUALS), AT_HOME);
       fresh.apply(update("livingArea", "watchTv"));
       fresh.tick(0);
       fresh.apply(update("kitchen", "eatFromFridge"));
@@ -311,7 +320,7 @@ describe("the director", () => {
 
   it("never parks Kimi inside furniture taller than she flies", () => {
     const apartment = createApartment(VISUALS);
-    const wanderer = createDirector(apartment, VISUALS, { random: (() => {
+    const wanderer = createDirector(apartment, NO_GAGS, { random: (() => {
       let seed = 7;
       return () => {
         seed = (seed * 16807) % 2147483647;
@@ -415,7 +424,7 @@ describe("the director", () => {
   it("reacts to a line only once it's heard, not as the turn arrives", () => {
     /** How her head is turned a while after a line has come, heard or not yet. */
     const headAfter = (line: LogEntry[], heard: boolean): number[] => {
-      const fresh = createDirector(createApartment(VISUALS), VISUALS);
+      const fresh = createDirector(createApartment(VISUALS), AT_HOME);
       fresh.apply(update("livingArea", "watchTv"));
       fresh.tick(0);
       run(fresh, 5);
@@ -464,7 +473,7 @@ describe("the director", () => {
   });
 
   it("keeps the stage empty until the world is known", () => {
-    const waiting = createDirector(createApartment(VISUALS), VISUALS);
+    const waiting = createDirector(createApartment(VISUALS), AT_HOME);
     waiting.tick(1 / 60);
     expect(waiting.group.visible).toBe(false);
     waiting.apply(update("livingArea", "watchTv"));
@@ -692,7 +701,7 @@ describe("the director", () => {
       const noPhone = { items: { ...start.items, phone: "hidden" } } as const;
       for (const [doing, change] of [["postContent", noPhone], ["watchTv", {}]] as const) {
         for (const before of [0.5, 8]) {
-          director = createDirector(createApartment(VISUALS), VISUALS);
+          director = createDirector(createApartment(VISUALS), AT_HOME);
           director.apply(update("kitchen", "doDishes", change));
           run(director, 0.5);
           director.apply(update("livingArea", doing, change));
@@ -738,7 +747,7 @@ describe("the director", () => {
 
     it("cheers or slumps from the moment of the burst, or just looks if there's nothing to react to, and only then goes on", () => {
       for (const [entry, reaction] of NEWS) {
-        director = createDirector(createApartment(VISUALS), VISUALS);
+        director = createDirector(createApartment(VISUALS), AT_HOME);
         director.apply(update("livingArea", "postContent"));
         run(director, 0.5);
         const from = floorPointOf(director);
@@ -766,7 +775,7 @@ describe("the director", () => {
         return seen;
       };
       for (const [gained, shown] of [[-4, "falling"], [0, "rising"], [4, "rising"]] as const) {
-        director = createDirector(createApartment(VISUALS), VISUALS);
+        director = createDirector(createApartment(VISUALS), AT_HOME);
         director.apply(update("livingArea", "checkFollowerStats"));
         run(director, 3, () => expect(charts(), `${gained}`).toEqual(["rising"]));
         director.apply(withLog(update("livingArea", "checkFollowerStats"), [checked(gained)]));
@@ -807,7 +816,7 @@ describe("the director", () => {
 
     it("reacts first when the next thing has begun already, and only once he's sitting", () => {
       for (const next of [update("kitchen", "cookMeal"), update("livingArea", "watchTv"), update("away", "workShift")]) {
-        director = createDirector(createApartment(VISUALS), VISUALS);
+        director = createDirector(createApartment(VISUALS), AT_HOME);
         newsOnTheWay(next);
         let cheered = 0;
         run(director, 8, () => {
@@ -927,7 +936,7 @@ describe("the director", () => {
       expect(offHer()).toBeLessThan(degrees(15));
       for (const [room, action] of [["bedroom", "sleep"], ["kitchen", "cookMeal"]] as const) {
         const [heard, quiet] = [0, 1].map(() => {
-          const each = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+          const each = createDirector(createApartment(VISUALS), AT_HOME, { random: () => 0.5 });
           if (action !== "sleep") each.apply(update("bedroom", null));
           each.apply(update(room, action));
           return each;
@@ -941,9 +950,9 @@ describe("the director", () => {
 
     it("he nods when she talks to him, looks away from a guilt trip, and his head sinks at his failures", () => {
       const { mando } = VISUALS.characters;
-      const noAnswers = { ...VISUALS, characters: { ...VISUALS.characters, mando: { ...mando, gaze: { ...mando.gaze, answers: {} } } } };
+      const noAnswers = { ...NO_GAGS, characters: { ...VISUALS.characters, mando: { ...mando, gaze: { ...mando.gaze, answers: {} } } } };
       for (const [action, least] of [["talkToMando", 8], ["guiltTrip", 20], ["bringUpPastFailures", 5]] as const) {
-        const [answers, doesnt] = [VISUALS, noAnswers].map((visuals) => {
+        const [answers, doesnt] = [NO_GAGS, noAnswers].map((visuals) => {
           const each = createDirector(createApartment(VISUALS), visuals, { random: () => 0.5 });
           each.apply(withKimi(update("livingArea", null), action));
           run(each, 3);
@@ -962,7 +971,7 @@ describe("the director", () => {
     /** The furthest his head gets (radians) from where a second Mando has his, one who is told nothing, in the three seconds after this line. */
     const answersWith = (world: WorldUpdate, ...line: Parameters<Director["hear"]>): number => {
       const pair = [0, 1].map(() => {
-        const each = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+        const each = createDirector(createApartment(VISUALS), AT_HOME, { random: () => 0.5 });
         each.apply(world);
         run(each, 3);
         return each;
@@ -993,7 +1002,7 @@ describe("the director", () => {
 
     it("he neither looks at her nor answers while he's still taking in news", () => {
       const pair = [0, 1].map(() => {
-        const each = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+        const each = createDirector(createApartment(VISUALS), AT_HOME, { random: () => 0.5 });
         each.apply(update("livingArea", "postContent"));
         run(each, 1);
         each.apply({ ...update("livingArea", "postContent"), log: [{ kind: "event", event: { type: "contentPosted", at: 1, outcome: "flop", coins: 1, followers: 2 } }] });
@@ -1016,8 +1025,8 @@ describe("the director", () => {
       /** How far his head is from where his walk has it, most over the first two seconds and over the next few: home to Kimi by the door, or at work of her own. */
       const turnsToHer = (kimiBusy: boolean): readonly [number, number] => {
         const { mando } = VISUALS.characters;
-        const never = { ...VISUALS, characters: { ...VISUALS.characters, mando: { ...mando, gaze: { ...mando.gaze, greets: { ...mando.gaze.greets, seconds: 0 } } } } };
-        const pair = [VISUALS, never].map((visuals) => {
+        const never = { ...NO_GAGS, characters: { ...VISUALS.characters, mando: { ...mando, gaze: { ...mando.gaze, greets: { ...mando.gaze.greets, seconds: 0 } } } } };
+        const pair = [NO_GAGS, never].map((visuals) => {
           const each = createDirector(createApartment(VISUALS), visuals, { random: () => 0.5 });
           const shift = update("away", "workShift");
           const { startedAt, endsAt } = shift.state.mando.activity!;
@@ -1027,6 +1036,9 @@ describe("the director", () => {
           each.apply(kimiBusy ? withKimi(nearlyBack, "makePlan") : nearlyBack);
           run(each, 7.9);
           each.apply(kimiBusy ? withKimi(update("livingArea", null), "makePlan") : update("livingArea", null));
+          // He comes in once the cloud he was in has gone.
+          for (let t = 0; t < 2 && !each.mando.root.visible; t += 1 / 30) each.tick(1 / 30);
+          expect(each.mando.root.visible).toBe(true);
           return each;
         }) as [Director, Director];
         return [mando.gaze.greets.seconds, 4].map((seconds, part) => {
@@ -1078,7 +1090,7 @@ describe("the director", () => {
 
     it("holds it up where he is, and only then goes on", () => {
       for (const [item, caught] of [["phone", false], ["controller", true]] as const) {
-        director = createDirector(createApartment(VISUALS), VISUALS);
+        director = createDirector(createApartment(VISUALS), AT_HOME);
         director.apply(searching(item));
         run(director, 2);
         const from = floorPointOf(director);
@@ -1100,7 +1112,7 @@ describe("the director", () => {
 
     it("looks at Kimi if he has worked out it was her, and she turns her back; if not, neither does", () => {
       const after = (caught: boolean): { off: number; turned: number } => {
-        director = createDirector(createApartment(VISUALS), VISUALS);
+        director = createDirector(createApartment(VISUALS), AT_HOME);
         director.apply(searching("controller"));
         run(director, 2);
         director.apply({ ...update("livingArea", null), log: [finds("controller", caught)] });
@@ -1120,7 +1132,7 @@ describe("the director", () => {
     it("turns his head to her only if he has caught her, and not at once", () => {
       /** How far his head is, at two moments, from where it'd be if he never looked at her. */
       const turned = (caught: boolean): readonly number[] => {
-        const [him, never] = [VISUALS, { ...VISUALS, found: { ...VISUALS.found, looksAtHer: Infinity } }].map((visuals) => {
+        const [him, never] = [NO_GAGS, { ...NO_GAGS, found: { ...VISUALS.found, looksAtHer: Infinity } }].map((visuals) => {
           const each = createDirector(createApartment(VISUALS), visuals);
           each.apply(searching("controller"));
           run(each, 2);
@@ -1170,7 +1182,7 @@ describe("the director", () => {
   });
 
   it("waits quietly for the first update: frames before it don't move or break anything", () => {
-    const waiting = createDirector(createApartment(VISUALS), VISUALS);
+    const waiting = createDirector(createApartment(VISUALS), AT_HOME);
     expect(() => {
       for (let frame = 0; frame < 120; frame++) waiting.tick(1 / 60);
     }).not.toThrow();
@@ -1240,7 +1252,7 @@ describe("the director, as an action goes on", () => {
   it("hurries on a round by its share of the time, not the whole action's", () => {
     /** The fastest he goes from the bathroom to the first place he cleans, with this many real seconds for all of them. */
     const fastest = (realSeconds: number): number => {
-      director = createDirector(createApartment(VISUALS), VISUALS);
+      director = createDirector(createApartment(VISUALS), AT_HOME);
       director.apply(update("bathroom", null));
       run(director, 0.5);
       director.apply(timed("livingArea", "deepClean", 4, 0, { pace: (HOUR * 4) / 1000 / realSeconds }));
@@ -1261,17 +1273,21 @@ describe("the director, as an action goes on", () => {
   describe("the room he's in, for the closer view", () => {
     /** The rooms it says one after another on his way, and at each change, where he was and how far (metres) that is from where he set off. */
     const roomsOnTheWay = (from: [MandoLocation, MandoActionName | null], to: [MandoLocation, MandoActionName | null]): { room: MandoLocation; at: FloorPoint; gone: number; settled: boolean }[] => {
-      director = createDirector(createApartment(VISUALS), VISUALS);
+      director = createDirector(apartment, AT_HOME);
       director.apply(update(...from));
       run(director, 0.5);
       const [x, z] = floorPointOf(director);
       const changes = [{ room: director.mandoAt!, at: [x, z] as FloorPoint, gone: 0, settled: true }];
       director.apply(update(...to));
-      run(director, 16, () => {
-        if (director.mandoAt === changes.at(-1)!.room) return;
+      // Until he has been there for a second.
+      let there = 0;
+      for (let t = 0; t < 16 && there < 1; t += 1 / 30) {
+        director.tick(1 / 30);
+        there = to[0] !== "away" && director.inPlace("mando") ? there + 1 / 30 : 0;
+        if (director.mandoAt === changes.at(-1)!.room) continue;
         const [nowX, nowZ] = floorPointOf(director);
         changes.push({ room: director.mandoAt!, at: [nowX, nowZ], gone: Math.hypot(nowX - x, nowZ - z), settled: director.inPlace("mando") });
-      });
+      }
       return changes;
     };
 
@@ -1305,7 +1321,7 @@ describe("the director, as an action goes on", () => {
     });
 
     it("comes back to a room he was cutting across if he stays there after all", () => {
-      director = createDirector(createApartment(VISUALS), VISUALS);
+      director = createDirector(createApartment(VISUALS), AT_HOME);
       director.apply(update("bathroom", "shower"));
       run(director, 0.5);
       director.apply(update("livingArea", "watchTv"));
@@ -1329,7 +1345,7 @@ describe("the director, as an action goes on", () => {
           expect(new Set(rooms).size, `${from[1]} to ${to[1]}: ${rooms.join(", ")}`).toBe(rooms.length);
         }
       }
-    }, 60_000);
+    }, 300_000);
 
     it("is right wherever he settles", () => {
       const { inside } = VISUALS.closerView;

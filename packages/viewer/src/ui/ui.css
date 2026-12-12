@@ -558,6 +558,10 @@
   font: var(--stats-font-size) / 1.35 system-ui, sans-serif;
   pointer-events: none;
 }
+/* The apartment is offline: what they say may be old. */
+:has(> .live-status.offline) > :is(.needs, .counts) {
+  opacity: var(--stats-offline);
+}
 /* Two by two, in the empty corner: in one row they'd reach the bed, and what he says there. */
 .needs {
   left: var(--stats-inset);

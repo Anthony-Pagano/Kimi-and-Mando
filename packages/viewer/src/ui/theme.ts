@@ -34,6 +34,7 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--touch": px(touch),
     "--stats-inset": px(stats.inset),
     "--stats-font-size": px(stats.fontSize),
+    "--stats-offline": String(stats.offline),
     "--stats-picture": px(stats.picture.wide),
     "--stats-picture-narrow": px(stats.picture.narrow),
     "--stats-bar": px(stats.bar.wide),

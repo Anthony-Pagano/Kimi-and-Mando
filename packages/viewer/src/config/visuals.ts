@@ -12063,6 +12063,8 @@ export const VISUALS = {
     inset: 16,
     /** Text size; the gaps are in proportion to it. */
     fontSize: 14,
+    /** How solid the display is while the apartment is offline, as what it says may be old (1: as ever). */
+    offline: 0.45,
     /** The pictures' size, on a wide screen and on a narrow one (a phone). */
     picture: { wide: 42, narrow: 30 },
     /** A need's bar: how long (on a wide screen and a narrow one), and how thick. */
@@ -12136,6 +12138,8 @@ export const VISUALS = {
     url: "ws://127.0.0.1:8787/",
     /** Seconds between tries when the connection drops. */
     retrySeconds: 3,
+    /** Seconds of trying before the page says the apartment is offline. A short break in the connection is over by then. */
+    offlineSeconds: 10,
   },
   /**
    * The game time shown between updates (src/data/display-clock.ts), so

@@ -650,6 +650,8 @@ const MESS: readonly MessHeap[] = [
 
 /** The neon sign: how wide and tall it is, where its middle is along the wall, and how high up from the floor. The window's sill starts at 1.8. */
 const NEON_SIGN = { size: [2.36, 0.88] as readonly [width: number, height: number], x: 0.48, up: 1.4 };
+/** The colours of its two lines, each with the pale middle of its tubes. The banner when the rent is taken has them too. */
+const NEON = { pink: { color: "#FF5FA2", core: "#FFDDEA" }, cyan: { color: "#4FD8E8", core: "#DDF8FC" } };
 
 /** The rug's colours: its edge, its middle, and a darker one for the side nobody is meant to see. */
 const RUG = { edge: "#E8A48C", middle: "#F8DDD0", under: "#DB9583" };
@@ -1833,8 +1835,8 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   gagGleam: { shape: "sparkle", from: { of: "kimi", name: "head", at: [0.06, 0.2, 0.05] }, spread: [0.04, 0.03, 0.03], colors: ["#FFFFFF", "#FFF3C4"], every: 0.18, life: 0.5, velocity: [0, 0.05, 0], drift: 0.04, size: [0.1, 0.02], opacity: [1, 0.8], glow: 1 },
 };
 
-/** What can burst from his phone, and the effects it's made of. */
-export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain", "lost"] as const;
+/** News that can reach him on his phone, and the effects that burst from it. The rent has none: there's a banner for that (`moments`), and nothing on his phone. */
+export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain", "lost", "rentPaid", "evicted"] as const;
 export type EventPopName = (typeof EVENT_POP_NAMES)[number];
 const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   viral: ["popHearts", "popStars"],
@@ -1843,6 +1845,8 @@ const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   gained: ["popArrows"],
   noGain: ["popPuff"],
   lost: ["popPuff"],
+  rentPaid: [],
+  evicted: [],
 };
 
 /** The moving pictures a screen can show. */
@@ -5098,7 +5102,7 @@ const CHART_IN_HAND: PropHold = right("phoneChart", { at: [0.07, 0.06, 0.05], tu
 const FALLING_CHART: PropHold = { ...CHART_IN_HAND, glow: PHONE_GLOW.lost, shows: "falling" };
 
 /**
- * What he does when his followers answer, if he's sitting there with his phone in his hand,
+ * What he does when his followers answer, or the rent is taken, if he's sitting there with his phone in his hand,
  * and how many seconds he stays for it before he goes on (only the picture
  * waits). A clip gets its full length, so he's back as he was by the end.
  * With none he just looks: nobody new is nothing to cheer or slump about.
@@ -5111,6 +5115,8 @@ const POP_REACTIONS: Readonly<Record<EventPopName, { readonly clip: ClipName | n
   gained: { clip: "cheer", seconds: 1.6 },
   noGain: { clip: null, seconds: 1.6 },
   lost: { clip: "slump", seconds: 3, phone: FALLING_CHART },
+  rentPaid: { clip: "cheer", seconds: 1.6 },
+  evicted: { clip: "slump", seconds: 3 },
 };
 
 /** Found: held up in his right claws, the screen or the buttons towards the audience (from where he searches the living area). */
@@ -11910,8 +11916,8 @@ export const VISUALS = {
     font: { weight: 600, family: 'ui-rounded, "Trebuchet MS", "DejaVu Sans", sans-serif' },
     /** Each line: how tall, how far up from the middle, its colour, and the pale middle of its tubes. Words too long for the panel are made smaller. */
     lines: {
-      top: { size: 0.38, up: 0.17, color: "#FF5FA2", core: "#FFDDEA" },
-      bottom: { size: 0.24, up: -0.21, color: "#4FD8E8", core: "#DDF8FC" },
+      top: { size: 0.38, up: 0.17, ...NEON.pink },
+      bottom: { size: 0.24, up: -0.21, ...NEON.cyan },
     } satisfies Record<string, NeonLine>,
     /** How thick the tubes are, and how far each layer of their glow reaches, as shares of the letters' height. */
     tube: 0.07,
@@ -12027,8 +12033,8 @@ export const VISUALS = {
     followSlack: 40,
     /** Times are shown in the apartment's time zone. */
     timeZone: "Australia/Sydney",
-    /** Events left out because the turn above them already says the same (he started scrolling his phone). */
-    hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished"] as readonly string[],
+    /** Events left out: the turn above them already says the same (he started scrolling his phone), or it's only for the log (how lucky the week will be). */
+    hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished", "luckWeekRolled"] as readonly string[],
   },
 
   /**
@@ -12052,6 +12058,28 @@ export const VISUALS = {
   },
 
   /**
+   * The banner when the rent is taken (ui/moments.ts): along the bottom,
+   * where heads and bubbles hardly ever come. It looks like the neon sign: its dark
+   * panel, the first words in the colour of one of its lines and the rest in
+   * the pale middle of its tubes. Sizes in CSS pixels, times in seconds.
+   */
+  moments: {
+    /** How long it stays, with its coming in and its fading away. */
+    seconds: 8,
+    comes: 0.4,
+    goes: 0.7,
+    /** When he has moved out, the whole window goes dark in its place, as the boxes go: how long in all, the last `goes` of it getting light again. */
+    dark: { seconds: 3.2, goes: 1 },
+    /** Its first words: on a wide screen, and on a narrow or low one. Then what it cost. */
+    titleSize: { wide: 34, narrow: 26 },
+    textSize: 16,
+    panel: "#2E2138",
+    text: NEON.cyan.core,
+    evicted: NEON.pink.color,
+    paid: NEON.cyan.color,
+  },
+
+  /**
    * The display along the top of the window: how Mando is (top left), his
    * coins and followers, and the rent they're for (top right). With `?stats` in the address, also a
    * slim line at the bottom left with what's behind the scenes, for the
@@ -12063,6 +12091,8 @@ export const VISUALS = {
     inset: 16,
     /** Text size; the gaps are in proportion to it. */
     fontSize: 14,
+    /** How solid the display is while the apartment is offline, as what it says may be old (1: as ever). */
+    offline: 0.45,
     /** The pictures' size, on a wide screen and on a narrow one (a phone). */
     picture: { wide: 42, narrow: 30 },
     /** A need's bar: how long (on a wide screen and a narrow one), and how thick. */
@@ -12136,6 +12166,8 @@ export const VISUALS = {
     url: "ws://127.0.0.1:8787/",
     /** Seconds between tries when the connection drops. */
     retrySeconds: 3,
+    /** Seconds of trying before the page says the apartment is offline. A short break in the connection is over by then. */
+    offlineSeconds: 10,
   },
   /**
    * The game time shown between updates (src/data/display-clock.ts), so
@@ -12144,6 +12176,8 @@ export const VISUALS = {
   displayClock: {
     /** Watching live: how far past the last update the shown time may run, in game minutes (about two of the world's 5-minute ticks). */
     maxAheadMinutes: 10,
+    /** Watching live in real time: the page opens somewhere between two of the world's steps, and this is how far on from the last one it may begin, in game minutes (one step). */
+    stepMinutes: 5,
     /** Watching live in fast-forward: how many recent updates its pace is measured over. */
     paceSamples: 4,
   },

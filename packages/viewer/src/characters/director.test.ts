@@ -686,6 +686,24 @@ describe("the director", () => {
       expect(comeOut()).toEqual({});
     });
 
+    it("slumps or cheers when the rent is taken, if he's on his phone, with nothing bursting out of it; not asleep, nor out", () => {
+      const taken = (type: "rentPaid" | "evicted"): LogEntry =>
+        type === "evicted" ? { kind: "event", event: { type, at: 1, coinsTaken: 91, followersLost: 21 } } : { kind: "event", event: { type, at: 1, rent: 100, coinsLeft: 12 } };
+      const clipsAt = (base: WorldUpdate, type: "rentPaid" | "evicted"): Set<string> => {
+        director = createDirector(createApartment(VISUALS), AT_HOME);
+        director.apply(base);
+        run(director, 2);
+        director.apply(withLog(base, [taken(type)]));
+        const clips = new Set<string>();
+        run(director, 1, () => clips.add(director.mandoClip ?? "none"));
+        expect(comeOut()).toEqual({});
+        return clips;
+      };
+      expect(clipsAt(update("livingArea", "scrollPhone"), "evicted")).toEqual(new Set(["slump"]));
+      expect(clipsAt(update("livingArea", "scrollPhone"), "rentPaid")).toEqual(new Set(["cheer"]));
+      for (const base of [update("bedroom", "sleep"), update("away", "workShift")]) expect(clipsAt(base, "evicted").has("slump")).toBe(false);
+    });
+
     const staysFor = (entry: LogEntry): number => VISUALS.popReactions[popsFor([entry])[0]!].seconds;
 
     it("doesn't burst while he's out of the home, nor once he's back", () => {

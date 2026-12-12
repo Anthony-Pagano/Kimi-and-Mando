@@ -1,7 +1,7 @@
 // Plain words for what happened: the times, names and sentences the bubbles
 // and the history panel show. Pure functions, so they're easy to test.
 
-import type { WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { LuckEventName, WorldEvent, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { Mind, Words } from "../data/feed";
 
@@ -35,6 +35,22 @@ export const WORDS_TAG: Readonly<Record<Words, string>> = {
   unheard: "unheard",
 };
 
+/** What just happened to him, as a sentence. It never says "luck", as he never hears it either. */
+const LUCK_WORDS: Readonly<Record<LuckEventName, string>> = {
+  findsMoneyInCouch: "Mando found money in the couch",
+  friendPaysBackDebt: "A friend paid Mando back",
+  sellsOldItemOnline: "Mando sold something old online",
+  scratchieWin: "Mando won on a scratchie",
+  giftMoneyFromFamily: "Mando's family sent him money",
+  taxRefund: "Mando got a tax refund",
+  parkingFine: "Mando got a parking fine",
+  crackedPhoneScreen: "Mando's phone screen cracked",
+  surprisePhoneBill: "Mando got a surprise phone bill",
+};
+
+/** "1 coin", "12 coins". */
+const count = (number: number, one: string): string => `${number} ${one}${number === 1 ? "" : "s"}`;
+
 /** One world event as a sentence. An event this viewer doesn't know yet still gets its name. */
 export function eventWords(event: WorldEvent): string {
   switch (event.type) {
@@ -53,9 +69,15 @@ export function eventWords(event: WorldEvent): string {
     case "statsChecked":
       return `Followers: ${event.followers} (${event.gained >= 0 ? "+" : ""}${event.gained})`;
     case "contentPosted":
-      return `Video posted: ${event.outcome}, ${event.coins} coins, ${event.followers} followers`;
+      return `Video posted: ${event.outcome}, ${count(event.coins, "coin")}, ${count(event.followers, "follower")}`;
+    case "rentPaid":
+      return `Rent paid: ${count(event.rent, "coin")}. He has ${event.coinsLeft} left`;
+    case "evicted":
+      return `Evicted: he couldn't pay the rent. It cost him ${count(event.coinsTaken, "coin")} and ${count(event.followersLost, "follower")}`;
+    case "luckEvent":
+      return `${LUCK_WORDS[event.name] ?? "Something happened to Mando"}: ${event.coins < 0 ? "−" : "+"}${count(Math.abs(event.coins), "coin")}`;
     default: {
-      // Newer kinds from the world (rent paid, evicted, luck…): their name in plain words.
+      // A kind newer than this viewer, or one the history leaves out (its week's luck): its name in plain words.
       const type: string = (event as { type: string }).type;
       const words = actionWords(type);
       return words.charAt(0).toUpperCase() + words.slice(1);
@@ -91,20 +113,29 @@ export function turnWords(mind: Mind): TurnWords | null {
 }
 
 /**
- * The world's reasons for refusing him that are written for his AI ("you", or
- * an action's name in code), each with what the audience reads instead. The
- * rest of them already read well. (The history panel shows them all as they are.)
+ * The world's reasons for refusing a turn that are written for their AIs
+ * ("you", or an action's name in code), each with what the audience reads
+ * instead. The rest of them already read well.
  */
 const PLAIN_REASONS: readonly (readonly [reason: RegExp, plain: string])[] = [
+  [/^Mando is busy with .* won't listen .*$/, "He's busy and won't listen."],
   [/^Mando is busy with .*$/, "He's still busy with something else."],
   [/^Choose how long to .*$/, "He didn't decide how long."],
   [/^(\w+ always takes|\w+ must last|Lengths must be) .*$/, "It can't be done in that time."],
   [/^(Not enough coins:) \w+/, "$1 it"],
   [/^You've been talking a while.*$/, "They've talked enough for now."],
   [/^You chose to talk to Kimi but .*$/, "He didn't say anything."],
+  // Hers.
+  [/^You're busy with .*$/, "She's still busy with something else."],
+  [/^(Not enough points:) \w+ (costs \d+), you have/, "$1 it $2, she has"],
+  [/^Talking costs a point: .*$/, "She can't say something and wait in silence."],
+  [/^\w+ needs words: .*$/, "She didn't put it into words."],
+  [/^Mando's home: talk to him .*$/, "Mando's home, so she can just tell him."],
+  [/^He already has your idea; .*$/, "He already has her idea."],
+  [/\byour idea is for\b/, "her idea is for"],
 ];
 
-/** Why the world refused his turn, in words for the audience. */
+/** Why the world refused a turn, in words for the audience. */
 export function refusalWords(reason: string): string {
   const plain = PLAIN_REASONS.find(([pattern]) => pattern.test(reason));
   if (plain) return reason.replace(...plain);
@@ -112,12 +143,16 @@ export function refusalWords(reason: string): string {
   return reason.replace(/\b[a-z]+[A-Z]\w*/g, actionWords);
 }
 
+/** Why a turn had no usable answer, in words for the audience (`mind.reason` is for the author: what the AI service said, or which part of the reply was wrong). */
+export const noAnswerWords = (mind: Mind): string => (mind.outcome === "invalid" ? "the AI's reply was garbled" : "the AI couldn't be reached");
+
 /** Why nobody heard a line, as a short tag. `state` is the world as the turn arrived. */
 export function unheardWords(mind: Mind, state: WorldState, visuals: Visuals): string {
   const { location, activity } = state.mando;
   // She's always home and awake: his line went unheard because his turn was refused.
   if (mind.who === "mando") return "not said";
-  if (location === "away") return "he's out";
+  // He's only just going: he's still in the room, or on his way to the door.
+  if (location === "away") return activity?.startedAt === mind.at ? "he's leaving" : "he's out";
   if (activity && visuals.characters.mando.looks[activity.action].asleep) return "he's asleep";
   // Refused for something else (no points left, say), she never said it, though he'd have heard.
   const deaf = mind.outcome === "started" || /\b(busy with|can't hear)\b/.test(mind.reason ?? "");

@@ -7,6 +7,7 @@ import type { Visuals } from "../config/visuals";
 export function themeVariables(visuals: Visuals): Record<string, string> {
   const { bubbles, history, stats, touch, whoCard, lookBack: { bar } } = visuals;
   const px = (value: number): string => `${value}px`;
+  const { moments, cloud: { place: { corners } } } = visuals;
   const variables: Record<string, string> = {
     "--bubble-font-size": px(bubbles.fontSize),
     "--bubble-max-width": px(bubbles.maxWidth),
@@ -45,6 +46,7 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--touch": px(touch),
     "--stats-inset": px(stats.inset),
     "--stats-font-size": px(stats.fontSize),
+    "--stats-offline": String(stats.offline),
     "--stats-picture": px(stats.picture.wide),
     "--stats-picture-narrow": px(stats.picture.narrow),
     "--stats-bar": px(stats.bar.wide),
@@ -60,6 +62,20 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--stats-good": stats.colors.good,
     "--stats-warning": stats.colors.warning,
     "--stats-bad": stats.colors.bad,
+    "--moment-seconds": `${moments.seconds}s`,
+    "--moment-comes": `${moments.comes}s`,
+    "--moment-goes": `${moments.goes}s`,
+    "--moment-dark-seconds": `${moments.dark.seconds}s`,
+    "--moment-dark-goes": `${moments.dark.goes}s`,
+    "--moment-title": px(moments.titleSize.wide),
+    "--moment-title-narrow": px(moments.titleSize.narrow),
+    "--moment-text-size": px(moments.textSize),
+    "--moment-under-counts": px(Math.max(corners.wide.counts.foot, corners.small.counts.foot)),
+    "--moment-beside-counts": px(corners.small.counts.width),
+    "--moment-panel": moments.panel,
+    "--moment-text": moments.text,
+    "--moment-evicted": moments.evicted,
+    "--moment-paid": moments.paid,
   };
   for (const who of ["mando", "kimi"] as const) {
     const colors = bubbles[who];

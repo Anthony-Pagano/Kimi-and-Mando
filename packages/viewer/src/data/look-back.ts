@@ -89,7 +89,8 @@ export function createLookBack(source: WorldSource, { hours, historyLimit, realN
       needsBefore: needsUntil(state.time),
       ...(pace === undefined ? {} : { pace }),
       ...(until === undefined ? {} : { until }),
-      ago: realNow() - newest.cameAt,
+      // It may have been told late in the first place.
+      ago: (newest.update.ago ?? 0) + realNow() - newest.cameAt,
       jump: { to: "now" },
     });
     tell();

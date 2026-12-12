@@ -63,13 +63,17 @@ describe("the history panel", () => {
     panel.open("mando");
     expect(items()[0]!.querySelector(".refused")!.textContent).toBe("✕ wanted to eat from fridge: the fridge is empty");
     expect(items()[0]!.querySelector(".speech")).toBeNull();
+    // In the audience's words, not the ones for their AIs.
+    store.add([kimiTurn(AT + 1, "He needs a plan.", "", null, { outcome: "rejected", reason: "Not enough points: makePlan costs 2, you have 0.", action: "makePlan" })]);
+    panel.open("kimi");
+    expect(items()[0]!.querySelector(".refused")!.textContent).toBe("✕ wanted to make plan: Not enough points: it costs 2, she has 0.");
   });
 
   it("says quietly when a turn had no answer, and why", () => {
     const { store, panel, items } = setUp();
     store.add([noAnswerTurn(AT, "mando", "failed", "the AI call timed out")]);
     panel.open("mando");
-    expect(items()[0]!.querySelector(".refused")!.textContent).toBe("… no answer: the AI call timed out");
+    expect(items()[0]!.querySelector(".refused")!.textContent).toBe("… no answer: the AI couldn't be reached");
     expect(items()[0]!.querySelector(".thought")).toBeNull();
   });
 
@@ -86,6 +90,8 @@ describe("the history panel", () => {
   it("leaves out events the turns already tell (he started scrolling his phone)", () => {
     const { store, panel, texts } = setUp();
     store.add([event({ type: "actionStarted", at: AT, action: "scrollPhone", minutes: 30 })]);
+    // Nor how lucky the week will be: that's for the log.
+    store.add([event({ type: "luckWeekRolled", at: AT, week: "drought" })]);
     panel.open("both");
     expect(texts()).toHaveLength(0);
   });

@@ -1,7 +1,8 @@
 // The words and the colour of the rent tag (ui/top-display.ts): how much of
-// the rent he has, how much is missing and how long is left. Pure functions
-// of his coins and the time left, so they're easy to test.
+// the rent he has, how much is missing and how long is left; or that they're
+// evicted. Pure functions of the world, so they're easy to test.
 
+import type { MandoState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 
 const MINUTE_MS = 60 * 1000;
@@ -35,4 +36,10 @@ export function rentWords(coins: number, msLeft: number | null, visuals: Visuals
   const missing = visuals.stats.rent.coins - coins;
   const money = missing > 0 ? `${missing} to go` : "Covered";
   return msLeft === null ? [money] : [`${money},`, `due in ${timeLeft(msLeft)}`];
+}
+
+/** What the tag says in place of that from the moment they're evicted until he has moved out; null at any other time. */
+export function evictedWords({ movingOutPending, activity }: MandoState): readonly string[] | null {
+  if (movingOutPending) return ["Evicted,", "moving out next"];
+  return activity?.action === "movingOut" ? ["Evicted,", "moving out now"] : null;
 }

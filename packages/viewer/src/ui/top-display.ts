@@ -13,11 +13,11 @@
 // by blender/build_icons.py; colours and sizes come from VISUALS.stats
 // (through theme.ts and ui.css).
 
-import type { Clock, Needs, WorldState } from "@kimi-mando/shared";
+import type { Clock, EpochMs, Needs, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { Jump, NeedSample, WorldSource } from "../data/feed";
 import { createNeedSamples } from "./need-samples";
-import { rentBand, rentWords } from "./rent-words";
+import { evictedWords, rentBand, rentWords } from "./rent-words";
 
 /** How good a need is: good, starting to be felt, or bad. */
 export type Band = "good" | "warning" | "bad";
@@ -245,6 +245,8 @@ function counter(key: string, label: string) {
   };
 }
 
+const minuteOf = (time: EpochMs): number => Math.floor(time / 60_000);
+
 /** The rent: how much of it his coins cover, what's missing and the time left, and a card with what happens if he's short. */
 function rentTag(visuals: Visuals) {
   const rent = visuals.stats.rent.coins;
@@ -265,15 +267,23 @@ function rentTag(visuals: Visuals) {
   const evictions = el("p", "record");
   card.append(el("p", "stakes", "Taken at 12am every Monday. If he's short, they're evicted. Only he can earn it."), survived, evictions);
   item.append(button, card);
+  /** The latest world, and the minute the time left was last worked out for. */
+  let latest: { readonly state: WorldState; readonly clock: Clock | undefined; minute: number } | null = null;
   return {
     item,
-    show(state: WorldState, clock: Clock | undefined): void {
-      const msLeft = clock ? clock.rentDueAt - state.time : null;
+    /** The time left goes by the game time on show, which runs on between updates. */
+    at(time: EpochMs | null): void {
+      if (time !== null && latest && minuteOf(time) !== latest.minute) this.show(latest.state, latest.clock, time);
+    },
+    show(state: WorldState, clock: Clock | undefined, time: EpochMs = state.time): void {
+      latest = { state, clock, minute: minuteOf(time) };
+      const msLeft = clock ? clock.rentDueAt - time : null;
       // Anything over the rent is his: his coins are right above.
       const has = Math.min(state.coins, rent);
-      const words = rentWords(state.coins, msLeft, visuals);
+      const evicted = evictedWords(state.mando);
+      const words = evicted ?? rentWords(state.coins, msLeft, visuals);
       item.classList.remove("good", "warning", "bad");
-      item.classList.add(rentBand(state.coins, msLeft, visuals));
+      item.classList.add(evicted ? "bad" : rentBand(state.coins, msLeft, visuals));
       value.textContent = `${has} / ${rent}`;
       fill.style.width = `${(has / rent) * 100}%`;
       due.replaceChildren(...words.flatMap((part, i) => [i > 0 ? " " : "", el("span", "part", part)]));
@@ -289,6 +299,8 @@ export interface TopDisplay {
   readonly needs: HTMLElement;
   /** Top right: what he has, and the rent he needs it for. */
   readonly counts: HTMLElement;
+  /** Keeps the time left for the rent in step with the game time on show, the sign's too (call every frame). An update, a jump's too, begins at its own time. */
+  at(time: EpochMs | null): void;
   /**
    * Shows a world state, and adds its needs to the graphs. The clock says
    * when the rent is due; `needsBefore` is how his needs went before it, and
@@ -326,6 +338,7 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
       for (const { read, counter } of counters) counter.show(read(state), jump !== undefined);
       rent.show(state, clock);
     },
+    at: (time) => rent.at(time),
   };
 }
 

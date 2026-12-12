@@ -8,7 +8,7 @@
 
 import type { Visuals } from "../config/visuals";
 import type { LogEntry } from "../data/feed";
-import { clockTime, eventWords, NAMES, turnWords, WORDS_TAG } from "./describe";
+import { clockTime, eventWords, NAMES, noAnswerWords, refusalWords, turnWords, WORDS_TAG } from "./describe";
 import { inTab, type HistoryStore, type HistoryTab } from "./history-store";
 
 export interface HistoryPanel {
@@ -59,7 +59,7 @@ export function renderEntry(entry: LogEntry, visuals: Visuals): HTMLLIElement {
   item.append(el("div", "meta", `${NAMES[mind.who]} · ${clockTime(mind.at, timeZone)}`));
   if (!words) {
     // No usable answer this turn: say so quietly, and why.
-    item.append(el("p", "action refused", `… no answer: ${mind.reason ?? "nothing came back"}`));
+    item.append(el("p", "action refused", `… no answer: ${noAnswerWords(mind)}`));
     return item;
   }
   const thought = el("p", "thought");
@@ -72,7 +72,7 @@ export function renderEntry(entry: LogEntry, visuals: Visuals): HTMLLIElement {
   }
   item.append(
     words.refused
-      ? el("p", "action refused", `✕ wanted to ${words.action}: ${words.refused}`)
+      ? el("p", "action refused", `✕ wanted to ${words.action}: ${refusalWords(words.refused)}`)
       : el("p", "action", `→ ${words.action}`),
   );
   return item;

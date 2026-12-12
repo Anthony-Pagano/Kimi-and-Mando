@@ -297,6 +297,18 @@ describe("what happened in the newest moment", () => {
   });
 });
 
+describe("a world that was told late", () => {
+  it("is as late again on the way back to live, and the time since on top of that", () => {
+    const { lookBack, send, real, last } = setUp();
+    send(update(-5, [], { backlog: [] }));
+    send(update(0, [], { pace: 1, ago: 120_000 }));
+    lookBack.goTo(T(-5));
+    real.now += 60_000;
+    lookBack.goLive();
+    expect(last().ago).toBe(180_000);
+  });
+});
+
 describe("his needs before a moment, on a page that has been open for more than a day", () => {
   it("are all there for the whole day before it, with no hole between what the source told and what the page kept", () => {
     const { lookBack, send, last } = setUp();

@@ -52,6 +52,16 @@ describe("the neon sign's words", () => {
     }
   });
 
+  it("say they're evicted too, whatever he's doing, until he has moved out", () => {
+    const evicted = (state: WorldState): WorldState => ({ ...state, mando: { ...state.mando, movingOutPending: true } });
+    expect(says(evicted(doing("sleep")))).toEqual({ top: "EVICTED 21:04", bottom: "asleep", clock: true, quiet: true });
+    expect(says(evicted(doing(null))).bottom).toBe("doing nothing");
+    expect(says(evicted(doing("workShift")))).toEqual({ top: "EVICTED", bottom: "at work till 17:20", clock: false, quiet: false });
+    expect(says(evicted(doing("groceryRun")), "13:20", true)).toMatchObject({ top: "EVICTED 13:20", bottom: "off shopping" });
+    // Moving out itself is the last of it: by then nothing is pending any more.
+    expect(says(doing("movingOut"))).toMatchObject({ top: "EVICTED 21:04", bottom: "moving out" });
+  });
+
   it("are quiet while he's asleep", () => {
     for (const action of ["sleep", "nap"] as const) expect(says(doing(action)).quiet, action).toBe(true);
   });

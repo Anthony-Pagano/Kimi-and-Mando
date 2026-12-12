@@ -5,7 +5,7 @@
 // a speed change. If the connection drops, this tries again every few
 // seconds, and the next hello covers whatever was missed.
 
-import { PROTOCOL_VERSION, type PastMoment, type ServerMessage, type Speed, type WorldState } from "@kimi-mando/shared";
+import { PROTOCOL_VERSION, type EpochMs, type PastMoment, type ServerMessage, type Speed, type WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import { MINUTE_MS } from "./mock-script";
@@ -48,6 +48,8 @@ export interface LiveSourceOptions {
   readonly displayClock: Visuals["displayClock"];
   /** The page's real time in milliseconds, for measuring fast-forward. Default: `performance.now`. */
   readonly realNow?: () => number;
+  /** The time on the visitor's own clock. Default: `Date.now`. */
+  readonly clockNow?: () => number;
 }
 
 /** When an update arrived: its game time and the real time it came. */
@@ -69,6 +71,20 @@ export function livePace(recent: readonly Arrival[], speed: Speed): number {
   const newest = recent.at(-1);
   if (!oldest || !newest || newest.realMs <= oldest.realMs) return 0;
   return (newest.gameMs - oldest.gameMs) / (newest.realMs - oldest.realMs);
+}
+
+/**
+ * How many milliseconds ago the world was like this, as a page opens on it in
+ * real time: the world only moves every few minutes, and its time is the real
+ * time, so the visitor's clock says how long it has been since. Never more
+ * than one step, and nothing when their clock can't be right: it's before the
+ * world's time, or so far past it that the next step would have come (or the
+ * world has been off, and is catching up).
+ */
+export function openedLate(worldTime: EpochMs, speed: Speed, clockNow: EpochMs, { stepMinutes, maxAheadMinutes }: Visuals["displayClock"]): number {
+  const late = clockNow - worldTime;
+  if (speed !== "realTime" || late < 0 || late > maxAheadMinutes * MINUTE_MS) return 0;
+  return Math.min(late, stepMinutes * MINUTE_MS);
 }
 
 /**
@@ -132,6 +148,7 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
   /** The speed they were measured at. */
   let measured: Speed | null = null;
   const realNow = options.realNow ?? (() => performance.now());
+  const clockNow = options.clockNow ?? (() => Date.now());
 
   function setConnection(next: Connection): void {
     if (next === connection) return;
@@ -151,15 +168,18 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
     socket?.close();
   }
 
-  /** How fast the shown time runs after this update, and how far it may go. */
-  function timing(state: WorldState, speed: Speed): Pick<WorldUpdate, "pace" | "until"> {
+  /** How fast the shown time runs after this update, from when, and how far it may go. */
+  function timing(state: WorldState, speed: Speed): Pick<WorldUpdate, "pace" | "until" | "ago"> {
     // A new speed is measured afresh, so time spent paused never counts.
     if (speed !== measured) arrivals = [];
     measured = speed;
+    // The first one (the hello, or the speed was changed) comes between two steps; the others as each is made.
+    const ago = arrivals.length === 0 ? openedLate(state.time, speed, clockNow(), options.displayClock) : 0;
     arrivals = [...arrivals, { gameMs: state.time, realMs: realNow() }].slice(-options.displayClock.paceSamples);
     return {
       pace: livePace(arrivals, speed),
       until: state.time + options.displayClock.maxAheadMinutes * MINUTE_MS,
+      ...(ago > 0 ? { ago } : {}),
     };
   }
 

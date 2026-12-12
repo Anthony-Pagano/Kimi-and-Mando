@@ -23,6 +23,8 @@ export interface KimiMotionInput {
   readonly speaker: "mando" | "kimi" | null;
   /** Her gesture, and how many seconds she's been at it. Left out: none. */
   readonly gesture?: { readonly name: KimiGestureName; readonly seconds: number };
+  /** The point in the room that the gesture's `reach` takes her feet to (kimi-gag.ts), or null. */
+  readonly reachFor?: Vector3 | null;
 }
 
 /** One full turn, in radians: a sine wave repeats every TURN. */
@@ -101,10 +103,12 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
   let headTurn = 0;
   let headNod = 0;
   const toTarget = new Vector3();
+  /** The way from her place to what she reaches for, as she's turned. */
+  const reachWay = new Vector3();
   const { blendRate } = motion;
 
   return {
-    update(seconds, { speed, lookAt: heard, speaker, gesture = NO_GESTURE }) {
+    update(seconds, { speed, lookAt: heard, speaker, gesture = NO_GESTURE, reachFor = null }) {
       time += seconds;
       // A gesture says where she looks itself, unless it lets her listen.
       const lookAt = gestures[gesture.name].listens ? heard : null;
@@ -124,6 +128,12 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
 
       // Bob, squash and stretch, and lean (into her flight, or in towards him when she talks).
       body.position.set(rest.body.x + add.side, rest.body.y + add.bob * bobAt(time, motion) + add.up, rest.body.z + add.forward);
+      // Part of the way, or all of it, to what she reaches for. Once that's gone she still has the way back to do, so it's remembered.
+      if (reachFor) {
+        kimi.root.updateMatrixWorld(true);
+        kimi.root.worldToLocal(reachWay.copy(reachFor));
+      }
+      body.position.addScaledVector(reachWay, add.reach);
       stretchAt(time, flying, motion, body.scale, add.stretch);
       body.rotation.x = degrees(motion.lean) * flying + degrees(motion.listen.leanIn) * leaningIn + degrees(add.pitch);
       body.rotation.y = degrees(add.spin);

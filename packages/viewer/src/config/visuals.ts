@@ -2339,6 +2339,8 @@ export const KIMI_GESTURE_PARTS = [
   "stretch",
   /** Her whole body round its own long axis, to her left (+) or right: a spin on the spot, or a roll like a log when she lies flat (`pitch` 90). */
   "spin",
+  /** Away from her place, as a share of the way to what the gag `reaches` for (1 = all the way, 0 = not at all). */
+  "reach",
 ] as const;
 export type KimiGesturePart = (typeof KIMI_GESTURE_PARTS)[number];
 
@@ -3867,14 +3869,45 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {};
 /** His gags at his desk, filming, cleaning, in the shower, and packing. */
 const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {};
 
+/** What a gag can take her to (`KimiActionGag.reaches`). */
+export type KimiReach = "below" | "hisHand";
+
+/**
+ * Where a thing in one of her gags is at one moment, as `CloudKey` says, but
+ * measured from her: from between her feet, with her left as x, up as y and
+ * her front as z.
+ * - "her": it goes with her as she moves, and stays level as she tips;
+ * - "place": from where she is without the gag's moves, so it stays put in the
+ *   room while she flies round it;
+ * - "leftWing", "rightWing": from the tip of that wing, which she uses as a hand.
+ */
+export interface KimiThingMoment extends Omit<CloudKey, "on"> {
+  readonly on: "her" | "place" | "leftWing" | "rightWing";
+}
+
 /** One of Kimi's gags inside what she's already doing. */
 export interface KimiActionGag {
   /** What she has to be doing for it. */
   readonly during: KimiActionName;
+  /** Only while he's doing one of these ("copies what he's doing" has a version for each kind). Left out: whatever he does. */
+  readonly whileHe?: readonly MandoActionName[];
   readonly seconds: number;
   /** What she does: the action's own place, with another gesture and, if need be, something else in her paws. */
   readonly gesture: KimiGestureName;
-  readonly holds?: KimiStage["holds"];
+  /** What she has with her during it (null: nothing). Left out: what the action has her hold. */
+  readonly holds?: KimiHoldName | null;
+  /** How far she's turned from facing him during it, in degrees, if it isn't as the action has her. */
+  readonly turned?: number;
+  /**
+   * What the gesture's `reach` takes her to:
+   * - "below": straight down, until her feet touch whatever is under her (the floor, the couch, the island);
+   * - "hisHand": the hand of his that's nearest to her.
+   */
+  readonly reaches?: KimiReach;
+  /** Things that are only there during it: their shapes, and where each is when, as in the cloud (`KimiThingMoment`). */
+  readonly things?: Readonly<Record<string, { readonly parts: readonly Part[]; readonly keys: readonly KimiThingMoment[] }>>;
+  /** What his head does meanwhile: a look away, a nod. */
+  readonly hisHead?: readonly GazeMove[];
   /** Which part of the action she has to be at for it (0 = the first, as its `stages` say). Left out: any. */
   readonly part?: number;
   /** A place of its own close by, where she goes for it, and back after. Left out: she stays where she is, and doesn't hop about. */
@@ -4218,6 +4251,8 @@ const CHARACTERS = {
       /** Metres per second she gets out of the way of a swinging door. */
       dodgeSpeed: 3,
     },
+    /** Before a gag of hers at home: she looks whether she has at least this share of her `size` round her all through it, at moments this many seconds apart. */
+    gagRoom: { share: 0.7, every: 0.1 },
     /**
      * Tidying: two places in each room, on clear floor the audience can see,
      * one after another and round again. Her feet are `up` above the floor;
@@ -4253,6 +4288,8 @@ const CHARACTERS = {
     /** What she holds, and what her work leaves lying about. */
     holds: KIMI_HOLDS as Readonly<Record<KimiHoldName, PartGroup>>,
     things: KIMI_THINGS as Readonly<Record<KimiThingName, KimiThing>>,
+    /** Where the tip of her left wing is, measured from where the wing joins her (the right one is its mirror image): what she has "in her wings" in a gag is there. */
+    wingTip: vec3(0.16, 0.03, 0),
     motion: {
       /** Hovering up and down: how far above and below her point (metres), and full bobs per second. */
       bob: { height: 0.035, perSecond: 0.6 },

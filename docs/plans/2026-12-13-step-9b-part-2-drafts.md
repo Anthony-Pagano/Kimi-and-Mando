@@ -107,6 +107,6 @@ Events: `videoFilmed { at, filmedAt, title }`, `filmingFailed { at }`, `videoRef
 
 ### Task 6: Check it for real, and hand over
 
-- [ ] A live run with the real AI in fast-forward until he has filmed and posted; read what he wrote and what both remember.
-- [ ] One real video made by the server from a post, watched in stills.
-- [ ] Full tests and typecheck; a fresh review of the whole part; fix what matters; docs; commit; stop for the author.
+- [x] A live run with the real AI in fast-forward until he has filmed and posted; read what he wrote and what both remember.
+- [x] One real video made by the server from a post, watched in stills.
+- [x] Full tests and typecheck; a fresh review of the whole part; fix what matters; docs; commit; stop for the author.

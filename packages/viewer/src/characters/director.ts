@@ -3,9 +3,9 @@
 // it and walks (or flies) them there, a frame at a time. It never decides
 // what they do. Kimi's wandering while he's away is only for show.
 
-import type { EpochMs, WorldState } from "@kimi-mando/shared";
+import type { EpochMs, Room, WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type PropHold, type Spot, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type PropHold, type RoomSpec, type Spot, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
@@ -37,7 +37,7 @@ export interface Director {
   readonly frontDoor: Object3D;
   /** The clip Mando is playing (or blending into). */
   readonly mandoClip: ClipName | null;
-  /** The room he's in, or "away": it changes once he has got to his spot there, not on the way. Null before the first update. */
+  /** The room he's in, or "away": it changes as he walks, once he's well inside the next one. Null before the first update. */
   readonly mandoAt: MandoPlace;
   /** How each of them feels, from their latest turn with a mood. */
   readonly moods: Moods;
@@ -124,6 +124,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const reactions = createReactions(apartment, visuals);
 
   let mandoAt: MandoPlace = null;
+
+  /** The room whose floor a point is on, well inside its edges; null in a doorway or outside. */
+  function roomUnder([x, z]: FloorPoint): Room | null {
+    const { inside } = visuals.closerView;
+    for (const [name, { x: [left, right], z: [back, front] }] of Object.entries(visuals.apartment.rooms) as [Room, RoomSpec][]) {
+      if (x > left + inside && x < right - inside && z > back + inside && z < front - inside) return name;
+    }
+    return null;
+  }
 
   /** Whether he's at his spot and in its pose. */
   const settled = (): boolean => moves.doing === "there";
@@ -236,7 +245,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     mando.root.rotation.y = degrees(facing);
     mando.pieces.body!.position.y = height;
     showDoing(now);
-    if (settled() && moves.target !== null) mandoAt = moves.target === "away" ? "away" : config.spots[moves.target].room;
+    mandoAt = visible ? (roomUnder(position) ?? mandoAt) : "away";
     if (kept !== null && settled()) {
       takeIn(kept.news);
       showDoing(now);

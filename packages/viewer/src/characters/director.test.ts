@@ -1011,11 +1011,11 @@ describe("the director, as an action goes on", () => {
 
   it("hurries when game time runs so fast that the way would take over a third of his action, and only then", () => {
     /** The fastest he goes from the kitchen to the shower, half an hour long, with that going by in this many real seconds. */
-    const fastest = (realSeconds: number): number => {
+    const fastest = (realSeconds: number, gone = 0): number => {
       director.apply(update("kitchen", null));
       // Let him get there from wherever the last run left him.
       run(director, 20);
-      director.apply(timed("bathroom", "shower", 0.5, 0, { pace: realSeconds === Infinity ? 0 : (HOUR * 0.5) / 1000 / realSeconds }));
+      director.apply(timed("bathroom", "shower", 0.5, (0.5 * gone) / realSeconds, { pace: realSeconds === Infinity ? 0 : (HOUR * 0.5) / 1000 / realSeconds }));
       let most = 0;
       let [x, z] = floorPointOf(director);
       run(director, 12, () => {
@@ -1028,6 +1028,81 @@ describe("the director, as an action goes on", () => {
     expect(fastest(60)).toBeCloseTo(walking.speed, 1);
     expect(fastest(9)).toBeCloseTo(walking.hurrySpeed, 1);
     expect(fastest(Infinity), "paused").toBeCloseTo(walking.speed, 1);
+    // What has gone of it already counts.
+    expect(fastest(60, 13)).toBeGreaterThan(walking.speed * 1.2);
+  });
+
+  it("hurries on a round by its share of the time, not the whole action's", () => {
+    /** The fastest he goes from the bathroom to the first place he cleans, with this many real seconds for all of them. */
+    const fastest = (realSeconds: number): number => {
+      director = createDirector(createApartment(VISUALS), VISUALS);
+      director.apply(update("bathroom", null));
+      run(director, 0.5);
+      director.apply(timed("livingArea", "deepClean", 4, 0, { pace: (HOUR * 4) / 1000 / realSeconds }));
+      let most = 0;
+      let [x, z] = floorPointOf(director);
+      run(director, 6, () => {
+        const [nextX, nextZ] = floorPointOf(director);
+        most = Math.max(most, Math.hypot(nextX - x, nextZ - z) * 30);
+        [x, z] = [nextX, nextZ];
+      });
+      return most;
+    };
+    expect(fastest(300)).toBeCloseTo(walking.speed, 1);
+    // A third of it all would be time enough, but this is one place of four.
+    expect(fastest(60)).toBeGreaterThan(walking.speed * 1.2);
+  });
+
+  describe("the room he's in, for the closer view", () => {
+    /** The rooms it says one after another on his way, and how far (metres) he was from where he set off at each change. */
+    const roomsOnTheWay = (from: [MandoLocation, MandoActionName | null], to: [MandoLocation, MandoActionName | null]): { room: MandoLocation; gone: number; settled: boolean }[] => {
+      director = createDirector(createApartment(VISUALS), VISUALS);
+      director.apply(update(...from));
+      run(director, 0.5);
+      const [x, z] = floorPointOf(director);
+      const changes = [{ room: director.mandoAt!, gone: 0, settled: true }];
+      director.apply(update(...to));
+      run(director, 16, () => {
+        if (director.mandoAt === changes.at(-1)!.room) return;
+        const [nowX, nowZ] = floorPointOf(director);
+        changes.push({ room: director.mandoAt!, gone: Math.hypot(nowX - x, nowZ - z), settled: director.inPlace("mando") });
+      });
+      return changes;
+    };
+
+    it("changes as he walks in, not as he sets off and not only once he's there", () => {
+      const changes = roomsOnTheWay(["bedroom", null], ["kitchen", "doDishes"]);
+      expect(changes[0]!.room).toBe("bedroom");
+      expect(changes.at(-1)!.room).toBe("kitchen");
+      for (const { gone, settled } of changes.slice(1)) {
+        expect(gone).toBeGreaterThan(1);
+        expect(settled).toBe(false);
+      }
+    });
+
+    it("never goes back and forth in a doorway or along an edge", () => {
+      const ends: [MandoLocation, MandoActionName | null][] = [["bedroom", "lateNightGrind"], ["bathroom", "shower"], ["kitchen", "eatFromFridge"], ["kitchen", "doDishes"], ["livingArea", "watchTv"], ["livingArea", "filmContent"]];
+      for (const from of ends) {
+        for (const to of ends) {
+          if (from === to) continue;
+          const rooms = roomsOnTheWay(from, to).map(({ room }) => room);
+          expect(new Set(rooms).size, `${from[1]} to ${to[1]}: ${rooms.join(", ")}`).toBe(rooms.length);
+        }
+      }
+    }, 60_000);
+
+    it("is right wherever he settles", () => {
+      const { inside } = VISUALS.closerView;
+      for (const [name, { room, at: [x, z] }] of Object.entries(spots)) {
+        const floor = VISUALS.apartment.rooms[room];
+        expect(Math.min(x - floor.x[0], floor.x[1] - x, z - floor.z[0], floor.z[1] - z), name).toBeGreaterThan(inside);
+      }
+    });
+
+    it("is out once he's out of sight, and in again as he comes in", () => {
+      expect(roomsOnTheWay(["livingArea", null], ["away", "workShift"]).map(({ room }) => room)).toEqual(["livingArea", "away"]);
+      expect(roomsOnTheWay(["away", "workShift"], ["livingArea", "watchTv"]).map(({ room }) => room)).toEqual(["away", "livingArea"]);
+    });
   });
 
   it("starts a page opened in the middle of a round at the stop for that time", () => {

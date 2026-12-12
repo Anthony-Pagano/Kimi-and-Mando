@@ -270,6 +270,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - They look at each other: Kimi comes round to talk, he turns his head to her while a line shows, and he answers with a nod, a look away or a sinking head (`src/characters/mando-gaze.ts`).
   - He holds up what he finds, the phone or the controller, and if he has caught Kimi he looks at her and she backs down. The studio page takes `found=phone` or `found=controller&caught`, with `mando=searchForItem`.
   - He reacts to his news in fast-forward too: he sits down first, then bursts and cheers or slumps, then goes on.
+  - The closer view follows him from room to room as he walks in. He talks with empty hands, and his noodle cup is big enough to see.
   - Known: on the stools his back is to the audience for about half a second. Where he steps up to the stove or the sink, or sets off from there, an arm still swings into the island for a moment.
 - Looks, round 4: the room (2026-12-12, waiting for review).
   - The room remembers: up to eight heaps of mess, by the world's mess number and off every way he walks, and the meals Kimi prepped, in the fridge.

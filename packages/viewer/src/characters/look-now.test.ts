@@ -194,7 +194,6 @@ describe("where his phone and the controller are", () => {
   it("has the phone in his hand with nothing to do, or for an action that uses it", () => {
     expect(now(null, "kitchen").phone).toBe("hand");
     expect(now("scrollPhone", "kitchen").phone).toBe("hand");
-    expect(now("talkToKimi", "kitchen").phone).toBe("hand");
   });
 
   it("lights the phone in its own colour for each thing he does on it, and leaves it dark otherwise", () => {
@@ -203,7 +202,7 @@ describe("where his phone and the controller are", () => {
     const colours = (["scrollPhone", "postContent", "checkFollowerStats", "orderTakeout"] as const).map(glowOf);
     expect(new Set(colours).size).toBe(4);
     expect(colours).not.toContain(undefined);
-    for (const action of [null, "talkToKimi"] as const) expect(glowOf(action), `${action}`).toBeUndefined();
+    expect(glowOf(null)).toBeUndefined();
   });
 
   it("carries the phone in his hand on the way, dark, unless it's put away or hidden", () => {
@@ -222,7 +221,7 @@ describe("where his phone and the controller are", () => {
   });
 
   it("puts the phone away for an action that doesn't use it", () => {
-    for (const action of ["cookMeal", "doDishes", "watchTv", "lateNightGrind", "searchForItem", "gamingMarathon"] as const) {
+    for (const action of ["talkToKimi", "cookMeal", "doDishes", "watchTv", "lateNightGrind", "searchForItem", "gamingMarathon"] as const) {
       const room = action === "lateNightGrind" ? "bedroom" : action === "watchTv" || action === "gamingMarathon" ? "livingArea" : "kitchen";
       expect(now(action, room).phone, action).toBe("none");
     }

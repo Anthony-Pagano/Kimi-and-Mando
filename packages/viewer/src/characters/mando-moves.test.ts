@@ -223,6 +223,22 @@ describe("hurrying", () => {
     go(moves, () => (fastest = Math.max(fastest, moves.speed)), () => moves.doing === "waiting");
     expect(fastest).toBeGreaterThan(walking.speed * 1.2);
   });
+
+  it("makes up for the seconds he stands at a stop", () => {
+    const way = grid.route(spots.bathroomIdle.at, spots.fridge.at);
+    const metres = 2 * way.reduce((sum, [x, z], i) => sum + (i > 0 ? Math.hypot(x - way[i - 1]![0], z - way[i - 1]![1]) : 0), 0);
+    /** The fastest he goes to the fridge and back with this many seconds more than an easy walk takes. */
+    const fastestWith = (more: number): number => {
+      const moves = newMoves("bathroomIdle");
+      moves.goTo("bathroomIdle", "fridge", metres / walking.speed + more);
+      let fastest = 0;
+      go(moves, () => (fastest = Math.max(fastest, moves.speed)), () => moves.doing === "waiting");
+      return fastest;
+    };
+    expect(fastestWith(fridge.lingerSeconds + 0.2)).toBeCloseTo(walking.speed, 3);
+    // Time for the walk, but not for the wait as well.
+    expect(fastestWith(0.2)).toBeGreaterThan(walking.speed * 1.03);
+  });
 });
 
 describe("coming and going", () => {

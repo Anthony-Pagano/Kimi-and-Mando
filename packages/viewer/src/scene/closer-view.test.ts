@@ -97,6 +97,21 @@ describe("createCloserView", () => {
     expect(camera.position.distanceTo(mine)).toBeLessThan(0.01);
   });
 
+  it("isn't let go of again by what's left of a drag's own glide", () => {
+    // A spin the camera is still coming out of, as after a quick drag.
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 60;
+    pass(0.2, "kitchen");
+    controls.autoRotate = false;
+    const before = camera.position.clone();
+    controls.update();
+    expect(camera.position.distanceTo(before)).toBeGreaterThan(0.01);
+    view.toggle();
+    pass(2, "kitchen");
+    expect(view.on).toBe(true);
+    expectIn("kitchen");
+  });
+
   it("tells who's watching when it goes on and off", () => {
     const told: boolean[] = [];
     view.watch((on) => told.push(on));
@@ -116,8 +131,8 @@ describe("each room's closer view", () => {
   const neck = mando.model.children!.find((piece) => piece.name === "head")!.pivot[1];
   const body = kimi.model.children!.find((piece) => piece.name === "head")!.pivot[1];
 
-  /** The middles of his face and of Kimi beside him, at a spot. */
-  function facesAt(spot: Spot): { face: Vector3; her: Vector3 } {
+  /** The middles of his face and of Kimi beside him (with nothing to say, and talking), at a spot. */
+  function facesAt(spot: Spot): { face: Vector3; her: Vector3; talking: Vector3 } {
     const [sin, cos] = [Math.sin(degrees(spot.facing)), Math.cos(degrees(spot.facing))];
     const long = neck + mando.headMiddle;
     const lying = spot.pose === "lie";
@@ -125,9 +140,11 @@ describe("each room's closer view", () => {
     const head = lying
       ? new Vector3(spot.at[0] - sin * long, floor + spot.seat! + mando.lieLift, spot.at[1] - cos * long)
       : new Vector3(spot.at[0], floor + liftFor(spot.pose, spot.seat ?? 0, VISUALS) + long, spot.at[1]);
-    const her = head.clone().addScaledVector(new Vector3(...kimi.beside.direction).normalize(), kimi.beside.distance);
-    her.y += kimi.beside.up[spot.pose] + body;
-    return { face: head.add(lying ? new Vector3(0, 0.3, 0) : new Vector3(sin * 0.28, 0, cos * 0.28)), her };
+    const [her, talking] = [kimi.beside, kimi.beside.talking].map(({ direction, distance }) => {
+      const place = head.clone().addScaledVector(new Vector3(...direction).normalize(), distance);
+      return place.setY(place.y + kimi.beside.up[spot.pose] + body);
+    }) as [Vector3, Vector3];
+    return { face: head.add(lying ? new Vector3(0, 0.3, 0) : new Vector3(sin * 0.28, 0, cos * 0.28)), her, talking };
   }
 
   for (const [room, { position, target }] of Object.entries(closerView.rooms)) {

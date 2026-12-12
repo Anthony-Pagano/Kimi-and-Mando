@@ -20,11 +20,14 @@ function mandoDoing(world: WorldState, action: MandoActionName, minutes?: number
   return started.world;
 }
 
+/** Dice that never come up lucky: Mando doesn't happen to stumble on what she has just hidden (a small chance every tick). */
+const unlucky = (): number => 0.999;
+
 /** Starts Kimi's action (failing the test if rejected) and runs ticks until it's done. */
 function kimiDoes(world: WorldState, request: KimiRequest): { world: WorldState; events: readonly WorldEvent[] } {
   const started = startKimiAction(world, request);
   if (!started.ok) throw new Error(started.reason);
-  return runTicks(started.world, kimiMinutes(request.action) / TICK);
+  return runTicks(started.world, kimiMinutes(request.action) / TICK, unlucky);
 }
 
 describe("Kimi's points", () => {

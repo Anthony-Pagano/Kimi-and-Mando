@@ -3,10 +3,13 @@
 // his faces, and that sitting and lying put him where the seat and bed
 // heights expect.
 
+import type { KimiActionName, MandoActionName } from "@kimi-mando/shared";
 import { AnimationMixer, Box3, Line3, Mesh, Quaternion, Raycaster, Vector3, type Material, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { CLIP_NAMES, degrees, faceName, MANDO_FACE_NAMES, VISUALS, type ClipName, type PropHold, type PropName } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
+import { mockStartState } from "../data/mock-script";
+import { createDirector, type Director } from "./director";
 import { createMandoFace } from "./mando-face";
 import { loadMando, type MandoModel } from "./load-mando";
 import { createHeldProps, GRIPS, type HeldProps } from "./props";
@@ -772,4 +775,53 @@ describe("what his clips do", () => {
     expect(turns[1]! - turns[0]!).toBeGreaterThan(0.05);
     expect(turns[1]! - turns[2]!).toBeGreaterThan(0.05);
   });
+});
+
+describe("the real Mando in the home", () => {
+  const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+  const { time } = start;
+  const HOUR = 3_600_000;
+  const ends = { startedAt: time, endsAt: time + HOUR };
+  /** A page opened with him at something, and Kimi too, this far through it. */
+  async function opened(action: MandoActionName, hers: KimiActionName, done: number): Promise<Director> {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const loaded = await loadMando(fileBytes(), VISUALS);
+    vi.restoreAllMocks();
+    const director = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5, mando: loaded });
+    const mando = { ...start.mando, location: "livingArea" as const, activity: { action, ...ends } };
+    const kimi = { ...start.kimi, activity: { action: hers, words: "", ...ends } };
+    director.apply({ state: { ...start, time: time + done * HOUR, items: { phone: "withMando", controller: "livingArea" }, mando, kimi }, log: [], pace: 0 });
+    return director;
+  }
+
+  it("keeps Kimi's list of his failures out while he searches beside her, however his head sways", async () => {
+    // In each of the places he searches.
+    for (const done of [0.1, 0.5, 0.9]) {
+      const director = await opened("searchForItem", "bringUpPastFailures", done);
+      const list = director.kimi.root.getObjectByName("failureList")!;
+      let changes = 0;
+      let out = false;
+      for (let frame = 0; frame < 25 * 30; frame++) {
+        director.tick(1 / 30);
+        if (list.visible !== out) changes += 1;
+        out = list.visible;
+      }
+      expect([changes, out], `${done} through`).toEqual([1, true]);
+    }
+  }, 60_000);
+
+  it("swipes the video card off his screen in time with the clip he's in", async () => {
+    const { away, fills } = mando.looks.postContent.phone!.sends!;
+    const director = await opened("postContent", "wait", 0.1);
+    const card = director.mando.pieces.gripRight!.getObjectByName("prop:phonePost")!.getObjectByName("card")!;
+    /** When it goes off the screen, in seconds since he began. */
+    let gone = Infinity;
+    for (let frame = 1; frame < fills[1] * 30; frame++) {
+      director.tick(1 / 30);
+      if (!card.visible) gone = Math.min(gone, frame / 30);
+    }
+    expect(gone).toBeGreaterThan(away[0]);
+    expect(gone).toBeLessThan(away[1] + 0.1);
+  }, 60_000);
 });

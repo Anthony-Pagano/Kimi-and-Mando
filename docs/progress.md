@@ -23,6 +23,7 @@
   - a livelier first minute;
   - whether he should shower without his clothes.
 - **Known, left alone:** an arm goes into the counter at the stove and the sink; the cheer looks much like waiting; his blanket is a stiff hump; as he calls, his phone looks stuck to his cheek; his phone is a different shape for the chart, for posting and for scrolling; he holds his screen to the audience, where he couldn't see it himself.
+- **Known, in fast-forward:** short actions can be over before they've played. In a recorded game, her list was fully out in 0 of 31 talks at 1 real second per update, 12 at 3 and all 31 at 8; his posting swipe finished only at 8. He still cheers or slumps at the news.
 - **Not checked:** a real graphics card, a real phone, or a live day with the AI. No AI money was spent on this.
 
 ## While you were away (autonomous run, brief: `plans/autonomous-run.md`)
@@ -322,7 +323,9 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Lines that used to go missing show now: one still waiting as the next turn comes, and his on a short way out.
   - Her three hellos at the front door are told apart from afar, and she's there in time, also after a pause.
   - She no longer gets stuck on her way (by the bathroom basin, or the fridge's open door). If she ever makes no headway for 2 s, she goes over everything instead.
+  - Nor does she hang where the place she's heading for is taken: right up against the fridge while he's out, or where he has walked onto it as she tidies. She stops beside it and goes on.
   - Her list of his failures comes out only once she's beside him, and is put away as he walks off.
+  - It stays out while he searches: his head sways, and it used to pop in and out.
   - After the last blind test (23 of Kimi's 27 pictures named, the bar is 90%): a list of red crosses for his failures, a play sign on her video idea, and wings and lines by her snout that show her talking. She also has hold of what she hides, and her pencil is beside her. A fresh person then named 26 of 27.
 
 - After the last blind test (34 of Mando's 37 pictures named, 92%), its three misses (2026-12-12, tested again since: see the top of this file).

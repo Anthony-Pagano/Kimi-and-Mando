@@ -438,7 +438,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
+      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onFoot: onFoot(), onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
       found: found && { caughtKimi: found.caughtKimi, seconds: elapsed - found.since },
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,

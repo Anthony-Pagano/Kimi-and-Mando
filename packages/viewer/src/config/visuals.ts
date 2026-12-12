@@ -3364,8 +3364,8 @@ const CHARACTERS = {
     /** Her gesture starts when she's this close to her place, and stops when she's left this far behind (he walks off), in metres. */
     gestureWithin: 0.15,
     gestureLostAt: 0.8,
-    /** What she only takes out once she's there (`onlyThere`): after this many seconds in her place, turned to within this many degrees of the right way (so not while he only stops to turn or sit down). She puts it away once her place is this many metres off. */
-    takesOut: { after: 1, turnedWithin: 15, putsAwayAt: 0.25 },
+    /** What she only takes out once she's there (`onlyThere`): after this many seconds in her place, turned to within this many degrees of the right way (so not while he only stops to turn or sit down). She puts it away as soon as he walks, or once her place is this many metres off: more than his head sways as he searches (nearly 0.45). */
+    takesOut: { after: 1, turnedWithin: 15, putsAwayAt: 0.6 },
     /** Crossing the home: with more than `distance` metres to go she rises to her flying height, and comes down at the end. */
     crossing: { distance: 0.7 },
     /**

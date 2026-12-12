@@ -87,7 +87,7 @@ const her = (() => {
       const view: KimiView = {
         world: { ...start, kimi: { ...start.kimi, activity: { action: "wait", startedAt: trip, endsAt: trip + 10, words: "" } } },
         time: trip,
-        mando: { home: true, inSight: true, head, feet, pose: spots[him]!.pose, facing: 0, onCouch: false, backIn: Infinity, talking: false },
+        mando: { home: true, inSight: true, head, feet, pose: spots[him]!.pose, facing: 0, onFoot: false, onCouch: false, backIn: Infinity, talking: false },
         lying: { phone: true, controller: true },
         found: null,
         speaker: null,
@@ -341,7 +341,7 @@ describe("Kimi fidgeting beside him", () => {
       const view: KimiView = {
         world: { ...start, kimi: { ...start.kimi, activity: { action: "wait", startedAt: 0, endsAt: 10, words: "" } } },
         time: 1,
-        mando: { home: true, inSight: true, head, feet, pose: "stand", facing: 0, onCouch: false, backIn: Infinity, talking: false },
+        mando: { home: true, inSight: true, head, feet, pose: "stand", facing: 0, onFoot: false, onCouch: false, backIn: Infinity, talking: false },
         lying: { phone: true, controller: true },
         found: null,
         speaker: null,

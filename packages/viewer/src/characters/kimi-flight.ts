@@ -31,6 +31,8 @@ export interface KimiView {
     readonly pose: Pose;
     /** Which way he faces, in degrees. */
     readonly facing: number;
+    /** He's walking, or turning on the spot before or after it. */
+    readonly onFoot: boolean;
     /** He's lying on the couch, or going there to. */
     readonly onCouch: boolean;
     /** Out of the home, the real seconds until he's back (never, for all she knows: Infinity). */
@@ -213,9 +215,13 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     } else if (at === "wander") {
       wanderPoint ??= pickWanderPoint();
       goal.copy(wanderPoint);
+      // Right up against the fridge's door she'd be kept off it for good: just beside it, then.
+      steering.dodge(goal);
     } else if (at === "rounds") {
       const [x, z] = rounds.places[place]!;
       goal.set(x, floor + rounds.up, z);
+      // He may have walked onto it since she set off.
+      steering.dodge(goal);
     } else {
       const spot = visuals.characters.kimiSpots[at];
       goal.set(spot.at[0], floor + (spot.up ?? config.flyHeight), spot.at[1]);
@@ -373,7 +379,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const { after, turnedWithin, putsAwayAt } = config.takesOut;
       const inPlace = acting && away < config.gestureWithin && Math.cos(degrees(turn - facing)) > Math.cos(degrees(turnedWithin));
       settled = inPlace ? settled + frame : 0;
-      tookOut = settled > after || (tookOut && acting && away < putsAwayAt);
+      // Away as soon as he sets off; but his head may sway as he searches.
+      tookOut = !view.mando.onFoot && (settled > after || (tookOut && acting && away < putsAwayAt));
       const letGo = there && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
       taken = stage.takes ?? null;
       // What she took is back with him if he has started using it.

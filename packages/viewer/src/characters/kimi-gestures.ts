@@ -21,7 +21,7 @@ function riseAndFall(share: number): number {
 }
 
 /** How far a movement has moved its part, `seconds` into the gesture: nothing at its start, its end, and between repeats. */
-export function moveAt(move: KimiMove, seconds: number): number {
+export function moveAt(move: Omit<KimiMove, "part">, seconds: number): number {
   let into = seconds - (move.after ?? 0);
   if (into < 0) return 0;
   if (move.every !== undefined) into %= move.every;

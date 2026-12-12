@@ -2134,6 +2134,11 @@ export interface KimiMove {
   readonly times?: number;
 }
 
+/** A movement of Mando's head of its own: a nod (+ is down) or a turn (+ is to his left), in degrees, as `KimiMove` says. */
+export interface GazeMove extends Omit<KimiMove, "part"> {
+  readonly part: "nod" | "turn";
+}
+
 export interface KimiGesture {
   /** How she's held throughout. */
   readonly pose?: Readonly<Partial<Record<KimiGesturePart, number>>>;
@@ -2412,6 +2417,8 @@ export interface KimiStage {
   readonly pace?: number;
   readonly hops?: readonly Vec3[];
   readonly ringLight?: "flickers" | "on";
+  /** Beside Mando, she comes round to where he can look at her (`beside.talking`). */
+  readonly comesRound?: boolean;
 }
 
 /** How one of Kimi's actions looks: its parts (`onCouch`: other ones, for while he lies on the couch), and whether the fridge opens for her. */
@@ -2826,10 +2833,10 @@ const ROUND_THE_MEAL: readonly Vec3[] = [
 const KIMI_LOOKS = {
   wait: all({ at: "mando", gesture: "awake" }),
   // The four ways she talks to him are told apart by height and by which way she's turned: her head is too small to see.
-  talkToMando: all({ at: "mando", turned: 0, gesture: "talk" }),
-  encourageOrPraise: all({ at: "mando", turned: 0, gesture: "praise", effects: ["hearts"] }),
-  guiltTrip: all({ at: "mando", turned: 180, gesture: "guilt" }),
-  bringUpPastFailures: all({ at: "mando", turned: 45, gesture: "failures", effects: ["gloomCloud"] }),
+  talkToMando: all({ at: "mando", comesRound: true, turned: 0, gesture: "talk" }),
+  encourageOrPraise: all({ at: "mando", comesRound: true, turned: 0, gesture: "praise", effects: ["hearts"] }),
+  guiltTrip: all({ at: "mando", comesRound: true, turned: 180, gesture: "guilt" }),
+  bringUpPastFailures: all({ at: "mando", comesRound: true, turned: 45, gesture: "failures", effects: ["gloomCloud"] }),
   // He's always asleep, so she goes on tiptoe.
   hidePhone: {
     stages: hiding("phone", "nightstand", "pastPillow", "tiptoe", 0.5),
@@ -2908,6 +2915,25 @@ const CHARACTERS = {
     headMiddle: 0.24,
     /** Half his depth front to back: how far his middle sits above a bed when he lies on his back. */
     lieLift: 0.22,
+    /** Looking at Kimi while one of them speaks (mando-gaze.ts): how far his head goes, on top of his clip, in degrees. */
+    gaze: {
+      /** The furthest round from the way his body faces. */
+      turnMax: 50,
+      /** Which way the audience is as the camera starts out (0 = +z, 90 = +x), and the furthest from there his face may turn, or they'd see the back of his head. */
+      audience: 36,
+      within: 45,
+      /** The furthest up or down from where his clip has it. */
+      tiltMax: 20,
+      /** How quickly he turns: higher = snappier. Roughly "per second". */
+      rate: 5,
+      /** His small answer to a line of hers, by what she's doing: nods for praise, one for talk, a look away from a guilt trip, and his head sinking at his failures. */
+      answers: {
+        encourageOrPraise: [{ part: "nod", by: 12, shape: "loop", lasts: 1.2, times: 2, after: 1 }],
+        talkToMando: [{ part: "nod", by: 12, shape: "loop", lasts: 0.8, after: 1 }],
+        guiltTrip: [{ part: "turn", by: -30, shape: "hold", lasts: 2, after: 1 }, { part: "nod", by: 3, shape: "hold", lasts: 2, after: 1 }],
+        bringUpPastFailures: [{ part: "nod", by: 7, shape: "hold", lasts: 3, after: 1 }],
+      } as Readonly<Partial<Record<KimiActionName, readonly GazeMove[]>>>,
+    },
     /** Seconds a thing takes to grow to its full size as it comes into his hands, or to shrink away as it leaves them. */
     propSeconds: 0.18,
     /** His animation clips (step 6). */
@@ -3071,6 +3097,8 @@ const CHARACTERS = {
       /** How far away (nearer than 0.5 and he'd knock her with his hands), and which way on the floor plan. */
       distance: 0.6,
       direction: vec3(0.81, 0, -0.59),
+      /** Where she comes round to while they talk: further forward, so he can look at her and the audience still sees his face. */
+      talking: { distance: 0.75, direction: vec3(1, 0, 0) },
       /** Her feet above the middle of his head (negative: below), by his pose. Lying down, his head is low and the bed is under her. */
       up: { stand: -0.2, sit: -0.2, lie: 0.15 } as Readonly<Record<Pose, number>>,
     },

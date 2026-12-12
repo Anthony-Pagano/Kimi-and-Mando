@@ -62,7 +62,8 @@ const particles = (director: Director, name: string): number =>
 describe("the four ways Kimi talks to him", () => {
   const TALKS = ["talkToMando", "encourageOrPraise", "guiltTrip", "bringUpPastFailures"] as const;
 
-  it("keep her place beside his head, wherever he is", () => {
+  it("bring her round to one place beside his head, further forward, wherever he is", () => {
+    const { distance, direction } = VISUALS.characters.kimi.beside.talking;
     const places: [MandoLocation, MandoActionName | null][] = [["livingArea", "watchTv"], ["kitchen", "cookMeal"], ["bedroom", "filmContent"], ["bathroom", "shower"]];
     for (const mando of places) {
       const director = opened({ mando });
@@ -70,7 +71,11 @@ describe("the four ways Kimi talks to him", () => {
         show(director, { mando, kimi });
         run(director, 1);
         const beside = director.kimi.root.position.clone().sub(headOf(director));
-        expect(Math.abs(Math.hypot(beside.x, beside.z) - 0.6), `${kimi}, ${mando[1]}`).toBeLessThan(0.02);
+        // Low down beside his camera, its light keeps her a little further out.
+        const further = beside.x * direction[0] + beside.z * direction[2] - distance;
+        expect(further, `${kimi}, ${mando[1]}`).toBeGreaterThan(-0.05);
+        expect(further, `${kimi}, ${mando[1]}`).toBeLessThan(kimi === "bringUpPastFailures" ? 0.2 : 0.05);
+        expect(Math.abs(beside.x * direction[2] - beside.z * direction[0]), `${kimi}, ${mando[1]}`).toBeLessThan(0.05);
       }
     }
   });

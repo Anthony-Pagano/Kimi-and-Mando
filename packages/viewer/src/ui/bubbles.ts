@@ -31,8 +31,8 @@ export interface BubbleStage extends Readonly<Record<Who, BubbleTarget>> {
   inPlace(who: Who): boolean;
   /** Whether a character is on the way out of the home. */
   leaving(who: Who): boolean;
-  /** Told when a line said aloud shows: that's when the other one hears it. */
-  hear(who: Who): void;
+  /** Told when a line said aloud shows, and for how long: that's when the other one hears it. */
+  hear(who: Who, seconds: number): void;
 }
 
 export interface Bubbles {
@@ -190,7 +190,7 @@ export function createBubbles(
     bubbles.thought.hidden = true;
     bubbles.speech.hidden = false;
     bubbles.closesAt = now + line.seconds;
-    if (line.aloud) stage.hear(bubbles.who);
+    if (line.aloud) stage.hear(bubbles.who, line.seconds);
   }
 
   /** Once what's open has been up long enough: the line, then the puff, then nothing. */

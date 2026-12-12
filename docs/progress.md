@@ -267,6 +267,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Kimi keeps out from in front of his face as he walks and gets onto things. A test measures it from where the camera starts, for walks all over the home.
   - He keeps more room from what he walks past: an arm goes over 5 cm into something for 2% of his walking, down from 11%. The mop he carries stays just off the floor, its pole in his claws.
   - He cheers when a post did well or he has new followers, and slumps when it flopped or he has fewer, from the moment his phone bursts (`popReactions` in `visuals.ts`).
+  - They look at each other: Kimi comes round to talk, he turns his head to her while a line shows, and he answers with a nod, a look away or a sinking head (`src/characters/mando-gaze.ts`).
   - Known: on the stools his back is to the audience for about half a second. Where he steps up to the stove or the sink, or sets off from there, an arm still swings into the island for a moment.
 - Looks, round 4: the room (2026-12-12, waiting for review).
   - The room remembers: up to eight heaps of mess, by the world's mess number and off every way he walks, and the meals Kimi prepped, in the fridge.

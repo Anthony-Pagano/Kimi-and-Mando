@@ -35,6 +35,8 @@ export interface KimiView {
     readonly onCouch: boolean;
     /** Out of the home, the real seconds until he's back (never, for all she knows: Infinity). */
     readonly backIn: number;
+    /** He's talking to her: all through that action, whoever speaks. */
+    readonly talking: boolean;
   };
   /** Whether his phone and the controller are lying where she could take them: not with him, nor hidden. */
   readonly lying: Readonly<Record<"phone" | "controller", boolean>>;
@@ -175,7 +177,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   function findGoal(stage: KimiStage, view: KimiView): void {
     const at = placeOf(stage, view);
     if (at === "mando") {
-      const { distance, direction, up } = config.beside;
+      const { up, talking } = config.beside;
+      const { distance, direction } = stage.comesRound || view.mando.talking ? talking : config.beside;
       goal.copy(view.mando.head).addScaledVector(offset.set(...direction).normalize(), distance);
       goal.y += up[view.mando.pose];
       // Not in a wall or a door he's walking past.

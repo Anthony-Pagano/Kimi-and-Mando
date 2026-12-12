@@ -166,7 +166,6 @@ function deepest(): Map<string, number> {
   const her = solidsOf("kimi", kimi.root);
   const worst = new Map<string, number>();
   const point = new Vector3();
-  const beside = new Vector3();
   for (const { spot: name, clip, holds } of everyScene()) {
     const spot: Spot = spots[name];
     const played = mando.clips.find((each) => each.name === clip)!;
@@ -187,14 +186,16 @@ function deepest(): Map<string, number> {
       mando.root.updateMatrixWorld(true);
       held.update(0);
       mando.root.updateMatrixWorld(true);
-      // Where she hovers (see `beside` in visuals.ts), facing the way he does.
-      const { distance, direction, up } = characters.kimi.beside;
-      mando.pieces.head!.localToWorld(beside.set(0, characters.mando.headMiddle, 0));
-      beside.addScaledVector(new Vector3(...direction).normalize(), distance).setY(beside.y + up[spot.pose]);
+      // Where she hovers, and where she comes round to to talk (see `beside` in visuals.ts), facing the way he does.
+      const { talking, up, ...usual } = characters.kimi.beside;
+      const places = [usual, talking].map(({ distance, direction }) => {
+        const place = mando.pieces.head!.localToWorld(new Vector3(0, characters.mando.headMiddle, 0));
+        return place.addScaledVector(new Vector3(...direction).normalize(), distance).setY(place.y + up[spot.pose]);
+      });
       for (const { name: what, part, points, ball } of parts) {
         for (const [solids, toThem] of [
           [near, (at: Vector3) => at],
-          [her, (at: Vector3) => at.sub(beside).applyAxisAngle(UP, -degrees(spot.facing))],
+          ...places.map((place) => [her, (at: Vector3) => at.sub(place).applyAxisAngle(UP, -degrees(spot.facing))] as const),
         ] as const) {
           // Most things are nowhere near: leave them out before looking at any point.
           const round = ball.clone().applyMatrix4(part.matrixWorld);

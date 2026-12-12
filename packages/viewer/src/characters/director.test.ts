@@ -807,6 +807,60 @@ describe("the director", () => {
     });
   });
 
+  describe("looking at each other", () => {
+    /** How far (radians) his face points from the middle of her head. */
+    const offHer = (): number => {
+      director.group.updateMatrixWorld(true);
+      const face = new Vector3(0, 0, 1).transformDirection(director.mando.pieces.head!.matrixWorld);
+      return face.angleTo(director.kimi.pieces.head!.getWorldPosition(new Vector3()).sub(headOf(director)));
+    };
+
+    it("he turns his head to her while a line shows, and back to what he's doing after", () => {
+      const talk = withKimi(update("livingArea", null), "talkToMando");
+      director.apply(talk);
+      run(director, 3);
+      const before = offHer();
+      expect(before).toBeGreaterThan(degrees(25));
+      director.hear("kimi", 3);
+      run(director, 0.9);
+      expect(offHer()).toBeLessThan(degrees(15));
+      run(director, 4);
+      expect(Math.abs(offHer() - before)).toBeLessThan(degrees(8));
+    });
+
+    it("he looks at her all the time he talks to her, but not asleep, nor on his way", () => {
+      director.apply(update("livingArea", "talkToKimi"));
+      run(director, 3);
+      expect(offHer()).toBeLessThan(degrees(15));
+      for (const [room, action] of [["bedroom", "sleep"], ["kitchen", "cookMeal"]] as const) {
+        const [heard, quiet] = [0, 1].map(() => {
+          const each = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+          if (action !== "sleep") each.apply(update("bedroom", null));
+          each.apply(update(room, action));
+          return each;
+        }) as [Director, Director];
+        heard.hear("kimi", 5);
+        for (const each of [heard, quiet]) run(each, 1);
+        expect(heard.mando.pieces.head!.quaternion.angleTo(quiet.mando.pieces.head!.quaternion), action).toBeLessThan(degrees(0.1));
+      }
+    });
+
+    it("he nods at praise, twice", () => {
+      director.apply(withKimi(update("livingArea", null), "encourageOrPraise"));
+      run(director, 3);
+      director.hear("kimi", 4);
+      run(director, 0.95);
+      const heights: number[] = [];
+      run(director, 1.3, () => {
+        director.mando.root.updateMatrixWorld(true);
+        heights.push(new Vector3(0, 0, 1).transformDirection(director.mando.pieces.head!.matrixWorld).y);
+      });
+      const dips = heights.filter((y, i) => i > 0 && i < heights.length - 1 && y < heights[i - 1]! && y <= heights[i + 1]!);
+      expect(dips).toHaveLength(2);
+      expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.12);
+    });
+  });
+
   it("waits quietly for the first update: frames before it don't move or break anything", () => {
     const waiting = createDirector(createApartment(VISUALS), VISUALS);
     expect(() => {

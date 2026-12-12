@@ -19,6 +19,7 @@ import { createKimiProps } from "./kimi-props";
 import { placeholderMando, type MandoModel } from "./load-mando";
 import { createMandoAnimator } from "./mando-animator";
 import { createMandoFace } from "./mando-face";
+import { createMandoGaze } from "./mando-gaze";
 import { DEFAULT_MOODS, nextMoods, type Moods } from "./moods";
 import { clipFor, liftFor } from "./mando-clips";
 import { createMandoMoves } from "./mando-moves";
@@ -52,8 +53,8 @@ export interface Director {
   inPlace(who: "mando" | "kimi"): boolean;
   /** Whether a character is on the way out of the home (only Mando ever is). */
   leaving(who: "mando" | "kimi"): boolean;
-  /** Someone says a line aloud, now: Kimi pays attention to it for a while. */
-  hear(who: "mando" | "kimi"): void;
+  /** Someone says a line aloud, now, and it shows for `seconds`: they look at each other meanwhile. Left out: as long as Kimi's attention lasts. */
+  hear(who: "mando" | "kimi", seconds?: number): void;
   /** Takes in a world update: sets where each of them is heading. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
@@ -72,6 +73,7 @@ export interface DirectorOptions {
 // A scratch vector reused every frame, so finding his head creates no garbage.
 const mandoHead = new Vector3();
 const mandoFeet = new Vector3();
+const herHead = new Vector3();
 
 export function createDirector(apartment: Apartment, visuals: Visuals, options: DirectorOptions = {}): Director {
   const config = visuals.characters;
@@ -115,6 +117,16 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   /** Whether he's at his spot and in its pose. */
   const settled = (): boolean => moves.doing === "there";
+
+  // --- His look at Kimi ------------------------------------------------------
+  const gaze = createMandoGaze(mando, visuals);
+  const talkingToHer = (): boolean => world?.mando.activity?.action === "talkToKimi";
+
+  /** Whether he can look at her now: not on the move, asleep, or taking something in. */
+  const freeToLook = (): boolean => settled() && moves.pose !== "lie" && !now?.asleep && elapsed >= watchingUntil;
+
+  /** Whether he has his head turned to her: while a line is being said, and all the time he talks to her. */
+  const looksAtHer = (): boolean => freeToLook() && (elapsed < attentionUntil || talkingToHer());
 
   /**
    * Works out how he should look at the shown time, and sends him there if
@@ -211,7 +223,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       showDoing(now);
     }
     mandoAnimator.pace(moves.speed);
+    gaze.takeOff();
     mandoAnimator.update(seconds);
+    gaze.putOn(seconds, looksAtHer() ? kimi.pieces.head!.getWorldPosition(herHead) : null);
     held.update(seconds);
   }
 
@@ -349,7 +363,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onCouch: now?.target === "couchLie", backIn: secondsTillBack() },
+      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
       mood: moods.kimi,
@@ -381,9 +395,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // While he still takes in what came of his video, he isn't where his next line belongs.
     inPlace: (who) => (who === "mando" ? (settled() && actionNow() === lastAction) || moves.target === "away" : flight.there),
     leaving: (who) => who === "mando" && world?.mando.location === "away",
-    hear(who) {
+    hear(who, seconds = config.kimi.motion.listen.seconds) {
       speaker = who;
-      attentionUntil = elapsed + config.kimi.motion.listen.seconds;
+      attentionUntil = elapsed + seconds;
+      const action = world?.kimi.activity?.action;
+      if (who === "kimi" && action && freeToLook()) gaze.answer(config.mando.gaze.answers[action] ?? []);
     },
     apply(update) {
       const { state, log } = update;

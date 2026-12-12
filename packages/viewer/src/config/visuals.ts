@@ -2589,7 +2589,7 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
   "hangsUpsideDown", "drawsPlan", "clapsAway", "deflates", "tapsCross",
   // Her gags while she works on him (`KIMI_PERSUADING_GAGS`).
-  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing",
+  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3736,6 +3736,83 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "wingLift", by: -40, shape: "hold", lasts: 1.9, snap: 0.5, after: 4.8 },
       { part: "nod", by: 28, shape: "hold", lasts: 1.9, snap: 0.5, after: 4.8 },
       { part: "up", by: -0.16, shape: "hold", lasts: 1.9, snap: 0.6, after: 4.8 },
+    ],
+  },
+  // Talk 1. She clears her throat, twice, very proper. A deep breath, and out comes a flame. It blows her backwards. She stops dead, wings up. A look at him: did he see? Then she looks at the ceiling, as if it had been somebody else.
+  flameCough: {
+    wingSwing: 0.2,
+    bob: 0.3,
+    moves: [
+      { part: "pitch", by: 22, shape: "loop", lasts: 0.8, times: 2, after: 0.1 },
+      { part: "up", by: 0.07, shape: "loop", lasts: 0.8, times: 2, after: 0.1 },
+      // A bit forward first, so there's room to be blown back in.
+      { part: "forward", by: 0.24, shape: "hold", lasts: 2.3, snap: 0.7, back: 0.22, after: 0 },
+      { part: "pitch", by: -28, shape: "hold", lasts: 0.95, snap: 0.6, back: 0.1, after: 1 },
+      { part: "up", by: 0.14, shape: "hold", lasts: 0.95, snap: 0.6, back: 0.1, after: 1 },
+      { part: "wingLift", by: 35, shape: "hold", lasts: 0.95, snap: 0.6, back: 0.1, after: 1 },
+      { part: "pitch", by: 20, shape: "hold", lasts: 0.45, snap: 0.08, back: 0.15, after: 1.9 },
+      { part: "pitch", by: -16, shape: "hold", lasts: 3, snap: 0.2, back: 0.6, after: 2.3 },
+      { part: "up", by: 0.1, shape: "loop", lasts: 0.4, after: 2.1 },
+      // Round to us, stiff as a post with her wings straight up.
+      { part: "spin", by: -45, shape: "hold", lasts: 4.4, snap: 0.2, back: 0.6, after: 2.4 },
+      { part: "wingLift", by: 28, shape: "hold", lasts: 2, snap: 0.12, back: 0.5, after: 2.4 },
+      { part: "stretch", by: 0.22, shape: "hold", lasts: 2, snap: 0.12, back: 0.5, after: 2.4 },
+      { part: "headTurn", by: -65, shape: "hold", lasts: 1.1, snap: 0.12, after: 3.3 },
+      // Nothing happened. She looks up and away, rocking a bit, and one last puff comes out.
+      { part: "wingLift", by: -35, shape: "hold", lasts: 2.3, snap: 0.4, after: 4.4 },
+      { part: "headTurn", by: 45, shape: "hold", lasts: 2.3, snap: 0.3, after: 4.4 },
+      { part: "nod", by: -24, shape: "hold", lasts: 2.3, snap: 0.3, after: 4.4 },
+      { part: "roll", by: 9, shape: "swing", lasts: 2, times: 2, after: 4.6 },
+    ],
+  },
+  // Talk 2. She's well into it when he turns his head away. She stops. Right: round in front of him to his other side, and on she goes. He turns back. She hangs there, and flies all the way back. He turns away.
+  otherSide: {
+    wingSwing: 0.4,
+    bob: 0.4,
+    moves: [
+      { part: "wingsApart", by: 45, shape: "swing", lasts: 1, after: 0 },
+      { part: "nod", by: 14, shape: "loop", lasts: 1, times: 2 },
+      { part: "headTurn", by: -50, shape: "hold", lasts: 1.6, snap: 0.2 },
+      { part: "headTilt", by: 24, shape: "hold", lasts: 0.7, snap: 0.12, after: 1 },
+      // Round to the other side of him, and later back. Further out on the way than at either end: round him, not through him.
+      { part: "side", by: -1.3, shape: "hold", lasts: 4.7, snap: 0.9, after: 1.7 },
+      { part: "forward", by: 0.35, shape: "hold", lasts: 4.7, snap: 0.9, after: 1.7 },
+      { part: "forward", by: 0.36, shape: "loop", lasts: 0.95, after: 1.7 },
+      { part: "forward", by: 0.36, shape: "loop", lasts: 0.95, after: 5.45 },
+      { part: "roll", by: 24, shape: "loop", lasts: 0.8, after: 1.7 },
+      { part: "roll", by: -24, shape: "loop", lasts: 0.8, after: 5.5 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 3, snap: 0.3, after: 2.4 },
+      { part: "wingsApart", by: 45, shape: "swing", lasts: 1.2, after: 2.7 },
+      { part: "nod", by: 14, shape: "loop", lasts: 1.2, times: 2, after: 2.7 },
+      { part: "up", by: 0.08, shape: "loop", lasts: 1.2, times: 2, after: 2.7 },
+      { part: "headTilt", by: -26, shape: "hold", lasts: 1.2, snap: 0.15, after: 4.2 },
+      { part: "wingLift", by: -35, shape: "hold", lasts: 1.2, snap: 0.3, after: 4.2 },
+      // Back where she began, and he's looking the other way again.
+      { part: "up", by: -0.18, shape: "hold", lasts: 1.7, snap: 0.5, after: 6.7 },
+      { part: "nod", by: 28, shape: "hold", lasts: 1.7, snap: 0.5, after: 6.7 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 1.7, snap: 0.5, after: 6.7 },
+    ],
+  },
+  // Talk 3. She has asked him something, and waits with her head on one side. No answer. A little further over. And further. And further, until she goes right over, and round. She looks at him as if that had been the plan.
+  tipsOver: {
+    wingSwing: 0.25,
+    sway: 0.3,
+    bob: 0.2,
+    moves: [
+      { part: "side", by: 0.08, shape: "hold", lasts: 7.3, snap: 0.5, back: 0.8 },
+      { part: "headTurn", by: -55, shape: "hold", lasts: 5, snap: 0.3 },
+      { part: "headTilt", by: 24, shape: "hold", lasts: 5, snap: 0.3 },
+      // The tips: each stays, until she goes over.
+      { part: "roll", by: -18, shape: "hold", lasts: 4.9, snap: 0.2, back: 0.7, after: 0.7 },
+      { part: "roll", by: -20, shape: "hold", lasts: 4, snap: 0.2, back: 0.7, after: 1.6 },
+      { part: "roll", by: -20, shape: "hold", lasts: 3.1, snap: 0.2, back: 0.7, after: 2.5 },
+      { part: "roll", by: -22, shape: "hold", lasts: 2.2, snap: 0.2, back: 0.7, after: 3.4 },
+      { part: "roll", by: -360, shape: "turn", lasts: 0.7, after: 4.9 },
+      { part: "up", by: -0.3, shape: "loop", lasts: 0.9, after: 4.95 },
+      { part: "wingLift", by: 55, shape: "swing", lasts: 0.8, times: 3, after: 4.9 },
+      { part: "roll", by: 12, shape: "swing", lasts: 0.6, times: 2, after: 5.6 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 1.2, snap: 0.2, after: 6 },
+      { part: "nod", by: -18, shape: "hold", lasts: 1.2, snap: 0.2, after: 6 },
     ],
   },
 };
@@ -6100,6 +6177,34 @@ const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
       { at: 3.6, on: "place", to: [0.08, 0.3, 0.5], size: [0, 0, 0] },
     ] } },
   },
+  // --- Talking ---
+  flameCough: {
+    during: "talkToMando", seconds: 6.9, gesture: "flameCough", turned: 165, steps: [{ after: 0, effects: [] }],
+    things: { flame: { parts: [
+      { shape: "sphere", radius: 0.06, stretch: [1, 1, 1.3], at: [0, 0, 0.04], color: "#FFD45C", glow: "#C98A1E" },
+      { shape: "sphere", radius: 0.085, stretch: [1, 1, 1.3], at: [0, 0.01, 0.15], color: "#FF8A3D", glow: "#B4501A" },
+      { shape: "sphere", radius: 0.06, stretch: [0.9, 0.9, 1.4], at: [0, 0.03, 0.27], color: "#FF8A3D", glow: "#B4501A" },
+      { shape: "sphere", radius: 0.032, stretch: [0.9, 0.9, 1.5], at: [0, 0.045, 0.36], color: "#FF6A3D", glow: "#B4501A" },
+    ], keys: [
+      { at: 1.95, on: "her", to: [0, 0.29, 0.15], size: [0.2, 0.2, 0.1] },
+      { at: 2.05, on: "her", to: [0, 0.29, 0.15], size: [1.2, 1.2, 1.1] },
+      { at: 2.35, on: "her", to: [0, 0.29, 0.17], size: [1.05, 1.05, 1.3] },
+      { at: 2.6, on: "her", to: [0, 0.31, 0.24], size: [0, 0, 0] },
+    ] }, lastPuff: { parts: [[0, 0, 0, 0.05], [0.04, 0.025, 0, 0.036], [-0.036, 0.03, 0.01, 0.034]].map(([x, y, z, radius]): Part => ({ shape: "sphere", radius: radius!, at: [x!, y!, z!], ...SMOKE })), keys: [
+      { at: 4.9, on: "her", to: [0.04, 0.29, 0.15], size: [0.1, 0.1, 0.1] },
+      { at: 5.4, on: "her", to: [0.12, 0.42, 0.18], size: [1.2, 1.2, 1.2], by: "up" },
+      { at: 6.4, on: "her", to: [0.17, 0.62, 0.18], size: [1.5, 1.5, 1.5] },
+      { at: 6.7, on: "her", to: [0.18, 0.66, 0.18], size: [0, 0, 0] },
+    ] } },
+  },
+  otherSide: {
+    during: "talkToMando", whileHe: ["watchTv", "scrollPhone", "gamingMarathon", "cookMeal", "doDishes", "checkFollowerStats", "eatFromFridge", "eatInstantNoodles"], seconds: 8.6, gesture: "otherSide", turned: 126, steps: [{ after: 0, effects: [] }],
+    hisHead: [
+      { part: "turn", by: -45, shape: "hold", lasts: 3.3, snap: 0.4, after: 0.6 },
+      { part: "turn", by: -45, shape: "hold", lasts: 2, snap: 0.4, after: 6.3 },
+    ],
+  },
+  tipsOver: { during: "talkToMando", seconds: 7.4, gesture: "tipsOver", turned: 126, steps: [{ after: 0, effects: [] }] },
 };
 // --- The little things in those gags ---
 /** The note she has written, held up for a look, and the red cross she puts through it. */

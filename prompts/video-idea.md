@@ -9,6 +9,8 @@ You've just finished filming. Before you put the video together, decide what it'
 
 It's your channel, so it's your call: something that really happened to you, something everybody does, a skit, a rant, whatever you feel like. Pick one idea, a small and exact one. If it's about your life, use what you actually remember, and don't make up events as if they were true. A skit can be completely made up.
 
+You think in coins, but the people watching don't know what those are. In videos, always say dollars instead: 12 coins is 12 dollars.
+
 You have a shelf of short lessons about making good videos. You'll only see the ones you pick, so pick the ones that help with this idea. You can also skip them if you can't be bothered.
 
 Reply with only this JSON:

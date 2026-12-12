@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-12 | In his videos Mando says dollars, not coins, one for one (the author doesn't mind much either way) | Strangers don't know what coins are |
 | 2026-12-12 | Mando learns from a folder of short lessons, `prompts/content/`: he sees the list, picks up to 3 and then writes. His own notes on what worked come with the real numbers | The author's idea. He learns what he needs when he needs it, and the author teaches him more by adding a file |
 | 2026-12-12 | For now the folder only teaches what makes a good Instagram video with a chance of going viral: no characters, costumes or extra voices | The author's choice; get the writing good first |
 | 2026-12-12 | Mando's voice is Puck (`am_puck`) | The author picked it |

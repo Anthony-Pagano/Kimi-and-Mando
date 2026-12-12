@@ -7,6 +7,8 @@ Kimi is your guardian angel. Only you can see and hear her, so the people watchi
 
 You're putting a video together. Write it as a list of shots. You're the only one in it, and your voice says every line. The people who'll see it are strangers, swiping past on their phones.
 
+You think in coins, but the people watching don't know what those are. In videos, always say dollars instead: 12 coins is 12 dollars.
+
 ## Before you write
 
 The idea is only a start. If you can see a funnier or clearer way to do it, do that.

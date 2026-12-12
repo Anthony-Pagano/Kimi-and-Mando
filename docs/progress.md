@@ -14,7 +14,7 @@
   | 3, his phone actions and a few others | 12 of 12 | not tested | 4 of 4 |
 
   In test 3, two of the twelve were guesses: posting a video in the bedroom, and watching TV with the TV outside the picture.
-- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. `?stats` shows his numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted`, then `?live&controls`.
+- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. His needs, coins and followers are along the top; `?stats` adds the hidden numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted`, then `?live&controls`.
 - **Yours to confirm** (provisional, in `decisions.md`): the new layout and camera; his walking speed (1 m/s, up to 1.4 in a hurry); the time of day, with the lamps and the window; one bubble at a time; the work clothes and Kimi's hellos at the door.
 - **Ideas that need your say**, not built:
   - a quiet line with the time and what he's doing ("19:10, watching TV");
@@ -232,12 +232,13 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - A test checks the file: pieces, face, size, pivots, resting pose, where her snout is, and that her motion moves her.
   - Review: no problems; added tests for falling back to the placeholder (no file, no answer, a file missing a piece) and that each piece hangs from her body.
 
-- Mando's stats panel (2026-12-12), for the author:
-  - Add `?stats` to the address (with the mock day or `?live`) to see Mando's stats bottom left, updated with every world update. Visitors don't see it.
-  - His four needs as bars with their numbers. Boredom is labelled "Boredom (high = bad)". Each bar is green, yellow when he starts to feel it, or coral when it's bad, at the design's thresholds (hungry below 40, starving below 15, and so on), with the feeling's word beside the number; boredom above 90 says "unbearable".
-  - Beside each bar, a little line of that need over the last 24 game hours. The page keeps what it has seen since it opened, so the lines start empty and fill in.
-  - What he's doing and how long it has left in game time, and the other numbers: belief, coins, followers, unposted videos, mess, shifts today, Kimi's points, fortune, weeks survived, evictions, and fridge meals ("8 (2 prepped)").
-  - Checked by eye on the mock day and the scripted server (free, no AI). On a narrow screen it steps aside while the history is open.
+- The display along the top (2026-12-12), in place of the first stats panel:
+  - Top left, how Mando is: food, energy, cleanliness and fun, each a little picture with a bar. A full bar is always good. Click one, or point at it, for its number, how he feels about it, and a little line of the last 24 game hours (the page keeps what it has seen since it opened).
+  - Top right, his followers and coins. A change floats off them ("+15").
+  - The bars turn yellow when he starts to feel a need and coral when it's bad, at the design's thresholds, and the picture of a bad one rocks.
+  - With `?stats` in the address, one slim line at the bottom left for the author: the time, what he's doing and how long it has left, belief, unposted videos, mess, shifts today, Kimi's points, fortune, weeks survived, evictions, and fridge meals. Visitors don't see it.
+  - The pictures are made by `packages/viewer/blender/build_icons.py`.
+  - On a narrow screen it's smaller, and steps aside while the history is open.
   - The thresholds are copied from `design/needs-and-actions.md` into `visuals.ts`: if the design changes them, change them there too.
 
 - Actions, milestone 1a: the foundation for making actions look like what they are (2026-12-12). The design is `packages/viewer/plans/2026-12-12-viewer-actions-design.md`, passed by a reviewer; this milestone's plan is `plans/2026-12-12-viewer-actions-1a.md`.

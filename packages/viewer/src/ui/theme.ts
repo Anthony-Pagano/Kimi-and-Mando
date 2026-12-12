@@ -3,7 +3,7 @@
 
 import type { Visuals } from "../config/visuals";
 
-/** The CSS variables for the bubbles, the history panel and the stats panel, by name. */
+/** The CSS variables for the bubbles, the history panel and the display along the top, by name. */
 export function themeVariables(visuals: Visuals): Record<string, string> {
   const { bubbles, history, stats } = visuals;
   const px = (value: number): string => `${value}px`;
@@ -25,9 +25,14 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--history-text": history.text,
     "--history-muted": history.muted,
     "--stats-inset": px(stats.inset),
-    "--stats-width": px(stats.width),
     "--stats-font-size": px(stats.fontSize),
-    "--stats-bar-height": px(stats.barHeight),
+    "--stats-picture": px(stats.picture.wide),
+    "--stats-picture-narrow": px(stats.picture.narrow),
+    "--stats-bar": px(stats.bar.wide),
+    "--stats-bar-narrow": px(stats.bar.narrow),
+    "--stats-bar-height": px(stats.bar.height),
+    "--stats-change": `${stats.changeSeconds}s`,
+    "--stats-rock": `${stats.rockSeconds}s`,
     "--stats-good": stats.colors.good,
     "--stats-warning": stats.colors.warning,
     "--stats-bad": stats.colors.bad,

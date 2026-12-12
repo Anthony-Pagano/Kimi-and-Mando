@@ -1,4 +1,4 @@
-// Mando's needs over the last game day, for the stats panel's little lines.
+// Mando's needs over the last game day, for the little lines of the display along the top.
 // The world only ever sends the state as it is now, so the page keeps the
 // needs it has been shown, in memory, from when it opened. It starts empty.
 

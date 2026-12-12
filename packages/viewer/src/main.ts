@@ -28,7 +28,8 @@ import { createHistoryPanel } from "./ui/history-panel";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
 import { listenForPicks } from "./ui/pick";
-import { addStatsPanel } from "./ui/stats-panel";
+import { addBehindScenes } from "./ui/behind-scenes";
+import { addTopDisplay } from "./ui/top-display";
 import { applyTheme } from "./ui/theme";
 import "./ui/ui.css";
 
@@ -125,7 +126,8 @@ if (liveUrl === null) {
 }
 // Every update goes through the history to the characters and bubbles.
 followWorld(source, history, { director, bubbles });
-// `?stats` adds Mando's stats, bottom left, for the author: it follows
-// every update too, from either source.
-addStatsPanel(container, source, address, VISUALS);
+// How he is and what he has, along the top, follow every update too, from
+// either source; and with `?stats`, what's behind the scenes, for the author.
+addTopDisplay(bubbleLayer.domElement, source, VISUALS);
+addBehindScenes(container, source, address, VISUALS);
 source.start();

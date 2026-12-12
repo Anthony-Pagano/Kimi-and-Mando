@@ -195,7 +195,7 @@ export interface FurnitureSpec {
 }
 
 /**
- * How one of Mando's needs is coloured in the stats panel: good, then
+ * How one of Mando's needs is coloured in the display along the top: good, then
  * "warning" once he starts to feel it, then "bad". The lines are the design's
  * thresholds (docs/design/needs-and-actions.md, the Thresholds column), so a
  * bar changes colour when his prompt starts to describe the feeling. They're
@@ -3927,19 +3927,24 @@ export const VISUALS = {
   },
 
   /**
-   * Mando's stats panel, bottom left, for the author only (`?stats` in the
-   * address): his needs as bars, each with a little line of the last game
-   * day, and the other numbers that drive him. Its paper and text colours are
-   * the history panel's. Sizes in CSS pixels.
+   * The display along the top of the window: how Mando is (top left), his
+   * coins and followers (top right). With `?stats` in the address, also a
+   * slim line at the bottom left with what's behind the scenes, for the
+   * author. Their paper and text colours are the history panel's. Sizes in
+   * CSS pixels.
    */
   stats: {
-    /** Gap between the panel and the page's bottom-left corner. */
+    /** Gap between the display and the window's edges. */
     inset: 16,
-    width: 300,
-    /** Text size; the panel's padding and gaps are in proportion to it. */
-    fontSize: 13,
-    /** Height of a need's bar. */
-    barHeight: 8,
+    /** Text size; the gaps are in proportion to it. */
+    fontSize: 14,
+    /** The pictures' size, on a wide screen and on a narrow one (a phone). */
+    picture: { wide: 42, narrow: 30 },
+    /** A need's bar: how long (on a wide screen and a narrow one), and how thick. */
+    bar: { wide: 78, narrow: 26, height: 12 },
+    /** How long a change ("+15") floats before it's gone, and how long a bad need's picture takes to rock once, in seconds. */
+    changeSeconds: 1.8,
+    rockSeconds: 1.6,
     /** How far back the little lines go: one game day (24 game hours), in milliseconds. */
     windowMs: 24 * 60 * 60 * 1000,
     /**
@@ -3954,7 +3959,7 @@ export const VISUALS = {
      * line is 2 px (the dataviz guidance) and today's value is a dot.
      * `round` is the rounding of the faint box behind it.
      */
-    trend: { width: 96, height: 22, lineWidth: 2, dotRadius: 3, round: 4 },
+    trend: { width: 150, height: 40, lineWidth: 2, dotRadius: 3, round: 4 },
     /**
      * Bar and dot colours by how good a need is. Good is the art style's leaf
      * green; warning and bad are deeper steps of its hibiscus yellow and
@@ -3967,7 +3972,7 @@ export const VISUALS = {
       cleanliness: { label: "Cleanliness", highIsBad: false, warning: 40, bad: null, words: { warning: "wants a shower", bad: "" } },
       energy: { label: "Energy", highIsBad: false, warning: 30, bad: 15, words: { warning: "tired", bad: "exhausted" } },
       boredom: {
-        label: "Boredom (high = bad)",
+        label: "Fun",
         highIsBad: true,
         warning: 50,
         bad: 75,

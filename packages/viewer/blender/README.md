@@ -52,6 +52,20 @@ angles and size match the placeholder (`KIMI_MODEL` in `src/config/visuals.ts`);
 keep them matching, and keep `body` and `head` unturned and at full size,
 since her motion sets those outright.
 
+## The little pictures
+
+`build_icons.py` makes the pictures for the display along the top of the
+window (the coin, the drumstick, the soap and so on) and writes them to
+`public/icons`. Each is a little toy, photographed with the same light and
+camera. Give it the folder:
+
+```
+blender --background --factory-startup --python build_icons.py -- ../public/icons
+```
+
+Git shows the files as changed after every run, even with nothing to see:
+Blender writes how long the picture took into them.
+
 ## Shared parts
 
 `toy_shapes.py` holds what both scripts use: the rounded shapes, the colours

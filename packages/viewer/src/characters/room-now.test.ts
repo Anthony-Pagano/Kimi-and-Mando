@@ -78,6 +78,23 @@ describe("what the room does for what he's doing", () => {
   });
 });
 
+describe("his moving boxes", () => {
+  const pile = (done: number, settled = true): ReactionName[] => on(ask("livingArea", "movingOut", { done, settled }));
+
+  it("are by the door one for each trip he has made: none, one, then two", () => {
+    expect(pile(0.2)).toEqual([]);
+    expect(pile(0.45)).toEqual(["firstBox"]);
+    expect(pile(0.7)).toEqual(["firstBox"]);
+    expect(pile(0.95)).toEqual(["firstBox", "secondBox"]);
+  });
+
+  it("land only as he gets there, and stay while he goes back for the next", () => {
+    expect(pile(0.3, false)).toEqual([]);
+    expect(pile(0.55, false)).toEqual(["firstBox"]);
+    expect(pile(0.8, false)).toEqual(["firstBox"]);
+  });
+});
+
 describe("the ring light", () => {
   const help = { ...START.help, cameraSetUp: true };
 

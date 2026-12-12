@@ -9,7 +9,8 @@ import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visu
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
-import { createDirector, distanceToLeg } from "./director";
+import { createDirector } from "./director";
+import { distanceToLeg } from "./mando-moves";
 import { createNavGrid } from "./nav-grid";
 import { liftFor } from "./mando-clips";
 

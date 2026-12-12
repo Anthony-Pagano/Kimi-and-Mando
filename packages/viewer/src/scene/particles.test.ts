@@ -118,6 +118,24 @@ describe("Kimi's mood particles", () => {
     expect(particles.live("kimiSmoke")).toBe(0);
   });
 
+  it('fade away soon after it stops, where it says so: no "Z" hangs over the bed once he\'s up', () => {
+    const { particles, run, out } = setUp();
+    const { clearsIn } = VISUALS.effects.sleepZs;
+    particles.show(["sleepZs"]);
+    run(3);
+    const before = out("sleepZs").map((each) => each.material.opacity);
+    expect(before.length).toBeGreaterThan(1);
+    particles.show([]);
+    run(clearsIn! / 2);
+    expect(Math.max(...out("sleepZs").map((each) => each.material.opacity))).toBeLessThan(Math.max(...before) * 0.6);
+    run(clearsIn! / 2 + FRAME);
+    expect(particles.live("sleepZs")).toBe(0);
+    // And asleep again, they're as solid as ever.
+    particles.show(["sleepZs"]);
+    run(1.2);
+    expect(Math.max(...out("sleepZs").map((each) => each.material.opacity))).toBeGreaterThan(0.9);
+  });
+
   it("leave a trail: particles stay where they came out as she flies on", () => {
     const { things, particles, run, out } = setUp();
     particles.show(["kimiSmoke"]);

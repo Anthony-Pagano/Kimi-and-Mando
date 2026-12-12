@@ -36,9 +36,14 @@ interface Switchable {
   wanted: number;
   /** How brightly it's lit now, on its way to `wanted`. */
   lit: number;
+  /** How much of its size it has come to, from 0 to 1, for one that grows as it comes. */
+  size: number;
   /** How long it has been on, in seconds: where it is in a breath. */
   onFor: number;
 }
+
+/** The smallest a thing is drawn, as a share of its size: nothing can be drawn at no size at all. */
+const SMALLEST = 1e-3;
 
 /** Moves `from` towards `to` by at most `most`. */
 const towards = (from: number, to: number, most: number): number => from + Math.max(-most, Math.min(most, to - from));
@@ -61,7 +66,7 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
       });
       const picture = screens.has(name) ? createPicture(visuals) : null;
       if (picture) for (const material of glowing) material.emissiveMap = picture.texture;
-      switchables.set(name, { spec, object, glowing, light: apartment.lights[name] ?? null, picture, showing: null, paintedAt: -Infinity, wanted: 0, lit: 0, onFor: 0 });
+      switchables.set(name, { spec, object, glowing, light: apartment.lights[name] ?? null, picture, showing: null, paintedAt: -Infinity, wanted: 0, lit: 0, size: 0, onFor: 0 });
     }
   }
 
@@ -78,11 +83,29 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
   function set(piece: Switchable, amount: number): void {
     piece.wanted = amount;
     const { spec, object } = piece;
-    if (spec.on === "show" || spec.on === "grow") object.visible = amount > 0;
+    // One that shrinks away as it goes is hidden once it's gone.
+    if (spec.on === "show" || spec.on === "grow") object.visible = amount > 0 || (spec.comes !== undefined && piece.size > 0);
     if (spec.on === "grow") {
       const shown = Math.ceil(amount * object.children.length);
       object.children.forEach((part, index) => (part.visible = index < shown));
     }
+  }
+
+  /** Moves one that grows as it comes on towards its full size, or away to nothing. */
+  function growOn(piece: Switchable, seconds: number): void {
+    const { spec, object } = piece;
+    if (!spec.comes) return;
+    const { from, along, billows = 0, goesIn = spec.comes.seconds } = spec.comes;
+    const coming = piece.wanted > 0;
+    piece.size = towards(piece.size, coming ? 1 : 0, seconds / (coming ? spec.comes.seconds : goesIn));
+    object.visible = piece.size > 0;
+    // Bigger out from one point: that point of it stays where it is.
+    for (const [index, axis] of (["x", "y", "z"] as const).entries()) {
+      const scale = along[index] ? Math.max(SMALLEST, piece.size) : 1;
+      object.scale[axis] = scale;
+      object.position[axis] = spec.pivot[index]! + from[index]! * (1 - scale);
+    }
+    if (coming) object.scale.y *= 1 + billows * 4 * piece.size * (1 - piece.size);
   }
 
   for (const piece of switchables.values()) {
@@ -119,6 +142,7 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
           // The room is lit in the colours on the screen.
           piece.light?.color.copy(piece.picture.average);
         }
+        growOn(piece, seconds);
         piece.onFor = piece.wanted > 0 ? piece.onFor + seconds : 0;
         if (piece.spec.breathes) {
           // Up and back down once a breath. It comes on as he lies down, when his breathing starts too, so they go together.

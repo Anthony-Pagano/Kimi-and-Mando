@@ -6,7 +6,8 @@ import type { LogEntry, Words, WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
 import { createNavGrid } from "./nav-grid";
-import { createDirector, distanceToLeg, type Director } from "./director";
+import { createDirector, type Director } from "./director";
+import { distanceToLeg } from "./mando-moves";
 
 const { spots, walking, kimi: kimiConfig } = VISUALS.characters;
 const floor = VISUALS.apartment.floorThickness;
@@ -214,33 +215,8 @@ describe("the director", () => {
     director.apply(update("livingArea", null));
     expect(visibleProps(director)).toEqual(["phone@gripRight"]);
     director.apply(update("livingArea", null, { items: { controller: "livingArea", phone: "hidden" } }));
+    run(director, 0.3);
     expect(visibleProps(director)).toEqual([]);
-  });
-
-  it("has already turned to face the right way on the frame he sits or lies down", () => {
-    const cases: [MandoLocation, MandoActionName, SpotName][] = [
-      ["bedroom", "sleep", "bed"],
-      ["livingArea", "watchTv", "couch"],
-      ["livingArea", "nap", "couchLie"],
-      ["bathroom", "scrollPhone", "toilet"],
-    ];
-    for (const [room, action, spot] of cases) {
-      const fresh = createDirector(createApartment(VISUALS), VISUALS);
-      fresh.apply(update("livingArea", null));
-      fresh.tick(0);
-      fresh.apply(update(room, action));
-      let checked = false;
-      run(fresh, 40, () => {
-        const posed =
-          Math.abs(fresh.mando.pieces.legs!.rotation.x) > 0.01 || Math.abs(fresh.mando.pieces.body!.rotation.x) > 0.01;
-        if (posed && !checked) {
-          checked = true;
-          const turn = fresh.mando.root.rotation.y - degrees(spots[spot].facing);
-          expect(Math.cos(turn), spot).toBeCloseTo(1, 5);
-        }
-      });
-      expect(checked, spot).toBe(true);
-    }
   });
 
   it("gets up and steps out the front of the couch, not through it", () => {
@@ -519,12 +495,13 @@ describe("the director", () => {
     const lying = body.position.y;
     expect(lying).toBeGreaterThan(0.5);
     director.apply(update("bedroom", null));
-    const { blendSeconds } = VISUALS.characters.mando.clips;
-    const mostPerFrame = lying / (blendSeconds * 30);
+    const { hop } = VISUALS.characters;
+    // He starts and ends each move gently, so he's quicker than that in between.
+    const mostPerFrame = (3 * lying) / ((hop.lieSeconds + hop.seconds) * 30);
     // From his height before the update: the director moves him in `apply` too.
     let before = lying;
     expect(Math.abs(body.position.y - before)).toBeLessThan(mostPerFrame * 1.05);
-    run(director, blendSeconds + 0.2, () => {
+    run(director, hop.lieSeconds + hop.seconds + 0.2, () => {
       expect(Math.abs(body.position.y - before)).toBeLessThan(mostPerFrame * 1.05);
       before = body.position.y;
     });
@@ -701,24 +678,50 @@ describe("the director, as an action goes on", () => {
     expect(visibleProps(director)).toEqual(["controller@gripFront"]);
     expect(roomProp(director, "controllerOnTable")).toBe(false);
     director.apply(update("livingArea", null));
-    director.tick(0);
+    run(director, 0.3);
     expect(visibleProps(director)).toEqual(["phone@gripRight"]);
     expect(roomProp(director, "controllerOnTable")).toBe(true);
   });
 
-  it("picks things up only once he's there: nothing in his hands on the way", () => {
+  it("gets his food at the fridge, and carries it to the stool in both arms: nothing in his hands before that", () => {
     director.apply(update("livingArea", null));
     director.tick(0);
     director.apply(timed("kitchen", "eatFromFridge", 1, 0.2));
-    let walked = 0;
-    for (let frame = 0; frame < 600 && !at(director, "kitchenStool"); frame++) {
+    run(director, 0.3);
+    let [beenThere, carried] = [false, 0];
+    for (let frame = 0; frame < 900 && !at(director, "kitchenStool"); frame++) {
       director.tick(1 / 30);
-      expect(visibleProps(director)).toEqual([]);
-      walked += 1;
+      const props = visibleProps(director);
+      if (!beenThere) expect(props).toEqual([]);
+      // Walking with it (as he sets off it's still growing, and on the stool he shifts it to one hand).
+      if (beenThere && director.mandoClip === "walkCarry") {
+        expect(props).toEqual(["foodPlate@gripFront"]);
+        carried += 1;
+      }
+      beenThere ||= at(director, "fridge") && director.mandoClip === "idle";
     }
-    expect(walked).toBeGreaterThan(30);
+    expect(carried).toBeGreaterThan(30);
     run(director, 2);
-    expect(visibleProps(director)).toEqual(expect.arrayContaining(["foodPlate@gripLeft", "fork@gripRight"]));
+    expect(visibleProps(director)).toEqual(["foodPlate@gripLeft", "fork@gripRight"]);
+  });
+
+  it("takes the mop with him, upright at his side, from one room to the next", () => {
+    director.apply(timed("livingArea", "deepClean", 4, 0, { pace: HOUR / 1000, until: start.time + 1.5 * HOUR }));
+    run(director, 0.9);
+    expect(visibleProps(director)).toEqual(["mop@gripFront"]);
+    run(director, 1);
+    expect(director.mandoClip).toBe("walk");
+    expect(visibleProps(director)).toEqual(["mopUpright@gripRight"]);
+  });
+
+  it("puts his box down on the pile by the door as he gets there, and stands there with empty hands", () => {
+    director.apply(timed("livingArea", "movingOut", 4, 0.9, { pace: HOUR / 1000, until: start.time + 1.5 * HOUR }));
+    const first = (): boolean => apartment.pieces["movingBoxes.first"]!.visible;
+    run(director, 30, () => expect(first()).toBe(at(director, "boxPile") && !["walkCarry", "turnStep"].includes(director.mandoClip!)));
+    expect(first()).toBe(true);
+    expect(apartment.pieces["movingBoxes.second"]!.visible).toBe(false);
+    expect(visibleProps(director)).toEqual([]);
+    expect(director.mandoClip).toBe("idle");
   });
 
   it("leaves the controller on the table until he sits down to play", () => {

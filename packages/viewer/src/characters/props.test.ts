@@ -35,9 +35,35 @@ describe("props", () => {
     ]);
     expect(showing(mando.root)).toEqual(["plate@gripLeft", "sponge@gripRight"]);
     held.show([{ prop: "box", hand: "front" }]);
+    held.update(1);
     expect(showing(mando.root)).toEqual(["box@gripFront"]);
     held.show([]);
+    held.update(1);
     expect(showing(mando.root)).toEqual([]);
+  });
+
+  it("grows what comes into his hands, and shrinks what leaves them, all but what he has from the start", () => {
+    const { propSeconds } = VISUALS.characters.mando;
+    const mando = placeholderMando(VISUALS);
+    const held = createHeldProps(mando, VISUALS);
+    const sizeOf = (prop: string, grip: string): number => {
+      const each = mando.pieces[grip]!.getObjectByName(`prop:${prop}`)!;
+      return each.visible ? each.scale.x : 0;
+    };
+    held.show([{ prop: "phone", hand: "right" }]);
+    held.update(0);
+    expect(sizeOf("phone", "gripRight")).toBe(1);
+    held.show([{ prop: "box", hand: "front" }]);
+    held.update(propSeconds / 2);
+    expect(sizeOf("phone", "gripRight")).toBeCloseTo(0.5);
+    expect(sizeOf("box", "gripFront")).toBeCloseTo(0.5);
+    held.update(propSeconds / 2);
+    expect(sizeOf("phone", "gripRight")).toBe(0);
+    expect(sizeOf("box", "gripFront")).toBe(1);
+    // Held another way in the same hand, it's the same thing: it doesn't blink.
+    held.show([{ prop: "box", hand: "front", leans: true }]);
+    held.update(0);
+    expect(sizeOf("box", "gripFront")).toBe(1);
   });
 
   it("shines his phone's screen in the colour its hold says, and leaves it dark when it says none", () => {
@@ -86,7 +112,7 @@ describe("what he holds, as his hands move", () => {
     };
     mando.pieces.body!.rotation.x = -0.3;
     mando.root.updateMatrixWorld(true);
-    held.update();
+    held.update(1);
     mando.root.updateMatrixWorld(true);
     const up = new Vector3(0, 1, 0);
     // Its own up now points forward, and it's 20 cm straight above the grip, though he leans back.
@@ -109,7 +135,7 @@ describe("what he holds, as his hands move", () => {
     const body = mando.root.quaternion;
     for (let step = 0; step < 8; step++) {
       mixer.update(0.25);
-      held.update();
+      held.update(1);
       mando.root.updateMatrixWorld(true);
       for (const name of ["prop:foodPlate", "prop:noodleCup"]) {
         let shown: Object3D | null = null;

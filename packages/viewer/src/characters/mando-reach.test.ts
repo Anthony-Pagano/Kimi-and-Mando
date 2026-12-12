@@ -166,6 +166,8 @@ function deepest(): Map<string, number> {
     const mixer = new AnimationMixer(mando.root);
     mixer.clipAction(played).play();
     held.show(holds);
+    // Long enough for what he held before to be gone, and this to be full size.
+    held.update(1);
     const parts = reaching();
     mando.root.position.set(spot.at[0], home.floorThickness, spot.at[1]);
     mando.root.rotation.y = degrees(spot.facing);
@@ -176,7 +178,7 @@ function deepest(): Map<string, number> {
     for (let step = 0; step < STEPS; step++) {
       mixer.setTime((step / STEPS) * played.duration);
       mando.root.updateMatrixWorld(true);
-      held.update();
+      held.update(0);
       mando.root.updateMatrixWorld(true);
       // Where she hovers (see `beside` in visuals.ts), facing the way he does.
       const { distance, direction, up } = characters.kimi.beside;

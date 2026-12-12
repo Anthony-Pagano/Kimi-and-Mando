@@ -8,7 +8,7 @@ const { walking, spots } = VISUALS.characters;
 const FRAME = 1 / 60;
 const free = (): boolean => true;
 
-const newWalker = (at: FloorPoint = [0, 0], facing = 0): Walker => new Walker(at, facing, walking.speed, walking.turnSpeed);
+const newWalker = (at: FloorPoint = [0, 0], facing = 0): Walker => new Walker(at, facing, walking);
 const turnBetween = (from: number, to: number): number => Math.abs(((((to - from) % 360) + 540) % 360) - 180);
 
 /** Walks until he has arrived (or `seconds` have passed), a frame at a time. */

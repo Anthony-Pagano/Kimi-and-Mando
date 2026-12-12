@@ -154,6 +154,16 @@ export interface PartGroup {
 export interface FurniturePiece extends PartGroup {
   readonly on: "show" | "glow" | "hinge" | "grow";
   readonly openAngle?: number;
+  /**
+   * For one that's there only while it's on: it grows to its full size as it
+   * comes, and shrinks away as it goes, over this many seconds (`goesIn`, if
+   * it goes quicker than it comes). It grows out from the point `from`
+   * (measured like its parts), and only `along` the ways marked 1
+   * ([x, y, z]). `billows`: half way there it's this much taller than it will
+   * be (0.5: half as tall again), like a sheet with air under it. Left out:
+   * it comes and goes at once.
+   */
+  readonly comes?: { readonly seconds: number; readonly goesIn?: number; readonly from: Vec3; readonly along: Vec3; readonly billows?: number };
   /** While it's on, its cloth rises and sinks as he breathes (his blanket). */
   readonly breathes?: boolean;
   readonly light?: { readonly at: Vec3; readonly color: string; readonly intensity: number; readonly reach: number };
@@ -260,6 +270,8 @@ const UNDER_BLANKET: readonly ClothBump[] = [
   { at: [-0.13, 0.82], reach: [0.28, 0.21], height: 0.32 },
   { at: [0.13, 0.82], reach: [0.28, 0.21], height: 0.32 },
 ];
+/** His moving boxes, and the tape round them. */
+const CARDBOARD = { box: "#C9A27A", tape: "#B88F6B" };
 const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4" };
 
 /** Four rounded legs under a table top, `x` and `z` out from the middle. */
@@ -515,6 +527,37 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "cylinder", radius: 0.16, height: 0.03, at: [-0.75, 0.015, 0], color: WOOD.mid },
     ],
   },
+  {
+    // His things, boxed up by the front door as he moves out: clear of the door's swing and of where he stands.
+    name: "movingBoxes",
+    room: "livingArea",
+    at: [5.02, 3.58],
+    parts: [],
+    pieces: [
+      {
+        name: "first",
+        pivot: [0, 0, 0],
+        parts: [
+          { shape: "box", size: [0.6, 0.42, 0.46], round: 0.03, at: [0, 0.21, 0], color: CARDBOARD.box },
+          { shape: "box", size: [0.08, 0.422, 0.462], round: 0.005, at: [0, 0.21, 0], color: CARDBOARD.tape },
+        ],
+        on: "show",
+        comes: { seconds: 0.18, from: [0, 0, 0], along: [1, 1, 1] },
+      },
+      {
+        // On top of it, not quite straight.
+        name: "second",
+        pivot: [0, 0.42, 0],
+        turn: [0, 14, 0],
+        parts: [
+          { shape: "box", size: [0.46, 0.36, 0.4], round: 0.03, at: [0, 0.18, 0], color: CARDBOARD.box },
+          { shape: "box", size: [0.07, 0.362, 0.402], round: 0.005, at: [0, 0.18, 0], color: CARDBOARD.tape },
+        ],
+        on: "show",
+        comes: { seconds: 0.18, from: [0, 0, 0], along: [1, 1, 1] },
+      },
+    ],
+  },
   // --- Bedroom ---------------------------------------------------------------
   {
     // Headboard against the back wall.
@@ -538,6 +581,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
           { shape: "cloth", size: [1.6, 0.06, 0.2], corner: 0.08, bumps: UNDER_BLANKET, at: [0, 0.04, 0.14], color: BLANKET_FOLD },
         ],
         on: "show",
+        // It slides up from the foot of the bed, billowing over his toes. As he gets up it's off him at a throw, before his legs move.
+        comes: { seconds: 0.5, goesIn: 0.1, from: [0, 0, 1.03], along: [0, 0, 1], billows: 0.5 },
         breathes: true,
       },
     ],
@@ -781,6 +826,8 @@ export interface EffectSpec {
   readonly opacity: readonly [from: number, to: number];
   /** Glow (0 = none, 1 = its full colour), so it shows in shadow too. */
   readonly glow: number;
+  /** When it stops, those still out fade away over this many seconds; left out, each lives out its life. */
+  readonly clearsIn?: number;
 }
 
 /** Just in front of Kimi's snout, in her head's frame. */
@@ -941,6 +988,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     size: [0.08, 0.17],
     opacity: [1, 0.35],
     glow: 0.5,
+    clearsIn: 0.4,
   },
   // A nap: fewer and smaller.
   napZs: {
@@ -955,6 +1003,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     size: [0.07, 0.13],
     opacity: [1, 0.35],
     glow: 0.5,
+    clearsIn: 0.4,
   },
   // Little sparkles where the mop has been.
   mopSparkle: {
@@ -1050,6 +1099,8 @@ export const REACTION_NAMES = [
   "fridgeOpen",
   "fridgeFood",
   "blanket",
+  "firstBox",
+  "secondBox",
 ] as const;
 export type ReactionName = (typeof REACTION_NAMES)[number];
 
@@ -1074,6 +1125,9 @@ const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
   fridgeOpen: { pieces: ["fridge.door", "fridge.inside"] },
   fridgeFood: { pieces: ["fridge.food"] },
   blanket: { pieces: ["bed.blanket"] },
+  // Moving out: one for each trip he has made to the door.
+  firstBox: { pieces: ["movingBoxes.first"] },
+  secondBox: { pieces: ["movingBoxes.second"] },
 };
 
 // --- Characters -------------------------------------------------------------
@@ -1813,6 +1867,7 @@ export const PROP_NAMES = [
   "takeoutBox",
   "fork",
   "mop",
+  "mopUpright",
   "phone",
 ] as const;
 export type PropName = (typeof PROP_NAMES)[number];
@@ -1841,6 +1896,8 @@ export interface LookChange {
   readonly room?: readonly ReactionName[];
   /** The particles it lets out. */
   readonly effects?: readonly EffectName[];
+  /** What he carries in front of him from his stop on the way (`via`) to where he does it; left out: what he'd have walking anywhere. */
+  readonly fromStop?: readonly PropHold[];
 }
 
 /** A part of an action, from `from` (0 = its start, 1 = its end) until the next part. */
@@ -1852,6 +1909,10 @@ export interface LookPhase extends LookChange {
 export interface RouteStop {
   readonly spot: SpotName;
   readonly clip?: ClipName;
+  /** What he holds there (default: what the look says). */
+  readonly holds?: readonly PropHold[];
+  /** How many of his moving boxes are on the pile by the door, once he's there. */
+  readonly boxes?: number;
   /** What he plays and holds on his way there (left out: he walks there empty-handed). */
   readonly walkClip?: ClipName;
   readonly walkHolds?: readonly PropHold[];
@@ -1976,8 +2037,8 @@ const PROPS = {
     name: "box",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "box", size: [0.45, 0.32, 0.36], round: 0.03, at: [0, 0, 0.12], color: "#C9A27A" },
-      { shape: "box", size: [0.06, 0.322, 0.362], round: 0.005, at: [0, 0, 0.12], color: "#B88F6B" },
+      { shape: "box", size: [0.45, 0.32, 0.36], round: 0.03, at: [0, 0, 0.12], color: CARDBOARD.box },
+      { shape: "box", size: [0.06, 0.322, 0.362], round: 0.005, at: [0, 0, 0.12], color: CARDBOARD.tape },
     ],
   },
   foodPlate: {
@@ -2035,6 +2096,16 @@ const PROPS = {
       { shape: "capsule", radius: 0.019, length: 1.1, at: [0.04, -0.1825, 0.12], turn: [0, -56.3, 23.3], color: WOOD.mid },
       { shape: "box", size: [0.3, 0.07, 0.15], round: 0.034, at: [0.16, -0.685, 0.3], color: "#8CC4DE" },
       { shape: "box", size: [0.16, 0.05, 0.09], round: 0.02, at: [0.155, -0.64, 0.295], color: "#FFF6E8" },
+    ],
+  },
+  mopUpright: {
+    // The same mop, carried: straight up and down, its head just off the floor.
+    name: "mopUpright",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "capsule", radius: 0.019, length: 1.1, at: [-0.05, 0.16, 0.04], color: WOOD.mid },
+      { shape: "box", size: [0.15, 0.07, 0.3], round: 0.034, at: [-0.05, -0.42, 0.04], color: "#8CC4DE" },
+      { shape: "box", size: [0.09, 0.05, 0.16], round: 0.02, at: [-0.05, -0.375, 0.04], color: "#FFF6E8" },
     ],
   },
   phone: {
@@ -2200,6 +2271,8 @@ const front = (prop: PropName, way: HoldWay = {}): PropHold => ({ prop, hand: "f
 const TO_MOUTH: HoldWay = { turn: [0, 34, -66] };
 /** The box he carries: against his chest, leaning as he leans. */
 const BOX_IN_ARMS: PropHold = front("box", { leans: true });
+/** The mop between rooms: upright beside his right leg. */
+const MOP_AT_HIS_SIDE: PropHold = right("mopUpright");
 /** His phone when he's only carrying it: flat along his claws, going with his hand. */
 const PHONE_IN_HAND: PropHold = right("phone", { at: [0.02, -0.03, -0.03], turn: [90, 0, 90], leans: true });
 /** His phone when he's using it, its lower part in his claws and its top tipped back, so the screen faces him. */
@@ -2232,7 +2305,12 @@ const MANDO_LOOKS = {
   deepClean: {
     where: {
       // From one end of the home to the other, so no walk between stops is long.
-      route: [{ spot: "cleanKitchen" }, { spot: "cleanLiving" }, { spot: "cleanBedroom" }, { spot: "cleanBathroom" }],
+      route: [
+        { spot: "cleanKitchen" },
+        { spot: "cleanLiving", walkHolds: [MOP_AT_HIS_SIDE] },
+        { spot: "cleanBedroom", walkHolds: [MOP_AT_HIS_SIDE] },
+        { spot: "cleanBathroom", walkHolds: [MOP_AT_HIS_SIDE] },
+      ],
     },
     clip: "mop",
     holds: [front("mop", { leans: true })],
@@ -2244,12 +2322,12 @@ const MANDO_LOOKS = {
   },
   movingOut: {
     where: {
-      // A box from the bedroom to the pile by the door, back with empty hands for another.
+      // A box from the bedroom to the pile by the door, where he puts it down, and back with empty hands for another.
       route: [
         { spot: "packBedroom" },
-        { spot: "boxPile", walkClip: "walkCarry", walkHolds: [BOX_IN_ARMS] },
-        { spot: "packBedroom" },
-        { spot: "boxPile", walkClip: "walkCarry", walkHolds: [BOX_IN_ARMS] },
+        { spot: "boxPile", walkClip: "walkCarry", walkHolds: [BOX_IN_ARMS], clip: "idle", holds: [], boxes: 1 },
+        { spot: "packBedroom", boxes: 1 },
+        { spot: "boxPile", walkClip: "walkCarry", walkHolds: [BOX_IN_ARMS], clip: "idle", holds: [], boxes: 2 },
       ],
     },
     clip: "carry",
@@ -2259,12 +2337,13 @@ const MANDO_LOOKS = {
     where: { spots: { kitchen: "kitchenStool" } },
     clip: "eat",
     holds: [left("foodPlate"), right("fork", TO_MOUTH)],
-    preppedMeal: { holds: [left("preppedBox"), right("fork", TO_MOUTH)] },
+    preppedMeal: { holds: [left("preppedBox"), right("fork", TO_MOUTH)], fromStop: [front("preppedBox")] },
+    fromStop: [front("foodPlate")],
     via: "fridge",
     usesFridge: true,
   },
   eatInstantNoodles: { where: { spots: { kitchen: "kitchenStool" } }, clip: "eat", holds: [left("noodleCup"), right("chopsticks", TO_MOUTH)], effects: ["noodleSteam"] },
-  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "stir", holds: [right("spatula", { turn: [-12, 0, 0] })], room: ["stoveOn"], effects: ["cookSteam"], via: "fridge", usesFridge: true },
+  cookMeal: { where: { spots: { kitchen: "stove" } }, clip: "stir", holds: [right("spatula", { turn: [-12, 0, 0] })], room: ["stoveOn"], effects: ["cookSteam"], via: "fridge", fromStop: [front("foodPlate")], usesFridge: true },
   doDishes: {
     where: { spots: { kitchen: "sink" } },
     clip: "scrub",
@@ -2402,6 +2481,8 @@ const CHARACTERS = {
     headMiddle: 0.24,
     /** Half his depth front to back: how far his middle sits above a bed when he lies on his back. */
     lieLift: 0.22,
+    /** Seconds a thing takes to grow to its full size as it comes into his hands, or to shrink away as it leaves them. */
+    propSeconds: 0.18,
     /** His animation clips (step 6). */
     clips: {
       /** Seconds to blend from one clip into the next. */
@@ -2662,15 +2743,37 @@ const CHARACTERS = {
     gridCell: 0.1,
     /** How far beyond the apartment the walking grid reaches, in metres (enough to step outside). */
     gridMargin: 0.6,
-    /** Furniture he can walk over or through: the rug is flat; the front door swings open. */
-    walkThrough: ["rug", "frontDoor"],
+    /** Furniture he can walk over or through: the rug is flat; the front door swings open; his moving boxes come and go, off his routes. */
+    walkThrough: ["rug", "frontDoor", "movingBoxes"],
     /** Where he goes when he leaves (outside the front door), and comes back from. */
     outside: [6.4, 2.6] as FloorPoint,
+  },
+  /** How he gets onto what he sits or lies on, and off it again: a hop, as his seats are higher than his hips. */
+  hop: {
+    /** How far from where he'll sit he stands before he hops, in metres. */
+    distance: 0.5,
+    /** Getting off, the share of the hop he stays sitting for, so his legs are clear of the seat before he puts them down. */
+    standsAfter: 0.3,
+    /** How long a hop takes, in seconds. */
+    seconds: 0.7,
+    /** Getting on, the share of that he crouches for first, and how far down, in metres. */
+    crouchShare: 0.22,
+    crouch: 0.05,
+    /** How far he rises over a straight line from the floor to the seat, in metres. */
+    arc: 0.09,
+    /** He faces the way he'll sit as he hops, unless that's further than this from having his back to the seat, in degrees: then he hops on back first, and turns round on it. */
+    mostTurned: 45,
+    /** To lie down he first sits this far nearer the edge than he'll lie, in metres. */
+    sitOut: 0.2,
+    /** How long lying back from there takes, or sitting up, in seconds. */
+    lieSeconds: 0.6,
+    /** How far he rises over a straight line as he lies back or sits up, in metres, so his legs swing over the bed and not through it. */
+    lieArc: { back: 0.2, up: 0.1 },
   },
   /** The fridge opens as someone who needs it gets to it. */
   fridge: {
     /** How near to where Mando stands at it (the `fridge` spot), in metres. */
-    openDistance: 0.7,
+    openDistance: 0.55,
     /** How far its open door reaches from its hinge, and where that is: it stays shut for Kimi while Mando is in its way, in metres. */
     doorReach: 1.1,
     doorHinge: [4.28, -3.2] as FloorPoint,

@@ -360,7 +360,7 @@ describe("what his clips do", () => {
     pose(model, clip, seconds);
     held.show(holds);
     model.root.updateMatrixWorld(true);
-    held.update();
+    held.update(1);
     model.root.updateMatrixWorld(true);
   }
   const bone = (name: string): Vector3 => model.root.getObjectByName(`mixamorig${name}`)!.getWorldPosition(new Vector3());

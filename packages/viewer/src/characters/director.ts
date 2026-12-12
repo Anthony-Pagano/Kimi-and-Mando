@@ -5,7 +5,7 @@
 
 import type { WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type SpotName, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type FloorPoint, type KimiThingName, type PhoneRest, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
@@ -18,13 +18,13 @@ import { placeholderMando, type MandoModel } from "./load-mando";
 import { createMandoAnimator } from "./mando-animator";
 import { createMandoFace } from "./mando-face";
 import { DEFAULT_MOODS, nextMoods, type Moods } from "./moods";
-import { clipFor, liftFor } from "./mando-clips";
+import { clipFor } from "./mando-clips";
+import { createMandoMoves } from "./mando-moves";
 import { createKimi, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
-import { mandoNow, type MandoNow, type Target } from "./look-now";
+import { mandoNow, type MandoNow } from "./look-now";
 import { roomNow } from "./room-now";
 import { createHeldProps, createRoomProps } from "./props";
-import { facingOf, Walker } from "./walker";
 
 export interface Director {
   /** Both characters: add this to the scene. */
@@ -65,7 +65,6 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const config = visuals.characters;
   const floor = visuals.apartment.floorThickness;
   const random = options.random ?? Math.random;
-  const grid = createNavGrid(apartment, visuals);
   const mando = options.mando ?? placeholderMando(visuals);
   const mandoAnimator = createMandoAnimator(mando.root, mando.clips, visuals);
   const kimi = options.kimi ?? createKimi(visuals);
@@ -76,19 +75,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const doorHinge: FloorPoint = [frontDoor.position.x, frontDoor.position.z];
 
   // --- Mando ---------------------------------------------------------------
-  const walker = new Walker(config.walking.outside, 0, config.walking.speed, config.walking.turnSpeed);
-  let target: Target | null = null;
-  /** True once he's reached `target`, turned to its facing and settled into its pose. */
-  let settled = false;
-  /**
-   * A stop on the way to `target` (the fridge, before he eats): where, and
-   * the seconds he still stands there once he arrives. Null once it's done.
-   */
-  let errand: { readonly spot: SpotName; left: number } | null = null;
+  // How he gets from spot to spot: mando-moves.ts.
+  const moves = createMandoMoves(createNavGrid(apartment, visuals), doorHinge, visuals);
   /** The action he was last seen at, and since when, to notice a new one. */
   let lastAction = "none";
-  /** His pose right now (standing while he walks). */
-  let mandoPose: Pose = "stand";
   /** How he should look now: where, what he plays, what he holds. */
   let now: MandoNow | null = null;
   /** The latest world, and the game time to show (it runs on between updates). */
@@ -102,121 +92,63 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let controllerOnTable = false;
   // The furniture that answers what they do (the TV, the stove…): all off until something uses it.
   const reactions = createReactions(apartment, visuals);
-  // How high his body is lifted (onto a seat, a bed): moving from `liftFrom`
-  // to `liftTo` over the same time as the clips blend, so getting up or
-  // lying down never jumps.
-  let liftFrom = 0;
-  let liftTo = 0;
-  let liftSeconds = 0;
 
-  /** Starts raising (or lowering) his body for a pose at a seat height. */
-  function liftTowards(pose: Pose, seat: number): void {
-    liftFrom = mando.pieces.body!.position.y;
-    liftTo = liftFor(pose, seat, visuals);
-    liftSeconds = 0;
-  }
-
-  /** Whether he's standing at his stop on the way. */
-  const standing = (): boolean => errand !== null && walker.done;
-
-  /** Plays the clip that goes with his action, his pose and whether he's walking. */
-  function playClip(): void {
-    mandoAnimator.play(clipFor(now?.clip ?? null, mandoPose, !settled && !standing(), now?.walkClip ?? "walk", visuals));
-  }
-
-  function settle(): void {
-    settled = true;
-    if (target === "away") {
-      mando.root.visible = false;
-      return;
-    }
-    const spot = config.spots[target!];
-    mandoPose = spot.pose;
-    liftTowards(spot.pose, spot.seat ?? 0);
-    playClip();
-  }
-
-  /** Puts him at a target straight away (the first update). */
-  function placeAt(next: Target): void {
-    target = next;
-    errand = null;
-    if (next === "away") walker.placeAt(config.walking.outside, 0);
-    else walker.placeAt(config.spots[next].at, config.spots[next].facing);
-    mando.root.visible = true;
-    settle();
-    // Already in place: no rising onto the seat.
-    liftFrom = liftTo;
-  }
-
-  /** Plans his walk to a new target, starting from wherever he is, by way of `via` if there's one. */
-  function walkTo(next: Target, via: SpotName | null): void {
-    let points: FloorPoint[] = [walker.position];
-    if (!mando.root.visible) {
-      // Coming home: he appears outside the front door.
-      walker.placeAt(config.walking.outside, facingOf(config.walking.outside, doorHinge));
-      points = [config.walking.outside];
-      mando.root.visible = true;
-    } else if (!grid.isFree(walker.position)) {
-      // He's in furniture (seated, or on the step into or out of a seat):
-      // get up and step out the way that seat is entered first.
-      const seat = seatAround(walker.position);
-      if (seat) points.push(seat);
-    }
-    mandoPose = "stand";
-    liftTowards("stand", 0);
-
-    const leg = via ?? next;
-    const spot = leg === "away" ? null : config.spots[leg];
-    const entry = spot ? (spot.from ?? spot.at) : config.walking.outside;
-    points.push(...grid.route(points.at(-1)!, entry).slice(1));
-    if (spot?.from) points.push(spot.at);
-    const lastLeg = points.length > 1 ? facingOf(points.at(-2)!, points.at(-1)!) : walker.facing;
-    walker.setRoute(points, spot ? spot.facing : lastLeg);
-    target = next;
-    errand = via ? { spot: via, left: config.fridge.lingerSeconds } : null;
-    settled = false;
-    playClip();
-  }
+  /** Whether he's at his spot and in its pose. */
+  const settled = (): boolean => moves.doing === "there";
 
   /**
-   * The way in (`from`) of the seat he's in: the seat whose short step from
-   * `from` to `at` passes nearest his position.
-   */
-  function seatAround(position: FloorPoint): FloorPoint | null {
-    let best: FloorPoint | null = null;
-    let bestDistance = Infinity;
-    for (const spot of Object.values(config.spots)) {
-      if (!spot.from) continue;
-      const distance = distanceToLeg(position, spot.from, spot.at);
-      if (distance < bestDistance) [best, bestDistance] = [spot.from, distance];
-    }
-    return best;
-  }
-
-  /**
-   * Works out how he should look at the shown time, and acts on it: walks
-   * to a new spot (the next stop of a round), plays the clip, and shows what
-   * he holds and where the phone and controller are (changing once he's there).
+   * Works out how he should look at the shown time, and sends him there if
+   * that's somewhere new (the next stop of a round). Everything that makes
+   * him get up and go comes through here, and nothing else does.
    */
   function refresh(): void {
     if (world === null) return;
-    now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), target, visuals);
+    now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals);
     const { activity } = world.mando;
     const action = activity ? `${activity.action} ${activity.startedAt}` : "none";
     // Only an action he starts in front of us takes him by its stop on the way: a page opened in the middle finds him there.
     const started = action !== lastAction;
     const via = started ? now.via : null;
     lastAction = action;
-    if (target === null) placeAt(now.target);
+    if (moves.target === null) moves.placeAt(now.target);
     // A new action also drops a stop still ahead for the one before it, even if it ends at the same spot.
-    else if (now.target !== target || via || (started && errand)) walkTo(now.target, via);
-    else playClip();
-    held.show(settled ? now.holds : now.walkHolds);
+    else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via);
+  }
+
+  function moveMando(seconds: number): void {
+    // Nothing to do until the first update says where he is (a live world
+    // takes a moment to say hello, and frames keep coming meanwhile).
+    if (now === null) return;
+    moves.update(seconds);
+    const { position, facing, height, visible } = moves;
+    mando.root.visible = visible;
+    mando.root.position.set(position[0], floor, position[1]);
+    mando.root.rotation.y = degrees(facing);
+    mando.pieces.body!.position.y = height;
+    showDoing(now);
+    mandoAnimator.pace(moves.speed);
+    mandoAnimator.update(seconds);
+    held.update(seconds);
+  }
+
+  /** Plays the clip, and puts out the things, that go with how far he has got: on his way, hopping onto his seat, or there. */
+  function showDoing(look: MandoNow): void {
+    const { doing, pose } = moves;
+    // On from his stop he carries what he got there, if anything, in both arms.
+    const laden = moves.madeStop && look.fromStop.length > 0;
+    const walkClip = laden ? "walkCarry" : look.walkClip;
+    // Sitting, he's at it from the moment he hops (or turns round) into his place. Lying back is still on the way.
+    const atIt = doing === "there" || (moves.settlingIn && pose === "sit");
+    const onFoot = doing === "walking" || doing === "turning";
+    // Turning on the spot he steps round, unless his arms are full: then he shuffles round with them.
+    const stepClip = doing === "turning" && walkClip === "walk" ? "turnStep" : walkClip;
+    mandoAnimator.play(clipFor(atIt ? look.clip : null, pose, onFoot, stepClip, visuals));
+    held.show(atIt ? look.holds : laden ? look.fromStop : look.walkHolds);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.
-    phoneRest = settled ? now.phoneRest : null;
-    controllerOnTable = now.controller === "table" || (!settled && now.controller === "hands");
+    phoneRest = doing === "there" ? look.phoneRest : null;
+    controllerOnTable = look.controller === "table" || (!atIt && look.controller === "hands");
   }
 
   /** Shows the phone and controller lying in the room, unless Kimi has taken them. Comes after she has moved, so neither ever shows twice. */
@@ -234,7 +166,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const room = roomNow(
       world,
       now,
-      { settled, mando: mando.root.visible ? walker.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight },
+      { settled: settled(), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight },
       moods.kimi,
       visuals,
     );
@@ -242,34 +174,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     particles.show(room.effects);
   }
 
-  function moveMando(seconds: number): void {
-    // Nothing to do until the first update says where he is (a live world
-    // takes a moment to say hello, and frames keep coming meanwhile).
-    if (target === null) return;
-    walker.update(seconds);
-    mando.root.position.set(walker.position[0], floor, walker.position[1]);
-    mando.root.rotation.y = degrees(walker.facing);
-    // Settle only once he has turned to face the right way, so he never sits or lies down backwards.
-    if (!settled && walker.done) {
-      if (errand === null) settle();
-      else {
-        errand.left -= seconds;
-        if (errand.left <= 0) walkTo(target, null);
-      }
-    }
-    const { blendSeconds } = config.mando.clips;
-    liftSeconds += seconds;
-    const progress = blendSeconds > 0 ? Math.min(1, liftSeconds / blendSeconds) : 1;
-    mando.pieces.body!.position.y = liftFrom + (liftTo - liftFrom) * progress;
-    mandoAnimator.update(seconds);
-    held.update();
-  }
-
   function swingDoor(seconds: number): void {
     const { openAngle, openDistance, swingSpeed } = config.frontDoor;
     const near =
-      mando.root.visible &&
-      Math.hypot(walker.position[0] - doorHinge[0], walker.position[1] - doorHinge[1]) < openDistance;
+      moves.visible && Math.hypot(moves.position[0] - doorHinge[0], moves.position[1] - doorHinge[1]) < openDistance;
     const wanted = degrees(near ? openAngle : 0);
     const most = degrees(swingSpeed) * seconds;
     const now = frontDoor.rotation.y;
@@ -294,7 +202,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   /** The face for his mood, unless he's lying there asleep. */
   function showFace(): void {
-    face.show(settled && now?.asleep ? "asleep" : moods.mando);
+    face.show(settled() && now?.asleep ? "asleep" : moods.mando);
   }
 
   // --- Kimi ----------------------------------------------------------------
@@ -319,9 +227,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", inSight: mando.root.visible, head: mandoHead, feet: mandoFeet, pose: mandoPose, facing: walker.facing, onCouch: now?.target === "couchLie" },
+      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose: moves.pose, facing: moves.facing, onCouch: now?.target === "couchLie" },
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
-      speaker: elapsed < attentionUntil && mando.root.visible ? speaker : null,
+      speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
     });
     kimiProps.show({ holds: flight.holds, things: new Set([...left, ...flight.things]) });
     kimiProps.update();
@@ -374,14 +282,4 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       particles.update(seconds);
     },
   };
-}
-
-/** The distance from a point to the straight leg from a to b. */
-export function distanceToLeg(point: FloorPoint, a: FloorPoint, b: FloorPoint): number {
-  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
-  const lengthSquared = dx * dx + dz * dz;
-  // How far along the leg the nearest point is (0 = a, 1 = b).
-  const t =
-    lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dz) / lengthSquared));
-  return Math.hypot(point[0] - (a[0] + dx * t), point[1] - (a[1] + dz * t));
 }

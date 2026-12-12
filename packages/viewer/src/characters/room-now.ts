@@ -36,6 +36,10 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
     for (const name of mando.room) reactions[name] = visuals.reactions[name].growing ? mando.done : 1;
     effects.push(...mando.effects);
   }
+  // Moving out: each box lands as he gets to the pile with it, and stays.
+  const boxes = where.settled ? mando.boxes.there : mando.boxes.onTheWay;
+  if (boxes >= 1) reactions.firstBox = 1;
+  if (boxes >= 2) reactions.secondBox = 1;
   // What's left to eat (prepped meals are counted in it) is seen whenever the door is open.
   if (world.apartment.fridge.meals > 0) reactions.fridgeFood = 1;
   if (fridgeWanted(world, mando, where, visuals)) reactions.fridgeOpen = 1;

@@ -20,6 +20,10 @@ export interface MandoNow {
   readonly walkHolds: readonly PropHold[];
   /** What he holds once he's there (his phone too, if it's in his hand). */
   readonly holds: readonly PropHold[];
+  /** What he carries from his stop on the way (`via`) to there; empty for nothing. */
+  readonly fromStop: readonly PropHold[];
+  /** How many of his moving boxes are on the pile by the door: while he's on his way to this stop, and once he's there. */
+  readonly boxes: { readonly onTheWay: number; readonly there: number };
   /** His phone: in his hand, lying by him (at `phoneRest`), or not shown (in his pocket, or hidden by Kimi). */
   readonly phone: "hand" | "rest" | "none";
   readonly phoneRest: PhoneRest | null;
@@ -81,6 +85,7 @@ export function mandoNow(
   let phoneHold: PropHold | null = look === null ? config.mando.phoneInHand : null;
   let reactions: readonly ReactionName[] = [];
   let effects: readonly EffectName[] = [];
+  let fromStop: readonly PropHold[] = [];
   for (const change of changes) {
     if (!change) continue;
     if (change.clip !== undefined) clip = change.clip;
@@ -88,10 +93,14 @@ export function mandoNow(
     if (change.holds !== undefined || change === phase) holds = change.holds ?? [];
     if (change.phone !== undefined || change === phase) phoneHold = change.phone ?? null;
     if (change.room !== undefined || change === phase) reactions = change.room ?? [];
+    if (change.fromStop !== undefined) fromStop = change.fromStop;
     if (change.effects !== undefined || change === phase) effects = change.effects ?? [];
   }
-  const stop = look && typeof look.where === "object" && "route" in look.where ? routeStop(look.where.route, fraction) : null;
+  const route = look && typeof look.where === "object" && "route" in look.where ? look.where.route : [];
+  const stop = routeStop(route, fraction);
   if (stop?.clip !== undefined) clip = stop.clip;
+  if (stop?.holds !== undefined) holds = stop.holds;
+  const stopBefore = stop ? route[route.indexOf(stop) - 1] : undefined;
 
   const spot = target === "away" ? null : config.spots[target];
   if (look?.seatedClip !== undefined && spot?.pose === "sit") clip = look.seatedClip;
@@ -108,6 +117,8 @@ export function mandoNow(
     // He keeps his phone in his hand till he's there, even if he's about to put it down by him.
     walkHolds: [...(stop?.walkHolds ?? []), ...(phone === "none" ? [] : [config.mando.phoneInHand])],
     holds: target === "away" ? [] : [...holds, ...(phone === "hand" && phoneHold ? [phoneHold] : [])],
+    fromStop,
+    boxes: { onTheWay: stopBefore?.boxes ?? 0, there: stop?.boxes ?? 0 },
     phone,
     phoneRest: phone === "rest" ? (spot?.phoneRest ?? null) : null,
     controller: items.controller === "hidden" ? "none" : holds.some((hold) => hold.prop === "controller") ? "hands" : "table",

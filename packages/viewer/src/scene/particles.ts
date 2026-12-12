@@ -18,7 +18,7 @@ import { makePart } from "./shapes";
 export interface Particles {
   /** The particles, one group per effect (named after it): add this to the scene. */
   readonly group: Group;
-  /** Lets out exactly these effects. Particles already out finish their lives. */
+  /** Lets out exactly these effects. Particles already out finish their lives, or fade away if their effect says so. */
   show(names: readonly EffectName[]): void;
   /** Moves every particle on by `seconds`, and lets out new ones (call every frame). */
   update(seconds: number): void;
@@ -40,6 +40,8 @@ interface Emitter {
   on: boolean;
   /** Seconds saved up towards the next particle. */
   waiting: number;
+  /** How much of them is left to see, from 1 down to 0: those that fade once it stops. */
+  left: number;
 }
 
 /**
@@ -124,7 +126,7 @@ export function createParticles(
       set.add(mesh);
       particles.push({ mesh, velocity: new Vector3(), age: 0 });
     }
-    emitters.set(name, { spec, source: findSource(spec.from), particles, on: false, waiting: 0 });
+    emitters.set(name, { spec, source: findSource(spec.from), particles, on: false, waiting: 0, left: 1 });
   }
 
   const color = new Color();
@@ -155,19 +157,21 @@ export function createParticles(
     mesh.visible = true;
   }
 
-  function moveOn({ spec, particles }: Emitter, seconds: number): void {
+  function moveOn(emitter: Emitter, seconds: number): void {
+    const { spec, particles, on } = emitter;
+    emitter.left = on || spec.clearsIn === undefined ? 1 : Math.max(0, emitter.left - seconds / spec.clearsIn);
     for (const particle of particles) {
       const { mesh } = particle;
       if (!mesh.visible) continue;
       particle.age += seconds;
-      if (particle.age >= spec.life) {
+      if (particle.age >= spec.life || emitter.left === 0) {
         mesh.visible = false;
         continue;
       }
       const t = particle.age / spec.life;
       mesh.position.addScaledVector(particle.velocity, seconds);
       mesh.scale.setScalar(spec.size[0] + (spec.size[1] - spec.size[0]) * t);
-      mesh.material.opacity = spec.opacity[0] + (spec.opacity[1] - spec.opacity[0]) * t;
+      mesh.material.opacity = (spec.opacity[0] + (spec.opacity[1] - spec.opacity[0]) * t) * emitter.left;
     }
   }
 

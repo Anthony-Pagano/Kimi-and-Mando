@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
 import { createReactions } from "../scene/reactions";
-import { distanceToLeg } from "./director";
+import { distanceToLeg } from "./mando-moves";
 import { createNavGrid } from "./nav-grid";
 import { createRoomProps } from "./props";
 

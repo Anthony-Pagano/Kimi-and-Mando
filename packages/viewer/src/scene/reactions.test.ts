@@ -146,8 +146,44 @@ describe("the furniture's reactions", () => {
     expect(breaths[0]).toBeCloseTo(breaths[1]! / 2);
     expect(breaths[2]).toBeCloseTo(breaths[1]! / 2);
     expect(breaths[3]).toBeCloseTo(0);
-    reactions.show({});
+  });
+
+  it("slide his blanket up from the foot of the bed, and off again", () => {
+    const { seconds, goesIn } = VISUALS.apartment.furniture.find(({ name }) => name === "bed")!.pieces![0]!.comes!;
+    const blanket = piece("bed.blanket");
+    const edges = (): { top: number; foot: number } => {
+      const { min, max } = new Box3().setFromObject(blanket);
+      return { top: min.z, foot: max.z };
+    };
+    settleOn({ blanket: 1 });
+    const full = edges();
+    settleOn({});
     expect(blanket.visible).toBe(false);
+    reactions.show({ blanket: 1 });
+    reactions.update(seconds / 2);
+    expect(blanket.visible).toBe(true);
+    expect(edges().foot).toBeCloseTo(full.foot);
+    expect(edges().top).toBeCloseTo((full.foot + full.top) / 2, 1);
+    reactions.update(seconds);
+    expect(edges().top).toBeCloseTo(full.top);
+    reactions.show({});
+    reactions.update(goesIn! / 2);
+    expect(blanket.visible).toBe(true);
+    reactions.update(goesIn!);
+    expect(blanket.visible).toBe(false);
+  });
+
+  it("stack his moving boxes one on the other, each growing where it stands", () => {
+    settleOn({ firstBox: 1 });
+    expect([piece("movingBoxes.first").visible, piece("movingBoxes.second").visible]).toEqual([true, false]);
+    reactions.show({ firstBox: 1, secondBox: 1 });
+    reactions.update(0.05);
+    const [first, small] = ["first", "second"].map((name) => new Box3().setFromObject(piece(`movingBoxes.${name}`)));
+    expect(small!.min.y).toBeCloseTo(first!.max.y);
+    settleOn({ firstBox: 1, secondBox: 1 });
+    const second = new Box3().setFromObject(piece("movingBoxes.second"));
+    expect(second.min.y).toBeCloseTo(first!.max.y);
+    expect(second.max.y).toBeGreaterThan(small!.max.y + 0.1);
   });
 
   it("swing the fridge door open at its own speed, towards the room, and shut it again", () => {

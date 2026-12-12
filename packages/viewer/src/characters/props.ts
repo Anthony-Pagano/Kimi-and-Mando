@@ -18,19 +18,23 @@ const GRIP_FOR: Readonly<Record<PropHold["hand"], (typeof GRIPS)[number]>> = {
   front: "gripFront",
 };
 
+/** The smallest a thing is drawn, as a share of its size: nothing can be drawn at no size at all. */
+const SMALLEST = 1e-3;
+
 /** No distance from the grip, and no turn: how a thing is held if its hold says nothing else. */
 const AT_GRIP: Vec3 = [0, 0, 0];
 
 export interface HeldProps {
-  /** Shows exactly these props, each in its hand; hides the rest. */
+  /** Shows exactly these props, each in its hand; the rest go. They grow and shrink as they come and go, all but the first ones he's ever given. */
   show(holds: readonly PropHold[]): void;
   /**
    * Puts what he holds the way its hold says. Upright and facing the way he
    * faces, however his hand is turned, so a plate never tips; then turned
    * and moved from the grip as the hold asks. One that leans goes with his
-   * body instead. Call it every frame, after his clip has moved him.
+   * body instead. Call it every frame, with the seconds since the last one,
+   * after his clip has moved him.
    */
-  update(): void;
+  update(seconds: number): void;
 }
 
 /**
@@ -38,11 +42,12 @@ export interface HeldProps {
  * its name, so it can be found (and told apart from his own pieces).
  */
 export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldProps {
+  const { propSeconds } = visuals.characters.mando;
   const built = new Map<string, Object3D>();
   /** The materials of each thing's glowing parts. */
   const glowing = new Map<Object3D, MeshStandardMaterial[]>();
-  /** How each thing showing is held, with its turn worked out once. */
-  const showing = new Map<Object3D, { readonly hold: PropHold; readonly turn: Quaternion }>();
+  /** How each thing showing is held, with its turn worked out once, and how big it is now: from 0 to 1, its full size. */
+  const showing = new Map<Object3D, { hold: PropHold; turn: Quaternion; size: number; leaving: boolean }>();
   for (const grip of GRIPS) {
     const anchor = mando.pieces[grip];
     if (!anchor) throw new Error(`Mando has no ${grip} to hold things with`);
@@ -65,8 +70,17 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
   const handTurn = new Quaternion();
   const bodyTurn = new Quaternion();
   return {
-    update() {
-      for (const [prop, { hold, turn }] of showing) {
+    update(seconds) {
+      const step = propSeconds > 0 ? seconds / propSeconds : 1;
+      for (const [prop, each] of showing) {
+        each.size = Math.max(0, Math.min(1, each.size + (each.leaving ? -step : step)));
+        if (each.leaving && each.size === 0) {
+          prop.visible = false;
+          showing.delete(prop);
+          continue;
+        }
+        prop.scale.setScalar(Math.max(SMALLEST, each.size));
+        const { hold, turn } = each;
         if (hold.leans) prop.quaternion.identity();
         else {
           mando.root.getWorldQuaternion(bodyTurn);
@@ -81,15 +95,17 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
     show(holds) {
       // Asked every frame, mostly for the same things.
       if (shown?.length === holds.length && holds.every((hold, index) => hold === shown![index])) return;
+      const first = shown === null;
       shown = holds;
-      for (const prop of built.values()) prop.visible = false;
-      showing.clear();
+      for (const each of showing.values()) each.leaving = true;
       for (const hold of holds) {
         const prop = built.get(`${hold.prop}@${GRIP_FOR[hold.hand]}`)!;
         prop.visible = true;
         for (const material of glowing.get(prop)!) material.emissive.set(hold.glow ?? "#000000");
         const [x, y, z] = hold.turn ?? AT_GRIP;
-        showing.set(prop, { hold, turn: new Quaternion().setFromEuler(new Euler(degrees(x), degrees(y), degrees(z))) });
+        const turn = new Quaternion().setFromEuler(new Euler(degrees(x), degrees(y), degrees(z)));
+        // Still there, only held another way: it keeps its size.
+        showing.set(prop, { hold, turn, size: showing.get(prop)?.size ?? (first ? 1 : 0), leaving: false });
       }
     },
   };

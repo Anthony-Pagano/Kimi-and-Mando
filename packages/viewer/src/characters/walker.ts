@@ -2,7 +2,7 @@
 // way before setting off, speeding up and slowing down, rounding the corners,
 // and turning to the final facing at the end.
 
-import { VISUALS, type FloorPoint, type Visuals } from "../config/visuals";
+import type { FloorPoint, Visuals } from "../config/visuals";
 
 /** The facing (degrees, 0 = +z, 90 = +x) of a step `dx` along x and `dz` along z. */
 export const facingAlong = (dx: number, dz: number): number => (Math.atan2(dx, dz) * 180) / Math.PI;
@@ -11,7 +11,7 @@ export const facingAlong = (dx: number, dz: number): number => (Math.atan2(dx, d
 export const facingOf = (a: FloorPoint, b: FloorPoint): number => facingAlong(b[0] - a[0], b[1] - a[1]);
 
 /** The smallest turn from one facing to another, between −180 and 180 degrees. */
-const turnBetween = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
+export const turnBetween = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
 
 /** Turns from `facing` towards `wanted` by at most `most` degrees, the short way round. */
 export function turnTowards(facing: number, wanted: number, most: number): number {
@@ -20,7 +20,7 @@ export function turnTowards(facing: number, wanted: number, most: number): numbe
 }
 
 /** How the walking config (`characters.walking` in visuals.ts) says he moves. */
-type Walking = Pick<Visuals["characters"]["walking"], "acceleration" | "turnFirst" | "cornerCut" | "cornerMerge">;
+type Walking = Pick<Visuals["characters"]["walking"], "speed" | "acceleration" | "turnSpeed" | "turnFirst" | "cornerCut" | "cornerMerge">;
 
 /** The path is cut into pieces no longer than this, in metres: short enough for smooth curves. */
 const PIECE = 0.02;
@@ -110,11 +110,7 @@ export class Walker {
   constructor(
     start: FloorPoint,
     facing: number,
-    /** Metres per second, once he's up to speed. */
-    private readonly topSpeed: number,
-    /** Degrees per second. */
-    private readonly turnSpeed: number,
-    private readonly walking: Walking = VISUALS.characters.walking,
+    private readonly walking: Walking,
   ) {
     this.position = start;
     this.facing = facing;
@@ -138,11 +134,24 @@ export class Walker {
   }
 
   /**
-   * Walk this route (starting from where it is), then turn to `finalFacing`.
-   * Corners are rounded where `isFree` says there's room; left out, they all
-   * stay sharp.
+   * Where he'd be if he began to stop now: a little further along his path.
+   * A new route that goes by here carries on from his walk, instead of
+   * stopping him dead.
    */
-  setRoute(route: readonly FloorPoint[], finalFacing: number, isFree: (point: FloorPoint) => boolean = () => false): void {
+  get stoppingPoint(): FloorPoint {
+    if (this.metresPerSecond === 0) return this.position;
+    const along = this.along + this.metresPerSecond ** 2 / (2 * this.walking.acceleration);
+    const next = this.path.findIndex((point) => point.along >= along);
+    if (next <= 0) return this.path.at(-1)!.at;
+    const [from, to] = [this.path[next - 1]!, this.path[next]!];
+    return between(from.at, to.at, (along - from.along) / (to.along - from.along));
+  }
+
+  /**
+   * Walk this route (starting from where it is), then turn to `finalFacing`.
+   * Corners are rounded where `isFree` says there's room.
+   */
+  setRoute(route: readonly FloorPoint[], finalFacing: number, isFree: (point: FloorPoint) => boolean): void {
     const { cornerCut, cornerMerge } = this.walking;
     this.finalFacing = finalFacing;
     this.along = 0;
@@ -169,8 +178,7 @@ export class Walker {
 
   /** The line as points close together, each with the fastest he may go there. */
   private paced(corners: readonly FloorPoint[]): PathPoint[] {
-    const { topSpeed, turnSpeed } = this;
-    const { acceleration, turnFirst } = this.walking;
+    const { speed: topSpeed, turnSpeed, acceleration, turnFirst } = this.walking;
     // Where one corner's curve ends as the next one starts, the same point comes twice (give or take rounding): once is enough.
     const line = corners.filter((point, index) => index === 0 || distanceBetween(corners[index - 1]!, point) > 1e-6);
     if (line.length < 2) return [];
@@ -207,8 +215,7 @@ export class Walker {
   }
 
   private step(seconds: number): void {
-    const { topSpeed, turnSpeed } = this;
-    const { acceleration, turnFirst } = this.walking;
+    const { speed: topSpeed, turnSpeed, acceleration, turnFirst } = this.walking;
     if (this.path.length > 0) {
       const [from, to] = [this.path[this.passed]!, this.path[this.passed + 1]!];
       // How far he's turned from the way the path goes right here.

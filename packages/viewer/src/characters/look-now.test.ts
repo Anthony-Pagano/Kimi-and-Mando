@@ -154,7 +154,15 @@ describe("what he does as the action goes on", () => {
     expect(way.map((each) => each.target)).toEqual(["packBedroom", "boxPile", "packBedroom", "boxPile"]);
     expect(way.map((each) => each.walkClip)).toEqual(["walk", "walkCarry", "walk", "walkCarry"]);
     expect(way.map((each) => each.walkHolds.map((hold) => hold.prop))).toEqual([[], ["box"], [], ["box"]]);
-    for (const each of way) expect(each.holds.map((hold) => hold.prop)).toEqual(["box"]);
+    // He has put each down by the time he stands at the pile.
+    expect(way.map((each) => each.holds.map((hold) => hold.prop))).toEqual([["box"], [], ["box"], []]);
+    expect(way.map(({ boxes }) => [boxes.onTheWay, boxes.there])).toEqual([[0, 0], [0, 1], [1, 1], [1, 2]]);
+  });
+
+  it("takes the mop with him from room to room", () => {
+    const way = [0, 1, 2, 3].map((hour) => at("deepClean", "livingArea", hour));
+    expect(way.map((each) => each.walkHolds.map((hold) => hold.prop))).toEqual([[], ["mopUpright"], ["mopUpright"], ["mopUpright"]]);
+    for (const each of way) expect(each.holds.map((hold) => hold.prop)).toEqual(["mop"]);
   });
 
   it("changes clip and what he holds with the action's phases", () => {

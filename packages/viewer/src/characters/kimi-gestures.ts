@@ -14,9 +14,9 @@ export function restingOffsets(): GestureOffsets {
   return { ...parts, wingSpeed: 1, wingSwing: 1, bob: 1, sway: 1 };
 }
 
-/** Rises smoothly from 0 to 1 over the first `rise` of `share` 0 to 1, stays up, and goes back over the last `rise` of it. */
-function riseAndFall(share: number, rise: number): number {
-  const up = Math.min(1, share / rise, (1 - share) / rise);
+/** Rises smoothly from 0 to 1 over the first `rise` of `share` 0 to 1, stays up, and goes back over the last `fall` of it. */
+function riseAndFall(share: number, rise: number, fall: number): number {
+  const up = Math.min(1, share / rise, (1 - share) / fall);
   return up * up * (3 - 2 * up);
 }
 
@@ -31,7 +31,8 @@ export function moveAt(move: Omit<KimiMove, "part">, seconds: number): number {
   if (move.shape === "swing") return move.by * Math.sin(turns);
   if (move.shape === "loop") return (move.by * (1 - Math.cos(turns))) / 2;
   if (move.shape === "turn") return move.by * share;
-  return move.by * riseAndFall(share, move.snap === undefined ? 1 / 4 : Math.min(1 / 2, move.snap / move.lasts));
+  const rise = move.snap === undefined ? 1 / 4 : Math.min(1 / 2, move.snap / move.lasts);
+  return move.by * riseAndFall(share, rise, move.back === undefined ? rise : move.back / move.lasts);
 }
 
 /** Adds a gesture to `offsets`, `seconds` into it, at `weight` (0 = not at all, 1 = fully), so gestures can blend. */

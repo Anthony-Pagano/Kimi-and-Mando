@@ -2588,6 +2588,8 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   "listensAtDoor", "straightensPillow", "chasesTail", "heartOnTv",
   "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
   "hangsUpsideDown", "drawsPlan", "clapsAway", "deflates", "tapsCross",
+  // Her gags while she works on him (`KIMI_PERSUADING_GAGS`).
+  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -2627,7 +2629,8 @@ export type KimiGesturePart = (typeof KIMI_GESTURE_PARTS)[number];
  * - "swing": to one side and the other, `times` over;
  * - "loop": out and back, `times` over (with a "swing" it makes a circle);
  * - "hold": out, stays there, and back. It takes `snap` seconds to get
- *   there, and back again (left out: a quarter of `lasts` each);
+ *   there, and back again (left out: a quarter of `lasts` each); `back`, if
+ *   the way back takes longer, or less;
  * - "turn": right round, at one speed (`by` is 360 or -360), and so back
  *   where it began.
  */
@@ -2637,6 +2640,7 @@ export interface KimiMove {
   readonly shape: "swing" | "loop" | "hold" | "turn";
   readonly lasts: number;
   readonly snap?: number;
+  readonly back?: number;
   readonly every?: number;
   readonly after?: number;
   readonly times?: number;
@@ -3624,6 +3628,114 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTurn", by: 60, shape: "hold", lasts: 1.6, snap: 0.2, after: 1.9 },
       { part: "wingLift", by: -50, shape: "hold", lasts: 1.6, snap: 0.2, after: 1.9 },
       { part: "roll", by: 8, shape: "swing", lasts: 0.8, times: 4, after: 2.2 },
+    ],
+  },
+  // --- While she works on him (`KIMI_PERSUADING_GAGS`) ---
+  // For most of these she's turned to the audience: then her left is their right, away from him, and he's on her right.
+  // Wait 1. She sags, and sinks a bit, and a bit more, until her feet touch something. She looks down at it, startled. Up like a cork, and she has been up here all along.
+  sinksBored: {
+    wingSpeed: 0.6,
+    wingSwing: 0.5,
+    sway: 0.3,
+    bob: 0,
+    moves: [
+      // A bit further from him: his arm may come round there (he waves it when he films).
+      { part: "side", by: 0.2, shape: "hold", lasts: 7.4, snap: 0.5, back: 0.8 },
+      { part: "nod", by: 24, shape: "hold", lasts: 5.6, snap: 0.8, back: 0.2 },
+      { part: "wingLift", by: -32, shape: "hold", lasts: 5.6, snap: 0.8, back: 0.15 },
+      { part: "roll", by: -12, shape: "hold", lasts: 5.2, snap: 1, back: 0.2 },
+      { part: "reach", by: 0.3, shape: "hold", lasts: 5.7, snap: 0.9, back: 0.3, after: 0.4 },
+      { part: "reach", by: 0.3, shape: "hold", lasts: 4.4, snap: 0.9, back: 0.3, after: 1.7 },
+      { part: "reach", by: 0.4, shape: "hold", lasts: 3.1, snap: 0.9, back: 0.3, after: 3 },
+      { part: "stretch", by: -0.22, shape: "loop", lasts: 0.35, after: 3.85 },
+      { part: "nod", by: 30, shape: "hold", lasts: 1.1, snap: 0.12, after: 4.4 },
+      { part: "stretch", by: 0.25, shape: "loop", lasts: 0.5, after: 5.75 },
+      { part: "up", by: 0.3, shape: "loop", lasts: 0.7, after: 5.8 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 1.6, snap: 0.2, back: 0.4, after: 6 },
+      { part: "wingLift", by: 30, shape: "hold", lasts: 1.6, snap: 0.2, back: 0.4, after: 6 },
+      { part: "nod", by: -18, shape: "hold", lasts: 1.6, snap: 0.2, back: 0.4, after: 6 },
+      { part: "headTurn", by: -60, shape: "hold", lasts: 0.9, snap: 0.12, after: 6.6 },
+    ],
+  },
+  // Wait 2, while he games. A tiny controller, and she plays it with all of her: over one way, over the other, a jump. Then a look at him, and it's gone.
+  copiesGaming: {
+    wingSwing: 0.4,
+    bob: 0.3,
+    moves: [
+      { part: "nod", by: 12, shape: "hold", lasts: 4.6, snap: 0.3 },
+      // She has him on her right: that way she leans less, and from further off.
+      { part: "side", by: 0.12, shape: "hold", lasts: 4.6, snap: 0.4 },
+      { part: "roll", by: 34, shape: "hold", lasts: 1.1, snap: 0.3, after: 0.6 },
+      { part: "roll", by: -55, shape: "hold", lasts: 1.3, snap: 0.3, after: 1.6 },
+      { part: "side", by: 0.14, shape: "hold", lasts: 1.3, snap: 0.3, after: 1.6 },
+      { part: "stretch", by: -0.15, shape: "loop", lasts: 0.4, after: 2.8 },
+      { part: "up", by: 0.32, shape: "loop", lasts: 1.3, times: 2, after: 3.1 },
+      { part: "wingLift", by: 30, shape: "hold", lasts: 1.3, snap: 0.2, after: 3.1 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 1.6, snap: 0.15, after: 4.6 },
+      { part: "nod", by: -26, shape: "hold", lasts: 1.6, snap: 0.15, after: 4.6 },
+      { part: "headTurn", by: 65, shape: "hold", lasts: 1.5, snap: 0.25, after: 4.6 },
+    ],
+  },
+  // Wait 2, while he's on his phone. Slouched right back with her belly out and her head down to a tiny phone, scrolling; a laugh that shakes all of her; and bolt upright again.
+  copiesPhone: {
+    wingSwing: 0.15,
+    sway: 0.2,
+    bob: 0.3,
+    moves: [
+      { part: "pitch", by: -40, shape: "hold", lasts: 5, snap: 0.6, back: 0.15 },
+      { part: "nod", by: 34, shape: "hold", lasts: 5, snap: 0.6, back: 0.15 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 5, snap: 0.6, back: 0.15 },
+      { part: "up", by: -0.1, shape: "hold", lasts: 5, snap: 0.6, back: 0.15 },
+      { part: "nod", by: 12, shape: "loop", lasts: 1.8, times: 3, after: 0.9 },
+      { part: "up", by: 0.07, shape: "loop", lasts: 1.2, times: 5, after: 3 },
+      { part: "roll", by: 16, shape: "swing", lasts: 1.2, times: 3, after: 3 },
+      { part: "up", by: 0.16, shape: "loop", lasts: 0.5, after: 4.9 },
+      { part: "nod", by: -16, shape: "hold", lasts: 1.4, snap: 0.15, after: 4.9 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 1.3, snap: 0.2, after: 5 },
+    ],
+  },
+  // Wait 2, while he lies down. Flat on her back in the air, all of her rising and falling with each enormous breath, and a kick. She lifts her head: he hasn't noticed. She gets up.
+  copiesNap: {
+    wingSwing: 0.1,
+    wingSpeed: 0.6,
+    sway: 0.1,
+    bob: 0,
+    moves: [
+      { part: "up", by: 0.2, shape: "hold", lasts: 6, snap: 0.5, back: 0.4 },
+      { part: "pitch", by: -88, shape: "hold", lasts: 6, snap: 0.45, back: 0.35 },
+      { part: "wingLift", by: -35, shape: "hold", lasts: 6, snap: 0.5 },
+      { part: "up", by: 0.13, shape: "loop", lasts: 3.6, times: 2, after: 0.8 },
+      { part: "stretch", by: -0.2, shape: "loop", lasts: 3.6, times: 2, after: 0.8 },
+      { part: "tail", by: 50, shape: "swing", lasts: 0.6, times: 3, after: 3.5 },
+      { part: "nod", by: 45, shape: "hold", lasts: 1.2, snap: 0.2, after: 4.5 },
+      { part: "headTurn", by: -40, shape: "hold", lasts: 1, snap: 0.2, after: 4.6 },
+    ],
+  },
+  // Wait 3. She fills up with air, and out comes a ring of smoke. It grows. A run-up, wings flat, and straight through the middle. Wings up, round to him: did you see that? He didn't. Her wings come down.
+  smokeRing: {
+    wingSwing: 0.6,
+    bob: 0.2,
+    moves: [
+      { part: "side", by: 0.08, shape: "hold", lasts: 7.3, snap: 0.5, back: 0.8 },
+      { part: "pitch", by: -24, shape: "hold", lasts: 0.8, snap: 0.5, back: 0.12 },
+      { part: "stretch", by: -0.16, shape: "hold", lasts: 0.8, snap: 0.5, back: 0.12 },
+      { part: "pitch", by: 24, shape: "loop", lasts: 0.5, after: 0.75 },
+      { part: "forward", by: 0.08, shape: "loop", lasts: 0.5, after: 0.75 },
+      // The run-up, and through.
+      { part: "forward", by: -0.14, shape: "hold", lasts: 0.95, snap: 0.5, back: 0.15, after: 1.5 },
+      { part: "pitch", by: -12, shape: "hold", lasts: 0.95, snap: 0.5, back: 0.15, after: 1.5 },
+      { part: "forward", by: 0.78, shape: "hold", lasts: 5, snap: 0.45, back: 1.2, after: 2.3 },
+      { part: "pitch", by: 55, shape: "hold", lasts: 0.6, snap: 0.15, after: 2.3 },
+      { part: "stretch", by: 0.35, shape: "loop", lasts: 0.6, after: 2.3 },
+      { part: "wingFold", by: 70, shape: "hold", lasts: 0.65, snap: 0.15, after: 2.25 },
+      // Round to him, as proud as can be; and then not.
+      { part: "spin", by: -110, shape: "hold", lasts: 4.4, snap: 0.3, back: 0.7, after: 2.85 },
+      { part: "up", by: 0.2, shape: "loop", lasts: 0.5, after: 2.9 },
+      { part: "wingLift", by: 30, shape: "hold", lasts: 1.9, snap: 0.2, back: 0.6, after: 2.9 },
+      { part: "nod", by: -16, shape: "hold", lasts: 1.9, snap: 0.2, back: 0.6, after: 2.9 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 1.9, snap: 0.5, after: 4.8 },
+      { part: "nod", by: 28, shape: "hold", lasts: 1.9, snap: 0.5, after: 4.8 },
+      { part: "up", by: -0.16, shape: "hold", lasts: 1.9, snap: 0.6, after: 4.8 },
     ],
   },
 };
@@ -5948,8 +6060,47 @@ export interface KimiGagStep {
   readonly ringLight?: boolean;
   readonly takes?: "controller" | "phone";
 }
+/** Smoke, as she breathes it: lilac-grey, with enough light of its own to show against the walls. */
+const SMOKE = { color: "#B7AECF", glow: "#4A4264" };
+
 /** Her gags while she works on him: waiting, talking, praising, guilt and his failures. */
-const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {};
+const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
+  // --- Waiting ---
+  sinksBored: { during: "wait", seconds: 7.8, gesture: "sinksBored", turned: 90, reaches: "below" },
+  copiesGaming: {
+    during: "wait", whileHe: ["gamingMarathon"], seconds: 6.4, gesture: "copiesGaming", turned: 115,
+    things: { tinyController: { parts: PROPS.controller.parts, keys: [
+      { at: 0, on: "her", to: [0, 0.12, 0.15], turn: [40, 0, 0], size: [0, 0, 0] },
+      { at: 0.25, on: "her", to: [0, 0.12, 0.15], turn: [40, 0, 0], size: [0.75, 0.75, 0.75] },
+      { at: 4.6, on: "her", to: [0, 0.12, 0.15], turn: [40, 0, 0], size: [0.75, 0.75, 0.75] },
+      { at: 4.75, on: "her", to: [0, 0.12, 0.15], turn: [40, 0, 0], size: [0, 0, 0] },
+    ] } },
+  },
+  copiesPhone: {
+    during: "wait", whileHe: ["scrollPhone", "checkFollowerStats"], seconds: 6.6, gesture: "copiesPhone", turned: 152,
+    things: { tinyPhone: { parts: [
+      // Like his: its screen, a little bigger than the rest, glows round the edge to us.
+      { shape: "box", size: [0.12, 0.2, 0.022], round: 0.01, at: [0, 0, 0], color: GADGET },
+      { shape: "box", size: [0.14, 0.22, 0.012], round: 0.006, at: [0, 0, -0.012], color: "#7FC6F2", glow: "#4E8FB8" },
+    ], keys: [
+      { at: 0.1, on: "her", to: [0, 0.17, 0.09], turn: [-35, 0, 0], size: [0, 0, 0] },
+      { at: 0.4, on: "her", to: [0, 0.17, 0.09], turn: [-35, 0, 0], size: [0.8, 0.8, 0.8] },
+      { at: 4.8, on: "her", to: [0, 0.17, 0.09], turn: [-35, 0, 0], size: [0.8, 0.8, 0.8] },
+      { at: 4.95, on: "her", to: [0, 0.17, 0.12], turn: [-35, 0, 0], size: [0, 0, 0] },
+    ] } },
+  },
+  copiesNap: { during: "wait", whileHe: ["sleep", "nap"], seconds: 6.6, gesture: "copiesNap", turned: 0 },
+  smokeRing: {
+    during: "wait", seconds: 7.4, gesture: "smokeRing", turned: 122,
+    things: { ring: { parts: [{ shape: "torus", radius: 0.27, tube: 0.05, at: [0, 0, 0], ...SMOKE }], keys: [
+      { at: 0.95, on: "place", to: [0.08, 0.28, 0.2], size: [0.1, 0.1, 0.4] },
+      { at: 2, on: "place", to: [0.08, 0.22, 0.45], size: [1, 1, 1], by: "up" },
+      { at: 2.75, on: "place", to: [0.08, 0.22, 0.47], size: [1.05, 1.05, 1] },
+      { at: 3.5, on: "place", to: [0.08, 0.3, 0.5], size: [1.5, 1.5, 0.1] },
+      { at: 3.6, on: "place", to: [0.08, 0.3, 0.5], size: [0, 0, 0] },
+    ] } },
+  },
+};
 // --- The little things in those gags ---
 /** The note she has written, held up for a look, and the red cross she puts through it. */
 const NOTE_SHEET: readonly Part[] = [

@@ -23,7 +23,7 @@
   - How often gags come: now 20 to 40 seconds apart at home, and none in an action shorter than 30 seconds.
 - **Known, left alone:** `mando.glb` is 7.5 MB (about 3.5 MB zipped), as every gag is a clip of its own. Most gags were looked at in strips of still pictures, not watched in motion. It hasn't been tried on a real phone.
 - **Decided since:** a new apartment looks the same as the old one. Mando now sees what each action costs him in his list of actions (branch `mando-prices`, not merged; not tried with the live AI yet).
-- **Waiting for you, not merged:** the branch `outings`, with three things Mando can do outside for fun: the beach, shopping for fun, and the arcade, each with its own place in the cloud and 4 gags. It changes the game's rules, so look first: `docs/plans/2026-12-13-outings.md`. To see it, run the viewer in the checkout `.claude/worktrees/outings`.
+- **Waiting for you, not merged:** the branch `outings`, with three things Mando can do outside for fun: the beach, shopping for fun, and the arcade, each with its own place in the cloud and 4 gags. They're for the daytime (he sets off between 8:00 and 17:00), shopping comes with lunch and the arcade with a snack, and `mando-prices` is already in it. It changes the game's rules, so look first: `docs/plans/2026-12-13-outings.md`. To see it, run the viewer in the checkout `.claude/worktrees/outings`.
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 

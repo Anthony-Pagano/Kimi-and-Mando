@@ -90,11 +90,16 @@ function perceptionText(world: WorldState, situation: Situation): string {
   ].join("\n");
 }
 
-/** One line of his list: the action, how long it takes, and what it costs him if it isn't free. */
+/** The food that's in the price of an outing: its name doesn't say so. How much it fills him up is in dials.ts. */
+const FOOD_INCLUDED: Partial<Record<MandoActionName, string>> = { shoppingSpree: "lunch included", arcadeTrip: "snack included" };
+
+/** One line of his list: the action, how long it takes, what it costs him if it isn't free, and any food in the price. */
 function optionLine({ action, minutes: { min, max } }: Option): string {
   const length = min === max ? `${min} minutes` : `choose ${min} to ${max} minutes, in steps of ${DIALS.time.tickMinutes}`;
   const price = actionPrice(action);
-  return `- ${action} (${length}${price > 0 ? `, you pay ${plural(price, "coin")}` : ""})`;
+  const food = FOOD_INCLUDED[action];
+  const details = [length, ...(price > 0 ? [`you pay ${plural(price, "coin")}`] : []), ...(food === undefined ? [] : [food])];
+  return `- ${action} (${details.join(", ")})`;
 }
 
 /** What goes into each {{placeholder}} of Mando's prompt right now. */

@@ -38,6 +38,12 @@ describe("availableOptions", () => {
     expect(outings(5)).toEqual(["beachTrip"]);
   });
 
+  it("offers no outing at night, and the pizza shop and the groceries as ever", () => {
+    const night = actions({ ...fresh(), time: START + 14 * 3_600_000 }); // Wed 22:00
+    for (const outing of ["beachTrip", "shoppingSpree", "arcadeTrip"]) expect(night).not.toContain(outing);
+    for (const open of ["workShift", "groceryRun"]) expect(night).toContain(open);
+  });
+
   it("gives each option its length range", () => {
     expect(availableOptions(fresh()).find((o) => o.action === "sleep")?.minutes).toEqual({ min: 360, max: 540 });
   });
@@ -95,8 +101,8 @@ describe("mandoPromptValues", () => {
     expect(actionsText).toContain("sleep (choose 360 to 540 minutes, in steps of 5)");
     expect(actionsText).toContain("workShift (240 minutes)");
     expect(actionsText).toContain("beachTrip (choose 60 to 120 minutes, in steps of 5)");
-    expect(actionsText).toContain("arcadeTrip (choose 60 to 120 minutes, in steps of 5)");
-    expect(actionsText).toContain("shoppingSpree (60 minutes)");
+    expect(actionsText).toContain("arcadeTrip (choose 60 to 120 minutes, in steps of 5, you pay 6 coins, snack included)");
+    expect(actionsText).toContain("shoppingSpree (60 minutes, you pay 10 coins, lunch included)");
   });
 
   it("says what an action costs him, at the price he'd pay, and only for one that costs something", () => {

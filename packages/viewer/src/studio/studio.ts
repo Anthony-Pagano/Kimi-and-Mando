@@ -25,6 +25,7 @@ import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
 import { fitCamera } from "../scene/fit-camera";
+import { frameSeconds } from "../scene/frame-seconds";
 import { createOrbit } from "../scene/orbit";
 import { warmUp } from "../scene/warm-up";
 import { createBubbles } from "../ui/bubbles";
@@ -127,7 +128,7 @@ if (still) {
   const timer = new Timer();
   renderer.setAnimationLoop((now) => {
     timer.update(now);
-    tick(Math.min(timer.getDelta(), VISUALS.characters.maxFrameSeconds));
+    tick(frameSeconds(timer.getDelta(), VISUALS));
     draw();
   });
 }

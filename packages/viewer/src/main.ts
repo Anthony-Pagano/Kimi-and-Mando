@@ -18,6 +18,7 @@ import { createApartment } from "./scene/apartment";
 import { createOrbit } from "./scene/orbit";
 import { createStage } from "./scene/create-stage";
 import { fitCamera } from "./scene/fit-camera";
+import { frameSeconds } from "./scene/frame-seconds";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { followWorld } from "./ui/follow-world";
@@ -86,10 +87,8 @@ warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
 
 const timer = new Timer();
 renderer.setAnimationLoop((now) => {
-  // Time since the last frame, capped so a long pause (a hidden tab) doesn't
-  // make the characters jump.
   timer.update(now);
-  const seconds = Math.min(timer.getDelta(), VISUALS.characters.maxFrameSeconds);
+  const seconds = frameSeconds(timer.getDelta(), VISUALS);
   director.tick(seconds);
   bubbles.tick(seconds);
   // Damping only works if the controls are updated every frame.

@@ -2398,7 +2398,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  */
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
-  "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain",
+  "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -2790,6 +2790,49 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "pitch", by: -16, shape: "hold", lasts: 0.6, snap: 0.12, after: 2.02 },
       { part: "nod", by: -30, shape: "hold", lasts: 0.6, snap: 0.12, after: 2.02 },
       { part: "wingLift", by: -40, shape: "hold", lasts: 0.6, snap: 0.12, after: 2.02 },
+    ],
+  },
+  // She pulls the shirt off the pile and it comes down over all of her. Stock still. A wriggle; then off it waddles, by itself as far as anyone can see, stops, turns round, waddles back. And up she pops, out of the top.
+  shirtWalks: {
+    wingSwing: 0.1,
+    sway: 0.4,
+    bob: 0,
+    moves: [
+      { part: "headTurn", by: 60, shape: "hold", lasts: 0.6, snap: 0.15 },
+      { part: "roll", by: -16, shape: "hold", lasts: 0.6, snap: 0.15 },
+      { part: "nod", by: -35, shape: "hold", lasts: 0.45, snap: 0.15, after: 0.5 },
+      { part: "wingLift", by: -50, shape: "hold", lasts: 2.75, snap: 0.15, after: 0.75 },
+      { part: "wingFold", by: 60, shape: "hold", lasts: 2.75, snap: 0.15, after: 0.75 },
+      { part: "spin", by: 26, shape: "swing", lasts: 0.4, times: 2, after: 1.25 },
+      { part: "forward", by: 0.5, shape: "hold", lasts: 1.8, snap: 0.75, after: 1.65 },
+      { part: "roll", by: 15, shape: "swing", lasts: 0.8, times: 2, after: 1.65 },
+      { part: "up", by: 0.04, shape: "loop", lasts: 0.8, times: 4, after: 1.65 },
+      { part: "spin", by: 180, shape: "hold", lasts: 1.05, snap: 0.2, after: 2.45 },
+      { part: "roll", by: 15, shape: "swing", lasts: 0.8, times: 2, after: 2.65 },
+      { part: "up", by: 0.04, shape: "loop", lasts: 0.8, times: 4, after: 2.65 },
+      { part: "up", by: 0.5, shape: "hold", lasts: 0.85, snap: 0.18, after: 3.4 },
+      { part: "wingLift", by: 50, shape: "hold", lasts: 0.7, snap: 0.12, after: 3.5 },
+      { part: "roll", by: 22, shape: "swing", lasts: 0.45, times: 3, after: 3.6 },
+    ],
+  },
+  // One sleeve in, a pat; the other, a pat. Perfect: chest out, nose up. A sleeve falls out. She looks at it. In again, with two good pats, and the very same pose. And when she has held it long enough, both fall out.
+  foldsItAgain: {
+    bob: 0.3,
+    moves: [
+      ...[0.15, 0.55, 2.15, 2.45].flatMap((after): KimiMove[] => [
+        { part: "pitch", by: 45, shape: "loop", lasts: 0.4, after },
+        { part: "up", by: -0.1, shape: "loop", lasts: 0.4, after },
+        { part: "forward", by: 0.1, shape: "loop", lasts: 0.4, after },
+      ]),
+      ...[1, 2.9].flatMap((after): KimiMove[] => [
+        { part: "up", by: 0.2, shape: "hold", lasts: 0.75, snap: 0.14, after },
+        { part: "pitch", by: -20, shape: "hold", lasts: 0.75, snap: 0.14, after },
+        { part: "nod", by: -22, shape: "hold", lasts: 0.75, snap: 0.14, after },
+        { part: "wingLift", by: 55, shape: "hold", lasts: 0.75, snap: 0.14, after },
+      ]),
+      { part: "nod", by: 40, shape: "hold", lasts: 0.5, snap: 0.1, after: 1.72 },
+      { part: "wingLift", by: -50, shape: "hold", lasts: 0.5, snap: 0.1, after: 1.72 },
+      { part: "headTurn", by: 75, shape: "hold", lasts: 0.55, snap: 0.15, after: 3.6 },
     ],
   },
 };
@@ -4941,6 +4984,23 @@ const NOTE_DOWN: Vec3 = [0, -0.115, 0.152];
 const FLAT: Vec3 = [-90, 0, 0];
 const noteAt = (at: number, up: boolean, by?: KimiThingMoment["by"], size = 1): KimiThingMoment => ({ at, on: up ? "her" : "place", to: up ? NOTE_UP : NOTE_DOWN, turn: up ? [-14, 0, 0] : FLAT, size: [size, size, size], by });
 
+/** His pizza shirt by itself, flat, as it flies from the pile to her and back. */
+const LOOSE_SHIRT: readonly Part[] = [...WORK_TOP, workSleeve(1), workSleeve(-1)].map((part): Part => ({ ...part, at: [part.at[0], part.at[1] - 0.11, part.at[2]] }));
+/** Where that lies on the pile, from `besideClothes`, and how it's turned there. */
+const SHIRT_ON_PILE: Omit<KimiThingMoment, "at"> = { on: "place", to: [-0.57, 0.01, 0.27], turn: [0, -96, 0] };
+
+/** The shoulders his sleeves turn about as she folds them in, on the pile by the door, seen from `behindClothes`. */
+const SHOULDER: Vec3 = [0.13, 0.11, -0.1];
+const PILE_FROM_BEHIND: Vec3 = [-0.02, -0.3, 0.4];
+/** A sleeve lying out, or folded in over the shirt. */
+const sleeveAt = (side: number, at: number, out: boolean, by?: KimiThingMoment["by"]): KimiThingMoment => ({
+  at,
+  on: "place",
+  to: [PILE_FROM_BEHIND[0] + side * SHOULDER[0], PILE_FROM_BEHIND[1] + SHOULDER[1] + (out ? 0 : 0.055), PILE_FROM_BEHIND[2] + SHOULDER[2]],
+  turn: out ? [0, 0, 0] : [0, side * 205, side * 16],
+  by,
+});
+
 /** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
 const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   // --- Tidying ---
@@ -4995,6 +5055,58 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
         ],
       },
       cross: { parts: NOTE_CROSS, keys: [noteAt(1.6, false, undefined, 0), noteAt(1.95, false, "up"), noteAt(2.02, false), noteAt(2.15, true), noteAt(2.5, true), noteAt(2.62, false), noteAt(2.63, false, "jump", 0)] },
+    },
+  },
+  // --- Laying out his work clothes ---
+  // His shirt comes down over her, and walks about by itself.
+  shirtWalks: {
+    during: "layOutWorkStuff",
+    seconds: 4.3,
+    gesture: "shirtWalks",
+    part: 1,
+    at: "besideClothes",
+    holds: null,
+    steps: [
+      { after: 0.3, shows: ["clothesNoShirt"] },
+      { after: 0.88, holds: "overHerHead", shows: ["clothesNoShirt"] },
+      { after: 3.38, shows: ["clothesNoShirt"] },
+      { after: 4.05 },
+    ],
+    things: {
+      shirt: {
+        parts: LOOSE_SHIRT,
+        keys: [
+          { at: 0.3, ...SHIRT_ON_PILE },
+          { at: 0.7, on: "place", to: [0, 0.82, 0], turn: [0, 0, 0], by: "up" },
+          { at: 0.9, on: "place", to: [0, 0.48, 0], by: "down" },
+          { at: 0.95, on: "place", to: [0, 0.48, 0], size: [0, 0, 0] },
+          { at: 3.46, on: "place", to: [0, 0.3, 0], size: [0, 0, 0] },
+          { at: 3.54, on: "place", to: [0, 0.3, 0] },
+          { at: 4.05, ...SHIRT_ON_PILE },
+          { at: 4.06, ...SHIRT_ON_PILE, size: [0, 0, 0], by: "jump" },
+        ],
+      },
+    },
+  },
+  // She folds it perfectly. A sleeve falls out. She folds it perfectly.
+  foldsItAgain: {
+    during: "layOutWorkStuff",
+    seconds: 4.3,
+    gesture: "foldsItAgain",
+    part: 1,
+    at: "behindClothes",
+    holds: null,
+    steps: [{ after: 0, shows: [] }],
+    things: {
+      pile: { parts: [WORK_TROUSERS, ...WORK_TOP, ...WORK_CAP], keys: [{ at: 0, on: "place", to: PILE_FROM_BEHIND }] },
+      leftSleeve: {
+        parts: [workSleeve(1, SHOULDER)],
+        keys: [sleeveAt(1, 0, true), sleeveAt(1, 0.2, true), sleeveAt(1, 0.4, false), sleeveAt(1, 1.5, false), sleeveAt(1, 1.72, true, "down"), sleeveAt(1, 2.2, true), sleeveAt(1, 2.4, false), sleeveAt(1, 3.5, false), sleeveAt(1, 3.72, true, "down")],
+      },
+      rightSleeve: {
+        parts: [workSleeve(-1, [-SHOULDER[0], SHOULDER[1], SHOULDER[2]])],
+        keys: [sleeveAt(-1, 0, true), sleeveAt(-1, 0.6, true), sleeveAt(-1, 0.8, false), sleeveAt(-1, 3.6, false), sleeveAt(-1, 3.82, true, "down")],
+      },
     },
   },
 };

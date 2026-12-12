@@ -296,7 +296,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     gaze.takeOff();
     mandoAnimator.update(seconds);
     gaze.putOn(seconds, looksAtHer() ? kimi.pieces.head!.getWorldPosition(herHead) : null);
-    held.update(seconds);
+    held.update(seconds, mandoAnimator);
   }
 
   /** Whether he's walking, or turning on the spot before or after it. */

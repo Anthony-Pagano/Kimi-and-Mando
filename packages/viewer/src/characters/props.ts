@@ -3,8 +3,8 @@
 // them. All are rounded parts from the config, built once and shown or
 // hidden: what shows is decided elsewhere (look-now.ts), from the world.
 
-import { Euler, Group, Mesh, Quaternion, Vector3, type MeshStandardMaterial, type Object3D } from "three";
-import { degrees, PROP_NAMES, type PhoneRest, type PropHold, type Vec3, type Visuals } from "../config/visuals";
+import { Euler, Group, MathUtils, Mesh, Quaternion, Vector3, type MeshStandardMaterial, type Object3D } from "three";
+import { degrees, PROP_NAMES, type ClipName, type PhoneRest, type PropHold, type Sending, type Vec3, type Visuals } from "../config/visuals";
 import { buildGroup } from "../scene/shapes";
 import type { CharacterModel } from "./models";
 
@@ -18,8 +18,29 @@ const GRIP_FOR: Readonly<Record<PropHold["hand"], (typeof GRIPS)[number]>> = {
   front: "gripFront",
 };
 
+/** How far through something that lasts from `from` to `to` it is at `seconds`: 0 before, 1 after, and gently in between. */
+const through = ([from, to]: readonly [number, number], seconds: number): number => MathUtils.smoothstep(seconds, from, to);
+
 /** The smallest a thing is drawn, as a share of its size: nothing can be drawn at no size at all. */
 const SMALLEST = 1e-3;
+
+/**
+ * Puts what's on the screen of the phone he posts with as it is at a moment
+ * of his clip (null: sent, and the bar full): the card in the middle, on its
+ * way up over the top edge, or growing back; and how full the bar is. Only
+ * the part of the card still on the screen is there, so it's drawn flatter at
+ * the edge.
+ */
+function showSending(phone: Object3D, { away, fills, back, screen, card: half }: Sending, seconds: number | null): void {
+  const [card, fill] = [phone.getObjectByName("card")!, phone.getObjectByName("fill")!];
+  const coming = seconds === null ? 0 : through(back, seconds);
+  const middle = coming > 0 ? 0 : (seconds === null ? 1 : through(away, seconds)) * (screen + half);
+  const [bottom, top] = [middle - half, Math.min(middle + half, screen)];
+  card.visible = top - bottom > SMALLEST;
+  card.position.y = (bottom + top) / 2;
+  card.scale.set(coming > 0 ? coming : 1, coming > 0 ? coming : Math.max(SMALLEST, (top - bottom) / (2 * half)), 1);
+  fill.scale.x = Math.max(SMALLEST, seconds === null ? 1 : through(fills, seconds));
+}
 
 /** No distance from the grip, and no turn: how a thing is held if its hold says nothing else. */
 const AT_GRIP: Vec3 = [0, 0, 0];
@@ -32,9 +53,10 @@ export interface HeldProps {
    * faces, however his hand is turned, so a plate never tips; then turned
    * and moved from the grip as the hold asks. One that leans goes with his
    * body instead, and one with a height keeps to it. Call it every frame, with the seconds since the last one,
-   * after his clip has moved him.
+   * after his clip has moved him. `at` is where he is in which clip: what's
+   * on his screen goes by it (left out: it stays as it is at the start).
    */
-  update(seconds: number): void;
+  update(seconds: number, at?: { readonly playing: ClipName | null; readonly seconds: number }): void;
 }
 
 /**
@@ -72,7 +94,7 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
   const handTurn = new Quaternion();
   const bodyTurn = new Quaternion();
   return {
-    update(seconds) {
+    update(seconds, at) {
       const step = propSeconds > 0 ? seconds / propSeconds : 1;
       for (const [prop, each] of showing) {
         each.size = Math.max(0, Math.min(1, each.size + (each.leaving ? -step : step)));
@@ -83,6 +105,7 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
         }
         prop.scale.setScalar(Math.max(SMALLEST, each.size));
         const { hold, turn } = each;
+        if (hold.sends) showSending(prop, hold.sends, !at ? 0 : at.playing === hold.sends.clip ? at.seconds : null);
         if (hold.leans) prop.quaternion.identity();
         else {
           mando.root.getWorldQuaternion(bodyTurn);

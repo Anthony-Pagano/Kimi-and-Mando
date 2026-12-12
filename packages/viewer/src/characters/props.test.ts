@@ -82,6 +82,41 @@ describe("props", () => {
     expect(shine()).toEqual([]);
   });
 
+  it("sends the card on the screen up and off at its moment of the clip, fills the bar behind it, and then brings the card back", () => {
+    const mando = placeholderMando(VISUALS);
+    const held = createHeldProps(mando, VISUALS);
+    const hold = VISUALS.characters.mando.looks.postContent.phone!;
+    const { clip, away, fills, back, screen, card: half } = hold.sends!;
+    held.show([hold]);
+    const phone = mando.pieces.gripRight!.getObjectByName("prop:phonePost")!;
+    const [card, fill] = ["card", "fill"].map((name) => phone.getObjectByName(name)!) as [Object3D, Object3D];
+    const at = (seconds: number, playing: typeof clip | "cheer" = clip): void => held.update(0, { playing, seconds });
+    at(0);
+    expect([card.visible, card.position.y, card.scale.y]).toEqual([true, 0, 1]);
+    expect(fill.scale.x).toBeLessThan(0.01);
+    // Up it goes, never past the edge of the screen.
+    let last = 0;
+    for (let share = 0.1; share < 0.95; share += 0.1) {
+      at(away[0] + (away[1] - away[0]) * share);
+      if (!card.visible) continue;
+      expect(card.position.y).toBeGreaterThan(last);
+      expect(card.position.y + half * card.scale.y).toBeLessThanOrEqual(screen + 1e-6);
+      last = card.position.y;
+    }
+    at(away[1]);
+    expect(card.visible).toBe(false);
+    expect(fill.scale.x).toBeLessThan(0.01);
+    at((fills[0] + fills[1]) / 2);
+    expect(fill.scale.x).toBeCloseTo(0.5);
+    at(back[0]);
+    expect([card.visible, fill.scale.x]).toEqual([false, 1]);
+    at(back[1]);
+    expect([card.visible, card.position.y, card.scale.x, card.scale.y]).toEqual([true, 0, 1, 1]);
+    // Cheering at the news, it has long been sent.
+    at(0.2, "cheer");
+    expect([card.visible, fill.scale.x]).toEqual([false, 1]);
+  });
+
   it("builds props from rounded parts", () => {
     const mando = placeholderMando(VISUALS);
     createHeldProps(mando, VISUALS).show([{ prop: "controller", hand: "front" }]);

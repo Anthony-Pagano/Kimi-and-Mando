@@ -2379,10 +2379,28 @@ export const PROP_NAMES = [
   "mopUpright",
   "phone",
   "phoneChart",
+  "phonePost",
   "menu",
   "workPile",
 ] as const;
 export type PropName = (typeof PROP_NAMES)[number];
+
+/**
+ * How the card on his phone's screen is sent off: up over the top edge
+ * between the two seconds of `away` in his `clip`. Then the bar behind it
+ * fills up, between those of `fills`; and for the next time round the card
+ * grows back over it, between those of `back`. During any other clip (his
+ * cheer at the news) the card is gone and the bar full. `screen` and `card` are half the height
+ * of each, in metres: past the screen's edge the card doesn't show.
+ */
+export interface Sending {
+  readonly clip: ClipName;
+  readonly away: readonly [from: number, to: number];
+  readonly fills: readonly [from: number, to: number];
+  readonly back: readonly [from: number, to: number];
+  readonly screen: number;
+  readonly card: number;
+}
 
 /** Something he holds, and where: in his right or left claws, or in front of him in both arms. */
 export interface PropHold {
@@ -2398,6 +2416,8 @@ export interface PropHold {
   readonly height?: number;
   /** The colour its glowing part (his phone's screen) shines; left out: it's dark. */
   readonly glow?: string;
+  /** The card on its screen (its piece "card") slides up and off, and the bar behind it ("fill") fills up, at these moments of his clip. */
+  readonly sends?: Sending;
 }
 
 /** What can change within a look: the clip, what he holds, how he holds his phone, and what the room does. */
@@ -2549,6 +2569,21 @@ const WORK_PILE: readonly Part[] = [
   { shape: "sphere", radius: 0.05, stretch: [1, 1, 0.4], at: [0.02, 0.2, 0.245], color: "#F2C14E" },
 ];
 
+/** Paper, the blue of what Kimi writes on it, and a faint glow that keeps it bright in the shade (it's small, and has to be found at a glance). */
+const PAPER = { white: "#FFFFFF", whiteGlow: "#57534E", yellow: "#FFD84A", yellowGlow: "#6B5410", blue: KIMI_COLORS.body };
+
+/** A big dark play sign, as on a video, pointing to +x. It shows on both sides of a thin sheet. `size` 1 is as on Kimi's idea card. */
+const playSign = (size: number): Part[] =>
+  [
+    // Its three sides, then the lines that fill it: [x, y, length, turn].
+    [-0.055, 0, 0.14, 0],
+    [0.006, 0.036, 0.14, 60],
+    [0.006, -0.036, 0.14, -60],
+    [-0.028, 0, 0.1, 0],
+    [0, 0, 0.05, 0],
+    [0.025, 0, 0.02, 0],
+  ].map(([x, y, length, turn]): Part => ({ shape: "capsule", radius: 0.02 * size, length: length! * size, at: [x! * size, y! * size, 0], turn: [0, 0, turn!], color: GADGET }));
+
 /**
  * The shapes of the things he holds, each around the point it's held by (the
  * grip: x to his left, y up, z forward, as he stands at rest). All are
@@ -2691,6 +2726,25 @@ const PROPS = {
       })),
     ],
   },
+  phonePost: {
+    // His phone with the video he's posting on its bright screen: a small copy
+    // of the yellow card with the play sign that was Kimi's idea for it. As
+    // big as the phone with the chart, and like it, with its screen at the
+    // front. The card slides off the screen as he sends it, and the bar that
+    // was behind it fills up while he waits (`SENDS` says when).
+    name: "phonePost",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [0.2, 0.29, 0.03], round: 0.012, at: [0, 0, -0.008], color: GADGET },
+      { shape: "box", size: [0.172, 0.245, 0.012], round: 0.005, at: [0, 0, 0.005], color: "#E6EEFA", glow: "#FFFFFF" },
+      { shape: "box", size: [0.15, 0.044, 0.012], round: 0.005, at: [0, 0, 0.0055], color: "#8C97B4" },
+    ],
+    children: [
+      // From its left end, so it fills to the right.
+      { name: "fill", pivot: [-0.075, 0, 0], parts: [{ shape: "box", size: [0.15, 0.044, 0.016], round: 0.005, at: [0.075, 0, 0.006], color: "#FF6A4D" }] },
+      { name: "card", pivot: [0, 0, 0.009], parts: [{ shape: "box", size: [0.16, 0.16, 0.016], round: 0.005, at: [0, 0, 0], color: PAPER.yellow }, ...playSign(0.75)] },
+    ],
+  },
   menu: {
     // A takeaway's menu, folded down the middle: a red strip along the top and a plate of food in each corner.
     name: "menu",
@@ -2715,24 +2769,8 @@ const PROPS = {
   workPile: { name: "workPile", pivot: [0, 0, 0], parts: WORK_PILE },
 } as const satisfies Record<PropName, PartGroup>;
 
-/** Paper, the blue of what Kimi writes on it, and a faint glow that keeps it bright in the shade (it's small, and has to be found at a glance). */
-const PAPER = { white: "#FFFFFF", whiteGlow: "#57534E", yellow: "#FFD84A", yellowGlow: "#6B5410", blue: KIMI_COLORS.body };
-
-/** A big dark play sign, as on a video, pointing to +x. It shows on both sides of a thin sheet. */
-const PLAY_SIGN: readonly Part[] = (
-  [
-    // Its three sides, then the lines that fill it: [x, y, length, turn].
-    [-0.055, 0, 0.14, 0],
-    [0.006, 0.036, 0.14, 60],
-    [0.006, -0.036, 0.14, -60],
-    [-0.028, 0, 0.1, 0],
-    [0, 0, 0.05, 0],
-    [0.025, 0, 0.02, 0],
-  ] as const
-).map(([x, y, length, turn]) => ({ shape: "capsule", radius: 0.02, length, at: [x, y, 0], turn: [0, 0, turn], color: GADGET }));
-
 /** Her idea for a video, standing up. */
-const IDEA_SQUARE: readonly Part[] = [{ shape: "box", size: [0.26, 0.26, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }, ...PLAY_SIGN];
+const IDEA_SQUARE: readonly Part[] = [{ shape: "box", size: [0.26, 0.26, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }, ...playSign(1)];
 
 /** Everything he has got wrong: a long sheet hanging from its top edge, curled up at the end, with a red cross at each line. */
 const FAILURE_LIST: readonly Part[] = [
@@ -2885,7 +2923,12 @@ const AT_HIS_EAR: HoldWay = { at: [0.014, 0.052, -0.017], turn: [55, -65, 70] };
 /** The menu in his left claws: open towards his face, and leaning over to his right so the audience sees what's on it. */
 const MENU_IN_HAND: HoldWay = { at: [-0.07, 0.08, 0.03], turn: [-74, -25, -56] };
 /** The colour his phone's screen shines for what he's doing on it, so each is told apart from afar. */
-const PHONE_GLOW = { scroll: "#6FC3F2", post: "#FF7F66", stats: "#CFEFD8" };
+const PHONE_GLOW = { scroll: "#6FC3F2", post: "#C9D8EE", stats: "#CFEFD8" };
+
+/** When the video leaves his screen: with the swipe of his left claws in `phoneUp`. */
+const SENDS: Sending = { clip: "phoneUp", away: [1.8, 2.5], fills: [2.5, 4.2], back: [4.5, 4.8], screen: 0.1225, card: 0.08 };
+/** The video he's posting: tipped as the chart is, so both he and the audience see it, his right claws at its lower edge. */
+const POST_IN_HAND: PropHold = right("phonePost", { at: [0.111, 0.075, -0.066], turn: [-74, -25, -56], glow: PHONE_GLOW.post, sends: SENDS });
 
 /** His follower numbers, held low: the screen faces up to him and over to his right, where the audience is. */
 const CHART_IN_HAND: PropHold = right("phoneChart", { at: [0.07, 0.06, 0.05], turn: [-74, -25, -56], glow: PHONE_GLOW.stats });
@@ -2985,7 +3028,7 @@ const MANDO_LOOKS = {
     ],
   },
   scrollPhone: { where: "phoneSpot", clip: "sitPhone", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.scroll }) },
-  postContent: { where: "phoneSpot", clip: "phoneUp", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.post }) },
+  postContent: { where: "phoneSpot", clip: "phoneUp", phone: POST_IN_HAND },
   // A chart the audience can read too; he counts along its bars with his left claws.
   checkFollowerStats: { where: "phoneSpot", clip: "phoneClose", phone: CHART_IN_HAND },
   watchTv: { where: { spots: { livingArea: "couch" } }, clip: "watch", room: ["tvSoft"] },

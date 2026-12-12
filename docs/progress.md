@@ -303,6 +303,8 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - His follower numbers are a bar chart on his phone that the audience can see, and he counts along it.
   - Ordering takeout is a call: the phone flat on his ear, a menu in his other claws.
   - Instant noodles have their own pot, and the open cup stands beside the ring.
+  - After a second test (35 of 37): posting a video is a swipe that sends Kimi's video card off his screen, and a bar that fills while he waits.
+  - He answers the line he hears, and the closer view goes past a room he only cuts the corner of.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

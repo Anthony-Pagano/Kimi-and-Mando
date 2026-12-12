@@ -746,7 +746,7 @@ describe("the director", () => {
         run(director, staysFor(entry) - 0.1);
         expect(floorPointOf(director), name).toEqual(from);
         expect(director.mandoClip, name).toBe(reaction ?? "phoneUp");
-        expect(visibleProps(director), name).toEqual(["phone@gripRight"]);
+        expect(visibleProps(director), name).toEqual(["phonePost@gripRight"]);
         run(director, 1);
         expect(director.mandoClip, name).toBe("walk");
         expect(floorPointOf(director), name).not.toEqual(from);

@@ -632,18 +632,15 @@ describe("what his clips do", () => {
     onHips();
   });
 
-  it("uses his phone four ways that can't be mixed up: low and slumped, punched up in the air, its chart low before him, or at his ear", () => {
+  it("scrolls low and slumped, holds his posts and his chart out low before him, away from his face, and only holds the phone to his ear to call", () => {
     const phone = (prop: PropName = "phone"): Vector3 => partsOf(prop)[0]!.getWorldPosition(new Vector3());
     act("sitPhone", 0.3, [looks.scrollPhone.phone!]);
     const [scroll, scrollLeft] = [phone(), grip("Left")];
-    act("phoneUp", 1.2, [looks.postContent.phone!]);
-    const post = phone();
     act("phoneClose", 1.1, [looks.checkFollowerStats.phone!]);
     const [stats, statsRight] = [phone("phoneChart"), grip("Right")];
-    expect(post.y).toBeGreaterThan(scroll.y + 0.25);
-    expect(post.y).toBeGreaterThan(1.3);
+    expect(scroll.y).toBeLessThan(1.1);
     expect(scrollLeft.y).toBeLessThan(0.65);
-    expect(stats.y).toBeLessThan(post.y - 0.4);
+    expect(stats.y).toBeLessThan(1);
     // At his right ear, clear of his head.
     act("phoneCall", 2, [looks.orderTakeout.phases![0]!.phone!]);
     const head = model.pieces.head!.localToWorld(new Vector3(0, mando.headMiddle, 0));
@@ -652,9 +649,12 @@ describe("what his clips do", () => {
     // In his right claws.
     expect(statsRight.distanceTo(stats)).toBeLessThan(0.15);
     // However far he leans in, his face stays well clear of it.
-    for (const seconds of through("phoneClose")) {
-      act("phoneClose", seconds, [looks.checkFollowerStats.phone!]);
-      expect(gapTo(mouth(), partsOf("phoneChart")), `at ${seconds}`).toBeGreaterThan(0.12);
+    for (const [clip, { phone }] of [["phoneClose", looks.checkFollowerStats], ["phoneUp", looks.postContent]] as const) {
+      for (const seconds of through(clip)) {
+        act(clip, seconds, [phone!]);
+        expect(gapTo(mouth(), partsOf(phone!.prop)), `${clip} at ${seconds}`).toBeGreaterThan(0.12);
+        expect(gapTo(skull(), partsOf(phone!.prop)), `${clip} at ${seconds}`).toBeGreaterThan(0.3);
+      }
     }
   });
 
@@ -671,6 +671,31 @@ describe("what his clips do", () => {
       return screen!.worldToLocal(claw("Left")).x;
     });
     for (const step of [1, 2, 3]) expect(along[step], `bar ${step + 1}`).toBeGreaterThan(along[step - 1]! + 0.03);
+  });
+
+  it("sends his video off with a swipe: his claws go up the screen with the card, and then he holds the phone in both", () => {
+    const hold = looks.postContent.phone!;
+    const { away, back } = hold.sends!;
+    /** Him, and the screen, at a moment of the clip. */
+    const at = (seconds: number): { card: Object3D; gap: number; up: number } => {
+      act("phoneUp", seconds, [hold]);
+      held.update(0, { playing: "phoneUp", seconds });
+      model.root.updateMatrixWorld(true);
+      const phone = partsOf("phonePost");
+      const card = model.pieces.gripRight!.getObjectByName("prop:phonePost")!.getObjectByName("card")!;
+      return { card, gap: gapTo(claw("Left"), phone), up: card.parent!.worldToLocal(claw("Left")).y };
+    };
+    // Over the card as it begins, and at the top of the screen or past it as it ends.
+    const [begins, ends] = [at(away[0]), at(away[1])];
+    expect(begins.gap).toBeLessThan(0.06);
+    expect(begins.up).toBeLessThan(0.03);
+    expect(ends.up).toBeGreaterThan(0.15);
+    expect(ends.card.visible).toBe(false);
+    for (const seconds of [3.1, 3.6, back[0] - 0.45]) {
+      const { gap } = at(seconds);
+      expect(gap, `left at ${seconds}`).toBeLessThan(0.07);
+      expect(gapTo(grip("Right"), partsOf("phonePost")), `right at ${seconds}`).toBeLessThan(0.05);
+    }
   });
 
   it("makes his call with the phone flat against his head, touching it but never cutting in, and the menu where he can read it", () => {
@@ -716,7 +741,7 @@ describe("what his clips do", () => {
 
   it("cheers with his phone punched up and his chin high, and slumps with it in his lap and his head down, shaking it", () => {
     const held = [looks.postContent.phone!];
-    const phone = (): Vector3 => partsOf("phone")[0]!.getWorldPosition(new Vector3());
+    const phone = (): Vector3 => partsOf("phonePost")[0]!.getWorldPosition(new Vector3());
     // Up three times, and down between.
     const [up, down] = [[0.42, 0.9, 1.34], [0.2, 0.68, 1.14]].map((times) =>
       times.map((seconds) => {
@@ -727,7 +752,7 @@ describe("what his clips do", () => {
     for (const high of up!) {
       for (const low of down!) expect(high.phone.y).toBeGreaterThan(low.phone.y + 0.12);
       // Out at his right, so it isn't in front of his face.
-      expect(high.phone.x).toBeLessThan(-0.45);
+      expect(high.phone.x).toBeLessThan(-0.4);
     }
     // Low by the time the reaction's short stop is half over, and still low at the end of it.
     for (const seconds of [0.85, 1.6, 2.5]) {

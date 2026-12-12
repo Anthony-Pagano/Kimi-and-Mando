@@ -14,6 +14,8 @@ export interface MandoAnimator {
   update(seconds: number): void;
   /** The clip he's blending into (or holding). */
   readonly playing: ClipName | null;
+  /** How many seconds into it he is (from 0 again each time it starts over). */
+  readonly seconds: number;
   /** How much each clip counts right now; they add up to 1. For tests. */
   weights(): ReadonlyMap<string, number>;
 }
@@ -81,6 +83,9 @@ export function createMandoAnimator(root: Object3D, clips: readonly AnimationCli
     },
     get playing() {
       return playing;
+    },
+    get seconds() {
+      return (current === null ? undefined : active.get(current))?.action.time ?? 0;
     },
     weights() {
       const out = new Map<string, number>();

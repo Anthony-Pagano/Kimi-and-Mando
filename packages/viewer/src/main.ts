@@ -13,6 +13,7 @@ import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
 import type { WorldSource } from "./data/feed";
 import { createLiveSource } from "./data/live-source";
+import { createLookBack } from "./data/look-back";
 import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
 import { createCloserView } from "./scene/closer-view";
@@ -122,9 +123,9 @@ renderer.setAnimationLoop((now) => {
 // `?controls` adds the author's speed buttons.
 const address = new URLSearchParams(location.search);
 const liveUrl = address.get("live");
-let source: WorldSource;
+let origin: WorldSource;
 if (liveUrl === null) {
-  source = createMadeUpDay(VISUALS);
+  origin = createMadeUpDay(VISUALS);
 } else {
   const live = createLiveSource({
     url: liveUrl || VISUALS.live.url,
@@ -132,11 +133,20 @@ if (liveUrl === null) {
     displayClock: VISUALS.displayClock,
   });
   container.appendChild(createLiveStatus(live, { controls: address.has("controls") }).element);
-  source = live;
+  origin = live;
 }
+// What the page follows: that world as it goes on, or a moment of its last
+// game day, once the visitor looks back.
+const source = createLookBack(origin, { hours: VISUALS.lookBack.hours, historyLimit: VISUALS.history.limit });
 // Every update goes through the history to the characters and bubbles.
 followWorld(source, history, { director, bubbles });
 source.subscribe(({ state }) => (world = state));
+// Gone to another moment: its light and its sign are there at once.
+source.subscribe(({ jump }) => {
+  if (!jump) return;
+  daylight.startOver();
+  sign.startOver();
+});
 // How he is and what he has, along the top, follow every update too, from
 // either source; and with `?stats`, what's behind the scenes, for the author.
 addTopDisplay(bubbleLayer.domElement, source, VISUALS);

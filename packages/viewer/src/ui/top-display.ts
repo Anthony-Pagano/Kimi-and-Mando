@@ -15,7 +15,7 @@
 
 import type { Clock, Needs, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
-import type { NeedSample, WorldSource } from "../data/feed";
+import type { Jump, NeedSample, WorldSource } from "../data/feed";
 import { createNeedSamples } from "./need-samples";
 import { rentBand, rentWords } from "./rent-words";
 
@@ -132,18 +132,24 @@ function trendGraph(need: keyof Needs, visuals: Visuals) {
   const line = svgPart("polyline", { "stroke-width": trend.lineWidth });
   const dot = svgPart("circle", { r: trend.dotRadius, "stroke-width": trend.ring });
   // With too little before now for a line (a new game, or a server that has only just begun to keep the day), it says why.
-  const hint = svgPart("text", { class: "hint", x: (left + right) / 2, y: heightOf(trend.hint.at, visuals), "text-anchor": "middle", "dominant-baseline": "central" }, "Fills in as you watch");
+  const hint = svgPart("text", { class: "hint", x: (left + right) / 2, y: heightOf(trend.hint.at, visuals), "text-anchor": "middle", "dominant-baseline": "central" });
+  const from = svgPart("text", { x: left, y: height - trend.labelLift });
+  const to = svgPart("text", { x: right, y: height - trend.labelLift, "text-anchor": "end" });
   svg.append(
     area,
     line,
     dot,
     hint,
-    svgPart("text", { x: left, y: height - trend.labelLift }, "24 h ago"),
-    svgPart("text", { x: right, y: height - trend.labelLift, "text-anchor": "end" }, "now"),
+    from,
+    to,
   );
   return {
     svg,
-    show(now: number, samples: readonly NeedSample[]): void {
+    /** Draws the line up to `now`. `past`: that's a moment the visitor is looking back at. */
+    show(now: number, samples: readonly NeedSample[], past: boolean): void {
+      hint.textContent = past ? "Nothing kept from before this" : "Fills in as you watch";
+      from.textContent = past ? "24 h before" : "24 h ago";
+      to.textContent = past ? "then" : "now";
       const points = trendPoints(samples, need, now, visuals);
       const all = points.split(" ");
       // The dot sits on the newest point (the last one, at the right edge).
@@ -194,7 +200,7 @@ function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
 
   return {
     item,
-    show(now: number, current: number, samples: readonly NeedSample[]): void {
+    show(now: number, current: number, samples: readonly NeedSample[], past: boolean): void {
       const full = fullness(need, current, visuals);
       const words = needFeeling(need, current, visuals);
       item.classList.remove("good", "warning", "bad");
@@ -203,7 +209,7 @@ function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
       feeling.textContent = words;
       value.textContent = String(Math.round(full));
       button.setAttribute("aria-label", `${label}: ${Math.round(full)} out of 100${words && `, ${words}`}`);
-      graph.show(now, samples);
+      graph.show(now, samples, past);
     },
   };
 }
@@ -217,7 +223,12 @@ function counter(key: string, label: string) {
   let last: number | null = null;
   return {
     item,
-    show(now: number): void {
+    /** `jumped`: the visitor has gone to another moment, so a different number isn't a change. */
+    show(now: number, jumped: boolean): void {
+      if (jumped) {
+        last = null;
+        item.querySelector(".change")?.remove();
+      }
       if (now === last) return;
       value.textContent = now.toLocaleString("en-AU");
       item.querySelector(".change")?.remove();
@@ -282,8 +293,9 @@ export interface TopDisplay {
    * Shows a world state, and adds its needs to the graphs. The clock says
    * when the rent is due; `needsBefore` is how his needs went before it, and
    * the graphs start over from that.
+   * `jump` says the visitor has gone to this moment.
    */
-  show(state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[]): void;
+  show(state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[], jump?: Jump): void;
 }
 
 export function createTopDisplay(visuals: Visuals): TopDisplay {
@@ -302,7 +314,7 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
   return {
     needs,
     counts,
-    show(state, clock, needsBefore) {
+    show(state, clock, needsBefore, jump) {
       const { time, mando } = state;
       if (needsBefore) {
         // The source's own day takes the place of what this page has seen: it's fuller, and after a new game it's another world's.
@@ -310,8 +322,8 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
         for (const { at, needs } of needsBefore) samples.add(at, needs);
       }
       samples.add(time, mando.needs);
-      for (const { need, gauge } of gauges) gauge.show(time, mando.needs[need], samples.list());
-      for (const { read, counter } of counters) counter.show(read(state));
+      for (const { need, gauge } of gauges) gauge.show(time, mando.needs[need], samples.list(), jump?.to === "past");
+      for (const { read, counter } of counters) counter.show(read(state), jump !== undefined);
       rent.show(state, clock);
     },
   };
@@ -324,6 +336,6 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
 export function addTopDisplay(bubbleLayer: HTMLElement, source: WorldSource, visuals: Visuals): TopDisplay {
   const display = createTopDisplay(visuals);
   bubbleLayer.before(display.needs, display.counts);
-  source.subscribe(({ state, clock, needsBefore }) => display.show(state, clock, needsBefore));
+  source.subscribe(({ state, clock, needsBefore, jump }) => display.show(state, clock, needsBefore, jump));
   return display;
 }

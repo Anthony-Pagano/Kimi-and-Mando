@@ -50,6 +50,8 @@ export interface Daylight {
    * what time it is, changes nothing.
    */
   show(time: EpochMs | null, seconds?: number): void;
+  /** The visitor has gone to another moment: the next time shown is there at once. */
+  startOver(): void;
 }
 
 export function createDaylight({ scene, hemisphere, key }: Stage, apartment: Apartment, visuals: Visuals): Daylight {
@@ -75,6 +77,7 @@ export function createDaylight({ scene, hemisphere, key }: Stage, apartment: Apa
   }
 
   return {
+    startOver: () => void (shown = null),
     show(time, seconds = Infinity) {
       if (time === null || time === shown) return;
       shown = onTheWay(time, seconds);

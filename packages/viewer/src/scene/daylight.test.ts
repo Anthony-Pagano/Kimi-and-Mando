@@ -146,3 +146,16 @@ describe("the light of the time of day", () => {
     expect(light()).toEqual(before);
   });
 });
+
+describe("the light, when the visitor goes to another moment", () => {
+  it("is there at once, also a little later the same day, where it would glide otherwise", () => {
+    const later = lightAt(18.5);
+    lightAt(17.5);
+    daylight.show(at(18.5), 1 / 30);
+    expect(light()).not.toEqual(later);
+    lightAt(17.5);
+    daylight.startOver();
+    daylight.show(at(18.5), 1 / 30);
+    expect(light()).toEqual(later);
+  });
+});

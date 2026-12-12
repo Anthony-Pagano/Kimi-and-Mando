@@ -85,7 +85,7 @@ const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer
 const closerView = createCloserView(controls, stage.camera, VISUALS);
 container.appendChild(createCloserButton(closerView, document));
 // Who they are, for someone here for the first time. (Just asking for the browser's storage fails if it's blocked.)
-addWhoCard(container, { storage: () => window.localStorage, covered: () => panel.isOpen });
+addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen });
 
 function fitToWindow(): void {
   // Read the pixel density each time: it changes if the window moves to

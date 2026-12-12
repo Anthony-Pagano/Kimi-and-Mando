@@ -4,6 +4,7 @@
 // Nothing stops while it's open: it's a card beside the home, not a screen
 // in front of it.
 
+import type { Visuals } from "../config/visuals";
 import { FACES } from "./faces";
 import { NAMES } from "./describe";
 
@@ -19,6 +20,8 @@ const TITLE = "Who's who";
 export const SEEN_KEY = "kimi-mando.who-card";
 
 export interface WhoCardOptions {
+  /** Where the rent, their goal, is kept. */
+  readonly visuals: Visuals;
   /** The browser's storage. A function, because just asking for it can fail when it's blocked. */
   readonly storage: () => Storage;
   /** Whether something else is open over the card (the history): then Escape isn't meant for it. */
@@ -26,7 +29,7 @@ export interface WhoCardOptions {
 }
 
 /** Adds the card and its button to the page. Returns a function that stops it listening for Escape. */
-export function addWhoCard(container: HTMLElement, { storage, covered }: WhoCardOptions): () => void {
+export function addWhoCard(container: HTMLElement, { visuals, storage, covered }: WhoCardOptions): () => void {
   const page = container.ownerDocument;
 
   const card = page.createElement("section");
@@ -35,7 +38,7 @@ export function addWhoCard(container: HTMLElement, { storage, covered }: WhoCard
   card.setAttribute("aria-labelledby", "who-title");
   card.setAttribute("aria-describedby", "who-words");
   const people = (["mando", "kimi"] as const).map((who) => `<li class="${who}">${FACES[who]}<div><h3>${NAMES[who]}</h3><p>${WHO[who]}</p></div></li>`);
-  card.innerHTML = `<h2 id="who-title">${TITLE}</h2><div id="who-words"><ul>${people.join("")}</ul><p class="both">${BOTH}</p></div>`;
+  card.innerHTML = `<h2 id="who-title">${TITLE}</h2><div id="who-words"><p class="goal"><strong>Goal:</strong> ${visuals.stats.rent.coins} coins of rent by Monday, or eviction.</p><ul>${people.join("")}</ul><p class="both">${BOTH}</p></div>`;
   const close = page.createElement("button");
   close.type = "button";
   close.textContent = "Got it";

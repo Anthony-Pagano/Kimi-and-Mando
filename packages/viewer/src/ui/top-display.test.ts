@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { Needs, WorldState } from "@kimi-mando/shared";
+import type { Clock, Needs, WorldState } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import type { UpdateListener, WorldSource } from "../data/feed";
@@ -25,8 +25,8 @@ function fakeSource() {
     start() {},
     stop() {},
   };
-  const send = (state: WorldState): void => {
-    for (const listener of listeners) listener({ state, log: [] });
+  const send = (state: WorldState, clock?: Clock): void => {
+    for (const listener of listeners) listener({ state, log: [], ...(clock ? { clock } : {}) });
   };
   return { source, send };
 }
@@ -129,6 +129,48 @@ describe("the display along the top", () => {
     expect([...changes].map((change) => [change.textContent, change.className])).toEqual([["−8", "change down"]]);
     changes[0]!.dispatchEvent(new Event("animationend"));
     expect(count("coins").querySelector(".change")).toBeNull();
+  });
+
+  describe("the rent", () => {
+    const clock = (hoursLeft: number): Clock => ({ speed: "realTime", rentDueAt: start.time + hoursLeft * HOUR, week: 1 });
+    const part = (rent: HTMLElement, name: string): HTMLElement => rent.querySelector<HTMLElement>(name)!;
+
+    it("shows how much of it he has, how much is missing and how long is left", () => {
+      const { send, count } = display();
+      send({ ...start, coins: 30 }, clock(112));
+      const rent = count("rent");
+      expect(rent.querySelector("img")!.getAttribute("src")).toContain("icons/rent.png");
+      expect(part(rent, ".name").textContent).toBe("Rent");
+      expect(part(rent, ".value").textContent).toBe("30 / 100");
+      expect(part(rent, ".fill").style.width).toBe("30%");
+      expect(part(rent, ".due").textContent).toBe("70 to go, due in 4 days 16 h");
+      expect(rent.classList.contains("warning")).toBe(true);
+      expect(rent.querySelector("button")!.getAttribute("aria-label")).toBe("Rent: 30 of 100 coins. 70 to go, due in 4 days 16 h");
+    });
+
+    it("turns good once it's covered, with the bar no more than full, and bad if he's short on the last day", () => {
+      const { send, count } = display();
+      send({ ...start, coins: 130 }, clock(10));
+      expect(part(count("rent"), ".value").textContent).toBe("100 / 100");
+      expect(part(count("rent"), ".fill").style.width).toBe("100%");
+      expect(count("rent").classList.contains("good")).toBe(true);
+      send({ ...start, coins: 80 }, clock(10));
+      expect(count("rent").classList.contains("bad")).toBe(true);
+      expect(count("rent").classList.contains("good")).toBe(false);
+    });
+
+    it("opens a card with what's at stake and how they've done so far", () => {
+      const { send, count } = display();
+      send({ ...start, record: { weeksSurvived: 7, evictions: 1 } }, clock(112));
+      const button = count("rent").querySelector("button")!;
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      button.click();
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      expect(part(count("rent"), ".stakes").textContent).toMatch(/12am every Monday.*evicted/);
+      expect([...count("rent").querySelectorAll(".record")].map((line) => line.textContent)).toEqual(["Weeks survived: 7", "Evictions: 1"]);
+      button.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+    });
   });
 
   it("draws each need's line only through the last game day", () => {

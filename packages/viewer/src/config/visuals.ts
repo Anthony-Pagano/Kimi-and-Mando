@@ -5244,14 +5244,14 @@ export const VISUALS = {
     /** Where it has to go over the Closer button (on a phone): the gap under it. The line behind the scenes (`?stats`) starts this high too. */
     overCloser: 56,
     /** The tallest it may get, beside the home and below it; past that it scrolls. */
-    tallest: { beside: 262, below: 214 },
+    tallest: { beside: 276, below: 222 },
     /** The size of their faces. */
     face: 46,
   },
 
   /**
    * The display along the top of the window: how Mando is (top left), his
-   * coins and followers (top right). With `?stats` in the address, also a
+   * coins and followers, and the rent they're for (top right). With `?stats` in the address, also a
    * slim line at the bottom left with what's behind the scenes, for the
    * author. Their paper and text colours are the history panel's. Sizes in
    * CSS pixels.
@@ -5303,6 +5303,13 @@ export const VISUALS = {
         worst: { above: 90, word: "unbearable" },
       },
     } as Readonly<Record<keyof Needs, NeedBandSpec>>,
+    /**
+     * The rent he's saving for. `coins` is the world's rent (`rentPerWeek` in
+     * the sim's dials.ts; a test keeps them the same), since the world doesn't
+     * send it. Short with no more than `lastHours` left is bad: one day's
+     * shifts can't make up a whole week. Its bar is this long, in CSS pixels.
+     */
+    rent: { coins: 100, lastHours: 24, bar: { wide: 168, narrow: 128 } },
     /** Fortune runs 0 to 1; shown with this many decimals. */
     fortuneDecimals: 2,
   },
@@ -5337,6 +5344,8 @@ export const VISUALS = {
   mock: {
     /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */
     firstMidnight: "2026-12-09T00:00:00+11:00",
+    /** The first rent deadline after it: 12am Monday, Sydney time. */
+    firstRentDue: "2026-12-14T00:00:00+11:00",
     /** Real seconds between beats of the script: long enough for Mando to walk to his spot and settle, and to see what he does there. A beat can ask for longer. */
     secondsPerBeat: 20,
     /**

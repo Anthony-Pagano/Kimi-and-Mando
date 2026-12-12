@@ -29,7 +29,7 @@ function visit() {
   document.body.innerHTML = "";
   const container = document.createElement("div");
   document.body.append(container);
-  const stop = addWhoCard(container, { storage, covered: () => historyOpen });
+  const stop = addWhoCard(container, { visuals: VISUALS, storage, covered: () => historyOpen });
   const card = container.querySelector<HTMLElement>(".who-card")!;
   const reopen = container.querySelector<HTMLButtonElement>(".who-button")!;
   const close = card.querySelector<HTMLButtonElement>("button")!;
@@ -47,6 +47,8 @@ describe("the who's-who card", () => {
     expect(people.map((each) => each.querySelector("p")!.textContent)).toEqual([WHO.mando, WHO.kimi]);
     for (const each of people) expect(each.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
     expect(card.textContent).toMatch(/Both are AIs/);
+    // And what it's all about.
+    expect(card.querySelector(".goal")!.textContent).toMatch(new RegExp(`${VISUALS.stats.rent.coins} coins of rent.*Monday.*eviction`));
     stop();
   });
 

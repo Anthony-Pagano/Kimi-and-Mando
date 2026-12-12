@@ -57,6 +57,11 @@ COLORS = {
     "shirt": "#3FA0AE",
     "skin": "#FFD9BF",
     "hair": "#6B4632",
+    # The little house the rent is for.
+    "wall": "#FFE9C9",
+    "roof": "#D9573A",
+    "door": "#3FA0AE",
+    "doorKnob": "#FFD45C",
 }
 
 # --- The picture ----------------------------------------------------------------
@@ -243,6 +248,20 @@ def follower():
     sphere("hair", 0.31, (0, 0.27, -0.05), "hair", (1.03, 0.9, 1))
 
 
+# The front of the house, and its roof (an upside-down V), as (x, y) points.
+GABLE = [(-0.36, -0.46), (0.36, -0.46), (0.36, 0.08), (0.0, 0.38), (-0.36, 0.08)]
+ROOF = [(-0.56, -0.02), (-0.46, -0.13), (0.0, 0.26), (0.46, -0.13), (0.56, -0.02), (0.0, 0.5)]
+
+
+def house():
+    """A little house with a big red roof and a door: the home the rent is for."""
+    cookie("walls", GABLE, 0.5, 0, "wall", 4)
+    # Deeper than the walls, so it juts out over the front.
+    fatten(cookie("roof", ROOF, 0.66, 0, "roof", 4), 0.03)
+    rounded_box("door", (0.25, 0.4, 0.08), (0, -0.26, 0.25), "door", 0.035)
+    sphere("knob", 0.035, (0.07, -0.26, 0.3), "doorKnob")
+
+
 # Every picture: its file name, what builds the toy, and how far the whole toy
 # is turned (degrees about x, then y, then z) to show its best side.
 ICONS = {
@@ -252,6 +271,7 @@ ICONS = {
     "energy": (bolt, (0, 0, 0)),
     "fun": (controller, (-10, -15, 0)),
     "followers": (follower, (0, -10, 0)),
+    "rent": (house, (0, 0, 0)),
 }
 
 

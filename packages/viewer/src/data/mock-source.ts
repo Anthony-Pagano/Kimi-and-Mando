@@ -3,10 +3,11 @@
 // until the next beat: the beat's own action plays out over the beat. It
 // doesn't simulate: needs, coins and points never change, and whether an
 // action is refused or words are heard is written in the script. Its only
-// bookkeeping is ending an action when its time is up, and moving Mando to
-// the room the script says he ends up in.
+// bookkeeping is ending an action when its time is up, moving Mando to the
+// room the script says he ends up in, and saying when the next rent is due
+// (it's never taken).
 
-import type { EpochMs, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { Clock, EpochMs, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { LogEntry, UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import {
@@ -28,6 +29,8 @@ import {
 /** Why the mock's characters think: the world's regular check-in (the mock has no other reasons). */
 const MOCK_TRIGGER = "heartbeat";
 
+const WEEK_MS = 7 * DAY_MINUTES * MINUTE_MS;
+
 export interface MockSourceOptions {
   /** The day to play, in time order. It repeats every 24 game hours. */
   readonly script: readonly Beat[];
@@ -41,6 +44,11 @@ export interface MockSourceOptions {
    * and it's the history so far. The loop then goes on round the whole day.
    */
   readonly startAt?: ClockTime;
+  /**
+   * The first rent deadline; the next ones are a week apart. The mock only
+   * counts down to it: no rent is taken. Left out: its updates have no clock.
+   */
+  readonly firstRentDue?: EpochMs;
   /** Real milliseconds until the first beat plays; left out: as long as between beats. */
   readonly firstBeatMs?: number;
 }
@@ -63,7 +71,7 @@ function stamp(event: TimelessEvent, at: EpochMs): WorldEvent {
 const event = (worldEvent: WorldEvent): LogEntry => ({ kind: "event", event: worldEvent });
 
 export function createMockSource(options: MockSourceOptions): WorldSource {
-  const { script, firstMidnight, beatIntervalMs, startAt, firstBeatMs = beatIntervalMs } = options;
+  const { script, firstMidnight, beatIntervalMs, startAt, firstRentDue, firstBeatMs = beatIntervalMs } = options;
   const problems = checkScript(script);
   if (problems.length > 0) throw new Error(`The mock script can't be played: ${problems.join("; ")}`);
 
@@ -82,9 +90,16 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
   let beatIndex = 0;
   let day = 0;
 
+  /** The world's clock now, for the rent countdown. At a deadline, the next one is a week later, as in the world. */
+  function clockNow(): { clock?: Clock } {
+    if (firstRentDue === undefined) return {};
+    const weeksPaid = Math.max(0, Math.floor((state.time - firstRentDue) / WEEK_MS) + 1);
+    return { clock: { speed: "realTime", rentDueAt: firstRentDue + weeksPaid * WEEK_MS, week: weeksPaid + 1 } };
+  }
+
   function send(update: WorldUpdate): void {
-    latest = update;
-    for (const listener of listeners) listener(update);
+    latest = { ...update, ...clockNow() };
+    for (const listener of listeners) listener(latest);
   }
 
   /**
@@ -306,6 +321,7 @@ export function createMadeUpDay({ mock }: Visuals): WorldSource {
     firstMidnight: Date.parse(mock.firstMidnight),
     beatIntervalMs: mock.secondsPerBeat * 1000,
     startAt: mock.opens.at,
+    firstRentDue: Date.parse(mock.firstRentDue),
     firstBeatMs: mock.opens.firstBeatAfter * 1000,
   });
 }

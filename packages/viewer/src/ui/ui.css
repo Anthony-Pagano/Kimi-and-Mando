@@ -1053,8 +1053,9 @@
 .history:not([hidden]) ~ .behind-scenes {
   max-width: calc(100% - var(--history-width) - 2 * var(--stats-inset));
 }
-/* The open who's-who card has its place: it waits until that's closed. */
-.who-card:not([hidden]) ~ .behind-scenes {
+/* The open who's-who card has its place, or the banner when the rent is taken: it waits until that's gone. */
+.who-card:not([hidden]) ~ .behind-scenes,
+.moments:not(:empty) ~ .behind-scenes {
   display: none;
 }
 .behind-scenes p,

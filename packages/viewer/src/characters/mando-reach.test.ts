@@ -5,7 +5,7 @@
 import { MANDO_ACTIONS, type MandoActionName, type Room } from "@kimi-mando/shared";
 import { AnimationMixer, Box3, Mesh, Plane, Sphere, Triangle, Vector3, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { degrees, VISUALS, type ClipName, type PropHold, type Spot, type SpotName } from "../config/visuals";
+import { degrees, VISUALS, type ClipName, type MandoLook, type PropHold, type Spot, type SpotName } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { loadKimi } from "./load-kimi";
@@ -32,6 +32,8 @@ interface Scene {
   readonly spot: SpotName;
   readonly clip: ClipName;
   readonly holds: readonly PropHold[];
+  /** Kimi gets out of his way herself (a gag of his where she ducks). */
+  readonly sheDodges?: boolean;
 }
 
 /** Everything he can be seen doing, and where: each action in each room, all the way through it. */
@@ -68,6 +70,27 @@ function everyScene(): Scene[] {
   // Holding up what he found, at each place he searches.
   for (const spot of ["searchBedroom", "searchKitchen", "searchLiving"] as const) {
     for (const hold of Object.values(VISUALS.found.holds)) found.set(`found ${spot} ${hold.prop}`, { spot, clip: VISUALS.found.clip, holds: [hold] });
+  }
+  return [...found.values(), ...gagScenes([...found.values()])];
+}
+
+/** His gags inside what he does, at each place he does it. (What else moves about in them is left out: most of it is meant to touch things.) */
+function gagScenes(doing: readonly Scene[]): Scene[] {
+  const found = new Map<string, Scene>();
+  for (const { during, spots: only, within, clip, seatedClip, holds, things = {}, kimi: answer } of Object.values(VISUALS.gags.mandoHome)) {
+    const look: MandoLook = characters.mando.looks[during];
+    const own = within ?? look.clip;
+    // At his stop on the way.
+    if (look.via && only?.includes(look.via)) found.set(`${look.via} ${clip}`, { spot: look.via, clip, holds: holds ?? [] });
+    for (const scene of doing) {
+      const seated = scene.clip === look.seatedClip;
+      if (scene.clip !== own && !seated) continue;
+      if (only && !only.includes(scene.spot)) continue;
+      const played = seated && seatedClip ? seatedClip : clip;
+      if (characters.mando.clips.poses[played] !== spots[scene.spot].pose) continue;
+      const each = { spot: scene.spot, clip: played, holds: holds ?? scene.holds.filter(({ prop }) => !(prop in things)), sheDodges: answer === "ducks" };
+      found.set(JSON.stringify(each), each);
+    }
   }
   return [...found.values()];
 }
@@ -181,7 +204,7 @@ function deepest(): Map<string, number> {
   const her = solidsOf("kimi", kimi.root);
   const worst = new Map<string, number>();
   const point = new Vector3();
-  for (const { spot: name, clip, holds } of everyScene()) {
+  for (const { spot: name, clip, holds, sheDodges = false } of everyScene()) {
     const spot: Spot = spots[name];
     const played = mando.clips.find((each) => each.name === clip)!;
     const mixer = new AnimationMixer(mando.root);
@@ -211,7 +234,7 @@ function deepest(): Map<string, number> {
       for (const { name: what, part, points, ball } of parts) {
         for (const [solids, toThem] of [
           [near, (at: Vector3) => at],
-          ...places.map((place) => [her, (at: Vector3) => at.sub(place).applyAxisAngle(UP, -degrees(spot.facing))] as const),
+          ...(sheDodges ? [] : places).map((place) => [her, (at: Vector3) => at.sub(place).applyAxisAngle(UP, -degrees(spot.facing))] as const),
         ] as const) {
           // Most things are nowhere near: leave them out before looking at any point.
           const round = ball.clone().applyMatrix4(part.matrixWorld);

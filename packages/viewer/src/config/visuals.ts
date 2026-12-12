@@ -2057,6 +2057,18 @@ export const CLIP_NAMES = [
   "plateMirror",
   "lastBubble",
   "forkPlane",
+  "deepRespect",
+  "inTheLight",
+  "cantChoose",
+  "whereIsIt",
+  "chinOnTable",
+  "endlessNoodle",
+  "bigStory",
+  "bigStorySeated",
+  "notAtHer",
+  "notAtHerSeated",
+  "foundACrisp",
+  "underHisFoot",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2194,6 +2206,18 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   plateMirror: DRAWN_STAND_INS.talk,
   lastBubble: DRAWN_STAND_INS.talk,
   forkPlane: DRAWN_STAND_INS.eat,
+  deepRespect: DRAWN_STAND_INS.eat,
+  inTheLight: DRAWN_STAND_INS.talk,
+  cantChoose: DRAWN_STAND_INS.eat,
+  whereIsIt: DRAWN_STAND_INS.eat,
+  chinOnTable: DRAWN_STAND_INS.eat,
+  endlessNoodle: DRAWN_STAND_INS.eat,
+  bigStory: DRAWN_STAND_INS.talk,
+  bigStorySeated: DRAWN_STAND_INS.eat,
+  notAtHer: DRAWN_STAND_INS.talk,
+  notAtHerSeated: DRAWN_STAND_INS.eat,
+  foundACrisp: DRAWN_STAND_INS.talk,
+  underHisFoot: DRAWN_STAND_INS.talk,
 };
 
 /**
@@ -2324,7 +2348,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -2609,6 +2633,26 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "roll", by: 30, shape: "swing", lasts: 0.8, times: 4, after: 7 },
       { part: "nod", by: -26, shape: "hold", lasts: 1.8, snap: 0.2, after: 7.8 },
       { part: "headTurn", by: 60, shape: "hold", lasts: 1.8, snap: 0.2, after: 7.8 },
+    ],
+  },
+  // His arm comes past, and back: down under it each time, wings in, still looking the other way. Then up again as if nothing had been.
+  ducks: {
+    moves: [
+      ...[1.02, 1.95].flatMap((after): KimiMove[] => [
+        { part: "up", by: -0.34, shape: "hold", lasts: 0.8, snap: 0.14, after },
+        { part: "pitch", by: 26, shape: "hold", lasts: 0.8, snap: 0.14, after },
+        { part: "wingFold", by: 50, shape: "hold", lasts: 0.8, snap: 0.14, after },
+      ]),
+      { part: "headTurn", by: -50, shape: "hold", lasts: 4.6, snap: 0.4, after: 0.2 },
+      { part: "headTilt", by: 18, shape: "hold", lasts: 1.6, snap: 0.3, after: 4.9 },
+    ],
+  },
+  // He won't look at her. Her head goes over to one side, and then to the other.
+  waitsForIt: {
+    moves: [
+      { part: "headTilt", by: 26, shape: "hold", lasts: 2.2, snap: 0.3, after: 1.4 },
+      { part: "headTilt", by: -26, shape: "hold", lasts: 2.4, snap: 0.3, after: 4.6 },
+      { part: "pitch", by: 12, shape: "hold", lasts: 2.4, snap: 0.4, after: 4.6 },
     ],
   },
 };
@@ -3951,6 +3995,8 @@ const BUBBLE_POPS_AT: Vec3 = [-0.22, 1.4, 0.48];
 
 /** The fork's turn as he eats with it (TO_MOUTH's), turned in the order the things in a gag are. */
 const FORK_AT_PLATE: Vec3 = [-51, 59, -49];
+/** With a bite on it, or the flight would be for nothing. */
+const FORK_WITH_A_BITE: readonly Part[] = [...PROPS.fork.parts, { shape: "sphere", radius: 0.035, stretch: [1.1, 0.9, 1], at: [0, 0.165, 0], color: "#E9A93A" }];
 /** Where the fork has been on its flight: the gag's second, and the place, from the floor under him. */
 const FORK_TRAIL: readonly (readonly [number, Vec3])[] = [
   [1.5, [-0.51, 1.39, 0.21]],
@@ -3964,6 +4010,53 @@ const FORK_TRAIL: readonly (readonly [number, Vec3])[] = [
   [3.65, [-0.47, 1.34, 0.37]],
   [3.95, [-0.43, 1.28, 0.41]],
 ];
+
+/** The chopsticks in his right claws: with their tips over in the cup, and lying across the top of it in his left ones. */
+const STICKS_IN_CUP: Vec3 = [0, 0, -115];
+const STICKS_PULLING: Vec3 = [0, 0, -80];
+const ACROSS_THE_CUP = { on: "left", to: vec3(-0.03, 0.175, 0.06), turn: vec3(0, 0, -90) } as const;
+/** From his claws to the tips of the chopsticks while he pulls. */
+const STICK_TIPS: Vec3 = [0.167, 0.03, 0];
+/** One noodle a metre long, hanging down from its top end in waves. */
+const NOODLE: readonly Part[] = Array.from({ length: 14 }, (_, index): Part => ({
+  shape: "capsule",
+  radius: 0.017,
+  length: 0.075,
+  at: [0, -(index + 0.5) / 14, 0],
+  turn: [0, 0, index % 2 ? 24 : -24],
+  color: NOODLES.noodle,
+  glow: "#5A4410",
+}));
+const noodleOf = (long: number): Vec3 => [1, long, 1];
+
+/** His phone at his right ear, turned the way the things in a gag are: in his claws, and pinched there by his head alone. */
+const PHONE_AT_EAR = { on: "right", to: vec3(0.014, 0.052, -0.017), turn: vec3(-13, -81, 23) } as const;
+const PHONE_ON_SHOULDER = { on: "head", to: vec3(-0.26, 0.23, 0.09), turn: vec3(-23, -71, 12) } as const;
+const PHONE_BEFORE_HIM = { on: "right", to: vec3(0.02, 0.06, 0.02), turn: vec3(25, -20, 0) } as const;
+const PHONE_IN_POCKET = { on: "right", to: vec3(0.03, -0.02, 0), turn: vec3(0, -90, 0) } as const;
+
+/** A note he whistles: out of his mouth and up, at a second of the gag. */
+const WHISTLE: Part[] = [
+  { shape: "sphere", radius: 0.034, stretch: [1.25, 0.9, 0.8], at: [0, 0, 0], color: "#2B2233" },
+  { shape: "capsule", radius: 0.009, length: 0.12, at: [0.034, 0.06, 0], color: "#2B2233" },
+  { shape: "capsule", radius: 0.011, length: 0.05, at: [0.054, 0.108, 0], turn: [0, 0, 55], color: "#2B2233" },
+];
+const whistled = (at: number, side: number): CloudKey[] => [
+  { at, on: "head", to: [0, 0.11, 0.28], size: [0.2, 0.2, 0.2], by: "jump" },
+  { at: at + 0.35, on: "head", to: [side * 0.08, 0.24, 0.42], turn: [0, 0, -12], size: [1, 1, 1], by: "up" },
+  { at: at + 0.8, on: "head", to: [side * 0.02, 0.42, 0.44], turn: [0, 0, 12] },
+  { at: at + 1.2, on: "head", to: [side * 0.1, 0.58, 0.44], turn: [0, 0, -12], size: [0, 0, 0] },
+];
+
+/** A crisp that's been lying there for a while: curled, with burnt spots; and the fluff on it. */
+const CRISP: readonly Part[] = [
+  ...[-1, 1].map((side): Part => ({ shape: "cylinder", radius: 0.078, height: 0.016, at: [side * 0.03, 0, Math.abs(side) * 0.004], turn: [90, 0, side * 24], color: "#F4B93E", glow: "#4A3208" })),
+  { shape: "sphere", radius: 0.017, stretch: [1.2, 1, 0.6], at: [-0.04, 0.03, 0.016], color: "#A8642A" },
+  { shape: "sphere", radius: 0.013, stretch: [1, 1, 0.6], at: [0.02, -0.035, 0.012], color: "#A8642A" },
+];
+const CRISP_IN_CLAWS: Vec3 = [0.03, 0.085, 0.02];
+const FLUFF_ON_CRISP: Vec3 = [0.03, 0.165, 0.03];
+const FLUFF: readonly Part[] = ([[0, 0, 0], [0.028, 0.012, 0], [-0.024, 0.016, 0.01], [0.004, 0.032, -0.008]] as const).map((at): Part => ({ shape: "sphere", radius: 0.026, at, color: "#A9A3B5" }));
 
 const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
   // --- Cooking ---
@@ -4257,7 +4350,6 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 4.75, face: "smug" },
       { at: 6.8, face: "bored" },
     ],
-    holds: [{ prop: "foodPlate", hand: "left" }],
     things: {
       // White puffs behind it, each staying where it was left.
       ...Object.fromEntries(
@@ -4274,7 +4366,7 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
         ]),
       ),
       fork: {
-        parts: [...PROPS.fork.parts, { shape: "sphere", radius: 0.035, stretch: [1.1, 0.9, 1], at: [0, 0.165, 0], color: "#E9A93A" }],
+        parts: FORK_WITH_A_BITE,
         // It points the way it flies.
         keys: [
           { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
@@ -4298,6 +4390,268 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
         ],
       },
     },
+  },
+  // He's got the door open and that's as far as it goes: he stands in the light and looks, and scratches his back with a claw and his leg with a foot. A look round at us, a shrug, and back to looking. (Nothing is taken: what's in there is for the world to say.)
+  standsInTheLight: {
+    during: "eatFromFridge",
+    spots: ["fridge"],
+    seconds: 8.4,
+    clip: "inTheLight",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 5.2, face: "guilty" },
+      { at: 6.6, face: "bored" },
+    ],
+    holds: [],
+  },
+  // He chews, and stops. What a fork. He holds it up to the light, and bows to it.
+  deepRespect: {
+    during: "eatFromFridge",
+    spots: ["kitchenStool"],
+    seconds: 7.6,
+    clip: "deepRespect",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.6, face: "excited" },
+      { at: 5, face: "asleep" },
+      { at: 5.95, face: "smug" },
+      { at: 6.9, face: "bored" },
+    ],
+    things: {
+      fork: {
+        parts: PROPS.fork.parts,
+        keys: [
+          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.8, on: "right", to: [0, 0, 0], turn: [-40, 20, -35] },
+          { at: 2.1, on: "right", to: [0, 0, 0], turn: [-40, 20, -35] },
+          { at: 2.6, on: "right", to: [0, 0, 0], turn: [0, -10, 4] },
+          { at: 3.3, on: "right", to: [0, 0, 0], turn: [0, -50, 4] },
+          { at: 3.9, on: "right", to: [0, 0, 0], turn: [0, -40, 0] },
+          { at: 6.4, on: "right", to: [0, 0, 0], turn: [0, -40, 0] },
+          { at: 7.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+        ],
+      },
+      glint: {
+        parts: GLINT,
+        keys: [
+          { at: 3.95, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 0], size: [0, 0, 0], by: "jump" },
+          { at: 4.2, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 50], size: [1.5, 1.5, 1.5] },
+          { at: 4.6, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 110], size: [1.2, 1.2, 1.2] },
+          { at: 4.85, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 140], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+
+  // --- Ordering takeout (only while he's on the phone) ---
+  // Phone pinched at his ear, a claw goes down the menu, up, down, up… He gives us a helpless look. Eyes shut, head turned away, the claw goes round and round over it, and down: that one!
+  cantChoose: {
+    during: "orderTakeout",
+    within: "phoneCall",
+    seconds: 9.2,
+    clip: "cantChoose",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 4.4, face: "guilty" },
+      { at: 5.5, face: "asleep" },
+      { at: 7.2, face: "excited" },
+      { at: 7.7, face: "smug" },
+      { at: 8.8, face: "bored" },
+    ],
+    things: { phone: { parts: PROPS.phone.parts, keys: [{ at: 0, ...PHONE_ON_SHOULDER }] } },
+  },
+  // He hangs up, and looks at the door at once. Nothing. He looks at his claw as if it had a watch on it, at the door again, holds the watch to his ear to hear if it's going… and rings them again.
+  whereIsIt: {
+    during: "orderTakeout",
+    within: "phoneCall",
+    seconds: 9,
+    clip: "whereIsIt",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.6, face: "smug" },
+      { at: 1.5, face: "excited" },
+      { at: 2.75, face: "bored" },
+      { at: 3.85, face: "excited" },
+      { at: 4.9, face: "bored" },
+      { at: 6.8, face: "guilty" },
+      { at: 8.1, face: "bored" },
+    ],
+    things: {
+      phone: {
+        parts: PROPS.phone.parts,
+        keys: [
+          { at: 0, ...PHONE_AT_EAR },
+          { at: 0.3, ...PHONE_AT_EAR },
+          { at: 0.75, ...PHONE_BEFORE_HIM },
+          { at: 1.1, ...PHONE_BEFORE_HIM },
+          // Into his pocket, and out again.
+          { at: 1.4, ...PHONE_IN_POCKET },
+          { at: 1.5, ...PHONE_IN_POCKET, size: [0, 0, 0] },
+          { at: 7.65, ...PHONE_IN_POCKET, size: [0, 0, 0] },
+          { at: 7.75, ...PHONE_IN_POCKET },
+          { at: 8.1, ...PHONE_BEFORE_HIM },
+          { at: 8.6, ...PHONE_AT_EAR },
+        ],
+      },
+    },
+  },
+
+  // --- Instant noodles (at the table) ---
+  // They have to wait, it says. He waits: chin on his arm on the table, and never takes his eyes off the cup. They fall shut. He jumps: still the same cup.
+  waitsForNoodles: {
+    during: "eatInstantNoodles",
+    within: "eat",
+    seconds: 9,
+    clip: "chinOnTable",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 5.5, face: "asleep" },
+      { at: 6.4, face: "excited" },
+      { at: 7.5, face: "bored" },
+    ],
+    things: {
+      chopsticks: {
+        parts: PROPS.chopsticks.parts,
+        keys: [
+          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.85, ...ACROSS_THE_CUP },
+          { at: 7.8, ...ACROSS_THE_CUP },
+          { at: 8.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+        ],
+      },
+    },
+  },
+  // He pulls up a noodle. It goes on. He gets up for it. It still goes on. He gets up on the stool, and there's the end of it! Slurp.
+  endlessNoodle: {
+    during: "eatInstantNoodles",
+    within: "eat",
+    seconds: 9.2,
+    clip: "endlessNoodle",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.5, face: "excited" },
+      { at: 4.35, face: "bored" },
+      { at: 5.05, face: "excited" },
+      { at: 5.8, face: "bored" },
+      { at: 6.85, face: "smug" },
+      { at: 8.7, face: "bored" },
+    ],
+    things: {
+      chopsticks: {
+        parts: PROPS.chopsticks.parts,
+        keys: [
+          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.35, on: "right", to: [0, 0, 0], turn: STICKS_IN_CUP },
+          { at: 0.55, on: "right", to: [0, 0, 0], turn: STICKS_IN_CUP },
+          { at: 0.8, on: "right", to: [0, 0, 0], turn: STICKS_PULLING },
+          { at: 6.9, on: "right", to: [0, 0, 0], turn: STICKS_PULLING },
+          { at: 7.1, on: "right", to: [0, 0, 0], turn: [0, 0, -10] },
+          { at: 8.4, on: "right", to: [0, 0, 0], turn: [0, 0, -10] },
+          { at: 8.9, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+        ],
+      },
+      noodle: {
+        parts: NOODLE,
+        // As long as it is from the chopsticks down to the soup, until its end comes out, with a spring in it.
+        keys: [
+          ...([[0.7, 0.16], [0.95, 0.25], [1.1, 0.24], [1.4, 0.47], [1.75, 0.43], [2.25, 0.49], [2.55, 0.6], [2.95, 0.55], [3.15, 0.59], [3.45, 0.62], [3.7, 0.66], [3.9, 0.68], [5.08, 0.68]] as const).map(
+            ([at, long]): CloudKey => ({ at, on: "right", to: STICK_TIPS, size: noodleOf(long) }),
+          ),
+          { at: 5.18, on: "right", to: STICK_TIPS, turn: [0, 0, 14], size: noodleOf(0.46), by: "up" },
+          { at: 5.34, on: "right", to: STICK_TIPS, turn: [0, 0, -12], size: noodleOf(0.64) },
+          { at: 5.52, on: "right", to: STICK_TIPS, turn: [0, 0, 9], size: noodleOf(0.52) },
+          { at: 5.7, on: "right", to: STICK_TIPS, turn: [0, 0, -6], size: noodleOf(0.58) },
+          { at: 5.95, on: "right", to: STICK_TIPS, size: noodleOf(0.56) },
+          // In it goes, its end swinging.
+          { at: 6.15, on: "right", to: STICK_TIPS, turn: [0, 0, 16], size: noodleOf(0.44), by: "evenly" },
+          { at: 6.35, on: "right", to: STICK_TIPS, turn: [0, 0, -18], size: noodleOf(0.32), by: "evenly" },
+          { at: 6.55, on: "right", to: STICK_TIPS, turn: [0, 0, 22], size: noodleOf(0.2), by: "evenly" },
+          { at: 6.75, on: "right", to: STICK_TIPS, turn: [0, 0, -26], size: noodleOf(0.08), by: "evenly" },
+          { at: 6.82, on: "right", to: STICK_TIPS, size: [0, 0, 0], by: "evenly" },
+        ],
+      },
+    },
+  },
+
+  // --- Talking to Kimi (never while a line is on screen) ---
+  // He talks with both arms, and one goes right through where she is, and back. She ducks, twice. He never notices.
+  talksWithHisArms: { during: "talkToKimi", seconds: 6.8, clip: "bigStory", seatedClip: "bigStorySeated", faces: [{ at: 0, face: "bored" }, { at: 1, face: "excited" }, { at: 4.5, face: "smug" }, { at: 6.2, face: "bored" }], kimi: "ducks" },
+  // He looks everywhere but at her: at the ceiling (with a tune), right past her, at the floor. By accident, at her. Away! At his claws, then.
+  looksAnywhereElse: {
+    during: "talkToKimi",
+    seconds: 8,
+    clip: "notAtHer",
+    seatedClip: "notAtHerSeated",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 3.85, face: "excited" },
+      { at: 4.2, face: "guilty" },
+      { at: 5.3, face: "bored" },
+    ],
+    things: Object.fromEntries(([[0.5, 1], [1, -1], [1.6, 1]] as const).map(([at, side], index) => [`note${index}`, { parts: WHISTLE, keys: whistled(at, side) }])),
+    kimi: "waitsForIt",
+  },
+
+  // --- Searching ---
+  // What's this? A crisp. From when? He turns it round, blows the fluff off, and looks at us. Well. In it goes.
+  findsACrisp: {
+    during: "searchForItem",
+    seconds: 8.8,
+    clip: "foundACrisp",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.4, face: "excited" },
+      { at: 2.6, face: "bored" },
+      { at: 5.1, face: "guilty" },
+      { at: 6.35, face: "smug" },
+      { at: 7.9, face: "bored" },
+    ],
+    things: {
+      crisp: {
+        parts: CRISP,
+        keys: [
+          { at: 1.5, on: "right", to: CRISP_IN_CLAWS, turn: [0, -40, 0], by: "jump" },
+          { at: 2.4, on: "right", to: CRISP_IN_CLAWS, turn: [0, -40, 0] },
+          { at: 2.8, on: "right", to: CRISP_IN_CLAWS, turn: [0, -220, 0] },
+          { at: 3.2, on: "right", to: CRISP_IN_CLAWS, turn: [0, -400, 0] },
+          { at: 6.15, on: "right", to: CRISP_IN_CLAWS, turn: [0, -400, 0] },
+          // Two bites.
+          { at: 6.25, on: "right", to: CRISP_IN_CLAWS, turn: [0, -400, 0], size: [0.6, 0.8, 1], by: "jump" },
+          { at: 6.4, on: "right", to: CRISP_IN_CLAWS, turn: [0, -400, 0], size: [0.6, 0.8, 1] },
+          { at: 6.45, on: "right", to: CRISP_IN_CLAWS, size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      fluff: {
+        parts: FLUFF,
+        keys: [
+          { at: 1.5, on: "right", to: FLUFF_ON_CRISP, by: "jump" },
+          { at: 4.22, on: "right", to: FLUFF_ON_CRISP },
+          { at: 4.6, on: "set", to: [-0.42, 1.42, 0.95], turn: [120, 0, 90], by: "up" },
+          { at: 5.6, on: "set", to: [-0.5, 0.75, 1.05], turn: [200, 0, 160] },
+          { at: 6.4, on: "set", to: [-0.4, 0.05, 1.1], turn: [260, 0, 200], size: [0.2, 0.2, 0.2] },
+          { at: 6.5, on: "set", to: [-0.4, 0.05, 1.1], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // Under his own foot, perhaps? Not that one. The other one! That leaves none to stand on. A shrug.
+  looksUnderHisFoot: {
+    during: "searchForItem",
+    // Not in the kitchen: the back of the TV is in front of his feet there.
+    spots: ["searchBedroom", "searchLiving"],
+    seconds: 8.4,
+    clip: "underHisFoot",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.3, face: "smug" },
+      { at: 2, face: "bored" },
+      { at: 3.6, face: "smug" },
+      { at: 4.85, face: "excited" },
+      { at: 6.5, face: "guilty" },
+      { at: 7.7, face: "bored" },
+    ],
   },
 };
 /** His gags at his desk, filming, cleaning, in the shower, and packing. */
@@ -4529,6 +4883,18 @@ const CHARACTERS = {
         plateMirror: "stand",
         lastBubble: "stand",
         forkPlane: "sit",
+        deepRespect: "sit",
+        inTheLight: "stand",
+        cantChoose: "sit",
+        whereIsIt: "sit",
+        chinOnTable: "sit",
+        endlessNoodle: "sit",
+        bigStory: "stand",
+        bigStorySeated: "sit",
+        notAtHer: "stand",
+        notAtHerSeated: "sit",
+        foundACrisp: "stand",
+        underHisFoot: "stand",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -4584,6 +4950,18 @@ const CHARACTERS = {
         plateMirror: "plateMirror",
         lastBubble: "lastBubble",
         forkPlane: "forkPlane",
+        deepRespect: "deepRespect",
+        inTheLight: "inTheLight",
+        cantChoose: "cantChoose",
+        whereIsIt: "whereIsIt",
+        chinOnTable: "chinOnTable",
+        endlessNoodle: "endlessNoodle",
+        bigStory: "bigStory",
+        bigStorySeated: "bigStorySeated",
+        notAtHer: "notAtHer",
+        notAtHerSeated: "notAtHerSeated",
+        foundACrisp: "foundACrisp",
+        underHisFoot: "underHisFoot",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

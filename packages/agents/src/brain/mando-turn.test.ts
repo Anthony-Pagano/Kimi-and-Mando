@@ -1,3 +1,4 @@
+import type { Draft } from "@kimi-mando/shared";
 import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { fakeClient, reply } from "./fake-client";
@@ -33,6 +34,26 @@ describe("mandoTurn", () => {
     expect(first.world).toBe(hidden);
     await mandoTurn(first.world, first.mind, client, PROMPT, "heartbeat");
     expect(client.prompts[1]?.user).toContain("controller isn't in the living area");
+  });
+
+  it("posts the video he picks, and is told the choices if he doesn't say", async () => {
+    const video = (filmedAt: number, title: string): Draft => ({ filmedAt, mess: 20, fromKimisIdea: false, list: { title, shots: [], caption: "" } });
+    const w = createWorld(START);
+    const two = { ...w, content: { ...w.content, drafts: [video(1, "Fridge"), video(2, "Couch")] } };
+    const post = (choice: object) => mandoTurn(two, NEW_MIND, fakeClient(JSON.stringify({ thought: "Post it.", speech: "", action: "postContent", ...choice })), PROMPT, "heartbeat");
+    const { world, record } = await post({ video: 2 });
+    expect(world.content.posting?.list.title).toBe("Couch");
+    expect(world.content.drafts.map(({ list }) => list.title)).toEqual(["Fridge"]);
+    expect(record.action).toEqual({ action: "postContent", video: 2 });
+    expect((await post({})).mind.lastRejection).toBe("You tried postContent: Say which video to post: 1 to 2.");
+    expect((await post({ video: 3 })).mind.lastRejection).toContain("There's no video 3");
+  });
+
+  it("doesn't mind a video number on something that isn't a post", async () => {
+    const text = JSON.stringify({ thought: "Shower.", speech: "", action: "shower", video: 1 });
+    const { record } = await mandoTurn(createWorld(START), NEW_MIND, fakeClient(text), PROMPT, "heartbeat");
+    expect(record).toMatchObject({ outcome: "started", action: { action: "shower" } });
+    expect(record.action).not.toHaveProperty("video");
   });
 
   it("treats a garbled reply as invalid and changes nothing", async () => {

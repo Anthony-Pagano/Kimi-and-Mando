@@ -42,7 +42,7 @@ export interface TurnRecord {
   readonly trigger: string;
   readonly thought: string | null;
   readonly speech: string | null;
-  readonly action: { readonly action: string; readonly minutes?: number } | null;
+  readonly action: { readonly action: string; readonly minutes?: number; readonly video?: number } | null;
   readonly outcome: "started" | "rejected" | "invalid" | "failed";
   readonly reason: string | null;
   /** How they came across, if the reply said (optional; for the viewer). */
@@ -98,11 +98,12 @@ export async function mandoTurn(
     };
   }
 
-  const { thought, speech } = parsed.response;
-  const action: ActionRequest =
-    parsed.response.minutes === undefined
-      ? { action: parsed.response.action }
-      : { action: parsed.response.action, minutes: parsed.response.minutes };
+  const { thought, speech, minutes, video } = parsed.response;
+  const action: ActionRequest = {
+    action: parsed.response.action,
+    ...(minutes === undefined ? {} : { minutes }),
+    ...(video === undefined || parsed.response.action !== "postContent" ? {} : { video }),
+  };
   memory = rememberThought(memory, { at, text: thought });
   const mood = parsed.response.mood;
   const said = { at, trigger, thought, speech, action, ...(mood === undefined ? {} : { mood }) };

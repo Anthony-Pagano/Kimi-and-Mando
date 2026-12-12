@@ -13,21 +13,21 @@ import { KIMI_ACTIONS, MANDO_ACTIONS } from "./world";
  */
 const optionalMood = <T extends readonly [string, ...string[]]>(moods: T) => z.enum(moods).optional().catch(undefined);
 
+/** A number that may be left out. Models write null and 0 for "not applicable", so both count as not given. */
+const optionalCount = z.preprocess((count) => (count === null || count === 0 ? undefined : count), z.number().int().positive().optional());
+
 /**
  * Mando's reply, in the shape prompts/mando.md asks for: a private thought,
- * what he says out loud ("" for nothing), one action he can do, and, for
- * actions whose length he chooses, how many minutes. `minutes: null` and
- * `minutes: 0` count as not given: models write both for "not applicable",
- * and no action can last 0 minutes, so nothing is being guessed.
+ * what he says out loud ("" for nothing), one action he can do, for actions
+ * whose length he chooses, how many minutes, and, for posting, which of his
+ * videos (counting from 1).
  */
 export const mandoResponseSchema = z.object({
   thought: z.string().min(1),
   speech: z.string(),
   action: z.enum(MANDO_ACTIONS),
-  minutes: z.preprocess(
-    (minutes) => (minutes === null || minutes === 0 ? undefined : minutes),
-    z.number().int().positive().optional(),
-  ),
+  minutes: optionalCount,
+  video: optionalCount,
   mood: optionalMood(MANDO_MOODS),
 });
 

@@ -1,4 +1,4 @@
-import type { WorldState } from "@kimi-mando/shared";
+import type { Draft, WorldState } from "@kimi-mando/shared";
 import { createWorld, DIALS, sydneyDate } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { EMPTY_LONG_TERM, rememberReflection } from "../memory/long-term";
@@ -19,6 +19,15 @@ describe("availableOptions", () => {
   it("lists only what Mando can do right now", () => {
     expect(actions(fresh())).toContain("workShift");
     expect(actions(fresh())).not.toContain("postContent"); // nothing filmed yet
+  });
+
+  it("offers posting with his videos by number, and not while one is going up", () => {
+    const video = (filmedAt: number, title: string): Draft => ({ filmedAt, mess: 20, fromKimisIdea: false, list: { title, shots: [], caption: "" } });
+    const w = fresh();
+    const two = { ...w, content: { ...w.content, drafts: [video(1, "Fridge"), video(2, "Couch")] } };
+    const offered = mandoPromptValues(two, EMPTY_MEMORY, EMPTY_LONG_TERM, { heard: null, talkAllowed: true, lastRejection: null }, "words").available_actions;
+    expect(offered).toContain('- postContent (5 minutes; say which "video": 1 for "Fridge", 2 for "Couch")');
+    expect(actions({ ...two, content: { ...two.content, posting: video(3, "Bed") } })).not.toContain("postContent");
   });
 
   it("drops gaming when the controller is missing", () => {

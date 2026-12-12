@@ -21,14 +21,18 @@ export interface Option {
 
 /**
  * The actions the simulation would allow right now. Range actions are checked
- * at their shortest length. Talking to Kimi is left out once the conversation
+ * at their shortest length, and posting with his first video. Talking to Kimi is left out once the conversation
  * has hit its cap.
  */
 export function availableOptions(world: WorldState, talkAllowed = true): readonly Option[] {
   return MANDO_ACTIONS.flatMap((action) => {
     if (action === "talkToKimi" && !talkAllowed) return [];
     const minutes = lengthRange(action);
-    const request = minutes.min === minutes.max ? { action } : { action, minutes: minutes.min };
+    const request = {
+      action,
+      ...(minutes.min === minutes.max ? {} : { minutes: minutes.min }),
+      ...(action === "postContent" ? { video: 1 } : {}),
+    };
     return checkAction(world, request) === null ? [{ action, minutes }] : [];
   });
 }
@@ -100,7 +104,11 @@ function perceptionText(world: WorldState, situation: Situation): string {
   ].join("\n");
 }
 
-function optionLine({ action, minutes: { min, max } }: Option): string {
+function optionLine({ action, minutes: { min, max } }: Option, { content }: WorldState): string {
+  if (action === "postContent") {
+    const choices = content.drafts.map(({ list }, i) => `${i + 1} for "${list.title}"`).join(", ");
+    return `- ${action} (${min} minutes; say which "video": ${choices})`;
+  }
   if (min === max) return `- ${action} (${min} minutes)`;
   return `- ${action} (choose ${min} to ${max} minutes, in steps of ${DIALS.time.tickMinutes})`;
 }
@@ -122,6 +130,6 @@ export function mandoPromptValues(
     perception: perceptionText(world, situation),
     recent_memories: memoryText(memory),
     long_term_memories: longTermText(longTerm),
-    available_actions: availableOptions(world, situation.talkAllowed).map(optionLine).join("\n"),
+    available_actions: availableOptions(world, situation.talkAllowed).map((option) => optionLine(option, world)).join("\n"),
   };
 }

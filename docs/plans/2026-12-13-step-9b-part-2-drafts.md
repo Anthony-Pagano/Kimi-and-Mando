@@ -90,8 +90,8 @@ Events: `videoFilmed { at, filmedAt, title }`, `filmingFailed { at }`, `videoRef
 
 **Files:** modify `shared/agent-response.ts`, `agents` `mando-turn.ts`, `mando-view.ts`, `prompts/mando.md`, tests.
 
-- [ ] Tests: the reply may carry `video`; `null` and `0` count as not given; his prompt lists the titles by number beside `postContent`; the chosen one is posted; a wrong number is refused with a reason he sees.
-- [ ] Watch them fail, build it, commit.
+- [x] Tests: the reply may carry `video`; `null` and `0` count as not given; his prompt lists the titles by number beside `postContent`; the chosen one is posted; a wrong number is refused with a reason he sees.
+- [x] Watch them fail, build it, commit.
 
 ### Task 5: Making the files
 

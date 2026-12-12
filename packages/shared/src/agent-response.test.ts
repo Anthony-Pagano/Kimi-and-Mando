@@ -11,6 +11,13 @@ describe("mandoResponseSchema", () => {
     expect(parses({ thought: "Shower.", speech: "", action: "shower" })).toBe(true);
   });
 
+  it("may say which video to post; null or 0 is not given", () => {
+    const reply = { thought: "Post it.", speech: "", action: "postContent" };
+    expect(mandoResponseSchema.parse({ ...reply, video: 2 }).video).toBe(2);
+    for (const video of [null, 0]) expect(mandoResponseSchema.parse({ ...reply, video }).video).toBeUndefined();
+    expect(mandoResponseSchema.safeParse({ ...reply, video: "Fridge" }).success).toBe(false);
+  });
+
   it("treats minutes: null or 0 as not given (models write both for \"not applicable\")", () => {
     for (const minutes of [null, 0]) {
       const result = mandoResponseSchema.safeParse({ ...valid, action: "shower", minutes });

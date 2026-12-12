@@ -43,7 +43,8 @@ Reply with only this JSON:
   "thought": "what you honestly think right now, 1-2 sentences",
   "speech": "what you say out loud, or an empty string if you say nothing",
   "action": "the id of exactly one action from the list of available actions",
-  "minutes": 20 (a number, only for actions where you choose how long, from the range shown)
+  "minutes": 20 (a number, only for actions where you choose how long, from the range shown),
+  "video": 1 (a number, only for postContent: which of your videos goes up)
 }
 
 Choose only from the available actions listed below. If you don't want to keep talking, you can say so and pick a different action.

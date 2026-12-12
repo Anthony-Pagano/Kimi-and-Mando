@@ -1,4 +1,4 @@
-import { Box3, Color, MeshStandardMaterial, Vector3 } from "three";
+import { Box3, Color, MeshStandardMaterial, Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, type Part } from "../config/visuals";
 import { makePart } from "./shapes";
@@ -62,6 +62,34 @@ describe("makePart", () => {
     const size = new Box3().setFromObject(mesh).getSize(new Vector3());
     expect(size.x).toBeCloseTo(2, 2);
     expect(size.z).toBeCloseTo(0.5, 2);
+  });
+
+  it("lays a cloth flat but for its bumps, round at the corners, closed underneath, and breathing only where asked", () => {
+    const bump = { at: [0.2, 0], reach: [0.3, 0.3], height: 0.4 } as const;
+    const cloth: Part = { shape: "cloth", size: [2, 0.1, 1], corner: 0.2, bumps: [bump], at: [0, 0, 0], color: "#fff" };
+    const mesh = makePart(cloth, VISUALS);
+    mesh.updateMatrixWorld(true);
+    const heights = (x: number, z: number): number[] => new Raycaster(new Vector3(x, 5, z), new Vector3(0, -1, 0)).intersectObject(mesh).map((hit) => hit.point.y);
+    expect(heights(0.201, 0.001)[0]).toBeCloseTo(0.5, 2);
+    expect(heights(-0.601, 0.001)[0]).toBeCloseTo(0.1, 3);
+    expect(heights(0.98, 0.48)).toEqual([]);
+    expect(shapeSize(cloth).x).toBeCloseTo(2, 3);
+    // No open edge: every side of every triangle is shared with another one.
+    const position = mesh.geometry.getAttribute("position");
+    const name = (index: number): string => [position.getX(index), position.getY(index), position.getZ(index)].map((n) => (n + 0).toFixed(5).replace("-0.00000", "0.00000")).join();
+    const corners = [...mesh.geometry.index!.array].map(name);
+    const sides = new Map<string, number>();
+    for (let i = 0; i < corners.length; i += 3) {
+      for (const [from, to] of [[0, 1], [1, 2], [2, 0]] as const) {
+        const side = [corners[i + from]!, corners[i + to]!].sort().join(" ");
+        sides.set(side, (sides.get(side) ?? 0) + 1);
+      }
+    }
+    expect([...sides.values()].filter((count) => count < 2)).toEqual([]);
+    expect(mesh.morphTargetInfluences).toBeUndefined();
+    const breathing = makePart({ ...cloth, bumps: [{ ...bump, breath: 0.1 }] }, VISUALS);
+    breathing.morphTargetInfluences!.fill(1);
+    expect(new Box3().setFromObject(breathing, true).max.y).toBeCloseTo(0.6, 2);
   });
 
   it("rounds a cylinder's rims instead of leaving sharp edges", () => {

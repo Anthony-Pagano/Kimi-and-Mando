@@ -17,6 +17,32 @@ const vec3 = (x: number, y: number, z: number): Vec3 => [x, y, z];
 /** Degrees to radians, so angles can be written the readable way. Used across the viewer. */
 export const degrees = (deg: number): number => (deg * Math.PI) / 180;
 
+/** Something under a cloth, lifting it: a soft bump, measured from the piece the cloth belongs to. */
+export interface ClothBump {
+  /** Its middle: [x, z], in metres. */
+  readonly at: readonly [x: number, z: number];
+  /** How far from its middle it ends, along x and z. */
+  readonly reach: readonly [x: number, z: number];
+  /** How high it lifts the cloth in the middle. */
+  readonly height: number;
+  /** How much higher it gets with each breath in (his belly); leave out if it keeps still. */
+  readonly breath?: number;
+}
+
+/** A soft sheet lying flat (his blanket), rising over whatever is under it. `at` is the middle of its underside. */
+export interface ClothPart {
+  readonly shape: "cloth";
+  /** Width (x), thickness (y), depth (z). */
+  readonly size: Vec3;
+  /** How round its corners are, seen from above. */
+  readonly corner: number;
+  readonly bumps: readonly ClothBump[];
+  readonly at: Vec3;
+  readonly color: string;
+  readonly turn?: Vec3;
+  readonly glow?: string;
+}
+
 /**
  * One rounded piece of a model (a couch is a base, a back, two arms and
  * cushions). Only rounded shapes exist, so nothing can have a sharp edge
@@ -78,7 +104,8 @@ export type Part =
       readonly color: string;
       readonly turn?: Vec3;
       readonly glow?: string;
-    };
+    }
+  | ClothPart;
 
 /** A point on the floor plan: [x, z]. */
 export type FloorPoint = readonly [x: number, z: number];
@@ -127,7 +154,7 @@ export interface PartGroup {
 export interface FurniturePiece extends PartGroup {
   readonly on: "show" | "glow" | "hinge" | "grow";
   readonly openAngle?: number;
-  /** While it's on, it swells and sinks as he breathes (his blanket). */
+  /** While it's on, its cloth rises and sinks as he breathes (his blanket). */
   readonly breathes?: boolean;
   readonly light?: { readonly at: Vec3; readonly color: string; readonly intensity: number; readonly reach: number };
 }
@@ -215,6 +242,24 @@ const PORCELAIN = "#FFFFFF";
 const METAL = "#BFC7CC";
 const GADGET = "#4A4A5A";
 const BLANKET = "#9DB7E0";
+/** Its other side, where the top is folded over. */
+const BLANKET_FOLD = "#BFD1EF";
+/**
+ * What lifts it while he sleeps: him, on his back, as measured from his model
+ * (each a little over half way through the blanket's own thickness, so he
+ * never pokes through). Places are from the middle of the bed, z towards his
+ * feet; heights are over the mattress.
+ */
+const UNDER_BLANKET: readonly ClothBump[] = [
+  // His belly, and his right claws on it. They rise as he breathes in.
+  { at: [0, 0.15], reach: [0.46, 0.6], height: 0.39, breath: 0.08 },
+  { at: [-0.22, 0.2], reach: [0.5, 0.45], height: 0.41, breath: 0.08 },
+  // His legs.
+  { at: [0, 0.5], reach: [0.45, 0.53], height: 0.26 },
+  // His feet, toes up.
+  { at: [-0.13, 0.82], reach: [0.28, 0.21], height: 0.32 },
+  { at: [0.13, 0.82], reach: [0.28, 0.21], height: 0.32 },
+];
 const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4" };
 
 /** Four rounded legs under a table top, `x` and `z` out from the middle. */
@@ -485,12 +530,12 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
     pieces: [
       {
-        // Pulled up over his legs and belly while he sleeps: one soft mound, and the rest flat on the mattress, his near arm out on top of it. Measured from the top of the mattress, so it swells up from there as he breathes.
+        // Pulled up over his legs and belly while he sleeps, folded over at the top, his near arm out on top of it.
         name: "blanket",
         pivot: [0, 0.55, 0],
         parts: [
-          { shape: "box", size: [1.55, 0.14, 1.06], round: 0.07, at: [0, 0.05, 0.49], color: BLANKET },
-          { shape: "capsule", radius: 0.42, length: 0.29, at: [0, 0.08, 0.505], turn: [90, 0, 0], color: BLANKET },
+          { shape: "cloth", size: [1.58, 0.07, 0.97], corner: 0.08, bumps: UNDER_BLANKET, at: [0, 0, 0.545], color: BLANKET },
+          { shape: "cloth", size: [1.6, 0.06, 0.2], corner: 0.08, bumps: UNDER_BLANKET, at: [0, 0.04, 0.14], color: BLANKET_FOLD },
         ],
         on: "show",
         breathes: true,
@@ -2124,6 +2169,10 @@ export const VISUALS = {
     curveSegments: 32,
     /** Points along each rounded rim or corner curve. */
     rimSegments: 6,
+    /** Points along each side of a cloth: more = smoother bumps. */
+    clothSteps: 28,
+    /** How tightly a cloth follows two bumps side by side: more = a sharper valley between them. */
+    clothBlend: 5,
   },
 
   /** Brightness of glowing parts (TV screen, ring light): 1 = their colour at full strength. */
@@ -2255,8 +2304,8 @@ export const VISUALS = {
     fadeSeconds: 0.4,
     /** Degrees per second a hinged piece (the fridge's door) swings. */
     swingSpeed: 160,
-    /** His blanket, as he breathes: the seconds each breath takes (as long as his lying clip, so the two go together), and how much higher it gets, as a share of its height. */
-    breath: { seconds: 5, swell: 0.06 },
+    /** His blanket, as he breathes: the seconds each breath takes (as long as his lying clip, so the two go together). How much it rises is in the bumps under it (`UNDER_BLANKET`). */
+    breath: { seconds: 5 },
   },
 
   characters: CHARACTERS,

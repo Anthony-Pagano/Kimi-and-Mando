@@ -17,6 +17,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { degrees, type Part, type PartGroup, type Visuals } from "../config/visuals";
+import { clothGeometry } from "./cloth";
 
 /**
  * A cylinder with rounded rims. three.js's own cylinder has sharp edges, so
@@ -63,6 +64,8 @@ function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
     case "torus":
       // The tube is a full circle, so twice the points of a quarter-circle rim.
       return new TorusGeometry(part.radius, part.tube, rounding.rimSegments * 2, rounding.curveSegments);
+    case "cloth":
+      return clothGeometry(part, visuals);
   }
 }
 

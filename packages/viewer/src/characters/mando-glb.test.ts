@@ -246,15 +246,16 @@ describe("him asleep", () => {
   const chest = (): Box3 => boxOf(model, (bone) => bone === "Spine1");
   const head = (): Vector3 => boxOf(model, (bone) => bone === "Head").getSize(new Vector3());
 
-  it("breathes: his chest swells and sinks once a loop, as long as the blanket's breath, and his head stays its size", () => {
+  it("breathes: his belly rises and sinks enough to see, once a loop, as long as the blanket's breath, and his head stays its size", () => {
     const { seconds } = VISUALS.reactionMotion.breath;
     expect(model.clips.find((clip) => clip.name === "lieDown")!.duration).toBeCloseTo(seconds);
     pose(model, "lieDown", 0);
     const [out, headOut] = [chest().getSize(new Vector3()), head()];
     pose(model, "lieDown", seconds / 2);
     const [full, headFull] = [chest().getSize(new Vector3()), head()];
-    expect(full.y / out.y).toBeGreaterThan(1.05);
-    expect(full.y / out.y).toBeLessThan(1.09);
+    // Centimetres, not millimetres: he's small on the screen.
+    expect(full.y - out.y).toBeGreaterThan(0.06);
+    expect(full.y - out.y).toBeLessThan(0.2);
     // It turns a little on the pillow, which moves its outline by a few millimetres.
     expect(headFull.distanceTo(headOut)).toBeLessThan(0.02);
     // Every other clip leaves his chest alone.
@@ -268,21 +269,35 @@ describe("him asleep", () => {
     apartment.group.updateMatrixWorld(true);
     const blanket = apartment.pieces["bed.blanket"]!;
     const covered = (point: Vector3): boolean => new Raycaster(new Vector3(point.x, 5, point.z), new Vector3(0, -1, 0)).intersectObject(blanket, true).some((hit) => hit.point.y > point.y - 0.005);
-    for (const seconds of [0, 1.25, 2.5]) {
+    /** The cloth breathed in as far as he is, the way the reactions move it. */
+    const breatheIn = (full: number): void => blanket.traverse((part) => void (part instanceof Mesh && part.morphTargetInfluences?.fill(full)));
+    for (const seconds of [0, 2.5]) {
       pose(model, "lieDown", seconds);
-      blanket.scale.y = 1 + (VISUALS.reactionMotion.breath.swell * (1 - Math.cos((seconds / 5) * 2 * Math.PI))) / 2;
+      breatheIn((1 - Math.cos((seconds / VISUALS.reactionMotion.breath.seconds) * 2 * Math.PI)) / 2);
       blanket.updateMatrixWorld(true);
       model.root.position.set(bed.at[0], VISUALS.apartment.floorThickness, bed.at[1]);
       model.pieces.body!.position.y = bed.seat! + mando.lieLift;
       model.root.updateMatrixWorld(true);
+      // His highest point over each 5 cm of the bed: if that's covered, so is all below it.
+      const highest = new Map<string, Vector3>();
       model.root.traverse((part) => {
         if (!(part instanceof Mesh) || !/(Leg|Foot|ToeBase)$/.test(boneOf(part))) return;
         const points = part.geometry.getAttribute("position");
-        for (let index = 0; index < points.count; index += 11) {
-          expect(covered(part.localToWorld(new Vector3().fromBufferAttribute(points, index))), `${part.name} at ${seconds}`).toBe(true);
+        for (let index = 0; index < points.count; index++) {
+          const point = part.localToWorld(new Vector3().fromBufferAttribute(points, index));
+          const place = `${Math.round(point.x / 0.05)},${Math.round(point.z / 0.05)}`;
+          if (point.y > (highest.get(place)?.y ?? 0)) highest.set(place, point);
         }
       });
+      expect(highest.size).toBeGreaterThan(50);
+      for (const [place, point] of highest) expect(covered(point), `${place} at ${seconds}`).toBe(true);
       expect(covered(model.pieces.head!.localToWorld(new Vector3(0, 0.115, 0.23))), `mouth at ${seconds}`).toBe(false);
+      // The claws on his belly stay under it too.
+      const claws = model.pieces.gripRight!.getWorldPosition(new Vector3());
+      expect(covered(claws), `claws at ${seconds}`).toBe(true);
+      // It lies close on him: no more than 15 cm over his belly.
+      const belly = boxOf(model, (bone) => /^(Hips|Spine|Spine1)$/.test(bone)).max.y;
+      expect(new Box3().setFromObject(blanket, true).max.y - belly, `height at ${seconds}`).toBeLessThan(0.15);
     }
     model.root.position.set(0, 0, 0);
     model.pieces.body!.position.y = 0;
@@ -466,6 +481,41 @@ describe("what his clips do", () => {
     }
   });
 
+  it("talks standing in clearly different poses, each held a moment, never reaching into Kimi's place", () => {
+    const holds = [0.4, 1.4, 2.4].map((from) => {
+      act("talk", from);
+      const [right, left] = [grip("Right"), grip("Left")];
+      act("talk", from + 0.5);
+      expect(grip("Right").distanceTo(right), `held from ${from}`).toBeLessThan(0.06);
+      expect(grip("Left").distanceTo(left), `held from ${from}`).toBeLessThan(0.06);
+      return right;
+    });
+    expect(holds[0]!.distanceTo(holds[1]!)).toBeGreaterThan(0.3);
+    expect(holds[1]!.distanceTo(holds[2]!)).toBeGreaterThan(0.3);
+    expect(holds[2]!.distanceTo(holds[0]!)).toBeGreaterThan(0.3);
+    // She hovers at his left, by his head.
+    for (const seconds of through("talk", 18)) {
+      act("talk", seconds);
+      expect(grip("Left").x, `at ${seconds}`).toBeLessThan(0.45);
+    }
+  });
+
+  it("shifts his weight while he stands about, his feet staying where they are, and scratches his belly", () => {
+    const feet = (): Vector3[] => ["LeftFoot", "RightFoot"].map(bone);
+    act("idle", 0);
+    const [start, middle] = [feet(), bone("Hips").x];
+    const swing = through("idle", 24).map((seconds) => {
+      act("idle", seconds);
+      feet().forEach((foot, index) => expect(foot.distanceTo(start[index]!), `at ${seconds}`).toBeLessThan(0.015));
+      return bone("Hips").x - middle;
+    });
+    expect(Math.max(...swing)).toBeGreaterThan(0.03);
+    expect(Math.min(...swing)).toBeLessThan(-0.03);
+    act("idle", 3.1);
+    expect(Math.abs(grip("Left").x)).toBeLessThan(0.25);
+    expect(grip("Left").z).toBeGreaterThan(0.25);
+  });
+
   it("films himself: the phone still, clear of his face, its screen turned to it, the other hand talking", () => {
     const [phones, hands]: [Vector3[], Vector3[]] = [[], []];
     for (const seconds of through("vlog")) {
@@ -502,7 +552,7 @@ describe("what his clips do", () => {
     expect(down.Right.filter((seconds) => down.Left.includes(seconds))).toEqual([]);
   });
 
-  it("searches: bent over rummaging, then upright for a look round both ways, a claw shading his eyes", () => {
+  it("searches: bent over rummaging, then upright for a slow look each way, claws on his hips", () => {
     const lean = (): number => bone("Neck").z - bone("Hips").z;
     const looking = (): number => new Vector3(0, 0, 1).transformDirection(model.pieces.head!.matrixWorld).x;
     act("search", 0.5);
@@ -511,9 +561,18 @@ describe("what his clips do", () => {
     act("search", 2.8);
     expect(lean()).toBeLessThan(0.05);
     expect(looking()).toBeLessThan(-0.4);
-    expect(grip("Left").y).toBeGreaterThan(1.25);
-    act("search", 3.9);
+    const onHips = (): void => {
+      for (const side of ["Right", "Left"] as const) {
+        expect(Math.abs(grip(side).y - bone("Hips").y), side).toBeLessThan(0.25);
+        expect(Math.abs(grip(side).x), side).toBeGreaterThan(0.2);
+        // Elbows out.
+        expect(Math.abs(bone(`${side}ForeArm`).x), side).toBeGreaterThan(Math.abs(grip(side).x) + 0.1);
+      }
+    };
+    onHips();
+    act("search", 4.5);
     expect(looking()).toBeGreaterThan(0.4);
+    onHips();
   });
 
   it("uses his phone three ways that can't be mixed up: low and slumped, held up, or close in both claws", () => {
@@ -531,5 +590,10 @@ describe("what his clips do", () => {
     // Between both claws.
     expect(grip("Right").distanceTo(stats)).toBeLessThan(0.15);
     expect(stats.distanceTo(mouth())).toBeLessThan(post.distanceTo(mouth()));
+    // However far he leans in, his face stays well clear of it.
+    for (const seconds of through("phoneClose")) {
+      act("phoneClose", seconds, [looks.checkFollowerStats.phone!]);
+      expect(gapTo(mouth(), partsOf("phone")), `at ${seconds}`).toBeGreaterThan(0.12);
+    }
   });
 });

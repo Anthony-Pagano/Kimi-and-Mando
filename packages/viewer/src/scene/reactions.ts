@@ -123,7 +123,9 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
         if (piece.spec.breathes) {
           // Up and back down once a breath. It comes on as he lies down, when his breathing starts too, so they go together.
           const full = (1 - Math.cos((piece.onFor / breath.seconds) * 2 * Math.PI)) / 2;
-          piece.object.scale.y = 1 + breath.swell * full;
+          piece.object.traverse((each) => {
+            if (each instanceof Mesh) each.morphTargetInfluences?.fill(full);
+          });
         }
         if (piece.spec.on === "hinge") {
           const open = degrees(piece.spec.openAngle ?? 0) * piece.wanted;

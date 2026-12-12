@@ -129,18 +129,23 @@ describe("the furniture's reactions", () => {
     expect(shown()).toBe(0);
   });
 
-  it("swell his blanket and let it sink again with each breath, from as it lies", () => {
-    const { seconds, swell } = VISUALS.reactionMotion.breath;
+  it("lift his blanket and let it sink again with each breath, from as it lies", () => {
+    const { seconds } = VISUALS.reactionMotion.breath;
     const blanket = piece("bed.blanket");
     reactions.show({ blanket: 1 });
     expect(blanket.visible).toBe(true);
-    const sizes = [0.25, 0.25, 0.25, 0.25].map((share) => {
+    const cloth = blanket.children[0] as Mesh;
+    const highest = (): number => new Box3().setFromObject(cloth, true).max.y;
+    const flat = highest();
+    const breaths = [0.25, 0.25, 0.25, 0.25].map((share) => {
       reactions.update(share * seconds);
-      return blanket.scale.y;
+      return highest() - flat;
     });
-    expect(sizes[0]).toBeCloseTo(1 + swell / 2);
-    expect(sizes[1]).toBeCloseTo(1 + swell);
-    expect(sizes[3]).toBeCloseTo(1);
+    // Half way, all the way in, half way, and out again.
+    expect(breaths[1]).toBeGreaterThan(0.05);
+    expect(breaths[0]).toBeCloseTo(breaths[1]! / 2);
+    expect(breaths[2]).toBeCloseTo(breaths[1]! / 2);
+    expect(breaths[3]).toBeCloseTo(0);
     reactions.show({});
     expect(blanket.visible).toBe(false);
   });

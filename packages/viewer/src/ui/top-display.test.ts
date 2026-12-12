@@ -190,6 +190,20 @@ describe("the display along the top", () => {
       button.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       expect(button.getAttribute("aria-expanded")).toBe("false");
     });
+
+    it("says they're evicted, from that midnight until he has moved out", () => {
+      const { send, count } = display();
+      const due = (change: Partial<WorldState["mando"]>): string => {
+        send({ ...start, coins: 0, mando: { ...start.mando, ...change } }, clock(167));
+        return part(count("rent"), ".due").textContent!;
+      };
+      expect(due({ movingOutPending: true })).toBe("Evicted, moving out next");
+      expect(count("rent").classList.contains("bad")).toBe(true);
+      expect(count("rent").querySelector("button")!.getAttribute("aria-label")).toBe("Rent: 0 of 100 coins. Evicted, moving out next");
+      expect(due({ activity: { action: "movingOut", startedAt: start.time, endsAt: start.time + 4 * HOUR } })).toBe("Evicted, moving out now");
+      expect(due({ activity: null })).toBe("100 to go, due in 6 days 23 h");
+      expect(count("rent").classList.contains("warning")).toBe(true);
+    });
   });
 
   it("draws each need's line only through the last game day", () => {

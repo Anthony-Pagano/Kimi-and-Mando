@@ -17,7 +17,7 @@ import type { Clock, EpochMs, Needs, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { NeedSample, WorldSource } from "../data/feed";
 import { createNeedSamples } from "./need-samples";
-import { rentBand, rentWords } from "./rent-words";
+import { evictedWords, rentBand, rentWords } from "./rent-words";
 
 /** How good a need is: good, starting to be felt, or bad. */
 export type Band = "good" | "warning" | "bad";
@@ -269,9 +269,10 @@ function rentTag(visuals: Visuals) {
       const msLeft = clock ? clock.rentDueAt - time : null;
       // Anything over the rent is his: his coins are right above.
       const has = Math.min(state.coins, rent);
-      const words = rentWords(state.coins, msLeft, visuals);
+      const evicted = evictedWords(state.mando);
+      const words = evicted ?? rentWords(state.coins, msLeft, visuals);
       item.classList.remove("good", "warning", "bad");
-      item.classList.add(rentBand(state.coins, msLeft, visuals));
+      item.classList.add(evicted ? "bad" : rentBand(state.coins, msLeft, visuals));
       value.textContent = `${has} / ${rent}`;
       fill.style.width = `${(has / rent) * 100}%`;
       due.replaceChildren(...words.flatMap((part, i) => [i > 0 ? " " : "", el("span", "part", part)]));

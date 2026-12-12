@@ -1,7 +1,7 @@
 import { KIMI_ACTIONS, MANDO_ACTIONS } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { foundIn, popsFor } from "../characters/event-pops";
-import { EVENT_POP_NAMES } from "../config/visuals";
+import { EVENT_POP_NAMES, VISUALS, type Visuals } from "../config/visuals";
 import { hourOf } from "../scene/daylight";
 import { studioLog, studioPop, studioState, withGagsAction } from "./studio-state";
 
@@ -30,6 +30,40 @@ describe("the studio's world", () => {
     // A gag needs him out at work, unless told otherwise.
     expect(studioState(withGagsAction(new URLSearchParams("gag=proudLoop"))).mando).toMatchObject({ location: "away", activity: { action: "workShift" } });
     expect(studioState(withGagsAction(new URLSearchParams("gag=hisSpot&mando=groceryRun"))).mando.activity?.action).toBe("groceryRun");
+  });
+
+  it("finds the room and the moment for a gag at home, his or hers", () => {
+    const gag = { seconds: 2, clip: "cheer" } as const;
+    const visuals: Visuals = {
+      ...VISUALS,
+      gags: {
+        ...VISUALS.gags,
+        mandoHome: {
+          eats: { ...gag, during: "orderTakeout", within: "eat" },
+          films: { ...gag, during: "filmContent", clip: "found" },
+          talks: { ...gag, during: "talkToKimi" },
+          stares: { ...gag, during: "eatFromFridge", spots: ["fridge"], clip: "found" },
+          never: { ...gag, during: "shower" },
+        },
+        kimiHome: { admires: { during: "setUpCamera", part: 2, seconds: 2, gesture: "admire" } },
+      },
+    };
+    const found = (query: string) => Object.fromEntries(withGagsAction(new URLSearchParams(query), visuals));
+    expect(found("gag=eats")).toMatchObject({ mando: "orderTakeout", room: "livingArea", at: "0.75" });
+    expect(found("gag=eats&room=kitchen&at=0.9")).toMatchObject({ room: "kitchen", at: "0.9" });
+    expect(found("gag=films")).toMatchObject({ room: "livingArea" });
+    expect(found("gag=talks")).toMatchObject({ seated: "", room: "livingArea" });
+    expect(found("gag=stares")).toMatchObject({ before: "livingArea", at: "0" });
+    expect(() => found("gag=never")).toThrow(/never/);
+    expect(found("gag=admires")).toEqual({ gag: "admires", kimi: "setUpCamera", kimiAt: "0.875" });
+    expect(found("mando=cookMeal")).toEqual({ mando: "cookMeal" });
+  });
+
+  it("finds one for every gag there is, each with a name of its own", () => {
+    const { kimi, mandoHome, kimiHome } = VISUALS.gags;
+    const names = [kimi, mandoHome, kimiHome, ...Object.values(VISUALS.cloud.scenes).map(({ gags }) => gags)].flatMap((table) => Object.keys(table));
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of names) expect(() => withGagsAction(new URLSearchParams({ gag: name })), name).not.toThrow();
   });
 
   it("has them think and say what's asked, aloud, and nothing otherwise", () => {

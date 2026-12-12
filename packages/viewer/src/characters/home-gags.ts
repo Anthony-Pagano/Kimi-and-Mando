@@ -3,12 +3,16 @@
 // (`GAGS.mandoHome` and `GAGS.kimiHome`). Whose turn it is and which one comes
 // is worked out in gag-turns.ts.
 
-import type { KimiActionName, MandoActionName, WorldState } from "@kimi-mando/shared";
-import type { ClipName, KimiActionGag, KimiStage, MandoFaceName, MandoGag, Pose, PropName, Visuals } from "../config/visuals";
+import type { ItemName, KimiActionName, MandoActionName, WorldState } from "@kimi-mando/shared";
+import type { ClipName, KimiActionGag, KimiStage, MandoFaceName, MandoGag, Pose, Visuals } from "../config/visuals";
 import type { MandoNow } from "./look-now";
 
-/** His phone, whatever is on its screen. */
-const PHONES: readonly PropName[] = ["phone", "phoneChart", "phonePost"];
+/**
+ * Whether a gag shows one of the two things of his that can go missing: in his
+ * claws (his phone has a few shapes, all called "phone…") or as a thing of its
+ * own, which has to be called by that name too.
+ */
+const shows = ({ holds = [], things = {} }: MandoGag, item: ItemName): boolean => [...holds.map(({ prop }) => prop), ...Object.keys(things)].some((name) => name.startsWith(item));
 
 /** What he's at, for choosing a gag. */
 export interface HisMoment {
@@ -30,9 +34,9 @@ export const gagFace = ({ face, faces = [] }: MandoGag, seconds: number): MandoF
 
 /**
  * The names of his gags that fit what he's doing, as he looks now: for this
- * action, this part of it, this place and this pose. One with his phone or
- * the controller in his hands needs him to have it, or it would claim to know
- * where it is.
+ * action, this part of it, this place and this pose. One that shows his phone
+ * or the controller needs him to have it, or it would give away (or get
+ * wrong) where it is.
  */
 export function hisGagsFor({ action, look, stopping = false, items, clips }: HisMoment, visuals: Visuals): string[] {
   const { spots: places, mando } = visuals.characters;
@@ -41,12 +45,13 @@ export function hisGagsFor({ action, look, stopping = false, items, clips }: His
   const { pose } = places[target];
   return Object.entries(visuals.gags.mandoHome)
     .filter(([, gag]) => {
-      const { during, spots, within, holds = [] } = gag;
+      const { during, spots, within } = gag;
       const clip = gagClip(gag, pose);
       if (during !== action || !clips.has(clip) || mando.clips.poses[clip] !== pose) return false;
       if ((spots ? !spots.includes(target) : stopping) || (within && within !== look.clip)) return false;
-      if (holds.some(({ prop }) => PHONES.includes(prop)) && (items.phone !== "withMando" || look.phone === "rest")) return false;
-      return !holds.some(({ prop }) => prop === "controller") || look.controller === "hands";
+      // Lying by him, it would be there twice.
+      if (shows(gag, "phone") && (items.phone !== "withMando" || look.phone === "rest")) return false;
+      return !shows(gag, "controller") || look.controller === "hands";
     })
     .map(([name]) => name);
 }

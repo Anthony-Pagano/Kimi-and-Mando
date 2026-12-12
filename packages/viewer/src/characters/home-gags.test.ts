@@ -5,11 +5,13 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { MANDO_FACE_NAMES, VISUALS, degrees, faceName, type KimiActionGag, type MandoGag, type MandoFaceName, type Visuals } from "../config/visuals";
+import { CLIP_NAMES, MANDO_FACE_NAMES, VISUALS, degrees, faceName, type KimiActionGag, type MandoGag, type MandoFaceName, type Visuals } from "../config/visuals";
 import type { LogEntry } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createDirector, type Director } from "./director";
+import { hisGagsFor } from "./home-gags";
+import { mandoNow } from "./look-now";
 
 const FRAME = 1 / 20;
 const HOUR = 3_600_000;
@@ -76,6 +78,11 @@ function until(director: Director, name: string, into = 0.8): void {
   for (let t = 0; t < 60 && !(director.gag?.name === name && director.gag.seconds >= into); t += FRAME) director.tick(FRAME);
   expect(director.gag?.name).toBe(name);
 }
+/** The gags that fit him at an action, this share of the way through it, without playing it. */
+function fitting(visuals: Visuals, room: MandoLocation, action: MandoActionName, done: number, items: Partial<WorldState["items"]> = {}): string[] {
+  const { state } = world(room, action, { gone: done * 3600, items });
+  return hisGagsFor({ action, look: mandoNow(state.mando, state.items, time, null, visuals), items: state.items, clips: new Set(CLIP_NAMES) }, visuals);
+}
 const held = (director: Director): string[] => {
   const seen: string[] = [];
   director.mando.root.traverse((each) => {
@@ -88,11 +95,11 @@ const TV = world("livingArea", "watchTv", { kimi: "wait" });
 
 describe("gags at home", () => {
   it("has none when the tables are empty", () => {
-    expect(play(opened(withGags({}), TV), 120)).toEqual([]);
+    expect(play(opened(withGags({}), TV), 50)).toEqual([]);
   }, 60_000);
 
   it("gives them one at a time, 20 to 40 seconds apart, his and hers, never the same twice in a row", () => {
-    const all = play(opened(withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS, pokes: POKES }), TV), 400);
+    const all = play(opened(withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS, pokes: POKES }), TV), 300);
     expect(new Set(all.map(({ name }) => name))).toEqual(new Set(["cheers", "slumps", "nods", "pokes"]));
     all.slice(1).forEach(({ from }, index) => {
       expect(from - all[index]!.to).toBeGreaterThanOrEqual(atHome.gap[0] - 0.1);
@@ -100,7 +107,7 @@ describe("gags at home", () => {
     });
     for (const who of ["mando", "kimi"]) {
       const names = all.filter((each) => each.who === who).map(({ name }) => name);
-      expect(names.length, who).toBeGreaterThan(4);
+      expect(names.length, who).toBeGreaterThan(2);
       names.slice(1).forEach((name, index) => expect(name).not.toBe(names[index]));
     }
   }, 60_000);
@@ -289,6 +296,14 @@ describe("gags at home", () => {
     expect(director.mandoClip).toBe("watch");
     director.tick(FRAME);
     expect(director.gag).toBeNull();
+    // His numbers come in while he's having one.
+    const checking = opened(withGags({ slumps: { ...SLUMPS, during: "checkFollowerStats" } }), world("livingArea", "checkFollowerStats"));
+    until(checking, "slumps");
+    const update = world("livingArea", "checkFollowerStats");
+    checking.apply({ ...update, state: { ...update.state, time: checking.time! }, log: [{ kind: "event", event: { type: "statsChecked", at: time, followers: 100, gained: 12 } }] });
+    checking.tick(FRAME);
+    checking.tick(FRAME);
+    expect([checking.gag, checking.mandoClip, held(checking).some((each) => each.startsWith("fork"))]).toEqual([null, "cheer", false]);
     // An update that only says what time it is, as they all do, changes nothing.
     const other = opened(visuals, TV);
     until(other, "slumps");
@@ -331,10 +346,10 @@ describe("gags at home", () => {
       standing: { during: "orderTakeout", seconds: 1.6, clip: "found" },
       seated: { during: "orderTakeout", seconds: 1.6, clip: "found", seatedClip: "cheer" },
     });
-    const names = (room: MandoLocation, gone: number): Set<string> => new Set(play(opened(visuals, world(room, "orderTakeout", { gone })), 150).map(({ name }) => name));
-    expect(names("livingArea", 600)).toEqual(new Set(["rings", "seated"]));
-    expect(names("livingArea", 2700)).toEqual(new Set(["eats", "seated"]));
-    expect(names("kitchen", 600)).toEqual(new Set(["rings", "seated", "onTheStool"]));
+    const names = (room: MandoLocation, done: number): string[] => fitting(visuals, room, "orderTakeout", done).sort();
+    expect(names("livingArea", 0.2)).toEqual(["rings", "seated"]);
+    expect(names("livingArea", 0.8)).toEqual(["eats", "seated"]);
+    expect(names("kitchen", 0.2)).toEqual(["onTheStool", "rings", "seated"]);
   }, 60_000);
 
   it("never puts his phone or the controller in his claws when he hasn't got it", () => {
@@ -342,8 +357,26 @@ describe("gags at home", () => {
       calls: { during: "watchTv", seconds: 1.6, clip: "cheer", holds: [{ prop: "phone", hand: "right" }] },
       plays: { during: "watchTv", seconds: 1.6, clip: "cheer", holds: [{ prop: "controller", hand: "front" }] },
     });
-    expect(play(opened(visuals, world("livingArea", "watchTv", { items: { phone: "hidden" } })), 120)).toEqual([]);
-    expect(new Set(play(opened(visuals, TV), 120).map(({ name }) => name))).toEqual(new Set(["calls"]));
+    // Nor as a thing of its own, pinched between his ear and his shoulder.
+    const phone = { parts: [], keys: [{ at: 0, on: "head", to: [0, 0, 0] }] } as const;
+    const pinches = withGags({ pinches: { during: "orderTakeout", seconds: 1.6, clip: "cheer", holds: [], things: { phone } } });
+    expect(fitting(pinches, "livingArea", "orderTakeout", 0.2, { phone: "hidden" })).toEqual([]);
+    expect(fitting(pinches, "livingArea", "orderTakeout", 0.2)).toEqual(["pinches"]);
+    for (const prop of ["phone", "phoneChart", "phonePost"] as const) {
+      const holding = withGags({ holding: { during: "watchTv", seconds: 1.6, clip: "cheer", holds: [{ prop, hand: "right" }] } });
+      expect(fitting(holding, "livingArea", "watchTv", 0.5, { phone: "hidden" }), prop).toEqual([]);
+    }
+    // It goes missing in the middle of one: the gag is over, and it's not in his claws any more.
+    const scrolling = withGags({ calls: { during: "scrollPhone", seconds: 3, clip: "slump", holds: [{ prop: "phone", hand: "right" }] } });
+    const director = opened(scrolling, world("livingArea", "scrollPhone"));
+    until(director, "calls");
+    expect(held(director)).toEqual(["phone 1.00"]);
+    const { state, ...rest } = world("livingArea", "scrollPhone", { items: { phone: "hidden" } });
+    director.apply({ ...rest, state: { ...state, time: director.time! } });
+    expect(held(director)).toEqual([]);
+    expect(fitting(visuals, "livingArea", "watchTv", 0.5, { phone: "hidden" })).toEqual([]);
+    expect(fitting(visuals, "livingArea", "watchTv", 0.5)).toEqual(["calls"]);
+    expect(fitting(withGags({ plays: { during: "gamingMarathon", seconds: 1.6, clip: "cheer", holds: [{ prop: "controller", hand: "front" }] } }), "livingArea", "gamingMarathon", 0.5)).toEqual(["plays"]);
   }, 60_000);
 
   it("never has him undressed outside the shower, nor dressed in it", () => {

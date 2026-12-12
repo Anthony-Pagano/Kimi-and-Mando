@@ -63,6 +63,22 @@ describe("the bubbles", () => {
     expect(part("mando", "speech").hidden).toBe(false);
   });
 
+  it("tell the stage while there's something to read, from the moment it comes", () => {
+    const { bubbles, words, characters } = setUp();
+    bubbles.tick(1);
+    expect(words.up).toBe(false);
+    bubbles.show([kimiTurn(1, "hers", "Rent!", "aloud")]);
+    expect(words.up).toBe(true);
+    bubbles.tick(reading("hers"));
+    expect(words.up).toBe(true);
+    bubbles.tick(reading("Rent!"));
+    expect(words.up).toBe(false);
+    // Nobody sees what he thinks while he's out.
+    characters.mando.root.visible = false;
+    bubbles.show([mandoTurn(2, "Nap time.")]);
+    expect(words.up).toBe(false);
+  });
+
   it("only shows each character's latest turn, in their own bubbles", () => {
     const { bubbles, part } = setUp();
     bubbles.show([mandoTurn(1, "first"), kimiTurn(2, "hers", "Rent!", "aloud"), mandoTurn(3, "second")]);

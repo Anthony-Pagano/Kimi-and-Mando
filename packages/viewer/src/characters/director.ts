@@ -432,8 +432,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** The stop he's at on his way to where he does it (the fridge), or null. */
   const stopNow = (): SpotName | null => (moves.doing === "waiting" && moves.stopAhead ? (now?.via ?? null) : null);
 
-  /** What he's at, as far as a gag inside it goes: the action, the place and the part of it. */
-  const hisDoing = (): string => `${actionNow()} ${stopNow() ?? now?.target} ${now?.clip} ${leaps}`;
+  /** What he's at, as far as a gag inside it goes: the action, the place and the part of it, and whether he has his phone and the controller. */
+  const hisDoing = (): string => `${actionNow()} ${stopNow() ?? now?.target} ${now?.clip} ${now?.phone} ${now?.controller} ${leaps}`;
 
   /** The gag he's having at home, or null. One that began in something else is over at once, whatever the turns still say. */
   const hisGag = (): MandoGag | null => (turns.on?.who === "mando" && (settled() || stopNow() !== null) && turns.on.doing === hisDoing() ? (mandoHome[turns.on.name] ?? null) : null);

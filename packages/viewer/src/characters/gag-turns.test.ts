@@ -94,6 +94,54 @@ describe("taking turns with the gags", () => {
     expect(never[0]!.to - never[0]!.from).toBeCloseTo(RULES.getsThere, 0);
   });
 
+  it("shares one long gap between the two of them while he's at home, and whoever has waited longest is next", () => {
+    const all = play(900, () => both({ atHome: true }));
+    all.slice(1).forEach(({ from }, index) => {
+      expect(from - all[index]!.to).toBeGreaterThanOrEqual(RULES.atHome.gap[0] - 0.06);
+      expect(from - all[index]!.to).toBeLessThanOrEqual(RULES.atHome.gap[1] + 0.1);
+    });
+    all.slice(1).forEach(({ who }, index) => expect(who).not.toBe(all[index]!.who));
+  });
+
+  it("holds his turn for him until his clip starts over, but not for ever", () => {
+    // He could start for a moment every four seconds; she always could.
+    const all = play(300, (t) => both({ atHome: true, mando: chance(HIS, { mayStart: t % 4 < 0.1 }) }));
+    expect(all.filter(({ who }) => who === "mando").length).toBeGreaterThanOrEqual(Math.floor(all.length / 2));
+    const never = play(300, () => both({ atHome: true, mando: chance(HIS, { mayStart: false }) }));
+    expect(never.length).toBeGreaterThan(4);
+    expect(new Set(never.map(({ who }) => who))).toEqual(new Set(["kimi"]));
+  });
+
+  it("breaks off one inside what they're at when that changes, and they're at the new thing for a while first", () => {
+    const all = play(60, (t) => both({ atHome: true, kimi: null, mando: chance(HIS, { doing: t < 2 ? "cooking" : "eating" }) }));
+    expect(all[0]!.to).toBeCloseTo(2, 1);
+    expect(all[1]!.from).toBeGreaterThanOrEqual(2 + RULES.atHome.gap[0] - 0.06);
+  });
+
+  it("breaks off one that couldn't be finished any more", () => {
+    const all = play(10, (t) => both({ kimi: null, mando: chance(HIS, { seconds: t < 1.5 ? 100 : 0.5 }) }));
+    expect(all).toHaveLength(1);
+    expect(all[0]!.to).toBeCloseTo(1.5, 1);
+  });
+
+  it("starts one that's now or never at once, but not before the gap is over", () => {
+    const rules = { ...RULES, atHome: { first: [5, 5], gap: [20, 20] } } as const;
+    const stop = (atOnce: boolean) => play(30, () => both({ atHome: true, kimi: null, mando: chance(HIS, { atOnce }) }), createGagTurns(rules, dice()));
+    expect(stop(true)[0]!.from).toBeLessThan(0.1);
+    expect(stop(false)[0]!.from).toBeCloseTo(5, 0);
+    expect(stop(true)[1]!.from - stop(true)[0]!.to).toBeCloseTo(20, 0);
+  });
+
+  it("remembers, over a change of action, which ones have had their turn", () => {
+    // Back and forth between two things to do, with two gags each.
+    const names = play(1200, (t) => both({ atHome: true, kimi: null, mando: chance(Math.floor(t / 100) % 2 ? ["a", "b"] : ["c", "x"], { doing: String(Math.floor(t / 100)) }) })).map(({ name }) => name);
+    for (const pair of [["a", "b"], ["c", "x"]]) {
+      const own = names.filter((name) => pair.includes(name));
+      expect(own.length).toBeGreaterThan(6);
+      for (let from = 0; from + 2 <= own.length; from += 2) expect(new Set(own.slice(from, from + 2)).size, `${own.join(" ")} from ${from}`).toBe(2);
+    }
+  });
+
   it("plays one over and over for the studio page, whoever else could have a turn", () => {
     const turns = createGagTurns(RULES, dice());
     turns.only("y");

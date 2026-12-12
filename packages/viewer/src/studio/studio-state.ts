@@ -74,7 +74,10 @@ export function withGagsAction(asked: URLSearchParams, visuals: Visuals = VISUAL
     fill("at", "0");
     return address;
   }
-  const rooms = address.has("room") ? [address.get("room")!] : [roomFor(his.during), ...Object.keys(visuals.apartment.rooms)];
+  // Only where the action really happens, if it has rooms of its own.
+  const { where } = visuals.characters.mando.looks[his.during];
+  const its = Object.keys(typeof where === "object" && "spots" in where ? where.spots : visuals.apartment.rooms);
+  const rooms = address.has("room") ? [address.get("room")!] : [roomFor(his.during), ...its];
   const shares = address.has("at") ? [Number(address.get("at"))] : SHARES;
   for (const seated of address.has("seated") ? [true] : [false, true]) {
     for (const room of rooms) {

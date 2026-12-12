@@ -77,9 +77,9 @@ He needs three new prompts (one for choosing an idea and lessons, one for writin
 
 - Upright 9:16, 720 × 1280, 24 frames a second, MP4 (H.264 video, AAC sound).
 - Made from the viewer's own apartment and figure. The studio page (`packages/viewer/src/studio`) already plays any action from any angle, one step at a time, which is the starting point.
-- The desk camera, ring light and interface (bubbles, stats) are hidden. From the desk camera's spot they block the shot.
+- The desk camera, ring light, neon sign and interface (bubbles, stats) are hidden. From the desk camera's spot they block the shot. The apartment's little gags are off too: they'd break into what he's saying.
 - The apartment looks as it did when he filmed: time of day and mess.
-- Kimi floats about in the background. He doesn't direct her, and she says nothing.
+- Kimi is never in the picture: only he can see her. Viewers hear about her from him, and can wonder whether she's real.
 - **Voice:** a stock synthetic voice, never a copy of a real person's. The author picks it from samples in build step 1. The samples come from free voices that run on the computer itself, following the viewer's "free only" rule. Paid voices are tried only if none of those suit, and only after asking. The provider and voice are one setting. Each shot lasts as long as its line, plus a short pause.
 - **Mouth:** opens and closes with the loudness of his voice. He has no such movement today.
 - **Captions:** what he says, always on screen.

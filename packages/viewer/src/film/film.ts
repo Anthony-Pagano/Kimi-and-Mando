@@ -9,17 +9,17 @@
 import "@fontsource/baloo-2/700.css";
 import type { FilmJob } from "@kimi-mando/shared";
 import { DirectionalLight, NeutralToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "three";
-import { createDirector, type Director } from "../characters/director";
 import { findKimi } from "../characters/load-kimi";
 import { findMando } from "../characters/load-mando";
 import { VISUALS, degrees } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
+import { createBeach } from "../scene/beach";
 import { createStage } from "../scene/create-stage";
 import { createDaylight } from "../scene/daylight";
 import { makePart } from "../scene/shapes";
 import { filmCamera } from "./film-camera";
-import { hideFilmGear } from "./film-gear";
 import { filmVisuals } from "./film-looks";
+import { createFilmSet } from "./film-set";
 import { filmLog, filmState } from "./film-state";
 import { headOf } from "./head";
 import { drawWords } from "./overlay";
@@ -51,9 +51,8 @@ async function open(job: FilmJob): Promise<(index: number) => string> {
   stage.camera.aspect = job.width / job.height;
   stage.camera.updateProjectionMatrix();
   const apartment = createApartment(visuals);
-  hideFilmGear(apartment, visuals);
   const [mando, kimi] = await Promise.all([findMando(visuals), findKimi(visuals)]);
-  const director: Director = createDirector(apartment, visuals, { mando, kimi });
+  const director = createFilmSet(apartment, visuals, { mando, kimi });
   const daylight = createDaylight(stage, apartment, visuals);
   stage.scene.add(apartment.group, director.group);
 
@@ -72,6 +71,8 @@ async function open(job: FilmJob): Promise<(index: number) => string> {
   const step = visuals.studio.stepSeconds;
   for (let done = 0; done < film.settles; done += step) director.tick(step);
   daylight.show(director.time);
+  // The sky and sea over the walls. It stays still, so it's the same in every shot.
+  createBeach(stage, visuals, () => true).show(daylight.at, 0, { width: job.width, height: job.height }, false);
 
   const picture = document.createElement("canvas");
   picture.width = job.width;

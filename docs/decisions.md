@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Kimi is never seen in Mando's videos. This replaces her floating in the background | The author's choice: he tells viewers only he can see her, so they can wonder whether she's real |
 | 2026-12-13 | Viewers can look back over the last 24 game hours with a slider that opens on now (`plans/2026-12-12-look-back-design.md`). Every action that started, Mando's or Kimi's, is a mark on one line | Visitors can't tell what led up to what they see. A day rather than the week: a week that starts on Monday would lose rent night just after it happens, and has too many actions for one slider |
 | 2026-12-13 | The server keeps the whole world at every step of that day and sends it in the `hello` as `past`. It's saved in `data/past-day.json`, not in `game.json`, and the protocol and save versions stay 1 | A visitor who has just arrived has seen nothing themselves. Changing the save's format would have made the server refuse the current game; a file of its own can also be lost without harm |
 | 2026-12-12 | In his videos Mando says dollars, not coins, one for one (the author doesn't mind much either way) | Strangers don't know what coins are |

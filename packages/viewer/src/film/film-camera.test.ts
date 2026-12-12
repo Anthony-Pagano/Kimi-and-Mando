@@ -1,12 +1,11 @@
 import { SHOT_ANGLES, SHOT_MOVES, SHOT_POSES } from "@kimi-mando/shared";
 import { Raycaster, Vector3, type Object3D } from "three";
 import { describe, expect, test } from "vitest";
-import { createDirector } from "../characters/director";
 import { VISUALS } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
 import { filmCamera } from "./film-camera";
 import { filmVisuals } from "./film-looks";
-import { hideFilmGear } from "./film-gear";
+import { createFilmSet } from "./film-set";
 import { filmLog, filmState } from "./film-state";
 import { headOf } from "./head";
 import { testJob } from "./test-job";
@@ -36,8 +35,7 @@ const shown = (object: Object3D | null): boolean => object === null || (object.v
 
 describe.each(SHOT_POSES)("%s", (pose) => {
   const apartment = createApartment(visuals);
-  hideFilmGear(apartment, visuals);
-  const director = createDirector(apartment, visuals, { random: () => 0.5 });
+  const director = createFilmSet(apartment, visuals);
   const job = testJob({ pose });
   director.apply({ state: filmState(job, visuals), log: filmLog(job) });
   for (let step = 0; step < 60; step++) director.tick(1 / 30);

@@ -5,11 +5,10 @@
 - **Now:** step 9a (one video) is done; the author is happy with it and picked the voice, Puck. Step 9b, part 1 is built: Mando picks up to 3 lessons from `prompts/content/`, then writes his own shot list. It isn't joined to his world yet, and nothing in it talks to Instagram.
 - **To see it:** `npm run compare-lessons` has his real AI model write four videos with and without the lessons, and saves them in `logs/` (12 short AI calls). `npm run video -- packages/video/examples/wrong-shop.json` films one he wrote. Three of his are filmed (`twelve-dollars`, `wrong-shop`, `fridge`, in `data/videos/`) and wait for the author to watch.
 - **Slow without a graphics card:** 7 to 11 minutes for 12 seconds of video with the computer busy; the three above, 24 to 28 seconds long, took 11 to 62 minutes each.
-- **Seen in those three:** big words on screen cover his mouth in a close-up, and Kimi is in plain view while he calls her invisible (`open-questions.md`).
-- **Tests (2026-12-13):** 1,221 of 1,223 pass. The other two (`kimi-flight`, `kimi-steer`) ran past this branch's 30-second limit on a busy computer, and pass with the 180 seconds `main` now allows.
+- **Changed since those three:** Kimi is never in the picture, big words go on his forehead in a close-up (they covered his mouth), and `main`'s beach is his sky.
 - **Known, left alone:** Ctrl+C leaves a hidden `.making-` folder in `data/videos`; a wrong list or a missing browser is only reported once the voice has loaded; if the first voice download is interrupted, delete `data/voice-model`.
 - **For 9b:** a page that hangs while drawing must not stall the queue. **For 9d:** the server needs an emoji font, and `npm audit`'s two warnings (through `kokoro-js`) need another look.
-- **Next:** 9b, part 2: filming in the world makes a draft from what he writes, and posting checks it and makes the video without sending it anywhere. Merge `main` in first: it changed how he remembers videos (`design/instagram.md`).
+- **Next:** 9b, part 2: filming in the world makes a draft from what he writes, and posting checks it and makes the video without sending it anywhere. `main` is merged in, with what it changed in how he remembers videos (`design/instagram.md`).
 
 ## The night of 12 to 13 December, in the viewer: start here
 

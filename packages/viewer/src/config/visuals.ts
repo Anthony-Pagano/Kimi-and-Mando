@@ -11678,8 +11678,8 @@ const FILM_POSES = {
 
 const FILM = {
   poses: FILM_POSES as Readonly<Record<ShotPose, FilmPose>>,
-  /** Furniture that's out of the picture: what he films with. */
-  hides: ["camera", "ringLight"],
+  /** Furniture that's out of the picture: what he films with, and the sign that tells viewers what he's doing. */
+  hides: ["camera", "ringLight", "neonSign"],
   /** The camera's field of view in degrees, top to bottom: about a phone's. */
   fieldOfView: 55,
   /** Where each angle puts the camera: metres from his face, degrees higher than the pose has it, and how far down his body from his face it looks. */
@@ -11694,7 +11694,7 @@ const FILM = {
   steepest: 75,
   /** How near each move ends up, as a share of the angle's distance. */
   moves: { zoomTo: 0.8, punchTo: 0.75, punchAt: 0.5, shake: { metres: 0.012, hertz: 5, upDown: 0.73 } },
-  /** Seconds he's given to settle into his pose, and Kimi to find her place, before the first frame. */
+  /** Seconds he's given to settle into his pose before the first frame. */
   settles: 2,
   /** A soft light from the camera, as a ring light gives: the sun is mostly behind him, which leaves his face dark. */
   fill: { color: "#FFF4E6", intensity: 1.1 },
@@ -11731,8 +11731,8 @@ const FILM = {
     outline: 0.2,
     outlineColor: "#3A2C24",
     title: { y: 0.12, size: 0.085, color: "#FFE3D3" },
-    // On his chest: higher up it covers his eyes.
-    onScreen: { y: 0.61, size: 0.1, color: "#FFD45C" },
+    // On his chest. In a close-up that's his mouth, so there they go on his forehead, under the title.
+    onScreen: { y: 0.61, closeUpY: 0.25, size: 0.1, color: "#FFD45C" },
     caption: { y: 0.74, size: 0.068, color: "#FFFFFF" },
   },
 } as const;

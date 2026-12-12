@@ -31,7 +31,9 @@ export function drawWords(canvas: CanvasRenderingContext2D, job: FilmJob, second
   }
 
   if (job.title !== null && seconds < job.title.until) write(job.title.text, title);
-  if (job.shot.onScreen !== "") write(job.shot.onScreen, onScreen);
+  // Sitting or standing, a close-up has no chest to write on: there they'd cover his mouth.
+  const onForehead = job.shot.angle === "closeUp" && !visuals.film.poses[job.shot.pose].lying;
+  if (job.shot.onScreen !== "") write(job.shot.onScreen, onForehead ? { ...onScreen, y: onScreen.closeUpY } : onScreen);
   const now = job.captions.find(({ from, to }) => seconds >= from && seconds < to);
   if (now) write(now.text, caption);
 }

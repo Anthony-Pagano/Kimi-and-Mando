@@ -652,6 +652,10 @@
   visibility: visible;
   opacity: 1;
 }
+/* While one is open, it's over whatever they're saying. */
+:is(.needs, .counts):has(:is(.gauge, .goal):is(:hover, [aria-expanded="true"])) {
+  z-index: 1;
+}
 /* The rent's card is as wide as its tag: what happens if he's short, and how they've done so far. */
 .counts .card {
   right: 0;

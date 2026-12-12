@@ -11902,6 +11902,11 @@ export const VISUALS = {
     gap: 6,
     /** How close to the window's edges they may come (CSS pixels); they slide inwards to stay inside. */
     margin: 8,
+    /** And to his needs and the rent, in the top corners. They move past those, if that's no more than `aside` sideways, or else down under them. */
+    gap: 6,
+    aside: 70,
+    /** They slide there: each second they close about this many times the gap that's left. */
+    slideRate: 10,
     /** How far each head reaches to each side, in metres: bubbles pushed down from the window's top go past it. */
     headHalf: { mando: 0.32, kimi: 0.26 },
     /** Size of the little "…" puff a bubble shrinks to once read. */

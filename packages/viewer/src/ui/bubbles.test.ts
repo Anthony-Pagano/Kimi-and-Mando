@@ -407,15 +407,25 @@ describe("the bubbles", () => {
     };
     const shifts = (): number[][] => stacks.map((stack) => stack.style.transform.match(/-?[\d.]+/g)!.map(Number));
     size(100);
-    bubbles.fit(camera, { width: 600, height: 600 });
+    bubbles.fit(camera, { width: 1000, height: 600 });
     expect(shifts()[0]).toEqual([0, 0]);
     // Taller than the half of the window above their heads.
     size(380);
-    bubbles.fit(camera, { width: 600, height: 600 });
+    // They slide there.
+    bubbles.tick(1 / 60);
+    bubbles.fit(camera, { width: 1000, height: 600 });
+    expect(shifts()[0]![1]).toBeGreaterThan(1);
+    expect(shifts()[0]![1]).toBeLessThan(30);
+    bubbles.tick(1.5);
+    bubbles.fit(camera, { width: 1000, height: 600 });
     const [his, hers] = shifts();
     expect(his![0]).toBeLessThan(-10);
     expect(his![1]).toBeCloseTo(88, 0);
     expect(hers![0]).toBeGreaterThan(10);
     expect(hers![1]).toBeGreaterThan(50);
+    expect(stacks[0]!.style.pointerEvents).toBe("");
+    // So low and narrow a window that his can only be over the needs: those get the pointer.
+    bubbles.fit(camera, { width: 320, height: 420 });
+    expect(stacks[0]!.style.pointerEvents).toBe("none");
   });
 });

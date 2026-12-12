@@ -87,15 +87,14 @@ describe("createCloserView", () => {
     expectAtStart();
   });
 
-  it("glides back to where the visitor had put the camera", () => {
+  it("glides back to the view the page opened with, wherever the visitor had turned the camera before", () => {
     drag();
     pass(0.1, "kitchen");
-    const mine = camera.position.clone();
     view.toggle();
     pass(2, "kitchen");
     view.toggle();
     pass(2, "kitchen");
-    expect(camera.position.distanceTo(mine)).toBeLessThan(0.01);
+    expectAtStart();
   });
 
   it("isn't let go of again by what's left of a drag's own glide", () => {

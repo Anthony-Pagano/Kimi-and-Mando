@@ -17,7 +17,7 @@ import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
 import { createBeach } from "./scene/beach";
 import { createCloserView } from "./scene/closer-view";
-import { createOrbit } from "./scene/orbit";
+import { createOrbit, fitOrbit } from "./scene/orbit";
 import { createNeonSign } from "./scene/neon-sign";
 import { createStage } from "./scene/create-stage";
 import { createDaylight } from "./scene/daylight";
@@ -104,6 +104,7 @@ function fitToWindow(): void {
   renderer.setSize(container.clientWidth, container.clientHeight);
   bubbleLayer.setSize(container.clientWidth, container.clientHeight);
   fitCamera(stage.camera, container.clientWidth, container.clientHeight, VISUALS);
+  fitOrbit(controls, container.clientHeight, VISUALS);
 }
 // The furniture has been measured by all who need to.
 joinStill(apartment, VISUALS);

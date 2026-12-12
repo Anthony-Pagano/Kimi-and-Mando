@@ -11796,6 +11796,10 @@ export const VISUALS = {
     maxDistance: 35,
     /** Steepest the camera can tilt down from straight above. Under 90° keeps it above the floor. */
     maxPolarAngle: degrees(80),
+    /** How far it turns to the left and to the right, counted from straight in front of the back wall (it starts at 36°): never round behind the back or the left wall, which would hide him. */
+    turns: { from: degrees(-10), to: degrees(100) },
+    /** In a window lower than this many CSS pixels, a drag or a swipe turns it just as far as it would in one this tall. Without it, a short swipe on a phone held sideways went half way round. */
+    steadyUnder: 810,
     /** Glide after letting go: lower = longer glide. */
     dampingFactor: 0.08,
   },
@@ -11819,8 +11823,6 @@ export const VISUALS = {
     crossing: 2.5,
     /** Seconds the camera takes to glide there, to the next room, or back. */
     glideSeconds: 1.4,
-    /** Nearer than this to what it looks at, the camera counts as close up already, in metres. */
-    closeUp: 12,
   },
 
   apartment: {

@@ -25,9 +25,20 @@ export function createOrbit(
   controls.minDistance = visuals.orbit.minDistance;
   controls.maxDistance = visuals.orbit.maxDistance;
   controls.maxPolarAngle = visuals.orbit.maxPolarAngle;
+  controls.minAzimuthAngle = visuals.orbit.turns.from;
+  controls.maxAzimuthAngle = visuals.orbit.turns.to;
   // Pan along the floor, never up or down. Otherwise right-dragging could
   // sink the target below the floor and take the camera under with it.
   controls.screenSpacePanning = false;
   controls.update();
   return controls;
+}
+
+/**
+ * Fits how fast a drag turns the camera to a window this many pixels tall.
+ * The controls turn it all the way round for a drag as long as the window is
+ * tall, which is far too fast in a low one.
+ */
+export function fitOrbit(controls: OrbitControls, height: number, visuals: Visuals): void {
+  controls.rotateSpeed = Math.min(1, height / visuals.orbit.steadyUnder);
 }

@@ -16,7 +16,7 @@ export type MandoPlace = Room | "away" | null;
 export interface CloserView {
   /** Whether it's on: asked for, and not let go of since. */
   readonly on: boolean;
-  /** Turns it on, or off again: the camera glides back to where it was. */
+  /** Turns it on, or off again: the camera glides back to the view the page opened with. */
   toggle(): void;
   /** Calls `watcher` each time it goes on or off. */
   watch(watcher: (on: boolean) => void): void;
@@ -48,8 +48,8 @@ export function createCloserView(controls: OrbitControls, camera: PerspectiveCam
   };
   const watchers: ((on: boolean) => void)[] = [];
   let on = false;
-  /** The view from far off that it glides back to: the last one before it was asked for. */
-  let far = viewNow();
+  /** The whole home, as the page opens: it glides back to that, for wherever the visitor had turned the camera may be no good place to watch from. */
+  const far = viewNow();
   /** The view it's gliding to, or is at; null when the camera is the visitor's. */
   let goal: View | null = null;
   let start = viewNow();
@@ -79,9 +79,6 @@ export function createCloserView(controls: OrbitControls, camera: PerspectiveCam
         set(false);
         return;
       }
-      // Still close up, after letting go of it or on the way back: the far view is still the one before.
-      const close = camera.position.distanceTo(controls.target) < closerView.closeUp;
-      if (!close && goal === null) far = viewNow();
       goal = null;
       // Whatever is left of a drag's own glide would count as a new one: use it up.
       controls.enableDamping = false;
@@ -108,7 +105,7 @@ export function createCloserView(controls: OrbitControls, camera: PerspectiveCam
         camera.position.lerpVectors(start.position, goal.position, eased);
         controls.target.lerpVectors(start.target, goal.target, eased);
       } else if (!on) {
-        // Back where it was: the camera is the visitor's.
+        // Back at the start: the camera is the visitor's.
         goal = null;
       }
       controls.update();

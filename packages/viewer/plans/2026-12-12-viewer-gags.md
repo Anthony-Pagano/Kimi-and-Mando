@@ -1,6 +1,6 @@
-# Viewer: little gags for everything Mando does (draft)
+# Viewer: little gags for everything Mando and Kimi do (draft)
 
-Seven ideas for each of his 21 actions. A draft to pick from: cross out, change, or add. ★ marks the ones to build first.
+Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone. A draft to pick from: cross out, change, or add. ★ marks the ones to build first.
 
 ## How they work
 
@@ -13,8 +13,11 @@ Seven ideas for each of his 21 actions. A draft to pick from: cross out, change,
 
 - **The action must still read.** Someone looking in the middle of a gag should still know what he's doing.
 - **No gag changes or claims a fact.** It may drop a pizza, but not lose him coins, eat a real meal from the fridge, or hint that something is hidden. It can't give away a result before the world does.
-- **Kimi only reacts** (a look, a tilt of her head), and only when she has nothing of her own to do.
+- **One at a time.** While one of them has a gag, the other at most reacts: a look, a tilt of the head. Never during a line either of them is saying.
+- **Kimi's gags fit who she is:** small, driven, sure she's right, and fond of him. She's funny because she's so serious about it. She never eats or sleeps.
 - **No words.** It has to be funny with the sound off.
+
+# Mando
 
 ## Out of the house: in the cloud
 
@@ -217,8 +220,150 @@ Seven ideas for each of his 21 actions. A draft to pick from: cross out, change,
 
 *(6 is only for once he suspects her, by the world's own word. 1 and 7 may not touch real food.)*
 
+# Kimi
+
+She's tiny on the screen, so hers are big, clear moves of her whole body: up, down, round, a puff of smoke, a spin. A face alone won't show.
+
+### Home alone (he's out, and she has nothing to do)
+1. ★ She looks up at the cloud, sees him at work, and does a slow, proud loop.
+2. ★ She sits down in his spot on the couch. It's far too big. She tries to slouch like him.
+3. ★ She plays him: shuffles along the floor with her belly out, then shakes it off, embarrassed.
+4. She flies to the door, listens, and goes back. A moment later, again.
+5. She pushes a cushion straight, one centimetre. Looks at it. One centimetre back.
+6. She races her own tail round the lamp, and stops dead, as if someone had walked in.
+7. She huffs on the window and draws a small heart. She wipes it off at once.
+
+### Wait (beside him)
+1. ★ She hovers lower and lower, bored, until her feet touch something. Up again.
+2. ★ She copies what he's doing, very small, behind his back.
+3. She polishes a horn with one paw.
+4. She blows a ring of smoke, flies through it, and looks round to see if he saw. He didn't.
+5. She drums her claws on nothing.
+6. She hangs upside down for a moment to see if he makes more sense that way.
+7. She lands on top of his head, thinks better of it, and takes off again.
+
+### Talk to Mando
+1. ★ She clears her throat, and a small flame comes out. She covers her mouth.
+2. She counts her points on her claws, loses her place, and starts again.
+3. ★ She flies to his other side because he has turned away. He turns back.
+4. She makes herself taller. It's still not tall.
+5. She nods at her own words, pleased with them.
+6. She draws the whole plan in the air with both paws.
+7. She waits for an answer with her head on one side, and tips a little further every second.
+
+### Encourage or praise
+1. ★ She has two tiny pom-poms of smoke, and a routine. She has practised it.
+2. ★ She tries to lift his arm up in victory. It doesn't move.
+3. A firework: one small spark. She's very proud of it.
+4. She claps so fast that she drifts backwards.
+5. She gives his head a pat, and her paw gets lost in his fur.
+6. She does a loop, comes out of it dizzy, and gives two thumbs up, the wrong way.
+7. She throws hearts like confetti, and one lands on her own nose.
+
+### Leave a note
+1. ★ The pencil is taller than she is. She rides it.
+2. ★ She writes, reads it, crosses it out, and writes exactly the same again.
+3. She signs it with a flourish that lifts her off the table.
+4. She stamps it with her foot.
+5. She moves the note a bit to the left. Then under his mug. Then on top of his mug.
+6. She breathes on the ink to dry it, and one corner starts to smoke.
+7. She hides to see how it looks when he finds it, remembers he's out, and comes back.
+
+### Make a plan
+1. ★ The sheet rolls itself up with her inside.
+2. ★ She steps back to admire it, further, further, and off the end of the table.
+3. She draws one perfectly straight line with her tongue out.
+4. She ticks a box. It feels so good that she draws another box to tick.
+5. She pushes little pretend pieces about, like a general.
+6. She puts the pencil behind her ear. It falls off. She has no ear to speak of.
+7. She nods at the plan. The plan curls up. She sits on it.
+
+### Prepare a content idea
+1. ★ An idea: a small flame pops up over her head like a light bulb.
+2. ★ She acts the video out, playing both him and the audience going wild.
+3. She frames the room with her paws like a film director.
+4. She bins one ball of paper after another, over her shoulder, without looking.
+5. She tries a dance move for it, and quietly decides against it.
+6. She holds the square at arm's length, then upside down. It's better upside down.
+7. She whispers the idea to the camera first.
+
+### Set up the camera
+1. ★ She checks the picture from the front, and finds herself in it. She fixes a horn.
+2. ★ The ring light comes on in her face: she flies off in the wrong direction.
+3. She plays him for the focus: slumps in his place, belly out.
+4. She claps her paws like a film clapper.
+5. She turns the tripod a tiny bit. And back. And a tiny bit.
+6. She wraps herself in the cable and has to spin back out.
+7. She looks at the lens from very close, with one huge eye.
+
+### Lay out his work clothes
+1. ★ The shirt comes down over her, and walks about by itself.
+2. ★ She folds it perfectly. A sleeve falls out. She folds it perfectly.
+3. She flies with it like a cape, for longer than she needs to.
+4. She brushes off a hair. It's his. There's another. There are a lot.
+5. She sets it out like a person, shakes its sleeve, and wishes it a good shift.
+6. She holds it up to herself to see. It reaches the floor.
+7. She sniffs it, leans back, and lets a little smoke out over it, like an iron.
+
+### Prep a meal
+1. ★ She seasons it from high up, like a famous chef, and sneezes a flame. Now it's toasted.
+2. ★ The lid is heavier than she is. She lands on it to close it.
+3. She sinks behind the fridge door, and only the meal shows, floating out.
+4. She lays a tiny flower on top, moves it, moves it back.
+5. She tastes nothing, because she doesn't eat. She nods anyway.
+6. She salutes the box as the fridge closes.
+7. She stacks it with the others, and turns every label to the front.
+
+### Tidy the apartment
+1. ★ She skates over the floor on the cloth.
+2. ★ She finds something under the couch, holds it far away from her, and looks at where he usually sits.
+3. She blows the dust away, and it all comes back down on her.
+4. She salutes the bin.
+5. She scrubs so hard that she's the one going round, not the cloth.
+6. She leaves one spot dirty, gets three metres away, can't bear it, and goes back.
+7. She lines up the slippers. With a claw's width between them.
+
+### Guilt trip
+1. ★ She faints in the air, one paw to her forehead, and opens one eye to see if he's looking.
+2. ★ She makes her own little rain cloud, and sits under it.
+3. She turns her back, and looks over her shoulder. Turns back again. Looks over her shoulder.
+4. She wipes away a tear, checks the paw: dry. She wipes the other eye.
+5. She slowly sinks, like a balloon with a hole, sighing all the way down.
+6. She plays the world's smallest violin.
+7. She flies off to the corner, waits, and comes a little closer, so that he can see it better.
+
+### Bring up past failures
+1. ★ The list unrolls. And unrolls. And rolls off across the floor.
+2. ★ She licks a claw to turn the page. There's another page.
+3. She puts on tiny reading glasses for it.
+4. She finds one that makes her wince for him, and skips it.
+5. She taps a cross twice. This one. This one really hurt.
+6. She checks one off against her claws, counting the weeks.
+7. She rolls it up, takes a breath, and unrolls it again: one more thing.
+
+### Hide the controller
+1. ★ She creeps along on tiptoe. In the air.
+2. ★ She flattens herself against the wall like a spy, looks left, looks right, and rolls on.
+3. She hums with her eyes on the ceiling, the controller behind her back. It's bigger than her back.
+4. A button clicks. She freezes for far too long.
+5. She tries one quick game in the air. Looks about. Stops.
+6. She drops it, catches it just over the floor, and holds still.
+7. She dusts off her paws as if nothing had happened.
+
+### Hide his phone
+1. ★ It lights up in her paws. She throws herself on top of it.
+2. ★ She tucks it up for its long sleep, with a pat.
+3. She checks that he's asleep by waving a paw over his face. He waves back, asleep.
+4. She sees herself in the dark screen, and fixes a spine.
+5. It buzzes, and she buzzes with it, all over.
+6. She carries it like a tray, then like a surfboard.
+7. She looks back at him, then at the phone. She nearly puts it back. She doesn't.
+
+*(Hiding: the audience already sees her do it. A gag may not show the place better than the viewer does now, and never after she's done.)*
+
 ## What it takes to build
 
 - **The cloud:** the cloud itself, a small stage in it, his cap and apron, the pizza, the trolley, and about six new movements.
 - **At home:** most need one short new movement each. About a third only use what he has: a look, a head turn, something he holds.
-- **The order:** the cloud with the starred shift gags, then the starred shopping ones, then the starred home ones. Then the rest, if they're still funny after a few days.
+- **Kimi's** are the cheapest: she has no skeleton, so her moves are a list of small steps in the config, and only a few need something new to hold.
+- **The order:** the cloud with the starred shift gags, together with Kimi home alone (they're on screen at the same time); then the starred shopping ones; then the starred home ones, for both. Then the rest, if they're still funny after a few days.

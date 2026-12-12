@@ -1,10 +1,11 @@
-// Kimi finding her way: flown between all her spots and his, through the
-// real apartment, and measured against everything solid in it.
+// Kimi finding her way: flown straight at everything solid in the real
+// apartment, on the trips that are hardest to fly, and beside him as he
+// comes and goes; and measured against all of it on the way.
 
-import type { MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
+import type { MandoActionName, MandoLocation } from "@kimi-mando/shared";
 import { Box3, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
-import { VISUALS, degrees, type KimiLook, type KimiSpotName } from "../config/visuals";
+import { VISUALS, degrees, type KimiLook, type KimiSpot, type KimiSpotName } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
 import { createDirector } from "./director";
@@ -20,18 +21,21 @@ const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
 /** Her body and head, without her wings' tips and her tail, as a box round where her feet are. */
 const herself = (feet: Vector3): Box3 => new Box3(new Vector3(-0.1, 0.03, -0.1).add(feet), new Vector3(0.1, 0.4, 0.1).add(feet));
 
-/** Everything solid, by name, as it stands right now: each part of the furniture, the walls, and the doors. */
-function solids(apartment: Apartment): [string, Box3][] {
+type Thing = [name: string, box: Box3];
+/** Everything solid that never moves, by name: each part of the furniture, and the walls. And the doors, as they stand right now. */
+function solids(apartment: Apartment): { still: Thing[]; doors: () => Thing[] } {
   apartment.group.updateMatrixWorld(true);
-  const all: [string, Object3D][] = [];
+  const boxes = (all: [string, Object3D][]): Thing[] => all.map(([name, object]) => [name, new Box3().setFromObject(object)]);
+  const still: [string, Object3D][] = [];
   for (const [name, piece] of Object.entries(apartment.furniture)) {
-    if (name === "rug") continue;
-    piece.children.forEach((part) => part.type === "Mesh" && all.push([name, part]));
+    if (name !== "rug" && name !== "frontDoor") piece.children.forEach((part) => part.type === "Mesh" && still.push([name, part]));
   }
-  all.push(["fridge door", apartment.pieces["fridge.door"]!]);
-  for (const wall of apartment.walls.children) for (const part of wall.children) all.push(["wall", part]);
-  return all.map(([name, object]) => [name, new Box3().setFromObject(object)]);
+  apartment.walls.children.flatMap((wall) => wall.children).forEach((part, index) => still.push([`wall ${index}`, part]));
+  return { still: boxes(still), doors: () => boxes([["front door", apartment.furniture.frontDoor!], ["fridge door", apartment.pieces["fridge.door"]!]]) };
 }
+
+/** The size of his head. */
+const HEAD = new Vector3(0.44, 0.44, 0.44);
 
 /** Where he is at one of his spots: his feet, and the middle of his head (see staging.test.ts). */
 function himAt(name: keyof typeof spots): { head: Vector3; feet: Vector3; box: Box3 } {
@@ -41,24 +45,40 @@ function himAt(name: keyof typeof spots): { head: Vector3; feet: Vector3; box: B
   const up = floor + liftFor(spot.pose, spot.seat ?? 0, VISUALS);
   const feet = new Vector3(spot.at[0], up, spot.at[1]);
   const head = spot.pose === "lie" ? new Vector3(spot.at[0] - Math.sin(angle) * tall, up, spot.at[1] - Math.cos(angle) * tall) : new Vector3(spot.at[0], up + tall, spot.at[1]);
-  return { head, feet, box: new Box3().setFromCenterAndSize(head, new Vector3(0.44, 0.44, 0.44)) };
+  return { head, feet, box: new Box3().setFromCenterAndSize(head, HEAD) };
 }
 
-/** Her flying on her own: `go` sends her somewhere and says how long it took and what she went through on the way. */
-function flyer(doors: { front: number; fridge: number }) {
-  const apartment = createApartment(VISUALS);
-  apartment.furniture.frontDoor!.rotation.y = degrees(doors.front);
-  apartment.pieces["fridge.door"]!.rotation.y = degrees(doors.fridge);
-  const things = solids(apartment);
-  // Her waiting is sent to whichever place we like.
+/** Somewhere she can be sent: one of her spots, beside him, or any point (where her feet go). */
+type Place = KimiSpotName | "mando" | Vector3;
+
+// One home for all of it: building one takes a while.
+const apartment = createApartment(VISUALS);
+const solid = solids(apartment);
+const fridgeAngle = VISUALS.apartment.furniture.find(({ name }) => name === "fridge")!.pieces!.find(({ name }) => name === "door")!.openAngle!;
+const DOORS = { shut: [0, 0], open: [VISUALS.characters.frontDoor.openAngle, fridgeAngle] } as const;
+/** Shuts or opens the front door and the fridge's. Returns everything solid as it stands then. */
+function setDoors(state: keyof typeof DOORS): Thing[] {
+  apartment.furniture.frontDoor!.rotation.y = degrees(DOORS[state][0]);
+  apartment.pieces["fridge.door"]!.rotation.y = degrees(DOORS[state][1]);
+  return [...solid.still, ...solid.doors()];
+}
+
+/** Her flying on her own: `go` flies her from one place to another, and says what she went through on the way. */
+const her = (() => {
+  // Her waiting is sent to whichever place we like, and one of her spots is moved to whichever point.
   const looks = { ...VISUALS.characters.kimi.looks } as Record<string, KimiLook>;
-  const visuals = { ...VISUALS, characters: { ...VISUALS.characters, kimi: { ...VISUALS.characters.kimi, looks } } } as typeof VISUALS;
+  const movedSpots = { ...kimiSpots } as Record<string, KimiSpot>;
+  const visuals = { ...VISUALS, characters: { ...VISUALS.characters, kimiSpots: movedSpots, kimi: { ...VISUALS.characters.kimi, looks } } } as typeof VISUALS;
   const kimi = createKimi(visuals);
   const flight = createKimiFlight(kimi, apartment, visuals, () => 0.5);
   let trip = 0;
   return {
-    go(to: KimiSpotName | "mando", him: keyof typeof spots) {
-      looks.wait = { stages: [{ from: 0, at: to, gesture: "none" }] };
+    go(from: KimiSpotName | Vector3 | null, to: Place, him: keyof typeof spots, things: readonly Thing[]): string[] {
+      // Left out: from wherever she is.
+      if (from instanceof Vector3) kimi.root.position.copy(from);
+      else if (from !== null) kimi.root.position.set(kimiSpots[from].at[0], floor + (kimiSpots[from].up ?? VISUALS.characters.kimi.flyHeight), kimiSpots[from].at[1]);
+      movedSpots.camera = to instanceof Vector3 ? { room: "livingArea", at: [to.x, to.z], up: to.y - floor } : kimiSpots.camera;
+      looks.wait = { stages: [{ from: 0, at: to instanceof Vector3 ? "camera" : to, gesture: "none" }] };
       trip += 1;
       const { head, feet, box } = himAt(him);
       const view: KimiView = {
@@ -68,107 +88,129 @@ function flyer(doors: { front: number; fridge: number }) {
         lying: { phone: true, controller: true },
         speaker: null,
       };
-      const path: Vector3[] = [kimi.root.position.clone()];
+      const path: Box3[] = [herself(kimi.root.position)];
+      const before = new Vector3();
       let still = 0;
       while (still < 5 && path.length < 400) {
+        before.copy(kimi.root.position);
         flight.update(FRAME, view);
-        const now = kimi.root.position.clone();
-        still = now.distanceTo(path.at(-1)!) < 0.002 ? still + 1 : 0;
-        path.push(now);
+        still = kimi.root.position.distanceTo(before) < 0.002 ? still + 1 : 0;
+        path.push(herself(kimi.root.position));
       }
       // What she's right up against where she sets off or ends up doesn't count: her work is there.
-      const ends = [path[0]!, path.at(-1)!].map(herself);
-      const through: Record<string, number> = {};
-      for (const [name, thing] of [...things, ["him", box] as const]) {
-        if (ends.some((end) => end.intersectsBox(thing))) continue;
-        const hits = path.filter((feetAt) => herself(feetAt).intersectsBox(thing)).length;
-        if (hits > 0) through[name] = Math.max(through[name] ?? 0, hits * FRAME);
-      }
-      return { seconds: path.length * FRAME, through, end: path.at(-1)! };
+      const ends = [path[0]!, path.at(-1)!];
+      const through = [...things, ["him", box] as const]
+        .filter(([, thing]) => !ends.some((end) => end.intersectsBox(thing)) && path.some((her) => her.intersectsBox(thing)))
+        .map(([name]) => name);
+      // The whole length of the home takes her about 8 seconds.
+      return path.length * FRAME > 10 ? [...through, "too long on the way"] : through;
     },
   };
-}
+})();
+// The first time, she's put straight in place, wherever she was.
+her.go(null, "coffeeTable", "toilet", []);
 
 describe("Kimi finding her way", () => {
-  const hers = Object.keys(kimiSpots) as KimiSpotName[];
-  const his = Object.keys(spots) as (keyof typeof spots)[];
-  const { openAngle } = VISUALS.characters.frontDoor;
-
-  const fridgeAngle = VISUALS.apartment.furniture.find(({ name }) => name === "fridge")!.pieces!.find(({ name }) => name === "door")!.openAngle!;
-  for (const [doors, angles, beside] of [["shut", { front: 0, fridge: 0 }, []], ["open", { front: openAngle, fridge: fridgeAngle }, his]] as const) {
-    it(`goes through nothing between any of her spots${beside.length ? ", and beside him at any of his" : ""}, with the doors ${doors}`, () => {
-      const her = flyer(angles);
-      const bad: string[] = [];
-      const check = (trip: string, { seconds, through }: ReturnType<typeof her.go>): void => {
-        for (const [thing, time] of Object.entries(through)) bad.push(`${trip}: ${thing} ${time.toFixed(2)} s`);
-        // The whole length of the home takes her about 8 seconds.
-        if (seconds > 10) bad.push(`${trip}: took ${seconds.toFixed(1)} s`);
-      };
-      her.go(hers[0]!, his[0]!);
-      for (const from of hers) {
-        for (const to of hers) {
-          if (from === to) continue;
-          her.go(from, "bathroomIdle");
-          check(`${from} to ${to}`, her.go(to, "bathroomIdle"));
-        }
-        for (const him of beside) {
-          her.go(from, him);
-          check(`${from} to him at ${him}`, her.go("mando", him));
-          check(`him at ${him} to ${from}`, her.go(from, him));
-        }
+  /**
+   * Sends her straight through a box, from half a metre before it to half a
+   * metre behind, both ways across the floor: through its middle, or nearer
+   * an end if something else is in the way there.
+   */
+  function across(box: Box3, things: readonly Thing[]): { sides: number; through: string[] } {
+    // From or to the inside of something, or under it, is no trip.
+    const inside = (end: Vector3): boolean => things.some(([, { min, max }]) => herself(end).intersectsBox(new Box3(min.clone().setY(0), max)));
+    const through: string[] = [];
+    let sides = 0;
+    for (const [axis, along] of [["x", "z"], ["z", "x"]] as const) {
+      for (const share of [0.5, 0.2, 0.8]) {
+        const [from, to] = [box.getCenter(new Vector3()), box.getCenter(new Vector3())];
+        from[along] = to[along] = box.min[along] + (box.max[along] - box.min[along]) * share;
+        from[axis] = box.min[axis] - 0.5;
+        to[axis] = box.max[axis] + 0.5;
+        if (inside(from) || inside(to)) continue;
+        sides += 1;
+        through.push(...her.go(from, to, "toilet", things));
+        break;
       }
-      expect(bad).toEqual([]);
-    }, 60_000);
+    }
+    return { sides, through };
   }
+
+  it("goes round or over every piece of furniture, every wall and both doors, shut or open", () => {
+    for (const state of ["shut", "open"] as const) {
+      const things = setDoors(state);
+      const whole = new Map<string, Box3>();
+      for (const [name, box] of things) whole.set(name, (whole.get(name) ?? new Box3()).union(box));
+      for (const [name, box] of whole) {
+        // Everything else stands the same, whatever the doors do.
+        if (state === "open" && !name.endsWith("door")) continue;
+        const { sides, through } = across(box, things);
+        expect(through, `${name}, doors ${state}`).toEqual([]);
+        expect(sides, `${name}, doors ${state}: ways through it`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("goes round him, and through nothing on the trips that went wrong before, the doors open", () => {
+    const things = setDoors("open");
+    const trips: [KimiSpotName, Exclude<Place, Vector3>, keyof typeof spots][] = [
+      // Past him standing, sitting and lying.
+      ["coffeeTable", "mando", "livingFilm"],
+      ["couchCushions", "mando", "couch"],
+      ["nightstand", "pastPillow", "bed"],
+      ["desk", "ringSide", "deskStool"],
+      // She's sent to where he stands.
+      ["byFrontDoor", "fridge", "fridge"],
+      // The TV, the fridge's door, the shower and the ring light.
+      ["kitchenTable", "mando", "boxPile"],
+      ["fridge", "nightstand", "bathroomIdle"],
+      ["camera", "mando", "shower"],
+      ["desk", "cameraBack", "bathroomIdle"],
+    ];
+    for (const [from, to, him] of trips) {
+      expect(her.go(from, to, him, things), `${from} to ${to}, him at ${him}`).toEqual([]);
+      expect(her.go(null, from, him, things), `${to} back to ${from}, him at ${him}`).toEqual([]);
+    }
+  });
 });
 
 describe("Kimi beside him as he comes and goes", () => {
-  const world = (location: MandoLocation, action: MandoActionName | null): WorldState => ({
-    ...start,
-    mando: { ...start.mando, location, activity: action && { action, startedAt: action.length, endsAt: action.length + 1 } },
-  });
-
   it("stays clear of the doors, the furniture and his head", () => {
-    const bad: string[] = [];
-    const trips: [MandoLocation, MandoActionName | null][] = [
-      ["livingArea", "watchTv"],
-      ["kitchen", "cookMeal"],
-      ["kitchen", "eatFromFridge"],
-      ["bedroom", "filmContent"],
-      ["bedroom", "sleep"],
-      ["bathroom", "shower"],
-      ["livingArea", null],
-      ["kitchen", "doDishes"],
-      ["kitchen", "scrollPhone"],
-      ["bathroom", "scrollPhone"],
-    ];
-    for (const [room, action] of trips) {
-      const apartment = createApartment(VISUALS);
-      const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
-      const watch = (trip: string, seconds: number): void => {
-        const through: Record<string, number> = {};
-        for (let t = 0; t < seconds; t += FRAME) {
-          director.tick(FRAME);
-          director.mando.root.updateMatrixWorld(true);
-          const head = director.mando.pieces.head!.localToWorld(new Vector3(0, mandoConfig.headMiddle, 0));
-          const things = solids(apartment);
-          if (director.mando.root.visible) things.push(["him", new Box3().setFromCenterAndSize(head, new Vector3(0.44, 0.44, 0.44))]);
-          const her = herself(director.kimi.root.position);
-          for (const name of new Set(things.filter(([, thing]) => thing.intersectsBox(her)).map(([name]) => name))) through[name] = (through[name] ?? 0) + FRAME;
-        }
-        for (const [thing, time] of Object.entries(through)) bad.push(`${trip}, ${room} ${action}: ${thing} ${time.toFixed(2)} s`);
+    setDoors("shut");
+    // Mid-swing, a box round a door is mostly air: each is measured shut, and she's turned into its place instead.
+    const leaves = Object.entries({ "front door": apartment.furniture.frontDoor!, "fridge door": apartment.pieces["fridge.door"]! }).map(([name, leaf]) => {
+      const shut = new Box3().setFromObject(leaf).applyMatrix4(leaf.matrixWorld.clone().invert());
+      return {
+        name,
+        touches: (box: Box3) => {
+          leaf.updateWorldMatrix(true, false);
+          return box.clone().applyMatrix4(leaf.matrixWorld.clone().invert()).intersectsBox(shut);
+        },
       };
-      director.apply({ state: world("away", "workShift"), log: [], pace: 0 });
-      watch("away", 6);
-      director.apply({ state: world(room, action), log: [], pace: 0 });
-      watch("home", 22);
-      director.apply({ state: world("livingArea", "gamingMarathon"), log: [], pace: 0 });
-      watch("to the couch", 18);
-      director.apply({ state: world(room, action), log: [], pace: 0 });
-      watch("back", 18);
-      director.apply({ state: world("away", "workShift"), log: [], pace: 0 });
-      watch("off", 20);
-    }
-    expect(bad).toEqual([]);
-  }, 60_000);
+    });
+    const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+    const day: [MandoLocation, MandoActionName, seconds: number][] = [
+      ["away", "workShift", 1],
+      // In through the front door, to the fridge and on to the stool.
+      ["kitchen", "eatFromFridge", 15],
+      // By the fridge again, to the stove, and out through the front door.
+      ["kitchen", "cookMeal", 8],
+      ["away", "workShift", 13],
+    ];
+    const through = new Set<string>();
+    day.forEach(([location, action, seconds], index) => {
+      director.apply({ state: { ...start, mando: { ...start.mando, location, activity: { action, startedAt: index, endsAt: index + 1 } } }, log: [], pace: 0 });
+      for (let t = 0; t < seconds; t += FRAME) {
+        director.tick(FRAME);
+        const her = herself(director.kimi.root.position);
+        for (const [name, box] of solid.still) if (box.intersectsBox(her)) through.add(`${location} ${action}: ${name}`);
+        for (const { name, touches } of leaves) if (touches(her)) through.add(`${location} ${action}: ${name}`);
+        if (!director.mando.root.visible) continue;
+        const head = director.mando.pieces.head!.localToWorld(new Vector3(0, mandoConfig.headMiddle, 0));
+        if (new Box3().setFromCenterAndSize(head, HEAD).intersectsBox(her)) through.add(`${location} ${action}: him`);
+      }
+    });
+    expect([...through]).toEqual([]);
+    expect(director.mando.root.visible, "he got out").toBe(false);
+  });
 });

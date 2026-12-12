@@ -184,7 +184,9 @@ describe("Kimi carrying things", () => {
   };
   const phones = (director: Director): string[] => {
     const seen = ["phoneOnNightstand", "phoneOnCouchArm", "carriedPhone"].filter((name) => director.group.getObjectByName(name)!.visible);
-    return director.mando.pieces.phone!.visible ? [...seen, "in his hand"] : seen;
+    let inHand = false;
+    director.mando.root.traverse((each) => (inHand ||= each.name === "prop:phone" && each.visible));
+    return inHand ? [...seen, "in his hand"] : seen;
   };
 
   it("takes his work clothes from the bed to the front door, and they stay there", () => {

@@ -1586,8 +1586,8 @@ const KIMI_SPOTS = {
   // Round the ring light (her `hops` are measured from here), and backed off from it to the right to see how it looks.
   camera: { room: "bedroom", at: [-1.3, -2.4], up: 0.9, towards: [-1.3, -2.4] },
   cameraBack: { room: "bedroom", at: [-0.72, -2.72], up: 1, towards: [-1.3, -2.4] },
-  // The end of the desk nearest the audience: at the other end the ring light would hide her.
-  desk: { room: "bedroom", at: [-1.62, -2.12], up: 0.89, facing: 36 },
+  // The far end of the desk, to the right of the ring light as the audience sees it: at the near end she'd be in front of Mando when he sits there.
+  desk: { room: "bedroom", at: [-1.35, -3], up: 0.89, facing: 36 },
   // Beside the ring light, at its top right as the audience sees it.
   ringSide: { room: "bedroom", at: [-0.95, -2.78], up: 1, towards: [-1.3, -2.56] },
   // Before the fridge, out of its door's way, and the clear bit of the island between the stove and the sink.
@@ -2130,8 +2130,8 @@ export interface KimiThing {
 const KIMI_THINGS = {
   // While she writes.
   notePaper: { at: [3.5, 0.785, -3.32], turn: [0, 25, 0], parts: [{ shape: "box", size: [0.22, 0.01, 0.16], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
-  planPaper: { at: [-1.53, 0.775, -1.99], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.24, 0.01, 0.19], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
-  ideaPaper: { at: [-1.53, 0.775, -1.99], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.18, 0.012, 0.18], round: 0.005, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
+  planPaper: { at: [-1.26, 0.775, -2.87], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.24, 0.01, 0.19], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
+  ideaPaper: { at: [-1.26, 0.775, -2.87], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.18, 0.012, 0.18], round: 0.005, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
   // The meal on the island while she works on it: its lid lying beside it, then on.
   mealOpen: {
     at: [0.86, 0.7, -1.95],
@@ -2154,7 +2154,7 @@ const KIMI_THINGS = {
   },
   // Her plan for the day: a sheet on a little clip on the desk, with three blue lines.
   planSheet: {
-    at: [-1.4, 0.77, -1.95],
+    at: [-1.27, 0.77, -2.88],
     turn: [0, 36, 0],
     parts: [
       { shape: "box", size: [0.12, 0.03, 0.06], round: 0.012, at: [0, 0.015, 0], color: GADGET },
@@ -2546,6 +2546,8 @@ const CHARACTERS = {
       clearance: 0.7,
       /** How far Mando reaches from the line between the middle of his head and his feet. */
       himself: 0.26,
+      /** How much more room a door takes up while it swings. */
+      swingRoom: 0.1,
       /** How quickly she swings round to a new way, in times her `catchUp`: 4 or more, or she'd overshoot. */
       turns: 4,
       /** Metres per second she gets out of the way of a swinging door. */

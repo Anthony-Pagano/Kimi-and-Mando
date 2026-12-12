@@ -23,7 +23,7 @@ export interface KimiSteering {
 const AXES = ["x", "y", "z"] as const;
 
 export function createKimiSteering(apartment: Apartment, visuals: Visuals): KimiSteering {
-  const { size, margin, tries, clearance, himself } = visuals.characters.kimi.steering;
+  const { size, margin, tries, clearance, himself, swingRoom } = visuals.characters.kimi.steering;
   const floor = visuals.apartment.floorThickness;
 
   // --- What's solid ------------------------------------------------------------
@@ -33,25 +33,36 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
     box.min.y = 0;
     return box;
   };
-  const doors = [
-    apartment.furniture.frontDoor!,
-    ...visuals.apartment.furniture.flatMap(({ name, pieces = [] }) => pieces.filter((piece) => piece.on === "hinge").map((piece) => apartment.pieces[`${name}.${piece.name}`]!)),
-  ];
+  const frontDoor = apartment.furniture.frontDoor!;
+  /** Cupboards with a door: the fridge. */
+  const cupboards = visuals.apartment.furniture.flatMap(({ name, pieces = [] }) =>
+    pieces.filter((piece) => piece.on === "hinge").map((piece) => ({ body: apartment.furniture[name]!, door: apartment.pieces[`${name}.${piece.name}`]! })),
+  );
+  const doors = [frontDoor, ...cupboards.map(({ door }) => door)];
   const switchable = new Set(Object.values(apartment.pieces));
   const lights = new Set<Object3D>(Object.values(apartment.lights));
   apartment.group.updateMatrixWorld(true);
+  // A cupboard is one box, its door shut: as two that touch, each would send her round into the other.
+  const shut = cupboards.map(({ body, door }) => {
+    const angle = door.rotation.y;
+    door.rotation.y = 0;
+    const box = measure(body);
+    door.rotation.y = angle;
+    door.updateWorldMatrix(true, true);
+    return box;
+  });
   // These never move, so they're measured once. A flat thing (the rug) is in nobody's way.
-  const still = [
-    ...Object.values(apartment.furniture).filter((piece) => !doors.includes(piece)).flatMap((piece) => piece.children),
+  const parts = [
+    ...Object.values(apartment.furniture).filter((piece) => piece !== frontDoor).flatMap((piece) => piece.children),
     ...apartment.walls.children.flatMap((wall) => wall.children),
-  ]
-    .filter((part) => !switchable.has(part) && !lights.has(part))
-    .map((part) => measure(part))
+  ].filter((part) => !switchable.has(part) && !lights.has(part));
+  const still = [...shut, ...parts.map((part) => measure(part))]
     .filter((box) => box.max.y > floor + margin)
     // What's all inside something bigger (a table's legs, once its top reaches the floor) changes nothing.
     .filter((box, index, all) => !all.some((other, at) => at !== index && other.containsBox(box) && !(box.containsBox(other) && index < at)));
   const doorBoxes = doors.map((door) => measure(door));
   const doorAngles = doors.map((door) => door.rotation.y);
+  const swinging = doors.map(() => false);
   const him = new Box3();
   const moving: Box3[] = [...doorBoxes];
   const solid: Box3[] = [...still, ...moving];
@@ -102,7 +113,8 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
       if (!crosses(from, to, box, 1)) continue;
       const share = shareFor(from, goal, box);
       const hit = share > 0 && crosses(from, to, box, share);
-      if (hit && hit.enter < soonest) [first, soonest] = [box, hit.enter];
+      // Of two that start at the same place, the first: a cupboard, rather than its shut door.
+      if (hit && hit.enter < soonest - 1e-6) [first, soonest] = [box, hit.enter];
     }
     return first;
   }
@@ -144,32 +156,46 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
     });
   }
 
-  /** Moves a point out of a box by the shortest way that isn't down. Doors get all the room she needs, as they swing; the rest a little less. */
+  /** The room she keeps from something that's come near her, as a share of her size. Doors get all of it, as they swing. */
+  const keeps = (box: Box3): number => (doorBoxes.includes(box) ? 1 : clearance);
+
+  /**
+   * Moves a point out of a box, sideways or up: the shortest way that isn't
+   * into something else, as when he stands at the fridge and its door opens
+   * with her between them. If there's none, the shortest way.
+   */
   function leave(at: Vector3, box: Box3): boolean {
-    const share = doorBoxes.includes(box) ? 1 : clearance;
+    const share = keeps(box);
     if (room(at, box) >= share) return false;
-    const ways = [
+    const ways = ([
       ["x", box.min.x - grow.min.x * share],
       ["x", box.max.x + grow.max.x * share],
       ["z", box.min.z - grow.min.z * share],
       ["z", box.max.z + grow.max.z * share],
       ["y", box.max.y + grow.max.y * share],
-    ] as const;
-    const [axis, to] = ways.reduce((best, way) => (Math.abs(way[1] - at[way[0]]) < Math.abs(best[1] - at[best[0]]) ? way : best));
+    ] as const).toSorted((one, other) => Math.abs(one[1] - at[one[0]]) - Math.abs(other[1] - at[other[0]]));
+    const free = ([axis, to]: (typeof ways)[number]): boolean => {
+      point.copy(at)[axis] = to;
+      return solid.every((other) => other === box || room(point, other) >= keeps(other) - 1e-6);
+    };
+    const [axis, to] = ways.find(free) ?? ways[0]!;
     at[axis] = to;
     return true;
   }
 
+  const point = new Vector3();
   const aim = new Vector3();
 
   return {
     look(mando) {
       doors.forEach((door, index) => {
-        // Most of the time a door stands still.
-        if (door.rotation.y === doorAngles[index]) return;
-        doorAngles[index] = door.rotation.y;
+        // Most of the time a door stands still. One that's swinging gets more room, as it'll be further on by the time she has moved.
+        const swings = door.rotation.y !== doorAngles[index];
+        if (!swings && !swinging[index]) return;
+        [doorAngles[index], swinging[index]] = [door.rotation.y, swings];
         door.updateWorldMatrix(true, true);
-        measure(door, doorBoxes[index]);
+        const box = measure(door, doorBoxes[index]);
+        if (swings) box.expandByScalar(swingRoom);
       });
       const known = moving.includes(him);
       if (mando) {

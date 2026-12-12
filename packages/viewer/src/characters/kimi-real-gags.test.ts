@@ -6,7 +6,7 @@
 import type { MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Matrix4, Mesh, Vector3, type Box3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
-import { KIMI_GESTURE_PARTS, VISUALS, type KimiActionGag, type KimiLook } from "../config/visuals";
+import { KIMI_GESTURE_PARTS, VISUALS, type KimiActionGag, type KimiLook, type Visuals } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createDirector, type Director } from "./director";
@@ -18,6 +18,8 @@ const HOUR = 3_600_000;
 const SLOW = 300_000;
 const morning: WorldState = { ...mockStartState(Date.parse(VISUALS.mock.firstMidnight)), items: { phone: "withMando", controller: "livingArea" } };
 const apartment = createApartment(VISUALS);
+/** The real config, but only with what can be seen here: he stays home, so the scenes of his cloud (which take longer to build than all the rest of the page) aren't there, nor are the things of his own gags. */
+const AT_HOME: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {} }, cloud: { ...VISUALS.cloud, scenes: {} } };
 const { holds, things, gestures, looks } = VISUALS.characters.kimi;
 const gags = Object.entries(VISUALS.gags.kimiHome as Readonly<Record<string, KimiActionGag>>);
 /** Where he does what a gag may go with. */
@@ -35,7 +37,7 @@ function opened({ during, part = 0 }: KimiActionGag, his: MandoActionName | null
   const { stages } = looks[during] as KimiLook;
   const [from, to] = [stages[part]!.from, stages[part + 1]?.from ?? 1];
   const done = from + (to - from) * 0.3;
-  const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+  const director = createDirector(apartment, AT_HOME, { random: () => 0.5 });
   const state: WorldState = {
     ...morning,
     mando: { ...morning.mando, location: (his && ROOMS[his]) ?? "livingArea", activity: his && { action: his, startedAt: time - HOUR, endsAt: time + HOUR } },
@@ -88,7 +90,8 @@ function inside(director: Director): string[] {
 /** Plays the gag once with him doing this, and checks every frame of it. False if it never came: there's no room for it there. */
 function plays(name: string, gag: KimiActionGag, his: MandoActionName | null): boolean {
   const director = opened(gag, his);
-  for (let t = 0; t < 4; t += FRAME) director.tick(FRAME);
+  // Nothing is looked at yet, so fewer frames will do.
+  for (let t = 0; t < 4; t += 2 * FRAME) director.tick(2 * FRAME);
   const before = seen(director);
   director.playGag(name);
   const where = (out: Vector3): Vector3 => director.kimi.pieces.body!.getWorldPosition(out);

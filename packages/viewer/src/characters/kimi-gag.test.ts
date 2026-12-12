@@ -23,7 +23,7 @@ function withGag(gag: Partial<KimiActionGag>, gesture: KimiGesture = {}): Visual
   const { characters, gags } = VISUALS;
   const gestures = { ...characters.kimi.gestures, poke: gesture } as Readonly<Record<KimiGestureName, KimiGesture>>;
   const kimiHome: Record<string, KimiActionGag> = { tried: { during: "wait", seconds: 3, gesture: "poke", ...gag } };
-  return { ...VISUALS, characters: { ...characters, kimi: { ...characters.kimi, gestures } }, gags: { ...gags, mandoHome: {}, kimiHome } };
+  return { ...VISUALS, characters: { ...characters, kimi: { ...characters.kimi, gestures } }, gags: { ...gags, mandoHome: {}, kimiHome }, cloud: { ...VISUALS.cloud, scenes: {} } };
 }
 function opened(visuals: Visuals, location: MandoLocation, action: MandoActionName | null): Director {
   const { time } = morning;

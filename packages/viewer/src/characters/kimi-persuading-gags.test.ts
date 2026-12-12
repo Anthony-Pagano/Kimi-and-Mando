@@ -6,7 +6,7 @@
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Box3, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { VISUALS, type KimiGesture } from "../config/visuals";
+import { VISUALS, type KimiGesture, type Visuals } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createDirector, type Director } from "./director";
@@ -22,6 +22,8 @@ const { gestures, gagRoom } = characters.kimi;
 const mine = Object.entries(gags.kimiHome).filter(([, { during }]) => ACTIONS.includes(during));
 const morning = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
 const apartment = createApartment(VISUALS);
+/** The real config without the scenes of his cloud: he stays home here, and building them takes longer than all the rest of a page. */
+const AT_HOME: Visuals = { ...VISUALS, cloud: { ...VISUALS.cloud, scenes: {} } };
 
 /** Where her gesture has her, `seconds` into it. */
 function offsetsAt(gesture: KimiGesture, seconds: number) {
@@ -39,7 +41,7 @@ function opened(name: string, location: MandoLocation, action: MandoActionName |
     mando: { ...morning.mando, location, activity: action && { action, ...times } },
     kimi: { ...morning.kimi, activity: { action: gags.kimiHome[name]!.during, ...times, words: "" } },
   };
-  const director = page ?? createDirector(apartment, VISUALS, { random: () => 0.5 });
+  const director = page ?? createDirector(apartment, AT_HOME, { random: () => 0.5 });
   director.apply({ state, log: [], pace: 0 });
   director.playGag(name);
   return director;

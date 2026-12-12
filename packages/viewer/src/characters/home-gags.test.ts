@@ -20,8 +20,10 @@ const { time } = morning;
 const apartment = createApartment(VISUALS);
 const { atHome } = VISUALS.gags;
 
-/** The real config, but with only these gags at home. */
-const withGags = (mandoHome: Record<string, MandoGag>, kimiHome: Record<string, KimiActionGag> = {}): Visuals => ({ ...VISUALS, gags: { ...VISUALS.gags, mandoHome, kimiHome } });
+/** The real config, but with only these gags at home, and without the scenes of his cloud: building them takes longer than all the rest of a page. */
+const withGags = (mandoHome: Record<string, MandoGag>, kimiHome: Record<string, KimiActionGag> = {}): Visuals => ({ ...VISUALS, gags: { ...VISUALS.gags, mandoHome, kimiHome }, cloud: { ...VISUALS.cloud, scenes: {} } });
+/** The same with those scenes, for when he goes out. */
+const goingOut = (visuals: Visuals): Visuals => ({ ...visuals, cloud: VISUALS.cloud });
 const CHEERS: MandoGag = { during: "watchTv", seconds: 1.6, clip: "cheer", face: "excited" };
 const SLUMPS: MandoGag = { during: "watchTv", seconds: 3, clip: "slump", holds: [{ prop: "fork", hand: "right" }] };
 const NODS: KimiActionGag = { during: "wait", seconds: 2, gesture: "proudLoop" };
@@ -263,7 +265,7 @@ describe("gags at home", () => {
     const visuals = withGags({ slumps: SLUMPS }, { pokes: POKES });
     for (const [what, next] of Object.entries(nexts)) {
       for (const name of ["slumps", "pokes"]) {
-        const director = opened(visuals, TV);
+        const director = opened(what === "he goes out" ? goingOut(visuals) : visuals, TV);
         until(director, name);
         director.apply(next);
         // Nothing of it is left to see, even before the next frame.
@@ -430,7 +432,7 @@ describe("gags at home", () => {
   }, 300_000);
 
   it("has hers while he's out too, if it isn't beside him that she does it", () => {
-    const visuals = withGags({}, { admires: { during: "makePlan", seconds: 3, gesture: "admire" }, nods: { ...NODS, during: "talkToMando" } });
+    const visuals = goingOut(withGags({}, { admires: { during: "makePlan", seconds: 3, gesture: "admire" }, nods: { ...NODS, during: "talkToMando" } }));
     expect(play(opened(visuals, world("away", "groceryRun", { kimi: "makePlan" })), 60).map(({ name }) => name)).toContain("admires");
     // (He has gags of his own meanwhile, in his cloud.)
     expect(play(opened(visuals, world("away", "groceryRun", { kimi: "talkToMando" })), 60).filter(({ who }) => who === "kimi")).toEqual([]);

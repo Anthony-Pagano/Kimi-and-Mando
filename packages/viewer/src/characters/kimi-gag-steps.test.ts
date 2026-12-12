@@ -17,8 +17,9 @@ const HOUR = 3_600_000;
 const morning: WorldState = { ...mockStartState(Date.parse(VISUALS.mock.firstMidnight)), items: { phone: "withMando", controller: "livingArea" } };
 const apartment = createApartment(VISUALS);
 
+/** With only this gag, and without the scenes of his cloud: he stays home here, and building them takes longer than all the rest of a page. */
 function withGag(gag: Partial<KimiActionGag> & Pick<KimiActionGag, "during">): Visuals {
-  return { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {}, kimiHome: { tried: { seconds: 3, gesture: "admire", ...gag } } } };
+  return { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {}, kimiHome: { tried: { seconds: 3, gesture: "admire", ...gag } } }, cloud: { ...VISUALS.cloud, scenes: {} } };
 }
 /** The page with her at the action the gag is for, `done` of the way through it, and him asleep in bed (or at something else). */
 function opened(visuals: Visuals, { done = 0.1, his = "sleep" as "sleep" | "watchTv" | "gamingMarathon", items = morning.items } = {}): Director {

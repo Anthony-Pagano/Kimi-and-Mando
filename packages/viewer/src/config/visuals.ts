@@ -2589,7 +2589,7 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
   "hangsUpsideDown", "drawsPlan", "clapsAway", "deflates", "tapsCross",
   // Her gags while she works on him (`KIMI_PERSUADING_GAGS`).
-  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver",
+  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver", "pomPoms", "dizzyLoop", "oneSpark",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3813,6 +3813,74 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "roll", by: 12, shape: "swing", lasts: 0.6, times: 2, after: 5.6 },
       { part: "pitch", by: -14, shape: "hold", lasts: 1.2, snap: 0.2, after: 6 },
       { part: "nod", by: -18, shape: "hold", lasts: 1.2, snap: 0.2, after: 6 },
+    ],
+  },
+  // Praise 1. Two puffs of smoke, one for each wing, and a routine: left, right, left, right, a jump with a spin in it, and the last pose, held for as long as it takes.
+  pomPoms: {
+    wingSwing: 0,
+    bob: 0,
+    moves: [
+      { part: "pitch", by: 16, shape: "loop", lasts: 0.6 },
+      { part: "wingLift", by: 15, shape: "hold", lasts: 6.6, snap: 0.3 },
+      { part: "wingsApart", by: 55, shape: "swing", lasts: 2, times: 2, after: 0.8 },
+      { part: "roll", by: -18, shape: "swing", lasts: 2, times: 2, after: 0.8 },
+      { part: "side", by: 0.14, shape: "swing", lasts: 2, times: 2, after: 0.8 },
+      { part: "up", by: 0.12, shape: "loop", lasts: 2, times: 4, after: 0.8 },
+      { part: "up", by: -0.12, shape: "loop", lasts: 0.4, after: 2.8 },
+      { part: "stretch", by: -0.2, shape: "loop", lasts: 0.4, after: 2.8 },
+      { part: "up", by: 0.5, shape: "loop", lasts: 0.9, after: 3.1 },
+      { part: "spin", by: 360, shape: "turn", lasts: 0.8, after: 3.15 },
+      { part: "wingLift", by: 45, shape: "hold", lasts: 1, snap: 0.15, after: 3.15 },
+      // The last pose: one wing up, the other out.
+      { part: "roll", by: -20, shape: "hold", lasts: 2.2, snap: 0.12, back: 0.4, after: 4 },
+      { part: "wingsApart", by: 50, shape: "hold", lasts: 2.2, snap: 0.12, back: 0.4, after: 4 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 2.2, snap: 0.12, back: 0.4, after: 4 },
+      { part: "headTurn", by: -50, shape: "hold", lasts: 1, snap: 0.12, after: 4.9 },
+    ],
+  },
+  // Praise 2. A double loop, just for him! She comes out of it with the room going round, rolling about like a boat. There: wings up, ta-da! To the wall. She looks for him, one side, the other. Oh. Round she goes.
+  dizzyLoop: {
+    wingSwing: 0.4,
+    bob: 0,
+    moves: [
+      { part: "up", by: -0.1, shape: "hold", lasts: 0.5, snap: 0.3, back: 0.1 },
+      { part: "stretch", by: -0.2, shape: "hold", lasts: 0.5, snap: 0.3, back: 0.1 },
+      { part: "up", by: 0.5, shape: "loop", lasts: 1.5, after: 0.45 },
+      { part: "pitch", by: -720, shape: "turn", lasts: 1.4, after: 0.5 },
+      // Dizzy: all of her rolls, and bit by bit she comes round the wrong way.
+      { part: "roll", by: 30, shape: "swing", lasts: 2.1, times: 2, after: 1.9 },
+      { part: "headTilt", by: 34, shape: "swing", lasts: 2.1, times: 3, after: 1.9 },
+      { part: "side", by: 0.1, shape: "swing", lasts: 2.1, times: 2, after: 1.9 },
+      { part: "wingLift", by: -35, shape: "hold", lasts: 2, snap: 0.3, back: 0.2, after: 1.9 },
+      { part: "spin", by: 165, shape: "hold", lasts: 4.1, snap: 1.8, back: 0.35, after: 2.1 },
+      // Ta-da.
+      { part: "up", by: 0.14, shape: "hold", lasts: 1.9, snap: 0.15, back: 0.2, after: 4.1 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 1.9, snap: 0.15, back: 0.2, after: 4.1 },
+      { part: "wingLift", by: 30, shape: "hold", lasts: 1.9, snap: 0.15, back: 0.2, after: 4.1 },
+      { part: "headTurn", by: 65, shape: "swing", lasts: 0.9, after: 5.1 },
+      // Oh.
+      { part: "up", by: 0.16, shape: "loop", lasts: 0.4, after: 6 },
+      { part: "headTurn", by: -50, shape: "hold", lasts: 0.9, snap: 0.15, after: 6.4 },
+      { part: "wingLift", by: 28, shape: "hold", lasts: 0.9, snap: 0.15, after: 6.4 },
+    ],
+  },
+  // Praise 3. A firework, just for him. She crouches, shaking like a fuse; up she shoots, spinning; and at the top: one very small spark. She shows it off with both wings as if it filled the sky.
+  oneSpark: {
+    wingSwing: 0.3,
+    bob: 0,
+    moves: [
+      { part: "up", by: -0.16, shape: "hold", lasts: 1.5, snap: 0.4, back: 0.1 },
+      { part: "stretch", by: -0.22, shape: "hold", lasts: 1.5, snap: 0.4, back: 0.1 },
+      { part: "side", by: 0.02, shape: "swing", lasts: 1, times: 9, after: 0.45 },
+      { part: "up", by: 0.72, shape: "hold", lasts: 4.6, snap: 0.45, back: 1.3, after: 1.45 },
+      { part: "spin", by: 720, shape: "turn", lasts: 0.7, after: 1.4 },
+      { part: "stretch", by: 0.35, shape: "loop", lasts: 0.6, after: 1.4 },
+      { part: "wingFold", by: 70, shape: "hold", lasts: 0.65, snap: 0.1, after: 1.4 },
+      // Nothing, for a moment. Then the spark, and her wings out to it.
+      { part: "nod", by: -26, shape: "hold", lasts: 2.6, snap: 0.2, after: 2.2 },
+      { part: "pitch", by: -12, shape: "hold", lasts: 3, snap: 0.3, after: 2.9 },
+      { part: "wingLift", by: 28, shape: "hold", lasts: 3, snap: 0.3, after: 2.9 },
+      { part: "headTurn", by: -55, shape: "hold", lasts: 1.2, snap: 0.2, after: 4.3 },
     ],
   },
 };
@@ -6139,6 +6207,10 @@ export interface KimiGagStep {
 }
 /** Smoke, as she breathes it: lilac-grey, with enough light of its own to show against the walls. */
 const SMOKE = { color: "#B7AECF", glow: "#4A4264" };
+/** A loose ball of smoke about as big as her head, for each wing. */
+const SMOKE_POM: readonly Part[] = [
+  [0, 0, 0, 0.075], [0.055, 0.03, 0.02, 0.05], [-0.05, 0.035, 0.01, 0.052], [0.01, 0.065, -0.02, 0.048], [0.035, -0.045, 0.02, 0.05], [-0.04, -0.04, 0.02, 0.05], [0, 0, 0.06, 0.05],
+].map(([x, y, z, radius]): Part => ({ shape: "sphere", radius: radius!, at: [x!, y!, z!], color: "#E9A9D0", glow: "#5E2F4C" }));
 
 /** Her gags while she works on him: waiting, talking, praising, guilt and his failures. */
 const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
@@ -6205,6 +6277,29 @@ const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
     ],
   },
   tipsOver: { during: "talkToMando", seconds: 7.4, gesture: "tipsOver", turned: 126, steps: [{ after: 0, effects: [] }] },
+  // --- Praising ---
+  pomPoms: {
+    during: "encourageOrPraise", seconds: 6.8, gesture: "pomPoms", turned: 126, steps: [{ after: 0, effects: [] }],
+    things: Object.fromEntries((["leftWing", "rightWing"] as const).map((on) => [on, { parts: SMOKE_POM, keys: [
+      { at: 0.3, on, to: [0, 0, 0], size: [0, 0, 0] },
+      { at: 0.7, on, to: [0, 0, 0], size: [1, 1, 1] },
+      { at: 6.2, on, to: [0, 0, 0], size: [1, 1, 1] },
+      { at: 6.4, on, to: [0, 0, 0], size: [1.4, 1.4, 1.4] },
+      { at: 6.5, on, to: [0, 0, 0], size: [0, 0, 0] },
+    ] }])),
+  },
+  dizzyLoop: { during: "encourageOrPraise", seconds: 7.5, gesture: "dizzyLoop", turned: 126, steps: [{ after: 0, effects: [] }] },
+  oneSpark: {
+    during: "encourageOrPraise", seconds: 7, gesture: "oneSpark", turned: 126, steps: [{ after: 0, effects: [] }],
+    // One twinkle, gone in a moment. She goes on showing where it was.
+    things: { spark: { parts: [90, 0].map((turn): Part => ({ shape: "capsule", radius: 0.016, length: turn ? 0.075 : 0.12, at: [0, 0, 0], turn: [0, 0, turn], color: "#FFD23F", glow: "#E0A010" })), keys: [
+      { at: 2.75, on: "place", to: [0.02, 1.38, 0.05], size: [0, 0, 0] },
+      { at: 2.85, on: "place", to: [0.02, 1.38, 0.05], size: [1.3, 1.3, 1.3] },
+      { at: 3.05, on: "place", to: [0.02, 1.38, 0.05], size: [0.8, 0.8, 0.8] },
+      { at: 3.6, on: "place", to: [0.02, 1.33, 0.05], size: [0.7, 0.7, 0.7], turn: [0, 0, 40] },
+      { at: 3.8, on: "place", to: [0.02, 1.3, 0.05], size: [0, 0, 0], turn: [0, 0, 60] },
+    ] } },
+  },
 };
 // --- The little things in those gags ---
 /** The note she has written, held up for a look, and the red cross she puts through it. */

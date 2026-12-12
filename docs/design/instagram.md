@@ -162,6 +162,11 @@ In live mode, real numbers replace the dice. In practice mode the dice stay, wit
 ## What changes in the project
 
 - **World state:** drafts and posted videos replace the `unpostedVideos` and `ideaVideos` counts. Old saves are refused, as the project already does when the save's shape changes.
+- **What `main` already does about videos** (`de48a52`, `fa10ce3`), which drafts must keep:
+  - Kimi can't write a content idea while he's filming or has a video waiting to be posted, so the same goes for a draft waiting to be posted.
+  - In both memories, "filmed and posted a video" takes the place of the filming. With drafts it must follow the draft he chose, and a binned draft is no longer remembered as waiting.
+  - Posting is remembered straight away, and the result is added to it 48 hours later. Otherwise he'd go on thinking about a video he has already posted.
+  - Of the five results, big and viral are key moments; the rest are routine.
 - **World rules** stay free of AI and network calls. Writing scripts belongs with the agents; making and uploading videos belongs with the server.
 - **Viewer protocol:** new fields and events, so its version goes up, with new samples.
 - **Numbers** go in `packages/sim/src/config/dials.ts` and `dials.md`. Addresses, retries and caps go in the server's settings.

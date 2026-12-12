@@ -76,9 +76,9 @@ export interface Cloud {
   warmUp(renderer: Drawer): void;
 }
 
-/** How much of a window's top corners his needs (left) and his followers, coins and rent (right) take up, in a window this wide. */
-export function topCorners(width: number, { cloud: { place: { corners } } }: Visuals) {
-  return width < corners.narrow ? corners.small : corners.wide;
+/** How much of a window's top corners his needs (left) and his followers, coins and rent (right) take up, in a window this big. */
+export function topCorners(width: number, height: number, { cloud: { place: { corners } } }: Visuals) {
+  return width < corners.narrow || height < corners.low ? corners.small : corners.wide;
 }
 
 /**
@@ -88,7 +88,7 @@ export function topCorners(width: number, { cloud: { place: { corners } } }: Vis
  */
 export function cloudPlace(width: number, height: number, visuals: Visuals): { readonly x: number; readonly y: number; readonly width: number } {
   const { right, wall, foot, top, ends, most, spare, clear } = visuals.cloud.place;
-  const { needs, counts } = topCorners(width, visuals);
+  const { needs, counts } = topCorners(width, height, visuals);
   const { height: home, lower } = homeIn(width, height, visuals);
   /** How high its middle is, so far from the left. */
   const over = (x: number, size: number): number => height / 2 + lower - home * (wall.up + wall.rises * (right - (x - width / 2) / home)) - foot * size;

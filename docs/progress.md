@@ -223,7 +223,6 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - What's on is decided by one small function of the world (`src/characters/room-now.ts`), and shows only once he has settled at the spot. The studio page (`/studio.html`) shows it all too.
   - Left for later: the phone's glow and screen (its clips are being redone), and the final tuning of how each effect reads from the default camera (the furniture and camera are about to move).
   - The new lights make each frame about a third slower to draw, measured with software drawing (290 to 390 ms); not measured on a real graphics card yet.
-  - On the couch, one arm pokes through the back while he naps; that belongs to the lying-down clip.
 
 - Actions, milestone 1b, after its review (2026-12-12): lights that are off no longer cost drawing time, and the first use of one no longer freezes the picture (the page starts slower instead); the TV repaints 18 times a second, not every frame; starting something else drops his trip to the fridge; the fridge is empty when there are no meals; steam is soft puffs, not see-through balls.
 
@@ -256,6 +255,13 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Walking beside him, she keeps out of his head: if a wall or a piece of furniture would push her into it, she goes over it.
   - No new lights. Tests check the order of every action's parts, that nothing shows twice, and that the audience can see her at every spot.
   - Known: her face is too small to read from the audience's camera, so only her shape and place tell her talks apart. If he's in the way of the fridge's door it stays shut, and she reaches at a shut fridge.
+
+- Looks, round 4: how he gets from one thing to the next, and his moving boxes (2026-12-12, waiting for review). Spec: `plans/2026-12-12-viewer-room-and-flow.md`, part 1 and 2.2.
+  - His feet stand still on the floor as he walks: over the whole made-up day, the standing foot moves at 0.14 m/s (middle value), down from 0.53. He's on the move for 173 s of it, down from 199.
+  - He hops on and off everything he sits or lies on (`src/characters/mando-moves.ts`), and finishes a hop before he goes anywhere else. Tests walk him between every two spots: he's never inside the couch or bed at floor height, and never moves in jumps.
+  - He takes things with him: his food from the fridge, the mop from room to room, the controller from the table. Moving out, each box lands on a pile by the front door.
+  - The made-up day gives the shower, the fridge meal and the noodles more time, so he's seen doing them after the walk.
+  - Known: as he lies back, Kimi crosses in front of his face for a moment on her way to her place above him. On the stools his back is to the audience for about half a second. Walking close by the couch or the coffee table, a foot or thigh can brush it by a few centimetres.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

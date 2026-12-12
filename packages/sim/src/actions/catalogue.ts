@@ -69,6 +69,11 @@ export function effect(action: MandoActionName, key: EffectKey): number {
   return dial(action)[key] ?? 0;
 }
 
+/** What the action costs him in coins, paid as it starts; 0 if it's free or earns him something. */
+export function actionPrice(action: MandoActionName): number {
+  return Math.max(0, -effect(action, "coins"));
+}
+
 /** The action's own boredom rate per hour, if it has one (it replaces the idle rate). */
 export function boredomRate(action: MandoActionName): number | undefined {
   return dial(action).boredomPerHour;

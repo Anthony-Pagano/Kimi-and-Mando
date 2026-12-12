@@ -1,15 +1,16 @@
 // Mando's view of the world: the values that fill the {{placeholders}} in
 // prompts/mando.md. See docs/design/brain-loop.md, "What goes into each prompt"
-// and "Privacy rules". Mando never sees luck, fortune or Kimi's points or
-// costs, and never learns an item was hidden: he only notices he can't find it.
+// and "Privacy rules". He sees what his own actions cost him in coins. He never
+// sees luck, fortune, Kimi's points or what hers cost, and never learns an
+// item was hidden: he only notices he can't find it.
 
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
-import { checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor } from "@kimi-mando/sim";
+import { actionPrice, checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { MandoPlaceholder } from "../prompt/prompt-file";
-import { memoryText, mandoActivityText, ROOM_NAMES, whenValues } from "./common";
+import { memoryText, mandoActivityText, plural, ROOM_NAMES, whenValues } from "./common";
 import { describeConfidence, describeMess, describeNeeds, isGroggy } from "./feelings";
 import type { Situation } from "./situation";
 
@@ -89,9 +90,11 @@ function perceptionText(world: WorldState, situation: Situation): string {
   ].join("\n");
 }
 
+/** One line of his list: the action, how long it takes, and what it costs him if it isn't free. */
 function optionLine({ action, minutes: { min, max } }: Option): string {
-  if (min === max) return `- ${action} (${min} minutes)`;
-  return `- ${action} (choose ${min} to ${max} minutes, in steps of ${DIALS.time.tickMinutes})`;
+  const length = min === max ? `${min} minutes` : `choose ${min} to ${max} minutes, in steps of ${DIALS.time.tickMinutes}`;
+  const price = actionPrice(action);
+  return `- ${action} (${length}${price > 0 ? `, you pay ${plural(price, "coin")}` : ""})`;
 }
 
 /** What goes into each {{placeholder}} of Mando's prompt right now. */

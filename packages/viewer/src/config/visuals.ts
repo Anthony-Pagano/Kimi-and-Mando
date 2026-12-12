@@ -11757,7 +11757,8 @@ export const VISUALS = {
       // All from much the same side as the camera starts, only lower, so going from room to room it slides along and hardly turns. The living area's is from a little further left, for the front door not to hide the TV.
       bedroom: { position: vec3(0.2, 3.45, 2.7), target: vec3(-2.8, 0.95, -1.75) },
       bathroom: { position: vec3(-0.78, 3.27, 6.44), target: vec3(-3.5, 1.15, 2.55) },
-      kitchen: { position: vec3(6.75, 3.7, 2.44), target: vec3(3.4, 1.1, -2.35) },
+      // Near enough to the TV to look down over it: he carries his food past behind it.
+      kitchen: { position: vec3(6.8, 4.2, 1.6), target: vec3(3.2, 1, -2.35) },
       livingArea: { position: vec3(5.34, 3.68, 7.16), target: vec3(2.35, 0.75, 1.3) },
     },
     /** He's in a room from this far inside its edges on, in metres. Nearer them he's still in the one he came from: standing in a doorway, he'd have the camera going back and forth. */

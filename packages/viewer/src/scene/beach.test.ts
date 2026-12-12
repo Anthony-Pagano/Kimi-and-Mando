@@ -8,13 +8,13 @@ import { VISUALS } from "../config/visuals";
 import pageCode from "../main.ts?raw";
 import picture from "./beach.glsl?raw";
 import { beachPlaces, createBeach, moonAt, smallClouds, sunAt, type Beach } from "./beach";
+import { topCorners } from "./cloud";
 import { createStage } from "./create-stage";
 
 const MIDNIGHT = Date.parse("2026-12-09T00:00:00+11:00");
 const at = (hour: number): number => MIDNIGHT + hour * 3_600_000;
 const WINDOWS = [[1440, 810], [1280, 720], [844, 390], [768, 1024], [390, 844]] as const;
 const WIDE = { width: 1440, height: 810, ratio: 1 };
-const { needs } = VISUALS.cloud.place;
 
 const made = (calm = false): { beach: Beach; stage: ReturnType<typeof createStage> } => {
   const stage = createStage(VISUALS);
@@ -69,13 +69,13 @@ describe("the beach behind the home", () => {
       for (const each of [sunAt(hour, places, 1440, VISUALS), moonAt(hour + 12, places, 1440, VISUALS)]) {
         if (!each) continue;
         // From its middle to the nearest point of the corner with his needs.
-        const gap = Math.hypot(Math.max(0, each.x - 293), Math.max(0, each.y - needs.foot));
+        const gap = Math.hypot(Math.max(0, each.x - 293), Math.max(0, each.y - topCorners(1440, VISUALS).needs.foot));
         expect(gap, `${hour}`).toBeGreaterThan(each.radius);
       }
     }
     // On a phone held upright they reach all the way across.
     const phone = beachPlaces(390, 844, VISUALS);
-    expect(sunAt(12.75, phone, 390, VISUALS)!.y - phone.radius).toBeGreaterThan(needs.foot);
+    expect(sunAt(12.75, phone, 390, VISUALS)!.y - phone.radius).toBeGreaterThan(topCorners(390, VISUALS).needs.foot);
   });
 
   it.each(WINDOWS)("has the small clouds over the sea all the time, in a window of %i by %i", (width, height) => {

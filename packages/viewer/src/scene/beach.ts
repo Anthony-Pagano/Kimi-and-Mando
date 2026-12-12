@@ -17,7 +17,7 @@ import type { EpochMs } from "@kimi-mando/shared";
 import { Color, LinearSRGBColorSpace, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 import type { BeachLook, Visuals } from "../config/visuals";
 import picture from "./beach.glsl?raw";
-import { cloudPlace } from "./cloud";
+import { cloudPlace, topCorners } from "./cloud";
 import type { Stage } from "./create-stage";
 import { between, hourOf, lookAtHour } from "./daylight";
 import { homeIn } from "./fit-camera";
@@ -32,7 +32,8 @@ export interface Round {
 /** Where everything that stays in its place is, in a window this big. */
 export function beachPlaces(width: number, height: number, visuals: Visuals) {
   const { skyline, shore, sun, highest, underNeeds, islands, islandSize } = visuals.beach;
-  const { needs, counts, ends } = visuals.cloud.place;
+  const { needs, counts } = topCorners(width, visuals);
+  const { ends } = visuals.cloud.place;
   const { height: home, lower } = homeIn(width, height, visuals);
   const middle = height / 2 + lower;
   /** How far down the skyline is: so tall is the sky. */
@@ -96,7 +97,7 @@ export function smallClouds(seconds: number, places: BeachPlaces, width: number,
     const x = ((at + (seconds * speed) / cloudSeconds) % 1) * way - half;
     // From just over the skyline to just under his needs, if there's room there.
     const lowest = sky * 0.88;
-    const highest = Math.min(sky * 0.7, visuals.cloud.place.needs.foot + visuals.beach.underNeeds + half * 0.75);
+    const highest = Math.min(sky * 0.7, topCorners(width, visuals).needs.foot + visuals.beach.underNeeds + half * 0.75);
     return { x, y: lowest - (lowest - Math.min(lowest, highest)) * up, half };
   });
 }

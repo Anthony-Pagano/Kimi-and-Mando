@@ -6338,6 +6338,34 @@ const SCROLLING_PHONE: readonly Part[] = PROPS.phone.parts.map((part) => ("glow"
 /** Where that phone is while he just scrolls: where his claws hold it otherwise. */
 const SCROLLS = { on: "right", to: TO_HIS_FACE.at, turn: TO_HIS_FACE.turn } as const;
 
+/** The phone he checks his followers on, as a thing of a gag's own: the same chart on it as while he just looks. */
+const CHART_PHONE: readonly Part[] = [...PROPS.phoneChart.parts.map((part) => ("glow" in part ? { ...part, glow: PHONE_GLOW.stats } : part)), ...PROPS.phoneChart.children[0].parts];
+/** Where that phone is in his claws as the gag begins: just as `CHART_IN_HAND` has it (a gag's things turn about the axes in another order, so the numbers differ). */
+const CHART_HELD: CloudKey = { at: 0, on: "right", to: [0.07, 0.06, 0.05], turn: [-42, -40, -49] };
+/** A gag with his phone on his knees, at each place where he sits with it: how high his knees are goes by the seat, and a thing is measured from the floor. On the couch it has the plain name, elsewhere the place after it. */
+function onEachSeat(name: string, gag: (knees: Omit<CloudKey, "at">) => MandoGag): Record<string, MandoGag> {
+  const seats = { couch: "", bedEdge: "OnBed", kitchenStool: "OnStool", toilet: "OnToilet" } as const;
+  return Object.fromEntries(
+    (Object.keys(seats) as (keyof typeof seats)[]).map((spot) => [name + seats[spot], { ...gag({ on: "set", to: [-0.03, SPOTS[spot].seat + 0.24, 0.31], turn: [-78, 0, -20] }), spots: [spot] }]),
+  );
+}
+
+/** How far behind the spot where he lies in bed the bed's middle is: what's in bed with him is measured from there, and a gag's things from the spot. */
+const BED_BEHIND = 0.85;
+/** The end of his blanket at the foot of the bed, from the bed's middle: it stays where it is as the rest slides down to it. */
+const BLANKET_FOOT = 1.03;
+/** His own blanket in a gag, `far` pulled up over him (1: all the way). `up`: metres above where it lies; `tall`: how far it stands up in folds; `tip`: degrees its near end is raised. */
+const blanketTo = (at: number, far: number, { up = 0, tall = 1, tip = 0, by }: { readonly up?: number; readonly tall?: number; readonly tip?: number; readonly by?: CloudKey["by"] } = {}): CloudKey => ({
+  at,
+  on: "set",
+  to: [0, BLANKET_OVER_HIM.pivot[1] + up, BLANKET_FOOT * (1 - far) - BED_BEHIND],
+  turn: [tip, 0, 0],
+  size: [1, tall, far],
+  ...(by && { by }),
+});
+/** His pillow in its place, measured the same way. */
+const PILLOW_LIES: Vec3 = [PILLOW.pivot[0], PILLOW.pivot[1], PILLOW.pivot[2] - BED_BEHIND];
+
 /** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */
 const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
   // --- Gaming ---
@@ -6400,6 +6428,104 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
       },
     },
   },
+  // --- Naps ---
+  // His foot slides off the couch, then the leg, then the rest of him, very slowly. He doesn't wake up: he sleeps on where he lands, and hauls himself back still asleep.
+  napFall: { during: "nap", spots: ["couchLie"], seconds: 9, clip: "napFall" },
+  // He opens one eye, sees us, and shuts it. Then a breath too big to be true.
+  napPeek: { during: "nap", seconds: 5, clip: "napPeek", faces: [{ at: 1.45, face: "oneEye" }, { at: 2.4, face: "asleep" }] },
+  // --- Sleeping: 10 seconds, two of his breaths, so he and the blanket are in step after it ---
+  // His blanket slides off. A foot comes out, finds it, and throws it back over him.
+  blanketFoot: {
+    during: "sleep",
+    seconds: 10,
+    clip: "blanketFoot",
+    hides: ["bed.blanket"],
+    things: {
+      blanket: {
+        parts: BLANKET_OVER_HIM.parts,
+        keys: [
+          blanketTo(0, 1),
+          blanketTo(1, 1),
+          blanketTo(1.5, 0.92),
+          // Down in a heap over his feet.
+          blanketTo(2.6, 0.3, { tall: 1.1 }),
+          blanketTo(6.15, 0.3, { tall: 1.1 }),
+          // Up it goes on his foot, and down over him.
+          blanketTo(6.5, 0.62, { up: 0.42, tall: 0.7, tip: 14, by: "up" }),
+          blanketTo(6.85, 1, { up: 0.52, tall: 0.6, tip: 6 }),
+          blanketTo(7.25, 1, { by: "down" }),
+          blanketTo(7.4, 1, { tall: 1.06, by: "up" }),
+          blanketTo(7.6, 1),
+          // With his breath.
+          blanketTo(8.5, 1, { tall: 1.12 }),
+          blanketTo(10, 1),
+        ],
+      },
+    },
+  },
+  // He hugs the pillow in his sleep, and pats it.
+  pillowHug: {
+    during: "sleep",
+    seconds: 10,
+    clip: "pillowHug",
+    hides: ["bed.pillow"],
+    things: {
+      pillow: {
+        parts: PILLOW.parts,
+        keys: [
+          { at: 0, on: "set", to: PILLOW_LIES },
+          { at: 1.3, on: "set", to: PILLOW_LIES },
+          // Out from under his head, to the side, and up onto his chest.
+          { at: 1.85, on: "set", to: [0.62, 0.86, -1.2], turn: [0, 50, 14] },
+          { at: 2.35, on: "set", to: [0.3, 1.34, -0.95], turn: [4, 66, 8], by: "up" },
+          { at: 2.75, on: "set", to: [-0.13, 1.16, -0.85], turn: [0, 108, 0], by: "down" },
+          { at: 5, on: "set", to: [-0.13, 1.14, -0.85], turn: [0, 108, 0] },
+          { at: 7.3, on: "set", to: [-0.13, 1.19, -0.85], turn: [0, 108, 0] },
+          // And back the same way.
+          { at: 7.75, on: "set", to: [0.3, 1.36, -0.95], turn: [4, 66, 8], by: "up" },
+          { at: 8.15, on: "set", to: [0.62, 0.86, -1.2], turn: [0, 50, 14], by: "down" },
+          { at: 8.65, on: "set", to: PILLOW_LIES },
+        ],
+      },
+    },
+  },
+  // --- Posting ---
+  // His claw hovers over the button and shakes. He looks away, his eyes shut, and presses. Then one eye opens.
+  postPress: {
+    during: "postContent",
+    seconds: 6.3,
+    clip: "postPress",
+    faces: [{ at: 0.7, face: "guilty" }, { at: 2.25, face: "asleep" }, { at: 3.45, face: "oneEye" }, { at: 4.2, face: "bored" }],
+    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "postPress", away: [2.62, 3.3], fills: [3.3, 4.9], back: [5.9, 6.2] } }],
+  },
+  // He watches the bar fill and leans forward with it, until he's off the couch and up on his toes. Only there: his feet have to reach the floor.
+  postBar: {
+    during: "postContent",
+    spots: ["couch"],
+    seconds: 7.1,
+    clip: "postBar",
+    faces: [{ at: 3.9, face: "excited" }, { at: 5.6, face: "guilty" }, { at: 6.3, face: "bored" }],
+    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "postBar", away: [0.85, 1.4], fills: [1.5, 4.95], back: [6.5, 6.8] } }],
+  },
+  // --- Checking his followers ---
+  // He puts the phone on his knees and looks at it through his claws, one eye at a time.
+  ...onEachSeat("statsPeek", (knees) => ({
+    during: "checkFollowerStats",
+    seconds: 6.6,
+    clip: "statsPeek",
+    faces: [{ at: 0.9, face: "guilty" }, { at: 5.4, face: "bored" }],
+    holds: [],
+    things: { phone: { parts: CHART_PHONE, keys: [CHART_HELD, { ...CHART_HELD, at: 0.2 }, { at: 0.5, ...knees }, { at: 5.72, ...knees }, { ...CHART_HELD, at: 6.2 }] } },
+  })),
+  // He counts on his claws and runs out of them: there are three on each hand. He thinks of his feet, and gives up.
+  ...onEachSeat("statsCount", (knees) => ({
+    during: "checkFollowerStats",
+    seconds: 7,
+    clip: "statsCount",
+    faces: [{ at: 3.85, face: "guilty" }, { at: 5.6, face: "bored" }],
+    holds: [],
+    things: { phone: { parts: CHART_PHONE, keys: [CHART_HELD, { ...CHART_HELD, at: 0.2 }, { at: 0.5, ...knees }, { at: 6.22, ...knees }, { ...CHART_HELD, at: 6.7 }] } },
+  })),
 };
 // --- His gags in the kitchen, and while he talks or searches ---
 // The clips are in blender/gag_clips_kitchen.py. Every `at` below is a moment

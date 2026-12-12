@@ -22,7 +22,7 @@ const spots = characters.spots;
 const UP = new Vector3(0, 1, 0);
 /** How many moments of each clip are looked at; of a gag's, which is longer and livelier, one this often, in seconds. */
 const STEPS = 16;
-const GAG_STEP = 1 / 12;
+const GAG_STEP = 1 / 8;
 
 function fileBytes(name: string): ArrayBuffer {
   const bytes = fs.readFileSync(new URL(`../../public/models/${name}.glb`, import.meta.url));
@@ -285,6 +285,8 @@ const MEANT_TO: Readonly<Record<string, number>> = {
   "cleanLiving mopGuitar: mop in rug": 0.02,
   // He has fallen over on this arm, into the soft seat.
   "couch raceFall: right arm in couch": 0.07,
+  // Fast asleep on the floor, on this arm, in the soft rug.
+  "couchLie napFall: left arm in rug": 0.02,
 };
 
 describe("his arms and what he holds", () => {

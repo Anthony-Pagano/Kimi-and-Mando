@@ -85,9 +85,10 @@ const her = (() => {
       const view: KimiView = {
         world: { ...start, kimi: { ...start.kimi, activity: { action: "wait", startedAt: trip, endsAt: trip + 10, words: "" } } },
         time: trip,
-        mando: { home: true, inSight: true, head, feet, pose: spots[him]!.pose, facing: 0, onCouch: false },
+        mando: { home: true, inSight: true, head, feet, pose: spots[him]!.pose, facing: 0, onCouch: false, backIn: Infinity },
         lying: { phone: true, controller: true },
         speaker: null,
+        mood: "calm",
       };
       const path: Box3[] = [herself(kimi.root.position)];
       const before = new Vector3();

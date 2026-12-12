@@ -279,6 +279,10 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - A line nobody heard says why, and a refused turn shows the world's reason under his thought.
   - The home is empty until the first update arrives. The pointer shows that a character can be clicked.
   - The change to when bubbles show is provisional: the old way is written down in `docs/decisions.md`.
+- Round 5, the goodbye and the hello at the front door (2026-12-12, waiting for review).
+  - He stops for the work clothes Kimi laid out and carries them out (`viaFor` in his looks). The made-up day gives his shift 14 s more for it.
+  - Kimi sees him off, and is there when he's back, if she has nothing of her own to do (`door` in her config, `src/characters/kimi-flight.ts`).
+  - Known: in the made-up day she's tidying when he comes home, so the hello shows only with the live world or on another day.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

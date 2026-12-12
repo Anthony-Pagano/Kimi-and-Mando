@@ -2018,6 +2018,8 @@ const SPOTS = {
   packBedroom: { room: "bedroom", at: [-3.3, -0.4], facing: 60, pose: "stand" },
   // By the front door, which opens for him and never stands in front of him.
   boxPile: { room: "livingArea", at: [4.2, 3.1], facing: 60, pose: "stand" },
+  // Behind his work clothes by the front door, as the audience sees it, so he bends down to them towards us.
+  workClothes: { room: "livingArea", at: [4.05, 2.85], facing: 0, pose: "stand" },
 } satisfies Record<string, Spot>;
 
 /** The name of one of Mando's spots. */
@@ -2054,6 +2056,8 @@ const KIMI_SPOTS = {
   clothes: { room: "bedroom", at: [-3.66, -1.98], up: 0.92, facing: 60 },
   // In front of the open door, not behind it, where the clothes go on the floor.
   byFrontDoor: { room: "livingArea", at: [4.05, 3.5], up: 0.33, facing: 30 },
+  // Where she sees him off and waits for him: in the corner past the door's swing, off his way out, and low, so she's under his face and his words.
+  atFrontDoor: { room: "livingArea", at: [5.05, 3.5], up: 0.75, towards: [5.42, 2.6] },
   // Over the controller on the coffee table, and where she hides it: down behind the end cushion of the couch, or past its far arm when he's lying there.
   coffeeTable: { room: "livingArea", at: [1.15, 1.7], up: 0.6, facing: 36 },
   couchCushions: { room: "livingArea", at: [-0.42, 2.5], up: 0.92, facing: 300 },
@@ -2072,7 +2076,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello"] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -2133,6 +2137,8 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   none: { listens: true },
   // With nothing to do: a slow look round, so she's plainly awake.
   awake: { listens: true, moves: [{ part: "headTurn", by: 20, shape: "swing", lasts: 6, every: 6 }] },
+  // Two quick hops.
+  hello: { listens: true, bob: 0, moves: [{ part: "up", by: 0.12, shape: "loop", lasts: 0.8, times: 2 }] },
   // Level with him, leaning in, head bobbing in bursts as she talks, and a little closer with each.
   talk: {
     pose: { pitch: 18, nod: -8, wingLift: 17 },
@@ -2264,6 +2270,7 @@ export const PROP_NAMES = [
   "mop",
   "mopUpright",
   "phone",
+  "workPile",
 ] as const;
 export type PropName = (typeof PROP_NAMES)[number];
 
@@ -2333,7 +2340,8 @@ export interface RouteStop {
  *   the couch).
  * - `phases`: changes for later parts of the action.
  * - `via`: a spot he stops at for a moment on his way there, when he starts
- *   the action (the fridge, to get the food).
+ *   the action (the fridge, to get the food); with `viaFor`, only if that
+ *   was lying there for him and he has the time; `viaClip`: what he plays there.
  * - `usesFridge`: the fridge opens for him while he's near it.
  * - `asleep`: once he's there his eyes are closed, whatever his mood.
  */
@@ -2348,6 +2356,8 @@ export interface MandoLook extends LookChange {
   readonly seatedClip?: ClipName;
   readonly phases?: readonly LookPhase[];
   readonly via?: SpotName;
+  readonly viaFor?: KimiThingName;
+  readonly viaClip?: ClipName;
   readonly usesFridge?: boolean;
   readonly asleep?: boolean;
 }
@@ -2358,7 +2368,7 @@ export interface MandoLook extends LookChange {
  * she has got to this one's place.
  * - `at`: one of her spots, beside Mando, wandering the rooms, or "rounds":
  *   from place to place on the floor, cleaning at each (`kimi.rounds`).
- * - `turned`: beside Mando, how far she's turned from facing him, in degrees.
+ * - `turned`: how far she's turned from facing Mando, in degrees.
  * - `gesture`: what she does once there; `flying`: on her way there
  *   (default: none).
  * - `effects`: the particles she lets out, once there.
@@ -2396,6 +2406,19 @@ export interface KimiLook {
   readonly onCouch?: readonly KimiStage[];
   readonly usesFridge?: boolean;
 }
+
+/** His work clothes: trousers folded underneath, his red shirt laid over them with its sleeves out and a cream collar, and the pizza cap in front. Too big for life: it's the sleeves that say "clothes" and the cap that says "work". */
+const WORK_PILE: readonly Part[] = [
+  { shape: "box", size: [0.4, 0.08, 0.48], round: 0.035, at: [0, 0.04, 0.04], color: "#4A4F6A" },
+  { shape: "box", size: [0.36, 0.06, 0.4], round: 0.025, at: [0, 0.11, -0.04], color: "#E0603A" },
+  ...[1, -1].map((side): Part => ({ shape: "box", size: [0.26, 0.055, 0.17], round: 0.025, at: [side * 0.24, 0.095, -0.12], turn: [0, side * -32, side * -14], color: "#E0603A" })),
+  // Its collar, open at the front, and buttons down from there.
+  ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.022, length: 0.08, at: [side * 0.045, 0.145, -0.17], turn: [0, side * 35, 90], color: "#FFF1E0" })),
+  ...[-0.09, -0.02].map((z): Part => ({ shape: "sphere", radius: 0.016, at: [0, 0.142, z], color: "#FFF1E0" })),
+  { shape: "sphere", radius: 0.125, stretch: [1, 0.85, 1], at: [0.02, 0.15, 0.14], color: "#E0603A" },
+  { shape: "sphere", radius: 0.12, stretch: [1, 0.16, 0.85], at: [0.02, 0.15, 0.25], color: "#C94F2C" },
+  { shape: "sphere", radius: 0.05, stretch: [1, 1, 0.4], at: [0.02, 0.2, 0.245], color: "#F2C14E" },
+];
 
 /**
  * The shapes of the things he holds, each around the point it's held by (the
@@ -2529,20 +2552,8 @@ const PROPS = {
       { shape: "box", size: [0.173, 0.021, 0.173], round: 0.006, at: [0, 0.028, 0.075], color: "#E0603A" },
     ],
   },
+  workPile: { name: "workPile", pivot: [0, 0, 0], parts: WORK_PILE },
 } as const satisfies Record<PropName, PartGroup>;
-
-/** His work clothes: trousers folded underneath, his red shirt laid over them with its sleeves out and a cream collar, and the pizza cap in front. Too big for life: it's the sleeves that say "clothes" and the cap that says "work". */
-const WORK_PILE: readonly Part[] = [
-  { shape: "box", size: [0.4, 0.08, 0.48], round: 0.035, at: [0, 0.04, 0.04], color: "#4A4F6A" },
-  { shape: "box", size: [0.36, 0.06, 0.4], round: 0.025, at: [0, 0.11, -0.04], color: "#E0603A" },
-  ...[1, -1].map((side): Part => ({ shape: "box", size: [0.26, 0.055, 0.17], round: 0.025, at: [side * 0.24, 0.095, -0.12], turn: [0, side * -32, side * -14], color: "#E0603A" })),
-  // Its collar, open at the front, and buttons down from there.
-  ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.022, length: 0.08, at: [side * 0.045, 0.145, -0.17], turn: [0, side * 35, 90], color: "#FFF1E0" })),
-  ...[-0.09, -0.02].map((z): Part => ({ shape: "sphere", radius: 0.016, at: [0, 0.142, z], color: "#FFF1E0" })),
-  { shape: "sphere", radius: 0.125, stretch: [1, 0.85, 1], at: [0.02, 0.15, 0.14], color: "#E0603A" },
-  { shape: "sphere", radius: 0.12, stretch: [1, 0.16, 0.85], at: [0.02, 0.15, 0.25], color: "#C94F2C" },
-  { shape: "sphere", radius: 0.05, stretch: [1, 1, 0.4], at: [0.02, 0.2, 0.245], color: "#F2C14E" },
-];
 
 /** Paper, the blue of what Kimi writes on it, and a faint glow that keeps it bright in the shade (it's small, and has to be found at a glance). */
 const PAPER = { white: "#FFFFFF", whiteGlow: "#57534E", yellow: "#FFD84A", yellowGlow: "#6B5410", blue: KIMI_COLORS.body };
@@ -2678,7 +2689,8 @@ const PHONE_GLOW = { scroll: "#6FC3F2", post: "#FF7F66", stats: "#4FC47A", order
  * section 3). Away actions have no look at home: he's out of the apartment.
  */
 const MANDO_LOOKS = {
-  workShift: { where: { spots: {} } },
+  // He takes his work clothes from by the door, if Kimi laid them out.
+  workShift: { where: { spots: {} }, via: "workClothes", viaFor: "workClothes", viaClip: "search", fromStop: [front("workPile", { at: vec3(0, -0.13, 0) })] },
   groceryRun: { where: { spots: {} } },
   lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"] },
   filmContent: {
@@ -2995,6 +3007,25 @@ const CHARACTERS = {
     /** How each of her actions looks, and what she does with none: beside Mando, or wandering while he's away. */
     idle: all({ at: "mando", gesture: "awake" }),
     looks: KIMI_LOOKS as Readonly<Record<KimiActionName, KimiLook>>,
+    /**
+     * Seeing Mando off at the front door, and being there when he's back
+     * (from her spot `atFrontDoor`), when she has nothing of her own to do.
+     * She stays `staysAfter` seconds after he's gone, and waits for the last
+     * `waitsFor` real seconds before he's back: it can take her 4 to get there.
+     */
+    door: {
+      staysAfter: 3,
+      waitsFor: 6,
+      /** Her hello, as he comes in, by her mood: what she does, and how far she's turned from facing him, in degrees. Then she goes beside him. */
+      hello: {
+        seconds: 1.6,
+        byMood: {
+          calm: { gesture: "hello", turned: 0 },
+          frustrated: { gesture: "none", turned: 0 },
+          "fed up": { gesture: "none", turned: 45 },
+        } as Readonly<Record<KimiMoodName, { readonly gesture: KimiGestureName; readonly turned: number }>>,
+      },
+    },
     /**
      * Her real model, made in Blender (packages/viewer/blender/build_kimi.py).
      * If the file isn't there or won't load, the placeholder above is used.

@@ -5,7 +5,7 @@
 // the world: the world says his room and action; this picks how that looks.
 
 import type { EpochMs, MandoState, WorldState } from "@kimi-mando/shared";
-import type { ClipName, EffectName, LookChange, MandoLook, PhoneRest, PropHold, ReactionName, SpotName, Visuals } from "../config/visuals";
+import type { ClipName, EffectName, KimiThingName, LookChange, MandoLook, PhoneRest, PropHold, ReactionName, SpotName, Visuals } from "../config/visuals";
 
 /** Where Mando should be: a spot, or out of the apartment. */
 export type Target = SpotName | "away";
@@ -36,6 +36,9 @@ export interface MandoNow {
   readonly effects: readonly EffectName[];
   /** A spot to stop at on his way, when he starts this action; null for none. */
   readonly via: SpotName | null;
+  /** He stops there only for this, if it's lying there (null: he stops whatever happens), and plays this there. */
+  readonly viaFor: KimiThingName | null;
+  readonly viaClip: ClipName | null;
   /** He's asleep once he's there: his eyes are closed, whatever his mood. */
   readonly asleep: boolean;
   /** The fridge opens for him while he's near it. */
@@ -132,6 +135,8 @@ export function mandoNow(
     room: reactions,
     effects,
     via: look?.via ?? null,
+    viaFor: look?.viaFor ?? null,
+    viaClip: look?.viaClip ?? null,
     asleep: look?.asleep ?? false,
     usesFridge: look?.usesFridge ?? false,
     share: 1 / Math.max(1, route.length),

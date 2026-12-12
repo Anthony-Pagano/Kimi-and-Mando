@@ -127,11 +127,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const action = actionNow();
     // Only an action he starts in front of us takes him by its stop on the way: a page opened in the middle finds him there.
     const started = action !== lastAction;
-    const via = started ? now.via : null;
+    const via = started && (now.viaFor === null || now.viaFor === pickingUp) ? now.via : null;
     lastAction = action;
     if (moves.target === null) moves.placeAt(now.target);
     // A new action also drops a stop still ahead for the one before it, even if it ends at the same spot.
-    else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via, secondsToGetThere(now, started));
+    else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via, secondsToGetThere(now, started), now.viaFor !== null);
   }
 
   /** Which action he's on: what, and since when. */
@@ -154,6 +154,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     return actionNow() !== lastAction && time !== null && time.gone > time.total * config.walking.hurriesAfter;
   }
 
+  /** The real seconds until he's back, if he's out; or never, for all we know. */
+  function secondsTillBack(): number {
+    const time = world?.mando.location === "away" ? realSeconds() : null;
+    return time ? time.total - time.gone : Infinity;
+  }
+
   /**
    * The real seconds his way to where he should be may take before he
    * hurries: a share of the time he has there. If he has only just `started`
@@ -170,6 +176,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // takes a moment to say hello, and frames keep coming meanwhile).
     if (now === null) return;
     moves.update(seconds);
+    // He has it, or isn't stopping for it. (Still taking in some news, he hasn't set off yet.)
+    if (actionNow() === lastAction && !moves.stopAhead) pickingUp = null;
     const { position, facing, height, visible } = moves;
     mando.root.visible = visible;
     mando.root.position.set(position[0], floor, position[1]);
@@ -195,7 +203,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const atIt = doing === "there" || (moves.settlingIn && pose === "sit");
     // Turning on the spot he steps round, unless his arms are full: then he shuffles round with them.
     const stepClip = doing === "turning" && walkClip === "walk" ? "turnStep" : walkClip;
-    mandoAnimator.play(clipFor(atIt ? (reaction ?? look.clip) : null, pose, onFoot(), stepClip, visuals));
+    mandoAnimator.play(clipFor(atIt ? (reaction ?? look.clip) : doing === "waiting" ? look.viaClip : null, pose, onFoot(), stepClip, visuals));
     held.show(atIt ? look.holds : laden ? look.fromStop : look.walkHolds);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
@@ -265,6 +273,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   group.add(kimiProps.group);
   /** What her help has left in the room, from the latest state. */
   let left: readonly KimiThingName[] = [];
+  /** What he's on his way to pick up: for the world it's gone as he sets off, but it lies there until he has it. */
+  let pickingUp: KimiThingName | null = null;
   /** Seconds since the director started, for timing how long she pays attention. */
   let elapsed = 0;
   /** Who said the last line aloud, and until when she pays attention to it. */
@@ -314,11 +324,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onCouch: now?.target === "couchLie" },
+      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onCouch: now?.target === "couchLie", backIn: secondsTillBack() },
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
+      mood: moods.kimi,
     });
-    kimiProps.show({ holds: flight.holds, things: new Set([...left, ...flight.things]) });
+    kimiProps.show({ holds: flight.holds, things: new Set([...left, ...(pickingUp ? [pickingUp] : []), ...flight.things]) });
     kimiProps.update();
   }
 
@@ -362,13 +373,16 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
         // Both his reactions are made for sitting.
         reaction = moves.pose === "sit" ? clip : null;
       }
+      const things = thingsLeft(state, visuals);
+      const wanted = state.mando.activity ? config.mando.looks[state.mando.activity.action].viaFor : undefined;
+      if (wanted && left.includes(wanted) && !things.includes(wanted)) pickingUp = wanted;
+      left = things;
       world = state;
       clock.receive(update, elapsed * 1000);
       // A new spot, or the same place with a new action (he starts talking to Kimi from the couch).
       refresh();
       moveMando(0);
       showFace();
-      left = thingsLeft(state, visuals);
       moveKimi(0);
       showLying();
     },

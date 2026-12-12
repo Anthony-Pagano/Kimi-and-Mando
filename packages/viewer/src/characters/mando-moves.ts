@@ -42,8 +42,8 @@ export interface MandoMoves {
   readonly madeStop: boolean;
   /** Puts him straight at a target, in its pose. */
   placeAt(target: Target): void;
-  /** Sends him to a target, by way of a stop at `via` (null: straight there). */
-  goTo(target: Target, via: SpotName | null, seconds?: number): void;
+  /** Sends him to a target, by way of a stop at `via` (null: straight there). With `ifTime`, only if he can still be there in `seconds` that way. */
+  goTo(target: Target, via: SpotName | null, seconds?: number, ifTime?: boolean): void;
   /** Moves him on by `seconds`. */
   update(seconds: number): void;
 }
@@ -143,6 +143,13 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
     }
     const seconds = timeLeft - (stop?.left ?? 0);
     return seconds > 0 ? Math.min(walking.hurrySpeed, Math.max(walking.speed, metres / seconds)) : walking.hurrySpeed;
+  }
+
+  /** Whether he can stop at a spot on his way and still be at his target in time, hurrying. */
+  function timeFor(name: SpotName, next: Target): boolean {
+    const way = wayInTo(spots[name]);
+    const metres = lengthOf(grid.route(walker.position, way)) + lengthOf(grid.route(way, next === "away" ? outside : wayInTo(spots[next])));
+    return (on ? hop.seconds : 0) + metres / walking.hurrySpeed + visuals.characters.fridge.lingerSeconds <= timeLeft;
   }
 
   function raiseTo(wanted: number): void {
@@ -336,10 +343,10 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
       on = spot && isSeat(spot) ? { name: next as SpotName, inPlace: true } : null;
       walker.placeAt(spot?.at ?? outside, spot?.facing ?? 0);
     },
-    goTo(next, via, seconds = Infinity) {
+    goTo(next, via, seconds = Infinity, ifTime = false) {
       target = next;
       timeLeft = seconds;
-      stop = via ? { name: via, left: visuals.characters.fridge.lingerSeconds } : null;
+      stop = via && (!ifTime || timeFor(via, next)) ? { name: via, left: visuals.characters.fridge.lingerSeconds } : null;
       madeStop = false;
       there = false;
       // Off the floor he finishes what he's doing first, and goes from there.

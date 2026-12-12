@@ -6,7 +6,7 @@
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3 } from "three";
-import { degrees, type EffectName, type KimiHoldName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
+import { degrees, type EffectName, type KimiHoldName, type KimiMoodName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
 import { createKimiAnimator } from "./kimi-motion";
 import { flickerAt, hopAt, kimiLook, stageFor } from "./kimi-now";
@@ -33,11 +33,14 @@ export interface KimiView {
     readonly facing: number;
     /** He's lying on the couch, or going there to. */
     readonly onCouch: boolean;
+    /** Out of the home, the real seconds until he's back (never, for all she knows: Infinity). */
+    readonly backIn: number;
   };
   /** Whether his phone and the controller are lying where she could take them: not with him, nor hidden. */
   readonly lying: Readonly<Record<"phone" | "controller", boolean>>;
   /** Who said a line she's still paying attention to, or null. */
   readonly speaker: "mando" | "kimi" | null;
+  readonly mood: KimiMoodName;
 }
 
 export interface KimiFlight {
@@ -77,6 +80,33 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   /** Seconds at that place, and seconds at this part of it: two parts can share a place. */
   let seconds = 0;
   let partSeconds = 0;
+
+  // --- At the front door ------------------------------------------------------
+  /** What she's there for, with nothing of her own to do: seeing him off, waiting for him, or her hello as he comes in. */
+  let door: "goodbye" | "wait" | "hello" | null = null;
+  /** Seconds since he went out of the door, and since he came in by it. */
+  let goneFor = Infinity;
+  let backFor = Infinity;
+
+  /** Works out whether she should be at the door, and what for. */
+  function seeToDoor(frame: number, { mando, world }: KimiView): void {
+    const { staysAfter, waitsFor, hello } = config.door;
+    if (mando.home) goneFor = 0;
+    else if (!mando.inSight) goneFor += frame;
+    if (!mando.home) backFor = 0;
+    else backFor += frame;
+    if (world.kimi.activity) door = null;
+    else if (!mando.home) door = mando.inSight || goneFor < staysAfter ? "goodbye" : mando.backIn <= waitsFor ? "wait" : null;
+    // Only if she was there already as he came.
+    else door = (door === "wait" || door === "hello") && backFor <= hello.seconds ? "hello" : null;
+  }
+
+  /** What she does at the door: facing him, or (he's out) where he'll come in. */
+  function doorStage(what: "goodbye" | "wait" | "hello", mood: KimiMoodName): KimiStage {
+    if (what === "wait") return { from: 0, at: "atFrontDoor", gesture: "awake" };
+    const { gesture, turned } = what === "hello" ? config.door.hello.byMood[mood] : { gesture: "none" as const, turned: 0 };
+    return { from: 0, at: "atFrontDoor", gesture, turned };
+  }
 
   // --- Wandering -------------------------------------------------------------
   let wanderPoint: Vector3 | null = null;
@@ -192,7 +222,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   function wantedFacing(stage: KimiStage, at: KimiStage["at"], view: KimiView): number {
     const { mando, speaker } = view;
     const toHim = facingAlong(mando.head.x - position.x, mando.head.z - position.z);
-    if (there && at === "mando" && stage.turned !== undefined) return toHim + stage.turned;
+    if (there && at === stage.at && stage.turned !== undefined) return toHim + stage.turned;
     const [dx, dz] = [goal.x - position.x, goal.z - position.z];
     // Working at a spot she keeps facing her work, even as she hops about it.
     const working = there && stage.hops !== undefined;
@@ -236,10 +266,11 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     update(frame, view) {
       const { activity } = view.world.kimi;
       const look = kimiLook(activity?.action, visuals);
-      const stages = (view.mando.onCouch ? look.onCouch : undefined) ?? look.stages;
+      seeToDoor(frame, view);
+      const stages = door ? [doorStage(door, view.mood)] : ((view.mando.onCouch ? look.onCouch : undefined) ?? look.stages);
       const next = stages[part + 1];
       const wanted = stageFor(stages, activity, view.time, visuals);
-      const key = activity ? `${activity.action} ${activity.startedAt}` : "none";
+      const key = activity ? `${activity.action} ${activity.startedAt}` : (door ?? "none");
       if (key !== action) {
         action = key;
         part = 0;

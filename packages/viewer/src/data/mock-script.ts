@@ -400,6 +400,8 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 240,
     room: "away",
     endRoom: "livingArea",
+    // Time to stop for the clothes she laid out, without hurrying.
+    realSeconds: 34,
     thought: "Four hours of smiling at customers. Rent's rent, I guess.",
     speech: "Fine. One shift. But I'm filming something when I get back.",
     // He goes in the clothes she laid out, and reads her note when he's back. Four hours' pay (made up, like all the mock's numbers).

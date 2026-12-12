@@ -5126,6 +5126,9 @@ const MANDO_LOOKS = {
   // He takes his work clothes from by the door, if Kimi laid them out.
   workShift: { where: { spots: {} }, via: "workClothes", viaFor: "workClothes", viaClip: "search", fromStop: [front("workPile", { at: vec3(0, -0.13, 0) })] },
   groceryRun: { where: { spots: {} } },
+  beachTrip: { where: { spots: {} } },
+  shoppingSpree: { where: { spots: {} } },
+  arcadeTrip: { where: { spots: {} } },
   lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"] },
   filmContent: {
     where: { spots: { bedroom: "deskStool", livingArea: "livingFilm" } },

@@ -201,6 +201,19 @@ describe("the cloud he's in while he's out", () => {
     expect(gags).toEqual(new Set(Object.keys(VISUALS.cloud.scenes[action]!.gags)));
   }, 60_000);
 
+  it.each(["beachTrip", "shoppingSpree", "arcadeTrip"] as const)("simply isn't there while he's out at something with no scene (%s), and he comes home as ever", (action) => {
+    // Only the pizza shop, whatever scenes there are by now.
+    const { workShift } = VISUALS.cloud.scenes;
+    const bare = { ...VISUALS, cloud: { ...VISUALS.cloud, scenes: { workShift } } };
+    const director = createDirector(apartment, bare, { random: () => 0.5 });
+    director.apply(world("away", action, { gone: 20 }));
+    expect(run(director, 10)).toEqual({ cloud: [], him: [] });
+    expect(director.mando.root.visible).toBe(false);
+    director.apply(world("livingArea", null));
+    expect(run(director, 5).cloud).toEqual([]);
+    expect(director.mando.root.visible).toBe(true);
+  }, 60_000);
+
   it("lets him finish his gag through a line, but starts none while it's on", () => {
     const director = page();
     director.apply({ ...world("away", "workShift", { gone: 20 }), pace: 0 });

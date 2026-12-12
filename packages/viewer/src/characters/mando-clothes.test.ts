@@ -155,7 +155,8 @@ describe("showering", () => {
     let seed = 7;
     const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const HOMES = ["bedroom", "bathroom", "kitchen", "livingArea"] as const;
-    const actions = MANDO_ACTIONS.filter((action) => action !== "workShift" && action !== "groceryRun");
+    const out: readonly MandoActionName[] = ["workShift", "groceryRun", "beachTrip", "shoppingSpree", "arcadeTrip"];
+    const actions = MANDO_ACTIONS.filter((action) => !out.includes(action));
     let bare = 0;
     let showering = false;
     for (let jump = 0; jump < 150; jump++) {

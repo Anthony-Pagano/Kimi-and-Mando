@@ -32,12 +32,11 @@ function outFor(gag: string, { cloud }: Visuals): MandoActionName {
   return scenes.find(([, { gags }]) => gag in gags)?.[0] ?? "workShift";
 }
 
-/** The first room the action's look has a spot in; the living area when the look works anywhere. */
+/** The first room the action's look has a spot in, or out if it has none; the living area when the look works anywhere. */
 function roomFor(action: MandoActionName | null): MandoLocation {
   if (action === null) return "livingArea";
-  if (action === "workShift" || action === "groceryRun") return "away";
   const { where } = VISUALS.characters.mando.looks[action];
-  if (typeof where === "object" && "spots" in where) return (Object.keys(where.spots)[0] as Room | undefined) ?? "livingArea";
+  if (typeof where === "object" && "spots" in where) return (Object.keys(where.spots)[0] as Room | undefined) ?? "away";
   return "livingArea";
 }
 

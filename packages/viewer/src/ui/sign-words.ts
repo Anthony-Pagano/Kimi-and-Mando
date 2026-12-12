@@ -18,13 +18,16 @@ export interface SignWords {
 }
 
 /**
- * Each of his actions, short enough for the sign. The first line for the two
- * he goes out for, the second for the rest. While he searches, it doesn't
+ * Each of his actions, short enough for the sign. The first line (in capitals) for the
+ * ones he goes out for, the second for the rest. While he searches, it doesn't
  * say what for: that would tell that something is missing.
  */
 export const DOING_WORDS: Readonly<Record<MandoActionName, string>> = {
   workShift: "AT WORK",
   groceryRun: "SHOPPING",
+  beachTrip: "at the beach",
+  shoppingSpree: "shopping for fun",
+  arcadeTrip: "at the arcade",
   lateNightGrind: "working late",
   filmContent: "filming a video",
   gamingMarathon: "gaming",
@@ -50,7 +53,13 @@ export const DOING_WORDS: Readonly<Record<MandoActionName, string>> = {
  * door, the sign says where he's off to: "AT WORK" would be plainly wrong
  * with him still in the kitchen.
  */
-const OFF_TO: Partial<Readonly<Record<MandoActionName, string>>> = { workShift: "off to work", groceryRun: "off shopping" };
+const OFF_TO: Partial<Readonly<Record<MandoActionName, string>>> = {
+  workShift: "off to work",
+  groceryRun: "off shopping",
+  beachTrip: "off to the beach",
+  shoppingSpree: "off to the shops",
+  arcadeTrip: "off to the arcade",
+};
 /** On his way out, and the world doesn't say where to. */
 const OFF = "going out";
 const NOTHING = "doing nothing";

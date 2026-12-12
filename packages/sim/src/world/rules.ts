@@ -2,14 +2,15 @@
 // simulation is built so these can't happen; this is the alarm if one does
 // (roadmap step 5: "nothing breaks the rules"). Each break is a plain sentence.
 
-import type { WorldState } from "@kimi-mando/shared";
+import type { MandoActionName, WorldState } from "@kimi-mando/shared";
+import { ACTION_PLACES } from "../actions/catalogue";
 import { DIALS } from "../config/dials";
 import { shiftsToday } from "../actions/shifts";
 import { weeklyPoints } from "../kimi/kimi-catalogue";
 import { weeklyLuckCap } from "../luck/weekly-luck";
 
-/** Actions that take Mando out of the apartment. */
-const AWAY_ACTIONS: readonly string[] = ["workShift", "groceryRun"];
+/** Whether an action takes Mando out of the apartment, from the list of where each one happens. */
+const happensOutside = (action: MandoActionName): boolean => ACTION_PLACES[action].includes("away");
 const PHONE_ACTIONS: readonly string[] = ["scrollPhone", "checkFollowerStats"];
 
 /**
@@ -64,8 +65,8 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
   if (activity !== undefined && PHONE_ACTIONS.includes(activity) && items.phone !== "withMando") {
     broken("phone actions need the phone", `Mando is using his phone (${activity}) but doesn't have it.`);
   }
-  if (mando.location === "away" && (activity === undefined || !AWAY_ACTIONS.includes(activity))) {
-    broken("away only for shifts and groceries", "Mando is away but not on a shift or a grocery run.");
+  if (mando.location === "away" && (activity === undefined || !happensOutside(activity))) {
+    broken("away only for what happens outside", "Mando is away but not doing anything that happens outside.");
   }
   return breaks;
 }

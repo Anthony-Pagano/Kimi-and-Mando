@@ -11,6 +11,9 @@ const ROOMS: readonly Room[] = ["livingArea", "bedroom", "bathroom", "kitchen"];
 const WHERE: Record<MandoActionName, readonly Room[] | "away"> = {
   workShift: "away",
   groceryRun: "away",
+  beachTrip: "away",
+  shoppingSpree: "away",
+  arcadeTrip: "away",
   lateNightGrind: ["bedroom"],
   filmContent: ["bedroom", "livingArea"],
   gamingMarathon: ["livingArea"],

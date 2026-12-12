@@ -20,6 +20,9 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   // "Whole apartment" in the design; he ends up in the living area.
   deepClean: ["livingArea"],
   groceryRun: ["away"],
+  beachTrip: ["away"],
+  shoppingSpree: ["away"],
+  arcadeTrip: ["away"],
   eatFromFridge: ["kitchen"],
   cookMeal: ["kitchen"],
   eatInstantNoodles: ["kitchen"],

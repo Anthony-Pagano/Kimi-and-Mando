@@ -10,7 +10,7 @@ export type EpochMs = number;
 /** The four rooms of the apartment. */
 export type Room = "livingArea" | "bedroom" | "bathroom" | "kitchen";
 
-/** Where Mando is: in a room, or out of the apartment (a shift or grocery run). */
+/** Where Mando is: in a room, or out of the apartment (a shift, a grocery run, or an outing for fun). */
 export type MandoLocation = Room | "away";
 
 /** Where an item is: in a room, carried by Mando, or hidden by Kimi. */
@@ -40,6 +40,10 @@ export const MANDO_ACTIONS = [
   "sleep",
   "deepClean",
   "groceryRun",
+  /** Three outings, just for fun: they cost money or energy and earn nothing. */
+  "beachTrip",
+  "shoppingSpree",
+  "arcadeTrip",
   "eatFromFridge",
   "cookMeal",
   "orderTakeout",

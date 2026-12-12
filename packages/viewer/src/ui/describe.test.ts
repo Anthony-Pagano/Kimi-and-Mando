@@ -100,6 +100,7 @@ describe("why his turn didn't work, for the audience", () => {
       expect(refusalWords(reason)).toBe("It can't be done in that time.");
     }
     expect(refusalWords("Not enough coins: groceryRun costs 30, he has 12.")).toBe("Not enough coins: it costs 30, he has 12.");
+    expect(refusalWords("Not enough coins: shoppingSpree costs 10, he has 4.")).toBe("Not enough coins: it costs 10, he has 4.");
     expect(refusalWords("You've been talking a while: do something instead.")).toBe("They've talked enough for now.");
     expect(refusalWords("You chose to talk to Kimi but didn't say anything.")).toBe("He didn't say anything.");
   });

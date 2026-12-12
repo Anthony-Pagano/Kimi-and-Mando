@@ -208,6 +208,32 @@ export const DIALS = {
       /** Out of the house: a change of scene, so boredom holds steady. */
       boredomPerHour: 0,
     },
+    // Three outings, just for fun (docs/plans/2026-12-13-outings.md). For
+    // comparison: the TV is -20 an hour and gaming -25, both free and at home.
+    /** Free, but he needs a shower after (sand), and he's tired for the shift. */
+    beachTrip: {
+      big: true,
+      minutes: { min: 60, max: 120 },
+      energy: -8,
+      cleanliness: -15,
+      boredomPerHour: -20,
+    },
+    /** The quickest fun there is, for a third of a shift's pay. Buys nothing that lasts. */
+    shoppingSpree: {
+      big: true,
+      minutes: 60,
+      energy: -5,
+      coins: -10,
+      boredomPerHour: -35,
+    },
+    /** Games without his controller: it still works when Kimi has hidden it. */
+    arcadeTrip: {
+      big: true,
+      minutes: { min: 60, max: 120 },
+      energy: -8,
+      coins: -6,
+      boredomPerHour: -30,
+    },
 
     // Small actions
     eatFromFridge: {

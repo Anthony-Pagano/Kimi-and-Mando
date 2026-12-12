@@ -52,7 +52,7 @@ export function finishAction(world: WorldState, random: () => number, findRandom
     mando: {
       ...world.mando,
       activity: null,
-      // Back from a shift or grocery run, he arrives home in the living area.
+      // Back from a shift, a grocery run or an outing, he arrives home in the living area.
       location: world.mando.location === "away" ? "livingArea" : world.mando.location,
       wokeAt: action === "sleep" ? world.time : world.mando.wokeAt,
       needs,

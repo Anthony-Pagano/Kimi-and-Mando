@@ -120,6 +120,7 @@ describe("the studio's world", () => {
 
   it("takes every action there is, and refuses one there isn't", () => {
     for (const action of MANDO_ACTIONS) expect(ask(`mando=${action}`).mando.activity!.action).toBe(action);
+    for (const action of ["workShift", "groceryRun", "beachTrip", "shoppingSpree", "arcadeTrip"]) expect(ask(`mando=${action}`).mando.location, action).toBe("away");
     for (const action of KIMI_ACTIONS) expect(ask(`kimi=${action}`).kimi.activity!.action).toBe(action);
     expect(() => ask("mando=juggle")).toThrow(/juggle/);
     expect(() => ask("kimi=juggle")).toThrow(/juggle/);

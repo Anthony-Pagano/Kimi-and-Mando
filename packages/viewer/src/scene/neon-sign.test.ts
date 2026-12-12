@@ -165,7 +165,7 @@ describe("the neon sign", () => {
     pass({ ...tv(), bottom: "a great deal more than fits on one line of it" }, FRAME);
     for (const line of drawn.written) expect(wide(line)).toBeLessThanOrEqual(drawn.canvas.width * (1 - 2 * neonSign.margin) + 1e-6);
     const full = neonSign.lines.bottom.size;
-    for (const bottom of [...Object.values(DOING_WORDS), "back at 17:20", "off shopping", "doing nothing"]) {
+    for (const bottom of [...Object.values(DOING_WORDS), "back at 17:20", "off shopping", "off to the arcade", "doing nothing"]) {
       pass({ ...tv(), bottom }, FRAME);
       const metres = (drawn.written[1]!.size / drawn.canvas.width) * neonSign.size[0];
       expect(metres, bottom).toBeGreaterThan(full * 0.8);

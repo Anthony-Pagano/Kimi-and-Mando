@@ -10,17 +10,17 @@ import { applyNeedRates } from "../needs/apply-need-rates";
 import { createWorld } from "../world/create-world";
 import { ruleBreaks } from "../world/rules";
 import { runTicks } from "../world/tick";
-import { isBig } from "./catalogue";
+import { effect, isBig } from "./catalogue";
 import { actionMinutes, checkAction } from "./check-action";
 import { startAction } from "./start-action";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 
 /** Each outing at its shortest, with the numbers from the plan's table. */
-const OUTINGS: readonly { request: ActionRequest; coins: number; boredomPerHour: number; energy: number; cleanliness: number }[] = [
-  { request: { action: "beachTrip", minutes: 60 }, coins: 0, boredomPerHour: -20, energy: -8, cleanliness: -15 },
-  { request: { action: "shoppingSpree" }, coins: -10, boredomPerHour: -35, energy: -5, cleanliness: 0 },
-  { request: { action: "arcadeTrip", minutes: 60 }, coins: -6, boredomPerHour: -30, energy: -8, cleanliness: 0 },
+const OUTINGS: readonly { request: ActionRequest; coins: number; boredomPerHour: number; energy: number; cleanliness: number; hunger: number }[] = [
+  { request: { action: "beachTrip", minutes: 60 }, coins: 0, boredomPerHour: -20, energy: -8, cleanliness: -15, hunger: 0 },
+  { request: { action: "shoppingSpree" }, coins: -10, boredomPerHour: -35, energy: -5, cleanliness: 0, hunger: 35 },
+  { request: { action: "arcadeTrip", minutes: 60 }, coins: -6, boredomPerHour: -30, energy: -8, cleanliness: 0, hunger: 20 },
 ];
 
 /** A new world with him so bored that no outing takes his boredom all the way down to 0. */
@@ -41,7 +41,7 @@ function thereAndBack(world: WorldState, request: ActionRequest): { world: World
   return runTicks(setOff(world, request), actionMinutes(request) / DIALS.time.tickMinutes, () => 0.99);
 }
 
-describe.each(OUTINGS)("going out for fun: $request.action", ({ request, coins, boredomPerHour, energy, cleanliness }) => {
+describe.each(OUTINGS)("going out for fun: $request.action", ({ request, coins, boredomPerHour, energy, cleanliness, hunger }) => {
   it("takes him away, and is paid for as he sets off", () => {
     const w = bored();
     const out = setOff(w, request);
@@ -64,11 +64,11 @@ describe.each(OUTINGS)("going out for fun: $request.action", ({ request, coins, 
     expect(back.mando.needs.boredom).toBeCloseTo(90 + boredomPerHour);
     expect(back.mando.needs.energy).toBeCloseTo(byRates.energy + energy);
     expect(back.mando.needs.cleanliness).toBeCloseTo(byRates.cleanliness + cleanliness);
-    expect(back.mando.needs.hunger).toBeCloseTo(byRates.hunger);
+    expect(back.mando.needs.hunger).toBeCloseTo(byRates.hunger + hunger);
     expect(events).toContainEqual({ type: "actionFinished", at: back.time, action: request.action });
   });
 
-  it("ends at home in the living area, with nothing bought and nothing earned", () => {
+  it("ends at home in the living area, with nothing brought home and nothing earned", () => {
     const w = bored();
     const { world: back } = thereAndBack(w, request);
     expect(back.mando.location).toBe("livingArea");
@@ -118,6 +118,26 @@ describe("what it takes to go out for fun", () => {
       expect(checkAction(bored(), { action, minutes: 125 })).toMatch(/60 to 120/);
     }
     expect(checkAction(bored(), { action: "shoppingSpree", minutes: 90 })).toMatch(/always takes 60/);
+  });
+
+  it("is only for the daytime: he sets off from 8:00 and before 17:00, so he's always home before dark", () => {
+    const at = (hour: number, minute = 0): WorldState => ({ ...bored(), time: START + ((hour - 8) * 60 + minute) * 60_000 });
+    for (const { request } of OUTINGS) {
+      for (const time of [at(8), at(12), at(16, 55)]) expect(checkAction(time, request), request.action).toBeNull();
+      for (const time of [at(0), at(7, 55), at(17), at(23)]) {
+        expect(checkAction(time, request), request.action).toBe("That's a daytime thing: he can set off between 8:00 and 17:00.");
+      }
+    }
+    // Groceries and shifts have no hours.
+    for (const action of ["groceryRun", "workShift"] as const) expect(checkAction(at(23), { action })).toBeNull();
+  });
+
+  it("what he pays for comes with food, and the dearer the more; takeout still fills him up the most", () => {
+    const { shoppingSpree, arcadeTrip, orderTakeout, eatFromFridge, eatInstantNoodles } = DIALS.mandoActions;
+    expect(shoppingSpree.hunger).toBe(eatFromFridge.hunger);
+    expect(arcadeTrip.hunger).toBe(eatInstantNoodles.hunger);
+    expect(orderTakeout.hunger).toBeGreaterThan(shoppingSpree.hunger);
+    expect(effect("beachTrip", "hunger")).toBe(0);
   });
 
   it("two hours at the beach do twice as much for his boredom as one, and no more sand", () => {

@@ -8,7 +8,7 @@ All needs run from 0 to 100. Hunger, energy and cleanliness are 100 when fully s
 
 | Need | Awake | Asleep | Action effects | Thresholds |
 | --- | --- | --- | --- | --- |
-| Hunger | −10 per hour | −4 per hour | Eat from fridge +35, cook or takeout +60 | Hungry below 40, starving below 15 |
+| Hunger | −10 per hour | −4 per hour | Eat from fridge +35, cook or takeout +60, shopping for fun +35, arcade +20 | Hungry below 40, starving below 15 |
 | Cleanliness | −4 per hour | −1 per hour | Shift −20, deep clean −15, beach −15, shower resets to 100 | Wants a shower below 40 |
 | Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −25, deep clean −15, gaming −10, beach −8, arcade −8, grocery run −5, shopping for fun −5, nap +15 | Tired below 30, exhausted below 15 |
 | Boredom | +12 per hour when idle | Resets to about 45 on waking | Per hour: shift +15, deep clean +20, shopping for fun −35, arcade −30, gaming −25, beach −20, TV −20, scrolling −15, filming −10. Dishes and cooking +5 once | Restless above 50, resists work above 75, unbearable above 90 |
@@ -53,11 +53,11 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Deep clean | Whole apartment | 1.5h | Mess −60, boredom up |
 | Grocery run | Away | 1h | Costs 8 coins, fills the fridge (12 meals) |
 | Go to the beach (`beachTrip`) | Away | 1 to 2h, Mando chooses | Free. Boredom −20 per hour, energy −8, cleanliness −15 (sand) |
-| Go shopping for fun (`shoppingSpree`) | Away | 1h | Costs 10 coins. Boredom −35 per hour, energy −5. He buys nothing that lasts |
-| Go to the arcade (`arcadeTrip`) | Away | 1 to 2h, Mando chooses | Costs 6 coins. Boredom −30 per hour, energy −8. Needs no controller |
+| Go shopping for fun (`shoppingSpree`) | Away | 1h | Costs 10 coins. Boredom −35 per hour, energy −5. Lunch is in the price: hunger +35. Nothing else he buys lasts |
+| Go to the arcade (`arcadeTrip`) | Away | 1 to 2h, Mando chooses | Costs 6 coins. Boredom −30 per hour, energy −8. A snack is in the price: hunger +20. Needs no controller |
 | Moving out (forced) | Living area | 4h | Never chosen: starts the moment he's free after an eviction (usually when he wakes on Monday). Energy −30, cleanliness −20, boredom +15 per hour |
 
-**Outings** (provisional: made while the author was asleep). The beach, shopping for fun and the arcade follow the same rules as a grocery run: he pays as he sets off and needs the coins, Kimi can't talk to him but can leave a note, no mess builds up at home, and he comes home to the living area. They're open at any hour, nothing about them is random, and they earn no money or followers.
+**Outings** (the numbers are provisional). The beach, shopping for fun and the arcade follow the same rules as a grocery run: he pays as he sets off and needs the coins, Kimi can't talk to him but can leave a note, no mess builds up at home, and he comes home to the living area. They're for the daytime: he can set off between 8:00 and 17:00 (Sydney time), so he's home before dark. Nothing about them is random, and they earn no money or followers.
 
 ### Mando: small actions
 

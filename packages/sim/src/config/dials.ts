@@ -145,6 +145,7 @@ export const DIALS = {
   //   coins: money gained (positive) or spent (negative).
   //   fridgeMeals: meals added to (positive) or taken from (negative) the fridge.
   //   asleep: true = asleep rates apply during it.
+  //   daytimeOnly: true = he can only set off during the day (see outings).
   // ---------------------------------------------------------------------------
   mandoActions: {
     // Big actions
@@ -213,25 +214,30 @@ export const DIALS = {
     /** Free, but he needs a shower after (sand), and he's tired for the shift. */
     beachTrip: {
       big: true,
+      daytimeOnly: true,
       minutes: { min: 60, max: 120 },
       energy: -8,
       cleanliness: -15,
       boredomPerHour: -20,
     },
-    /** The quickest fun there is, for a third of a shift's pay. Buys nothing that lasts. */
+    /** The quickest fun there is, for a third of a shift's pay. Lunch is in the price; nothing else he buys lasts. */
     shoppingSpree: {
       big: true,
+      daytimeOnly: true,
       minutes: 60,
       energy: -5,
       coins: -10,
+      hunger: 35,
       boredomPerHour: -35,
     },
-    /** Games without his controller: it still works when Kimi has hidden it. */
+    /** Games without his controller: it still works when Kimi has hidden it. A snack is in the price. */
     arcadeTrip: {
       big: true,
+      daytimeOnly: true,
       minutes: { min: 60, max: 120 },
       energy: -8,
       coins: -6,
+      hunger: 20,
       boredomPerHour: -30,
     },
 
@@ -363,6 +369,15 @@ export const DIALS = {
     stumbleChancePerHourAtHome: 0.03,
     /** When he finds it, the chance he works out Kimi hid it. */
     catchKimiChance: { whenSearching: 0.6, whenStumbling: 0.3 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Going out for fun: the beach, shopping and the arcade
+  // docs/design/needs-and-actions.md, "Outings"
+  // ---------------------------------------------------------------------------
+  outings: {
+    /** For the daytime: he can set off from the first hour and before the second (Sydney time). The longest is 2 hours, so he's home by 19:00, before it's dark. */
+    setOff: { from: 8, before: 17 },
   },
 
   // ---------------------------------------------------------------------------

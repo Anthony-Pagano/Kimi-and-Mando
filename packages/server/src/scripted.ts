@@ -17,7 +17,7 @@ export const MANDO_SCRIPT: readonly string[] = [
   line({ thought: "Let's see if it hits.", speech: "", action: "postContent", mood: "excited", reflection: "Posted. Nobody watched. Classic." }),
   line({ thought: "Sun's out. So am I.", speech: "Going to the beach. Back later.", action: "beachTrip", minutes: 90, mood: "excited", reflection: "There was a beach day. Worth it." }),
   line({ thought: "Couch.", speech: "", action: "watchTv", minutes: 60, mood: "bored", reflection: "Mostly the couch, if I'm honest." }),
-  line({ thought: "Just looking. Probably.", speech: "Popping out to the shops.", action: "shoppingSpree", mood: "smug", reflection: "Went shopping. Came home with nothing." }),
+  line({ thought: "Just looking. Probably.", speech: "Popping out to the shops.", action: "shoppingSpree", mood: "smug", reflection: "Went shopping. Lunch was good, at least." }),
   line({ thought: "Quick nap.", speech: "", action: "nap", minutes: 30, mood: "bored", reflection: "Slept a lot. No regrets." }),
   line({ thought: "One go on the claw machine.", speech: "Off to the arcade!", action: "arcadeTrip", minutes: 60, mood: "excited", reflection: "The arcade ate my coins again." }),
 ];

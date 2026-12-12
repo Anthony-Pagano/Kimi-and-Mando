@@ -57,6 +57,7 @@ interface ActionDial extends Partial<Record<EffectKey | "boredomPerHour" | "ener
   readonly big: boolean;
   readonly minutes: number | Range;
   readonly asleep?: boolean;
+  readonly daytimeOnly?: boolean;
 }
 
 function dial(action: MandoActionName): ActionDial {
@@ -92,6 +93,11 @@ export function isBig(action: MandoActionName): boolean {
 /** Whether Mando is asleep while doing it (sleep, nap). */
 export function sleepsDuring(action: MandoActionName): boolean {
   return dial(action).asleep === true;
+}
+
+/** Whether he can only set off for it during the day (DIALS.outings). */
+export function isDaytimeOnly(action: MandoActionName): boolean {
+  return dial(action).daytimeOnly === true;
 }
 
 /** How long the action can last, in minutes. A fixed length gives min = max. */

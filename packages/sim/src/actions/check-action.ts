@@ -2,9 +2,10 @@
 // An impossible request gets a plain-English reason and is never quietly fixed.
 
 import type { ActionRequest, WorldState } from "@kimi-mando/shared";
+import { toSydneyTime } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
-import { effect, isForced, lengthRange } from "./catalogue";
+import { effect, isDaytimeOnly, isForced, lengthRange } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
 /** How long a request will take: the chosen minutes, or the fixed length. */
@@ -41,6 +42,13 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   if (cost > 0 && world.coins < cost) return `Not enough coins: ${action} costs ${cost}, he has ${world.coins}.`;
   const mealsNeeded = -effect(action, "fridgeMeals");
   if (mealsNeeded > 0 && world.apartment.fridge.meals < mealsNeeded) return "The fridge is empty.";
+
+  // Going out for fun is for the daytime.
+  const { from, before } = DIALS.outings.setOff;
+  const { hour } = toSydneyTime(world.time);
+  if (isDaytimeOnly(action) && (hour < from || hour >= before)) {
+    return `That's a daytime thing: he can set off between ${from}:00 and ${before}:00.`;
+  }
 
   // Things he needs to have.
   if (action === "gamingMarathon" && world.items.controller !== "livingArea") {

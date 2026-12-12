@@ -209,6 +209,8 @@ export function createBeach(stage: Stage, visuals: Visuals, calm: () => boolean 
 
   const { size } = uniforms;
   let places: BeachPlaces | null = null;
+  /** The shown time that the colours, the sun and the moon are right for. Undefined: they aren't yet, for a window of this size. */
+  let litFor: EpochMs | null | undefined;
   /** The real seconds everything has drifted for. */
   let drifted = 0;
   /** How far the small clouds have made way for his, from 0 to 1. Not known before the first frame. */
@@ -259,8 +261,12 @@ export function createBeach(stage: Stage, visuals: Visuals, calm: () => boolean 
     picture,
     things,
     show(time, seconds, { width, height }, cloudThere) {
-      if (places === null || size.value.x !== width || size.value.y !== height) places = place(width, height);
-      light(time, width, places);
+      if (places === null || size.value.x !== width || size.value.y !== height) [places, litFor] = [place(width, height), undefined];
+      // Mixing all the colours is too much to do every frame for a time that has hardly moved.
+      if (litFor === undefined || litFor === null || time === null ? litFor !== time : Math.abs(time - litFor) >= beach.moves * 1000) {
+        light(time, width, places);
+        litFor = time;
+      }
       if (!calm()) drifted += seconds;
       const wanted = cloudThere ? 1 : 0;
       const step = seconds / clear.seconds;

@@ -1950,6 +1950,8 @@ const BEACH = {
    * more than 1, and it stays low for longer, under the corner with his needs.
    */
   sun: { hours: [5.5, 20], across: [0.56, 0.09], size: 0.13, least: 13, most: 36 },
+  /** The colours, the sun and the moon are put right again each time the shown time has moved on by this many seconds (or back): in that time the sun goes less than half a pixel. */
+  moves: 10,
   /** The moon begins at the top of its way: it's there as soon as it's dark. */
   moon: { hours: [18.5, 30.5], across: [0.44, 0.05], size: 0.8 },
   steep: 1.7,

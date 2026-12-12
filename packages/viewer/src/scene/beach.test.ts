@@ -214,6 +214,31 @@ describe("the beach behind the home", () => {
     for (const { card } of things) for (const name of Object.keys(card.material.defines!)) expect(thingsCode).toContain(`def${name === "SUN" || name === "MOON" ? "ined(" : " "}${name}`);
   });
 
+  it("has its colours, the sun and the moon follow the shown time, a small step at a time", () => {
+    const { beach } = made();
+    const second = 1 / 3600;
+    const evening = 18.8;
+    /** Where the sun is, and all the colours. */
+    const sky = (): unknown => [named(beach, "sun"), Object.values(beach.picture.material.uniforms).flatMap(({ value }) => (value instanceof Color ? [value.getHex()] : []))];
+    beach.show(at(evening), 0, WIDE, false);
+    const before = sky();
+    // Hardly later, it's as it was.
+    beach.show(at(evening + second), 0, WIDE, false);
+    expect(sky()).toEqual(before);
+    // But it adds up, however little it is each frame.
+    const places = beachPlaces(1440, 810, VISUALS);
+    for (let gone = 2; gone <= 600; gone += 2) {
+      beach.show(at(evening + gone * second), 0, WIDE, false);
+      const [x, y] = named(beach, "sun")[0]!;
+      const wanted = sunAt(evening + gone * second, places, 1440, VISUALS)!;
+      expect(Math.hypot(x! - wanted.x, y! - wanted.y), `${gone} s`).toBeLessThan(0.5);
+    }
+    expect(sky()).not.toEqual(before);
+    // And a jump back is seen at once.
+    beach.show(at(evening), 0, WIDE, false);
+    expect(sky()).toEqual(before);
+  });
+
   it("fits a window that changes its size", () => {
     const [turned, fresh] = [made().beach, made().beach];
     turned.show(at(12), 0, { width: 390, height: 844 }, false);

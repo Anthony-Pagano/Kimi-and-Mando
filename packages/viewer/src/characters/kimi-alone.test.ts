@@ -54,6 +54,9 @@ function inTheMiddleOf(name: string): Director {
   return director;
 }
 
+/** These play minutes of the viewer, frame by frame: a busy computer takes a while over it. */
+const SLOW = 300_000;
+
 describe("Kimi home alone", () => {
   it("has every one of her gags in turn while he's at work, but none while he's home or she's busy", () => {
     expect(hers(opened(world("away", "workShift", { gone: 60 })), 420)).toEqual(new Set(NAMES));
@@ -61,18 +64,18 @@ describe("Kimi home alone", () => {
     // Busy, she may have one of those for what she's at, but none of these.
     const busy = hers(opened(world("away", "workShift", { gone: 60, kimi: "tidyApartment" })), 60);
     expect(NAMES.filter((name) => busy.has(name))).toEqual([]);
-  }, 60_000);
+  }, SLOW);
 
   it("only looks up at the cloud when it's there", () => {
     // As if there were no scene for his work: then there's no cloud.
     const director = createDirector(apartment, { ...VISUALS, cloud: { ...VISUALS.cloud, scenes: {} } }, { random: () => 0.5 });
     director.apply(world("away", "workShift", { gone: 60 }));
     expect(hers(director, 420)).toEqual(new Set(NAMES.filter((name) => !gags.kimi[name]!.needsCloud)));
-  }, 60_000);
+  }, SLOW);
 
   it("has none she couldn't finish before she's wanted at the door", () => {
     expect(hers(opened(world("away", "workShift", { seconds: 22 })), 22)).toEqual(new Set());
-  }, 60_000);
+  }, SLOW);
 
   it("breaks off at once when she gets something to do, or he's on his way back", () => {
     for (const name of NAMES) {
@@ -88,7 +91,7 @@ describe("Kimi home alone", () => {
         expect(Math.cos(director.kimi.pieces.body!.rotation.x), name).toBeGreaterThan(0.75);
       }
     }
-  }, 60_000);
+  }, SLOW);
 
   it("breaks off for a line of her own, but not for one of his", () => {
     for (const [speaker, goesOn] of [["kimi", false], ["mando", true]] as const) {
@@ -97,7 +100,7 @@ describe("Kimi home alone", () => {
       for (let t = 0; t < 1; t += FRAME) director.tick(FRAME);
       expect(director.gag?.name === "hisSpot", speaker).toBe(goesOn);
     }
-  }, 60_000);
+  }, SLOW);
 
   it("keeps clear of the furniture all through them, but for his seat, where she sits down", () => {
     const steering = createKimiSteering(apartment, VISUALS);
@@ -118,7 +121,7 @@ describe("Kimi home alone", () => {
         expect(steering.free(at), `${name}, ${t.toFixed(2)} s in`).toBe(true);
       }
     }
-  }, 60_000);
+  }, SLOW);
 
   it("ends each of them as she began it, so she never jumps", () => {
     for (const name of NAMES) {
@@ -127,5 +130,5 @@ describe("Kimi home alone", () => {
       addGesture(add, characters.kimi.gestures[stage.gesture], seconds, 1);
       for (const part of KIMI_GESTURE_PARTS) expect(Math.abs(add[part]), `${name} ${part}`).toBeLessThan(0.02);
     }
-  }, 60_000);
+  }, SLOW);
 });

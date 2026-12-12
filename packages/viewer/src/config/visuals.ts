@@ -2399,7 +2399,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
   "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid", "rolledInThePlan", "stepsBackTooFar",
-  "ideaFlame", "actsItOut", "findsHerself", "dazzled", "tiptoesInTheAir", "flatLikeASpy",
+  "ideaFlame", "actsItOut", "findsHerself", "dazzled", "tiptoesInTheAir", "flatLikeASpy", "phoneLightsUp", "tucksPhoneIn",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3063,6 +3063,44 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "nod", by: -14, shape: "hold", lasts: 0.6, snap: 0.08, after: 2.68 },
       { part: "stretch", by: -0.12, shape: "hold", lasts: 0.6, snap: 0.08, after: 2.68 },
       { part: "spin", by: -360, shape: "turn", lasts: 0.5, after: 3.25 },
+    ],
+  },
+  // She has it; a look each way. It lights up in her paws! She jumps; and then throws herself flat on top of it. The light comes out from under her all round. She lies there, wings spread over it, looking at him. A peek. Still on! Flat again. Dark, at last. All the air goes out of her.
+  phoneLightsUp: {
+    wingSwing: 0.2,
+    sway: 0.2,
+    bob: 0.2,
+    moves: [
+      { part: "up", by: 0.16, shape: "hold", lasts: 1.3, snap: 0.25, after: 0.1 },
+      { part: "up", by: 0.2, shape: "hold", lasts: 0.55, snap: 0.07, after: 0.75 },
+      { part: "wingLift", by: 70, shape: "hold", lasts: 0.55, snap: 0.07, after: 0.75 },
+      { part: "pitch", by: -16, shape: "hold", lasts: 0.5, snap: 0.07, after: 0.75 },
+      { part: "pitch", by: 82, shape: "hold", lasts: 2, snap: 0.14, after: 1.25 },
+      { part: "forward", by: -0.2, shape: "hold", lasts: 2, snap: 0.14, after: 1.25 },
+      { part: "up", by: 0.03, shape: "hold", lasts: 2, snap: 0.14, after: 1.25 },
+      { part: "wingLift", by: 14, shape: "hold", lasts: 2, snap: 0.14, after: 1.25 },
+      { part: "nod", by: -55, shape: "hold", lasts: 1.9, snap: 0.2, after: 1.35 },
+      { part: "pitch", by: -42, shape: "hold", lasts: 0.4, snap: 0.12, after: 2.1 },
+      { part: "tail", by: 40, shape: "swing", lasts: 0.5, times: 2, after: 1.5 },
+      { part: "up", by: 0.08, shape: "hold", lasts: 0.55, snap: 0.2, after: 3.2 },
+      { part: "nod", by: 30, shape: "hold", lasts: 0.6, snap: 0.2, after: 3.2 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 0.6, snap: 0.2, after: 3.2 },
+    ],
+  },
+  // His phone, wrapped up in her paws like a baby. She rocks it, slowly, one way and the other. A pat. Another pat. She bends over it: sleep well. Then, very softly, back to where it was.
+  tucksPhoneIn: {
+    wingSpeed: 0.6,
+    wingSwing: 0.5,
+    sway: 0.5,
+    bob: 0.3,
+    moves: [
+      { part: "up", by: 0.22, shape: "hold", lasts: 3.6, snap: 0.4, after: 0.15 },
+      { part: "nod", by: 26, shape: "hold", lasts: 3.3, snap: 0.3, after: 0.3 },
+      { part: "roll", by: 20, shape: "swing", lasts: 1.9, times: 2, after: 0.55 },
+      { part: "side", by: -0.1, shape: "swing", lasts: 1.9, times: 2, after: 0.55 },
+      { part: "pitch", by: 22, shape: "loop", lasts: 0.7, times: 2, after: 2.5 },
+      { part: "wingsApart", by: 55, shape: "loop", lasts: 0.7, times: 2, after: 2.5 },
+      { part: "pitch", by: 30, shape: "hold", lasts: 0.5, snap: 0.2, after: 3.2 },
     ],
   },
 };
@@ -5277,6 +5315,24 @@ const faceAt = (at: number, size: number, tilt = 0): KimiThingMoment => ({ at, o
 /** Three little stars going round her head: she has had enough light for today. */
 const DIZZY_STARS: readonly Part[] = [0, 120, 240].map((turn): Part => ({ shape: "sphere", radius: 0.034, at: [0.19 * Math.cos(degrees(turn)), 0, 0.19 * Math.sin(degrees(turn))], color: "#FFC928", glow: "#C98F10" }));
 
+/** His phone, its screen lit up, with rays round it; and the light that comes out from under her once she's lying on it. */
+const PHONE_LIT: readonly Part[] = [
+  { shape: "box", size: [0.15, 0.25, 0.024], round: 0.01, at: [0, 0, 0], color: GADGET },
+  { shape: "box", size: [0.13, 0.22, 0.012], round: 0.004, at: [0, 0, 0.01], color: "#DFF3FF", glow: "#DFF3FF" },
+  ...[-140, -90, -40, 40, 90, 140].map((turn): Part => ({ shape: "capsule", radius: 0.012, length: 0.06, at: [-0.2 * Math.sin(degrees(turn)), 0.2 * Math.cos(degrees(turn)), 0], turn: [0, 0, turn], color: "#DFF3FF", glow: "#DFF3FF" })),
+];
+const PHONE_LEAK: readonly Part[] = [0, 60, 120, 180, 240, 300].map((turn): Part => ({ shape: "capsule", radius: 0.018, length: 0.1, at: [0.25 * Math.cos(degrees(turn)), 0, -0.25 * Math.sin(degrees(turn))], turn: [0, turn, 90], color: "#DFF3FF", glow: "#DFF3FF" }));
+/** His phone wrapped in a yellow blanket like a baby, only its top showing, in a little nightcap. */
+const PHONE_IN_BLANKET: readonly Part[] = [
+  { shape: "box", size: [0.13, 0.24, 0.03], round: 0.012, at: [0, 0.02, 0], color: GADGET },
+  { shape: "box", size: [0.11, 0.2, 0.012], round: 0.004, at: [0, 0.03, 0.014], color: "#7FA6D9" },
+  { shape: "box", size: [0.19, 0.18, 0.08], round: 0.035, at: [0, -0.06, 0], color: "#FFE3A3" },
+  { shape: "box", size: [0.2, 0.035, 0.09], round: 0.016, at: [0, 0.03, 0], color: "#FFFFFF" },
+  { shape: "sphere", radius: 0.075, stretch: [1, 0.7, 0.8], at: [0, 0.15, 0], color: "#E0603A" },
+  { shape: "sphere", radius: 0.045, stretch: [1.5, 0.8, 0.8], at: [0.07, 0.18, 0], color: "#E0603A" },
+  { shape: "sphere", radius: 0.03, at: [0.14, 0.17, 0], color: "#FFF6E8" },
+];
+
 /** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
 const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   // --- Tidying ---
@@ -5522,6 +5578,60 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   tiptoesInTheAir: { during: "hideController", seconds: 3.8, gesture: "tiptoesInTheAir", part: 0, at: "creepingUp" },
   // Flat against the counter like a spy: left, right, and on she rolls.
   flatLikeASpy: { during: "hideController", seconds: 3.9, gesture: "flatLikeASpy", part: 0, at: "counterFront" },
+  // --- Hiding his phone (the same: it's back in its place after) ---
+  // It lights up in her paws. She throws herself on top of it.
+  phoneLightsUp: {
+    during: "hidePhone",
+    seconds: 3.9,
+    gesture: "phoneLightsUp",
+    part: 0,
+    steps: [
+      { after: 0.2, holds: "phone", takes: "phone" },
+      { after: 0.75, holds: null, takes: "phone" },
+      { after: 3.3 },
+    ],
+    things: {
+      lit: {
+        parts: PHONE_LIT,
+        keys: [
+          { at: 0.75, on: "her", to: [0, 0.02, 0.15], size: [0.7, 0.7, 0.7] },
+          { at: 0.85, on: "her", to: [0, 0.04, 0.17], size: [1.3, 1.3, 1.3] },
+          { at: 1.2, on: "her", to: [0, 0.04, 0.17] },
+          { at: 1.36, on: "place", to: [0, -0.1, 0], turn: [-90, 0, 0], size: [0.8, 0.8, 0.8], by: "down" },
+          { at: 3.3, on: "place", to: [0, -0.1, 0], turn: [-90, 0, 0], size: [0.8, 0.8, 0.8] },
+          { at: 3.31, on: "place", to: [0, -0.1, 0], turn: [-90, 0, 0], size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      leak: {
+        parts: PHONE_LEAK,
+        keys: [
+          { at: 1.34, on: "place", to: [0, -0.06, 0], size: [0.4, 0.4, 0.4] },
+          ...[1.5, 1.7, 1.9, 2.1, 2.3, 2.5, 2.7].map((at, beat): KimiThingMoment => ({ at, on: "place", to: [0, -0.06, 0], size: beat % 2 === 0 ? [1.2, 1.2, 1.2] : [0.9, 0.9, 0.9] })),
+          { at: 2.95, on: "place", to: [0, -0.06, 0], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // She tucks it up for its long sleep, with a pat.
+  tucksPhoneIn: {
+    during: "hidePhone",
+    seconds: 3.9,
+    gesture: "tucksPhoneIn",
+    part: 0,
+    steps: [{ after: 0.15, takes: "phone" }, { after: 3.75 }],
+    things: {
+      bundle: {
+        parts: PHONE_IN_BLANKET,
+        keys: [
+          { at: 0.15, on: "her", to: [0, -0.02, 0.12], turn: [-10, 0, 0], size: [0.4, 0.4, 0.4] },
+          { at: 0.45, on: "her", to: [0, 0.12, 0.18], turn: [-20, 0, -55], size: [1.2, 1.2, 1.2] },
+          { at: 3.3, on: "her", to: [0, 0.12, 0.18], turn: [-20, 0, -55], size: [1.2, 1.2, 1.2] },
+          { at: 3.75, on: "her", to: [0, -0.02, 0.12], turn: [-10, 0, 0], size: [0.4, 0.4, 0.4] },
+          { at: 3.76, on: "her", to: [0, -0.02, 0.12], size: [0, 0, 0], by: "jump" },
+        ],
+      },
+    },
+  },
 };
 
 /** A second helping of hers, for all she does. */

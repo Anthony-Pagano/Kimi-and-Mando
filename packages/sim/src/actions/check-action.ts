@@ -4,7 +4,7 @@
 import type { ActionRequest, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
-import { effect, isForced, lengthRange } from "./catalogue";
+import { actionPrice, effect, isForced, lengthRange } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
 /** How long a request will take: the chosen minutes, or the fixed length. */
@@ -37,7 +37,7 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   }
 
   // Costs he must be able to pay at the start.
-  const cost = -effect(action, "coins");
+  const cost = actionPrice(action);
   if (cost > 0 && world.coins < cost) return `Not enough coins: ${action} costs ${cost}, he has ${world.coins}.`;
   const mealsNeeded = -effect(action, "fridgeMeals");
   if (mealsNeeded > 0 && world.apartment.fridge.meals < mealsNeeded) return "The fridge is empty.";
@@ -54,7 +54,7 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   }
   if (action === "eatInstantNoodles") {
     if (world.apartment.fridge.meals > 0) return "There's food in the fridge: noodles are for when there's nothing else.";
-    const groceries = -effect("groceryRun", "coins");
+    const groceries = actionPrice("groceryRun");
     if (world.coins >= groceries) return `He can afford a grocery run (${groceries} coins): noodles are for when he's broke.`;
   }
   if (action === "postContent" && world.content.unpostedVideos < 1) return "There's no filmed video to post.";

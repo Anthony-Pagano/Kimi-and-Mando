@@ -1,5 +1,5 @@
 import type { WorldState } from "@kimi-mando/shared";
-import { createWorld, DIALS, sydneyDate } from "@kimi-mando/sim";
+import { actionPrice, createWorld, DIALS, sydneyDate } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { EMPTY_LONG_TERM, rememberReflection } from "../memory/long-term";
 import { EMPTY_MEMORY } from "../memory/short-term";
@@ -87,6 +87,16 @@ describe("mandoPromptValues", () => {
     const actionsText = values(fresh()).available_actions;
     expect(actionsText).toContain("sleep (choose 360 to 540 minutes, in steps of 5)");
     expect(actionsText).toContain("workShift (240 minutes)");
+  });
+
+  it("says what an action costs him, at the price he'd pay, and only for one that costs something", () => {
+    const lines = values(fresh()).available_actions.split("\n");
+    expect(lines).toContain("- groceryRun (60 minutes, you pay 8 coins)");
+    expect(lines).toContain("- orderTakeout (30 minutes, you pay 15 coins)");
+    const priced = lines.filter((line) => line.includes("you pay")).length;
+    expect(priced).toBe(availableOptions(fresh()).filter(({ action }) => actionPrice(action) > 0).length);
+    // A shift pays him: that's no price.
+    expect(lines).toContain("- workShift (240 minutes)");
   });
 
   it("has nothing in long-term memory yet", () => {

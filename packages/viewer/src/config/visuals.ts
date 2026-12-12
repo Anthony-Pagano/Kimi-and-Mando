@@ -2387,6 +2387,16 @@ export const CLIP_NAMES = [
   "tossAsleep",
   "stackBoxes",
   "pizzaFace",
+  // His second helping of gags at the desk, filming, cleaning, in the shower and packing.
+  "spinStool",
+  "emptyMug",
+  "teethInLens",
+  "hairWontLie",
+  "shinySpot",
+  "soapWins",
+  "dogShake",
+  "boxGivesWay",
+  "hidesInBox",
   // His gags in the kitchen, and while he talks or searches.
   "flipPan",
   "allTheSalt",
@@ -2603,6 +2613,16 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   tossAsleep: DRAWN_STAND_INS.talk,
   stackBoxes: DRAWN_STAND_INS.talk,
   pizzaFace: DRAWN_STAND_INS.talk,
+  // His second helping of gags at the desk, filming, cleaning, in the shower and packing.
+  spinStool: DRAWN_STAND_INS.sit,
+  emptyMug: DRAWN_STAND_INS.sit,
+  teethInLens: DRAWN_STAND_INS.sit,
+  hairWontLie: DRAWN_STAND_INS.talk,
+  shinySpot: DRAWN_STAND_INS.talk,
+  soapWins: DRAWN_STAND_INS.talk,
+  dogShake: DRAWN_STAND_INS.talk,
+  boxGivesWay: DRAWN_STAND_INS.idle,
+  hidesInBox: DRAWN_STAND_INS.idle,
   // His gags in the kitchen, and while he talks or searches.
   flipPan: DRAWN_STAND_INS.talk,
   allTheSalt: DRAWN_STAND_INS.talk,
@@ -8800,8 +8820,504 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
 /** A second helping for the dishes, talking and searching. */
 const MANDO_TALK_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
 
+// --- His second helping of gags at the desk, filming, cleaning, in the shower and packing ---
+// The clips are in blender/gag_clips_more_busy.py. Every `at` below is a
+// moment of the gag's own clip, so change the two together.
+
+/** The mop in his right claws, going wherever they go and however they turn. The numbers put it exactly where it is as he mops, at the first moment of the clip. */
+const MOP_GOES_WITH_HAND: PropHold = right("mop", { at: [0.0469, -0.1921, -0.0692], turn: [-172.7, -24.9, 147.7], leans: true });
+/** A little star of light. */
+const sparkle = (size: number, color = "#FFFFFF"): readonly Part[] => [
+  ...[0, 90].map((turn): Part => ({ shape: "capsule", radius: size * 0.07, length: size, at: [0, 0, 0], turn: [0, 0, turn], color, glow: color })),
+  { shape: "sphere", radius: size * 0.18, at: [0, 0, 0], color, glow: color },
+];
+/** A star as in a comic: five fat points. */
+const STAR: readonly Part[] = Array.from({ length: 5 }, (_, i): Part => ({ shape: "capsule", radius: 0.019, length: 0.045, at: [Math.sin((i * 2 * Math.PI) / 5) * 0.03, Math.cos((i * 2 * Math.PI) / 5) * 0.03, 0], turn: [0, 0, i * -72], color: "#F2C14E", glow: "#8A6414" }));
+/** A sparkle that's there for a moment at `at`, at a place, turned to the audience by `turn`. */
+const twinkles = (at: number, on: CloudKey["on"], to: Vec3, turn: number, size = 1): readonly CloudKey[] => [
+  { at, on, to, turn: [0, turn, -30], size: [0, 0, 0] },
+  { at: at + 0.14, on, to, turn: [0, turn, 10], size: [size * 1.3, size * 1.3, size * 1.3], by: "up" },
+  { at: at + 0.3, on, to, turn: [0, turn, 25], size: [size, size, size] },
+  { at: at + 0.6, on, to, turn: [0, turn, 60], size: [0, 0, 0] },
+];
+/** Stars that go round and round his head until the room stops. `step`: how many seconds between two of their moments. */
+const DIZZY = { stars: 4, from: 3.35, to: 5.15, round: 1.1, step: 0.1, radius: 0.34, up: 0.5 };
+const starsRoundHisHead = (): NonNullable<MandoGag["things"]> => {
+  const { stars, from, to, round, step, radius, up } = DIZZY;
+  return Object.fromEntries(
+    Array.from({ length: stars }, (_, star) => [
+      `star${star + 1}`,
+      {
+        parts: STAR,
+        keys: Array.from({ length: Math.round((to - from) / step) + 1 }, (_each, i): CloudKey => {
+          const angle = 2 * Math.PI * (star / stars + (i * step) / round);
+          const size = i === 0 || i * step >= to - from - step / 2 ? 0 : 1;
+          return { at: from + i * step, on: "head", to: [Math.sin(angle) * radius, up, Math.cos(angle) * radius], turn: [0, -50, 0], size: [size, size, size], by: "evenly" };
+        }),
+      },
+    ]),
+  );
+};
+
+/** His mug, round its own middle: red, white inside, its handle to his right, where he holds it. */
+const HIS_MUG: readonly Part[] = [
+  { shape: "cylinder", radius: 0.068, height: 0.13, at: [0, 0, 0], color: "#D9584A" },
+  { shape: "cylinder", radius: 0.056, height: 0.006, at: [0, 0.064, 0], color: "#FFF6E8" },
+  { shape: "torus", radius: 0.04, tube: 0.013, at: [-0.075, 0, 0], color: "#D9584A" },
+];
+/** From his claws to the middle of the mug: standing on the desk, and over his mouth. */
+const MUG_BY_HANDLE: Vec3 = [0.09, 0, 0];
+const MUG_OVER_MOUTH: Vec3 = [0.12, 0.03, -0.05];
+/** Where it stands on the desk. */
+const MUG_ON_DESK: Vec3 = [-0.33, 0.835, 0.42];
+
+/** One hair, from its root up, with a curl at the end. */
+const STRAY_HAIR: readonly Part[] = [
+  { shape: "capsule", radius: 0.024, length: 0.12, at: [0, 0.07, 0], color: MANDO_COLORS.tuft },
+  { shape: "capsule", radius: 0.021, length: 0.08, at: [0.014, 0.17, 0], turn: [0, 0, -18], color: MANDO_COLORS.tuft },
+  { shape: "capsule", radius: 0.018, length: 0.05, at: [0.052, 0.232, 0], turn: [0, 0, -62], color: MANDO_COLORS.tuft },
+  { shape: "sphere", radius: 0.02, at: [0.085, 0.232, 0], color: MANDO_COLORS.tuft },
+];
+/** Where it grows, from his neck: on the left of his head, where his free claws can get at it. `up` and `flat`: how it stands, and how it lies. */
+const HAIR = { root: [0.19, 0.41, 0.03] as Vec3, up: -35, flat: -132 };
+const hairAt = (at: number, lean: number, long = 1, by?: CloudKey["by"]): CloudKey => ({ at, on: "head", to: HAIR.root, turn: [0, 0, lean], size: [1, long, 1], ...(by ? { by } : {}) });
+/** Another hair, that jumps up when the first one does. */
+const anotherHair = (at: number, root: Vec3, lean: number): { parts: readonly Part[]; keys: readonly CloudKey[] } => ({
+  parts: STRAY_HAIR,
+  keys: [
+    { at, on: "head", to: root, turn: [0, 0, lean], size: [0, 0, 0] },
+    { at: at + 0.1, on: "head", to: root, turn: [0, 0, lean + 14], size: [1, 1.4, 1], by: "up" },
+    { at: at + 0.22, on: "head", to: root, turn: [0, 0, lean - 10], size: [1, 0.85, 1] },
+    { at: at + 0.34, on: "head", to: root, turn: [0, 0, lean], size: [1, 1.05, 1] },
+    { at: 7.4, on: "head", to: root, turn: [0, 0, lean] },
+    { at: 7.65, on: "head", to: root, turn: [0, 0, lean], size: [0, 0, 0] },
+  ],
+});
+
+/** A drop of water that flies from one place to another in an arc, `lasts` seconds long. Measured from the floor under him. */
+const WATER_DROP: readonly Part[] = [{ shape: "sphere", radius: 0.032, stretch: [1, 1.25, 1], at: [0, 0, 0], color: "#9BD3F0", glow: "#3C5F70" }];
+const dropFlies = (at: number, from: Vec3, to: Vec3, lasts: number): { parts: readonly Part[]; keys: readonly CloudKey[] } => ({
+  parts: WATER_DROP,
+  keys: [
+    { at, on: "set", to: from, size: [0.5, 0.5, 0.5] },
+    { at: at + lasts * 0.45, on: "set", to: [(from[0] + to[0]) / 2, Math.max(from[1], to[1]) + 0.12, (from[2] + to[2]) / 2], size: [1.1, 1.1, 1.1], by: "up" },
+    { at: at + lasts, on: "set", to, size: [0.4, 0.4, 0.4], by: "down" },
+    { at: at + lasts + 0.02, on: "set", to, size: [0, 0, 0] },
+  ],
+});
+/** The drops he shakes off: one after the other, to all sides he can be seen from. */
+const SHAKEN_OFF = { drops: 18, from: 0.8, to: 2.35, lasts: 0.5, start: 0.34, far: 0.95 };
+const dropsOffHim = (): NonNullable<MandoGag["things"]> => {
+  const { drops, from, to, lasts, start, far } = SHAKEN_OFF;
+  return Object.fromEntries(
+    Array.from({ length: drops }, (_, i) => {
+      const angle = degrees(-24 + (i % 2 ? 1 : -1) * (20 + ((i * 37) % 75)));
+      const high = 1.5 - ((i * 5) % 7) * 0.12;
+      const out = (by: number, y: number): Vec3 => [Math.sin(angle) * by, y, Math.cos(angle) * by];
+      return [`drop${i + 1}`, dropFlies(from + ((to - from) * i) / (drops - 1), out(start, high), out(far, high - 0.35), lasts)];
+    }),
+  );
+};
+/** His fur, blown up to twice its size: a ring of fluff round his face, and one round his middle. Each is hidden inside him when it's small. */
+const fluff = (balls: number, radius: number, ball: number, upright: boolean): readonly Part[] =>
+  Array.from({ length: balls }, (_, i): Part => {
+    const angle = (2 * Math.PI * i) / balls;
+    const [a, b] = [Math.sin(angle) * radius, Math.cos(angle) * radius];
+    return { shape: "sphere", radius: ball * (i % 2 ? 0.86 : 1), at: upright ? [a, b, i % 2 ? -0.03 : 0.02] : [a, i % 2 ? 0.05 : -0.04, b], color: i % 3 ? MANDO_COLORS.fur : MANDO_COLORS.tuft };
+  });
+const FLUFFY_HEAD: readonly Part[] = [...fluff(18, 0.27, 0.115, true), { shape: "sphere", radius: 0.3, at: [0, 0, -0.1], color: MANDO_COLORS.fur }];
+const FLUFFY_BELLY: readonly Part[] = [...fluff(16, 0.27, 0.12, false), ...fluff(14, 0.24, 0.115, false).map((part): Part => ({ ...part, at: [part.at[0], part.at[1] - 0.17, part.at[2]] }))];
+/** When the fluff pops out, and when the water has it flat again. */
+const fluffed = (on: "head" | "set", to: Vec3): readonly CloudKey[] => [
+  { at: 2.48, on, to, size: [0.5, 0.5, 0.5] },
+  { at: 2.6, on, to, size: [1.22, 1.22, 1.22], by: "up" },
+  { at: 2.74, on, to, size: [0.95, 0.95, 0.95] },
+  { at: 2.88, on, to, size: [1.05, 1.05, 1.05] },
+  { at: 5.2, on, to, size: [1.02, 1.02, 1.02] },
+  { at: 5.8, on, to, size: [0.5, 0.5, 0.5] },
+  { at: 5.82, on, to, size: [0, 0, 0] },
+];
+
+/** The soap. */
+const SOAP: readonly Part[] = [
+  { shape: "box", size: [0.15, 0.075, 0.1], round: 0.034, at: [0, 0, 0], color: "#F29CB7" },
+  { shape: "sphere", radius: 0.026, at: [0.05, 0.035, 0.03], color: "#FFFFFF" },
+  { shape: "sphere", radius: 0.02, at: [-0.04, 0.04, 0.02], color: "#FFFFFF" },
+];
+
+/** The spot he has rubbed until it shines, lying flat, and his own face in it, its chin towards him. */
+const SHINY: readonly Part[] = [
+  { shape: "cylinder", radius: 0.21, height: 0.012, at: [0, 0, 0], color: "#DDF6FF", glow: "#5A7E8C" },
+];
+const FACE_IN_FLOOR: readonly Part[] = [
+  { shape: "cylinder", radius: 0.135, height: 0.004, at: [0, 0, 0], color: MANDO_COLORS.fur },
+  { shape: "cylinder", radius: 0.098, height: 0.004, at: [0, 0.003, -0.012], color: MANDO_COLORS.face },
+  ...[-1, 1].flatMap((side): readonly Part[] => [
+    { shape: "sphere", radius: 0.032, stretch: [1.25, 0.12, 0.8], at: [side * 0.045, 0.006, 0.008], color: MANDO_COLORS.eyePatches },
+    { shape: "sphere", radius: 0.014, stretch: [1, 0.2, 0.7], at: [side * 0.042, 0.011, 0.008], color: "#FFFFFF" },
+  ]),
+  { shape: "sphere", radius: 0.02, stretch: [1.2, 0.3, 0.8], at: [0, 0.007, -0.03], color: MANDO_COLORS.nose },
+];
+/** What his foot leaves on it: a sole and three toes. */
+const FOOTPRINT: readonly Part[] = [
+  { shape: "sphere", radius: 0.07, stretch: [0.85, 0.1, 1.25], at: [0, 0, 0], color: "#6B4A33" },
+  ...[-1, 0, 1].map((toe): Part => ({ shape: "sphere", radius: 0.027, stretch: [0.9, 0.2, 1.2], at: [toe * 0.052, 0, 0.115 - Math.abs(toe) * 0.016], color: "#6B4A33" })),
+];
+const SPOT_HE_RUBS: Vec3 = [-0.07, 0.012, 0.42];
+
+/** His box, shut, round its own middle, and how he has it in his arms at the first moment of the clip. */
+const BOX_HE_SITS_ON: readonly Part[] = [
+  { shape: "box", size: [0.45, 0.32, 0.36], round: 0.03, at: [0, 0, 0], color: CARDBOARD.box },
+  { shape: "box", size: [0.06, 0.322, 0.362], round: 0.005, at: [0, 0, 0], color: CARDBOARD.tape },
+];
+const BOX_AS_CARRIED = { on: "set", to: [0.009, 0.825, 0.419], turn: [-6, 0, -3] } as const;
+/** The box on the floor beside him, as tall as a share of itself: what it loses in height it gains in width. */
+const boxPressed = (at: number, tall: number, by?: CloudKey["by"]): CloudKey => {
+  const wide = 1 + (1 - tall) * 0.28;
+  return { at, on: "set", to: [0.459, 0.16 * tall, 0.244], turn: [0, 62, 0], size: [wide, tall, wide], ...(by ? { by } : {}) };
+};
+/** The same box with nothing in it and no bottom, so that it goes over his head. */
+const BOX_WITHOUT_BOTTOM: readonly Part[] = [
+  { shape: "box", size: [0.45, 0.022, 0.36], round: 0.01, at: [0, 0.149, 0], color: CARDBOARD.box },
+  ...[-1, 1].flatMap((side): readonly Part[] => [
+    { shape: "box", size: [0.45, 0.32, 0.022], round: 0.01, at: [0, 0, side * 0.169], color: CARDBOARD.box },
+    { shape: "box", size: [0.022, 0.32, 0.36], round: 0.01, at: [side * 0.214, 0, 0], color: CARDBOARD.box },
+    { shape: "box", size: [0.06, 0.322, 0.004], round: 0.001, at: [0, 0, side * 0.18], color: CARDBOARD.tape },
+  ]),
+  { shape: "box", size: [0.06, 0.004, 0.362], round: 0.001, at: [0, 0.16, 0], color: CARDBOARD.tape },
+];
+/** Over his head, it's a good deal bigger than in his arms: his head is bigger than the box. */
+const OVER_HIS_HEAD = { on: "set", to: [0, 1.29, 0.045], size: [1.5, 1.6, 1.7] } as const;
+
 /** A second helping for the desk, filming, cleaning, the shower and moving out. */
-const MANDO_BUSY_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+const MANDO_BUSY_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
+  // A whole line is finished: round he goes on the stool, arms up. The stool stops, the room doesn't.
+  spinStool: {
+    during: "lateNightGrind",
+    seconds: 6.8,
+    clip: "spinStool",
+    faces: [
+      { at: 0.75, face: "excited" },
+      { at: 3.3, face: "guilty" },
+      { at: 5.3, face: "bored" },
+    ],
+    things: starsRoundHisHead(),
+  },
+  // His mug is empty. He looks into it, shakes it over his mouth, and gets one drop. On his nose.
+  emptyMug: {
+    during: "lateNightGrind",
+    seconds: 7.4,
+    clip: "emptyMug",
+    faces: [
+      { at: 1.1, face: "smug" },
+      { at: 2.35, face: "guilty" },
+      { at: 3.3, face: "excited" },
+      { at: 4.75, face: "guilty" },
+      { at: 5.3, face: "bored" },
+    ],
+    things: {
+      mug: {
+        parts: HIS_MUG,
+        keys: [
+          { at: 0, on: "set", to: MUG_ON_DESK },
+          { at: 0.75, on: "set", to: MUG_ON_DESK },
+          { at: 0.85, on: "right", to: MUG_BY_HANDLE },
+          { at: 1.15, on: "right", to: MUG_BY_HANDLE, turn: [-15, 0, 0] },
+          { at: 1.45, on: "right", to: MUG_BY_HANDLE, turn: [-60, 0, 0] },
+          { at: 2.1, on: "right", to: MUG_BY_HANDLE, turn: [-115, 0, 0] },
+          { at: 2.45, on: "right", to: MUG_BY_HANDLE, turn: [-35, 0, 0] },
+          { at: 3, on: "right", to: MUG_BY_HANDLE, turn: [-35, 0, 0] },
+          { at: 3.4, on: "right", to: MUG_OVER_MOUTH, turn: [-178, 0, 0] },
+          { at: 4.75, on: "right", to: MUG_OVER_MOUTH, turn: [-178, 0, 0] },
+          { at: 5.1, on: "right", to: MUG_BY_HANDLE },
+          { at: 6.25, on: "right", to: MUG_BY_HANDLE },
+          { at: 6.4, on: "set", to: MUG_ON_DESK },
+          { at: 7.4, on: "set", to: MUG_ON_DESK },
+        ],
+      },
+      drop: {
+        parts: WATER_DROP,
+        keys: [
+          { at: 4.2, on: "right", to: [0.12, -0.05, -0.05], size: [0, 0, 0] },
+          { at: 4.45, on: "right", to: [0.12, -0.07, -0.05], size: [1.1, 1.1, 1.1] },
+          { at: 4.62, on: "head", to: [0, 0.23, 0.34], size: [1.2, 1.5, 1.2], by: "down" },
+          { at: 4.7, on: "head", to: [0, 0.23, 0.34], size: [1.9, 1, 1] },
+          { at: 5.9, on: "head", to: [0, 0.22, 0.34], size: [1.5, 1.2, 1] },
+          { at: 6.2, on: "head", to: [0, 0.15, 0.34], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // He checks his teeth in the lens, very close, and gives himself a sparkling smile. It has been filming all the while.
+  teethInLens: {
+    during: "filmContent",
+    spots: ["deskStool"],
+    seconds: 7,
+    clip: "teethInLens",
+    faces: [
+      { at: 0.4, face: "bored" },
+      { at: 3.65, face: "smug" },
+      { at: 4.55, face: "guilty" },
+      { at: 5.3, face: "excited" },
+    ],
+    things: {
+      glint: { parts: sparkle(0.2), keys: twinkles(3.82, "head", [-0.1, 0.16, 0.34], -50) },
+      // The red light on the camera. It was on all along.
+      red: {
+        parts: [{ shape: "sphere", radius: 0.045, at: [0, 0, 0], color: "#FF3B30", glow: "#FF3B30" }],
+        keys: [4.3, 4.7, 5.1].flatMap((at): CloudKey[] => [
+          { at, on: "set", to: [-0.06, 1.13, 0.72], size: [0, 0, 0] },
+          { at: at + 0.1, on: "set", to: [-0.06, 1.13, 0.72], by: "up" },
+          { at: at + 0.22, on: "set", to: [-0.06, 1.13, 0.72] },
+          { at: at + 0.34, on: "set", to: [-0.06, 1.13, 0.72], size: [0, 0, 0] },
+        ]),
+      },
+    },
+  },
+  // One hair won't lie flat. He smooths it down, twice. Then there are three.
+  hairWontLie: {
+    during: "filmContent",
+    spots: ["livingFilm"],
+    seconds: 7.8,
+    clip: "hairWontLie",
+    faces: [
+      { at: 0.4, face: "guilty" },
+      { at: 1.2, face: "bored" },
+      { at: 2.6, face: "smug" },
+      { at: 3.2, face: "guilty" },
+      { at: 3.7, face: "bored" },
+      { at: 5.4, face: "smug" },
+      { at: 5.95, face: "guilty" },
+      { at: 6.6, face: "smug" },
+    ],
+    things: {
+      hair: {
+        parts: STRAY_HAIR,
+        keys: [
+          { ...hairAt(0.1, HAIR.up), size: [0, 0, 0] },
+          hairAt(0.22, HAIR.up - 14, 1.4, "up"),
+          hairAt(0.34, HAIR.up + 10, 0.85),
+          hairAt(0.46, HAIR.up),
+          hairAt(1.62, HAIR.up),
+          hairAt(1.95, HAIR.flat, 0.85),
+          hairAt(3.08, HAIR.flat, 0.85),
+          hairAt(3.18, HAIR.up + 20, 1.45, "up"),
+          hairAt(3.3, HAIR.up - 18, 0.85),
+          hairAt(3.42, HAIR.up + 6, 1.1),
+          hairAt(3.54, HAIR.up),
+          hairAt(4.1, HAIR.up),
+          hairAt(4.25, HAIR.flat, 0.85),
+          hairAt(4.4, HAIR.flat + 50),
+          hairAt(4.55, HAIR.flat, 0.85),
+          hairAt(4.7, HAIR.flat + 40),
+          hairAt(4.85, HAIR.flat, 0.85),
+          hairAt(5.85, HAIR.flat, 0.85),
+          hairAt(5.95, HAIR.up + 20, 1.45, "up"),
+          hairAt(6.07, HAIR.up - 18, 0.85),
+          hairAt(6.2, HAIR.up, 1.1),
+          hairAt(7.4, HAIR.up),
+          { ...hairAt(7.65, HAIR.up), size: [0, 0, 0] },
+        ],
+      },
+      hair2: anotherHair(6.05, [0.03, 0.47, 0.05], 8),
+      hair3: anotherHair(6.2, [-0.16, 0.43, 0.04], 38),
+    },
+  },
+  // He rubs one spot until he can see himself in it, admires himself, and steps on it.
+  shinySpot: {
+    during: "deepClean",
+    spots: ["cleanKitchen", "cleanBathroom"],
+    seconds: 8.2,
+    clip: "shinySpot",
+    holds: [MOP_GOES_WITH_HAND],
+    faces: [
+      { at: 1.7, face: "excited" },
+      { at: 2.6, face: "smug" },
+      { at: 5.1, face: "guilty" },
+      { at: 7.2, face: "bored" },
+    ],
+    things: {
+      spot: {
+        parts: SHINY,
+        keys: [
+          { at: 0.4, on: "set", to: SPOT_HE_RUBS, size: [0, 0, 0] },
+          { at: 1.5, on: "set", to: SPOT_HE_RUBS },
+          { at: 7.5, on: "set", to: SPOT_HE_RUBS },
+          { at: 8, on: "set", to: SPOT_HE_RUBS, size: [0, 0, 0] },
+        ],
+      },
+      face: {
+        parts: FACE_IN_FLOOR,
+        keys: [
+          { at: 1.9, on: "set", to: [SPOT_HE_RUBS[0], 0.021, SPOT_HE_RUBS[2]], size: [0, 0, 0] },
+          { at: 2.3, on: "set", to: [SPOT_HE_RUBS[0], 0.021, SPOT_HE_RUBS[2]] },
+          { at: 2.6, on: "set", to: [SPOT_HE_RUBS[0] + 0.01, 0.021, SPOT_HE_RUBS[2]], turn: [0, 12, 0] },
+          { at: 3, on: "set", to: [SPOT_HE_RUBS[0] - 0.01, 0.021, SPOT_HE_RUBS[2]], turn: [0, -12, 0] },
+          { at: 3.4, on: "set", to: [SPOT_HE_RUBS[0] + 0.01, 0.021, SPOT_HE_RUBS[2]], turn: [0, 12, 0] },
+          { at: 4.1, on: "set", to: [SPOT_HE_RUBS[0], 0.021, SPOT_HE_RUBS[2]] },
+          { at: 4.4, on: "set", to: [SPOT_HE_RUBS[0], 0.021, SPOT_HE_RUBS[2]], size: [0, 0, 0] },
+        ],
+      },
+      shine1: { parts: sparkle(0.18), keys: twinkles(1.55, "set", [0.05, 0.16, 0.5], 10) },
+      shine2: { parts: sparkle(0.13), keys: twinkles(1.8, "set", [-0.18, 0.13, 0.48], 10) },
+      footprint: {
+        parts: FOOTPRINT,
+        keys: [
+          { at: 4.92, on: "set", to: [-0.06, 0.022, 0.36] },
+          { at: 7.5, on: "set", to: [-0.06, 0.022, 0.36] },
+          { at: 8, on: "set", to: [-0.06, 0.022, 0.36], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // The soap is winning. It ends up on his head, and he's the only one who doesn't know.
+  soapWins: {
+    during: "shower",
+    spots: ["shower"],
+    seconds: 7.8,
+    clip: "soapWins",
+    faces: [
+      { at: 0.6, face: "guilty" },
+      { at: 2.1, face: "excited" },
+      { at: 3.3, face: "guilty" },
+      { at: 5.1, face: "bored" },
+      { at: 6.1, face: "smug" },
+      { at: 6.5, face: "guilty" },
+      { at: 7.3, face: "bored" },
+    ],
+    things: {
+      soap: {
+        parts: SOAP,
+        keys: [
+          { at: 0.2, on: "set", to: [0, 1.05, 0.46], size: [0, 0, 0] },
+          { at: 0.4, on: "set", to: [0, 1.06, 0.46] },
+          { at: 0.6, on: "set", to: [0, 1.11, 0.46], size: [0.85, 1.15, 1] },
+          { at: 0.85, on: "set", to: [0.2, 1.62, 0.42], turn: [0, 0, -160], by: "up" },
+          { at: 1.12, on: "left", to: [-0.02, 0.06, 0.02], turn: [0, 0, -360], by: "down" },
+          { at: 1.28, on: "left", to: [-0.02, 0.06, 0.02], turn: [0, 0, -360], size: [0.85, 1.15, 1] },
+          { at: 1.54, on: "set", to: [0, 1.66, 0.42], turn: [0, 0, -180], by: "up" },
+          { at: 1.78, on: "right", to: [0.02, 0.06, 0.02], by: "down" },
+          { at: 1.94, on: "right", to: [0.02, 0.06, 0.02], size: [0.85, 1.15, 1] },
+          { at: 2.45, on: "set", to: [-0.04, 1.95, 0.3], turn: [0, 0, 300], by: "up" },
+          { at: 2.6, on: "set", to: [-0.03, 1.95, 0.26], turn: [0, 0, 330] },
+          { at: 2.98, on: "head", to: [0, 0.52, 0.02], turn: [0, 0, 360], by: "down" },
+          { at: 3.06, on: "head", to: [0, 0.51, 0.02], turn: [0, 0, 360], size: [1.25, 0.65, 1.2] },
+          { at: 3.18, on: "head", to: [0, 0.52, 0.02], turn: [0, 0, 360] },
+          { at: 5.5, on: "head", to: [0, 0.52, 0.02], turn: [0, 0, 360] },
+          { at: 5.75, on: "head", to: [0, 0.46, 0.19], turn: [40, 0, 360] },
+          { at: 5.95, on: "head", to: [0, 0.29, 0.31], turn: [80, 0, 360], by: "down" },
+          { at: 6.16, on: "set", to: [0, 1.0, 0.46], turn: [0, 0, 360], by: "down" },
+          { at: 6.45, on: "set", to: [0, 1.06, 0.46], turn: [0, 0, 360], size: [0.85, 1.15, 1] },
+          { at: 6.85, on: "set", to: [-0.5, 2.3, 0.6], turn: [0, 0, 620], by: "up" },
+          { at: 6.95, on: "set", to: [-0.6, 2.35, 0.62], turn: [0, 0, 660], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // He shakes himself dry like a dog, and ends up twice as fluffy. The water is still on.
+  dogShake: {
+    during: "shower",
+    spots: ["shower"],
+    seconds: 6.6,
+    clip: "dogShake",
+    faces: [
+      { at: 0.4, face: "bored" },
+      { at: 2.5, face: "guilty" },
+      { at: 3.2, face: "excited" },
+      { at: 3.9, face: "smug" },
+      { at: 5.4, face: "bored" },
+    ],
+    things: {
+      ...dropsOffHim(),
+      fluffyHead: { parts: FLUFFY_HEAD, keys: fluffed("head", [0, 0.24, -0.05]) },
+      fluffyBelly: { parts: FLUFFY_BELLY, keys: fluffed("set", [0, 0.86, 0]) },
+    },
+  },
+  // He sits down on his box for a moment. It gives way very slowly.
+  boxGivesWay: {
+    during: "movingOut",
+    spots: ["packBedroom"],
+    seconds: 9.4,
+    clip: "boxGivesWay",
+    holds: [],
+    faces: [
+      { at: 2.9, face: "smug" },
+      { at: 3.85, face: "guilty" },
+      { at: 5.8, face: "bored" },
+    ],
+    things: {
+      box: {
+        parts: BOX_HE_SITS_ON,
+        keys: [
+          { at: 0, ...BOX_AS_CARRIED },
+          { at: 0.3, on: "set", to: [0.111, 0.74, 0.446], turn: [0, 14, 0] },
+          { at: 0.5, on: "set", to: [0.308, 0.6, 0.394], turn: [0, 38, 0] },
+          boxPressed(0.95, 1),
+          boxPressed(2.9, 1),
+          boxPressed(3, 0.94),
+          boxPressed(3.75, 0.94),
+          boxPressed(3.85, 0.8),
+          boxPressed(4.4, 0.8),
+          boxPressed(4.7, 0.66),
+          boxPressed(5, 0.5),
+          boxPressed(5.5, 0.26),
+          boxPressed(6.45, 0.24),
+          boxPressed(6.75, 0.4),
+          boxPressed(6.95, 1.15, "up"),
+          boxPressed(7.08, 0.92),
+          boxPressed(7.2, 1),
+          boxPressed(8.3, 1),
+          { at: 8.8, on: "set", to: [0.294, 0.66, 0.405], turn: [0, 36, 0] },
+          { at: 9.1, on: "set", to: [0.08, 0.82, 0.453], turn: [0, 10, 0] },
+          { at: 9.4, ...BOX_AS_CARRIED },
+        ],
+      },
+    },
+  },
+  // He puts the box over his head. If nobody can see him, he doesn't have to move out.
+  hidesInBox: {
+    during: "movingOut",
+    spots: ["packBedroom"],
+    seconds: 8.6,
+    clip: "hidesInBox",
+    holds: [],
+    faces: [
+      { at: 0.2, face: "bored" },
+      { at: 3.4, face: "guilty" },
+      { at: 6.9, face: "bored" },
+    ],
+    things: {
+      box: {
+        parts: BOX_WITHOUT_BOTTOM,
+        keys: [
+          { at: 0, ...BOX_AS_CARRIED },
+          { at: 0.3, on: "set", to: [0, 0.88, 0.44] },
+          { at: 0.6, on: "set", to: [0, 1.28, 0.36], size: [1.2, 1.2, 1.3] },
+          { at: 0.85, on: "set", to: [0, 1.52, 0.18], size: [1.5, 1.6, 1.7] },
+          { at: 1, on: "set", to: [0, 1.5, 0.12], size: [1.5, 1.6, 1.7] },
+          { at: 1.35, ...OVER_HIS_HEAD },
+          { at: 3.45, ...OVER_HIS_HEAD },
+          { at: 3.7, ...OVER_HIS_HEAD, to: [0, 1.4, 0.07], turn: [-12, 0, 0] },
+          { at: 4.5, ...OVER_HIS_HEAD, to: [0, 1.4, 0.07], turn: [-12, 0, 0] },
+          { at: 4.68, ...OVER_HIS_HEAD },
+          { at: 4.9, ...OVER_HIS_HEAD },
+          { at: 5.1, ...OVER_HIS_HEAD, turn: [0, 18, 0] },
+          { at: 5.35, ...OVER_HIS_HEAD, turn: [0, -18, 0] },
+          { at: 5.6, ...OVER_HIS_HEAD, turn: [0, 18, 0] },
+          { at: 5.85, ...OVER_HIS_HEAD, turn: [0, -18, 0] },
+          { at: 6.1, ...OVER_HIS_HEAD },
+          { at: 6.5, ...OVER_HIS_HEAD },
+          { at: 6.85, on: "set", to: [0, 1.5, 0.12], size: [1.5, 1.6, 1.7] },
+          { at: 7.1, on: "set", to: [0, 1.46, 0.24], size: [1.4, 1.45, 1.5] },
+          { at: 7.5, on: "set", to: [0, 1.0, 0.42], size: [1.1, 1.1, 1.1] },
+          { at: 7.9, on: "set", to: [0, 0.84, 0.43] },
+          { at: 8.2, on: "set", to: [0, 0.82, 0.42] },
+          { at: 8.6, ...BOX_AS_CARRIED },
+        ],
+      },
+    },
+  },
+};
 
 /** One of Kimi's gags inside what she's already doing. */
 export interface KimiActionGag {
@@ -9789,6 +10305,16 @@ const CHARACTERS = {
         tossAsleep: "stand",
         stackBoxes: "stand",
         pizzaFace: "stand",
+        // His second helping of gags at the desk, filming, cleaning, in the shower and packing.
+        spinStool: "sit",
+        emptyMug: "sit",
+        teethInLens: "sit",
+        hairWontLie: "stand",
+        shinySpot: "stand",
+        soapWins: "stand",
+        dogShake: "stand",
+        boxGivesWay: "stand",
+        hidesInBox: "stand",
         // His gags in the kitchen, and while he talks or searches.
         flipPan: "stand",
         allTheSalt: "stand",
@@ -9922,6 +10448,16 @@ const CHARACTERS = {
         tossAsleep: "tossAsleep",
         stackBoxes: "stackBoxes",
         pizzaFace: "pizzaFace",
+        // His second helping of gags at the desk, filming, cleaning, in the shower and packing.
+        spinStool: "spinStool",
+        emptyMug: "emptyMug",
+        teethInLens: "teethInLens",
+        hairWontLie: "hairWontLie",
+        shinySpot: "shinySpot",
+        soapWins: "soapWins",
+        dogShake: "dogShake",
+        boxGivesWay: "boxGivesWay",
+        hidesInBox: "hidesInBox",
         // His gags in the kitchen, and while he talks or searches.
         flipPan: "flipPan",
         allTheSalt: "allTheSalt",

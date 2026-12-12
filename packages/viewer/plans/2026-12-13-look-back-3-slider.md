@@ -38,8 +38,9 @@
 - `doingWords(state: WorldState): string`: what's going on at a moment between stops.
 
 **Behaviour the tests pin:**
-- [ ] `actionStarted` and `kimiActionStarted` give a stop each, in the order they happened: "Mando is cooking", "Kimi is tidying up". Every action of both has words (a record over the action names, so a new action doesn't compile without).
-- [ ] The stop's turn is the latest turn of that character with that action that went ahead, in this moment or before it; null if there's none (moving out isn't his choice).
+- [ ] Every turn that went ahead gives a stop, with that turn, in the order they happened: "Mando is cooking", "Kimi is tidying up". Not from the `actionStarted` events: the server sends none for what they choose themselves, only the made-up day does. Every action of both has words (a record over the action names, so a new action doesn't compile without).
+- [ ] Moving out is no turn of his, so there the `actionStarted` event gives the stop, with no turn.
+- [ ] Kimi choosing to wait is no stop: nothing happened.
 - [ ] `rentPaid`: "Mando paid the rent". `evicted`: "Mando was evicted". No other event is a stop, nor is a refused turn.
 - [ ] Commit: "The stops of the last game day: what started, the rent and an eviction"
 
@@ -53,12 +54,13 @@
 
 **Behaviour the tests pin:**
 - [ ] Live: the thumb is at the right end, the caption is hidden, "Back to live" is hidden, and ▶ is off.
-- [ ] The range input goes from the oldest moment to now in steps of 5 game minutes. Moving it calls `goTo`; all the way to the right calls `goLive`.
+- [ ] The range input has one step for each moment kept, oldest first, so the arrow keys always land on one (from the server that's every 5 game minutes). Moving it calls `goTo`; all the way to the right calls `goLive`.
 - [ ] ◀ goes to the last stop before where the visitor is, ▶ to the next; past the last one, ▶ goes live. Stops at the same time are gone through one by one.
 - [ ] Looking back, the caption says "Looking back · Sat 18:40 · Mando is cooking · “She's going to love this”"; the words are the stop's turn's, its line if it has one, else its thought. Between stops, it says what he's doing then.
 - [ ] `aria-valuetext` is the time and what's going on, or "Now".
-- [ ] One mark per stop, in its kind's colour, where it is on the track. Marks are only drawn again once the stops change.
+- [ ] One mark per stop, in its kind's colour, where it is on the track. Marks are only drawn again once they change.
 - [ ] The left end says "24 h ago", or the oldest moment's time while there's less than a day. With one moment only, all of it is off and it says it fills in as you watch.
+- [ ] The caption and "Back to live" have a row of their own over the slider, so the track never changes size. After "Back to live" the slider has the focus, not a button that's gone.
 - [ ] Commit: "A slider back through the last game day, with a stop for everything they did"
 
 ### Task 3: On the page

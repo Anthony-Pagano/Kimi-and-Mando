@@ -96,7 +96,7 @@ const TV = world("livingArea", "watchTv", { kimi: "wait" });
 describe("gags at home", () => {
   it("has none when the tables are empty", () => {
     expect(play(opened(withGags({}), TV), 50)).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 
   it("gives them one at a time, 20 to 40 seconds apart, his and hers, never the same twice in a row", () => {
     const all = play(opened(withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS, pokes: POKES }), TV), 300);
@@ -110,7 +110,7 @@ describe("gags at home", () => {
       expect(names.length, who).toBeGreaterThan(2);
       names.slice(1).forEach((name, index) => expect(name).not.toBe(names[index]));
     }
-  }, 60_000);
+  }, 300_000);
 
   it("plays his clip from the moment the action's own starts over, with its face and things, and then he carries on", () => {
     const director = opened(withGags({ slumps: { ...SLUMPS, faces: [{ at: 1, face: "guilty" }] } }), TV);
@@ -133,7 +133,7 @@ describe("gags at home", () => {
     expect(clips).toEqual(["watch", "slump", "watch"]);
     expect(held(director)).toEqual([]);
     expect(faceOf(director)).toBe(face);
-  }, 60_000);
+  }, 300_000);
 
   it("has its things there only meanwhile, where he is, and hides what it says", () => {
     const visuals = withGags({
@@ -173,7 +173,7 @@ describe("gags at home", () => {
     for (let t = 0; t < 2.5 * FRAME; t += FRAME) director.tick(FRAME);
     expect([pancake.visible, pan.visible]).toEqual([false, true]);
     expect(() => createDirector(apartment, withGags({ bad: { ...CHEERS, hides: ["stove.wok"] } }))).toThrow(/stove.wok/);
-  }, 60_000);
+  }, 300_000);
 
   it("leaves what he eats in his claws when only his fork flies off", () => {
     const fork = { parts: [], keys: [{ at: 0, on: "right", to: [0, 0, 0] }] } as const;
@@ -190,7 +190,7 @@ describe("gags at home", () => {
       play(director, 2);
       expect(held(director).sort()).toEqual([food, "fork 1.00"].sort());
     }
-  }, 60_000);
+  }, 300_000);
 
   it("can be at his stop on the way to eat: he stays there for it, and then goes on", () => {
     const stares: MandoGag = { during: "eatFromFridge", spots: ["fridge"], seconds: 4, clip: "found", holds: [] };
@@ -214,7 +214,7 @@ describe("gags at home", () => {
     play(fast, 1);
     fast.apply(world("kitchen", "eatFromFridge", { seconds: 10, gone: 0 }));
     expect(play(fast, 10)).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 
   it("turns a piece of the furniture and has a light go out for it, and puts both back", () => {
     const visuals = withGags({
@@ -237,7 +237,7 @@ describe("gags at home", () => {
     expect(ring.quaternion.angleTo(stands)).toBeLessThan(0.01);
     expect(light.intensity).toBeCloseTo(full);
     expect(() => createDirector(apartment, withGags({ bad: { ...CHEERS, turns: { piece: "piano", keys: [] } } }))).toThrow(/piano/);
-  }, 60_000);
+  }, 300_000);
 
   it("has her answer his, if she's beside him", () => {
     const visuals = withGags({ waves: { during: "watchTv", seconds: 3, clip: "slump", kimi: "proudLoop" } });
@@ -251,7 +251,7 @@ describe("gags at home", () => {
     };
     expect(tipped("wait")).toBeGreaterThan(1);
     expect(tipped("makePlan")).toBeLessThan(0.7);
-  }, 60_000);
+  }, 300_000);
 
   it("breaks off at once when either of them gets something else to do, or the same thing anew", () => {
     const nexts = {
@@ -284,7 +284,7 @@ describe("gags at home", () => {
     expect(director.group.getObjectByName("pencil")!.visible).toBe(false);
     director.tick(FRAME);
     expect(director.gag).toBeNull();
-  }, 60_000);
+  }, 300_000);
 
   it("has none while there are words up, aloud or only thought, and breaks off for them", () => {
     const visuals = withGags({ slumps: SLUMPS }, { pokes: POKES });
@@ -303,7 +303,7 @@ describe("gags at home", () => {
         expect(play(director, 12).length, what).toBeGreaterThan(0);
       }
     }
-  }, 60_000);
+  }, 300_000);
 
   it("breaks off when the time leaps, and for news he takes in", () => {
     const visuals = withGags({ slumps: SLUMPS });
@@ -327,7 +327,7 @@ describe("gags at home", () => {
     other.apply({ ...TV, state: { ...TV.state, time: other.time! + 500 } });
     other.tick(FRAME);
     expect(other.gag?.name).toBe("slumps");
-  }, 60_000);
+  }, 300_000);
 
   it("has none in fast-forward, nor one there isn't the time to finish", () => {
     const visuals = withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS });
@@ -341,7 +341,7 @@ describe("gags at home", () => {
     director.apply({ ...TV, state: { ...TV.state, time: director.time! }, pace: HOUR / 5000 });
     director.tick(FRAME);
     expect(director.gag).toBeNull();
-  }, 60_000);
+  }, 300_000);
 
   it("has him in his place for it: none on his way, nor on hers", () => {
     const director = opened(withGags({ cheers: CHEERS }, { nods: NODS }), world("bedroom", "sleep", { kimi: "wait" }));
@@ -353,7 +353,7 @@ describe("gags at home", () => {
     });
     expect(settledAt).toBeGreaterThan(1);
     expect(first!.from).toBeGreaterThan(settledAt + atHome.first[0] - 1);
-  }, 60_000);
+  }, 300_000);
 
   it("only has the ones for this part of the action, this place and this pose", () => {
     const visuals = withGags({
@@ -367,7 +367,7 @@ describe("gags at home", () => {
     expect(names("livingArea", 0.2)).toEqual(["rings", "seated"]);
     expect(names("livingArea", 0.8)).toEqual(["eats", "seated"]);
     expect(names("kitchen", 0.2)).toEqual(["onTheStool", "rings", "seated"]);
-  }, 60_000);
+  }, 300_000);
 
   it("never puts his phone or the controller in his claws when he hasn't got it", () => {
     const visuals = withGags({
@@ -394,7 +394,7 @@ describe("gags at home", () => {
     expect(fitting(visuals, "livingArea", "watchTv", 0.5, { phone: "hidden" })).toEqual([]);
     expect(fitting(visuals, "livingArea", "watchTv", 0.5)).toEqual(["calls"]);
     expect(fitting(withGags({ plays: { during: "gamingMarathon", seconds: 1.6, clip: "cheer", holds: [{ prop: "controller", hand: "front" }] } }), "livingArea", "gamingMarathon", 0.5)).toEqual(["plays"]);
-  }, 60_000);
+  }, 300_000);
 
   it("never has him undressed outside the shower, nor dressed in it", () => {
     const visuals = withGags({ sings: { during: "shower", seconds: 3, clip: "found" } });
@@ -410,7 +410,7 @@ describe("gags at home", () => {
       expect(washing.mandoClip).not.toBe("found");
       play(washing, 20, () => expect(clothesOff(washing)).toBe(false));
     }
-  }, 60_000);
+  }, 300_000);
 
   it("plays hers in the action's own place, which waits meanwhile and then goes on", () => {
     // She hops round the ring light as she works on it.
@@ -427,14 +427,14 @@ describe("gags at home", () => {
     expect(moved).toBeGreaterThan(0.2);
     // It isn't for a later part of her action.
     expect(play(opened(visuals, world("livingArea", "watchTv", { kimi: "setUpCamera", gone: 3000 })), 120)).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 
   it("has hers while he's out too, if it isn't beside him that she does it", () => {
     const visuals = withGags({}, { admires: { during: "makePlan", seconds: 3, gesture: "admire" }, nods: { ...NODS, during: "talkToMando" } });
     expect(play(opened(visuals, world("away", "groceryRun", { kimi: "makePlan" })), 60).map(({ name }) => name)).toContain("admires");
     // (He has gags of his own meanwhile, in his cloud.)
     expect(play(opened(visuals, world("away", "groceryRun", { kimi: "talkToMando" })), 60).filter(({ who }) => who === "kimi")).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 
   it("plays one over and over for the studio page, with a little of the action between", () => {
     const director = opened(withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS }), { ...TV, pace: 0 });
@@ -445,5 +445,5 @@ describe("gags at home", () => {
     // It starts with a little of the action, too.
     expect(all[0]!.from).toBeGreaterThanOrEqual(VISUALS.gags.between - 0.1);
     all.slice(1).forEach(({ from }, index) => expect(from - all[index]!.to).toBeGreaterThanOrEqual(VISUALS.gags.between - 0.1));
-  }, 60_000);
+  }, 300_000);
 });

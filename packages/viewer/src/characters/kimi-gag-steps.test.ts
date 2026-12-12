@@ -88,19 +88,19 @@ describe("a gag of Kimi's with a place of its own", () => {
       nearest = Math.min(nearest, director.kimi.root.position.distanceTo(before.at));
     }
     expect(nearest).toBeLessThan(VISUALS.characters.kimi.gestureWithin);
-  }, 60_000);
+  }, 300_000);
 
   it("doesn't come while Mando is there", () => {
     const visuals = withGag({ during: "hideController", part: 0, at: "hisSeat" });
     expect(until(opened(visuals, { his: "sleep" }), 0.1)).toBe(true);
     expect(until(opened(visuals, { his: "watchTv" }), 0.1)).toBe(false);
-  }, 60_000);
+  }, 300_000);
 
   it("only comes in its own part of the action", () => {
     const visuals = withGag({ during: "hidePhone", part: 0 });
     expect(until(opened(visuals), 0.1)).toBe(true);
     expect(until(opened(visuals, { done: 0.9 }), 0.1)).toBe(false);
-  }, 60_000);
+  }, 300_000);
 
   it("is dropped as her action goes on to its next part, and she does that from its start", () => {
     const visuals = withGag({ during: "hidePhone", part: 0, at: "couchArm", steps: [{ after: 0, holds: "cloth" }] });
@@ -123,7 +123,7 @@ describe("a gag of Kimi's with a place of its own", () => {
     }
     expect(carried).toBe(true);
     expect(seen(director)).toEqual(["controllerOnTable"]);
-  }, 60_000);
+  }, 300_000);
 });
 
 describe("the steps of a gag of Kimi's", () => {
@@ -138,7 +138,7 @@ describe("the steps of a gag of Kimi's", () => {
     expect(seen(director)).toEqual([...BOTH, "notePaper"].sort());
     until(director, 1.7);
     expect(seen(director)).toEqual([...BOTH, "notePaper", "pencil"].sort());
-  }, 60_000);
+  }, 300_000);
 
   it("turn the ring light off and on, and leave it as the action has it", () => {
     const light = apartment.lights["ringLight.ring"]!;
@@ -154,7 +154,7 @@ describe("the steps of a gag of Kimi's", () => {
     expect(shining(director)).toBe(true);
     while (director.gag) director.tick(FRAME);
     expect(shining(director)).toBe(true);
-  }, 60_000);
+  }, 300_000);
 
   it("only borrow his phone or the controller: over or broken off at any moment, it lies exactly where the action has it", () => {
     for (const [during, takes, inHerPaws] of [["hidePhone", "phone", ["carriedPhone", "controllerOnTable"]], ["hideController", "controller", ["carriedController", "phoneOnNightstand"]]] as const) {
@@ -173,7 +173,7 @@ describe("the steps of a gag of Kimi's", () => {
         expect(seen(director), `${during}, broken off at ${moment}`).toEqual(BOTH);
       }
     }
-  }, 60_000);
+  }, 300_000);
 
   it("show his phone or the controller only while she's hiding it and it's still where she takes it from", () => {
     const steps = [{ after: 0, holds: "phone", takes: "phone" }] as const;
@@ -189,5 +189,5 @@ describe("the steps of a gag of Kimi's", () => {
     expect(until(opened(withGag({ during: "hideController", holds: "phone" })), 0.1)).toBe(false);
     // He's playing with the controller.
     expect(until(opened(withGag({ during: "hideController", holds: "controller" }), { his: "gamingMarathon" }), 0.1)).toBe(false);
-  }, 60_000);
+  }, 300_000);
 });

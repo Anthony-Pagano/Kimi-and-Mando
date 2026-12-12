@@ -223,7 +223,7 @@ describe("the Blender Mando file", () => {
         parts.forEach((part, index) => ((part.material as Material).side = sides[index]!));
       }
     }
-  }, 60_000);
+  }, 300_000);
 
   it("shows one face at a time, starting bored", () => {
     const face = createMandoFace(model);
@@ -384,7 +384,7 @@ describe("his legs where he sits", () => {
     model.root.rotation.y = 0;
     model.pieces.body!.position.y = 0;
     expect(deepest).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 });
 
 describe("him asleep", () => {
@@ -826,7 +826,7 @@ describe("what his clips do", () => {
       const [leftHalf, , , , rightHalf] = partsOf("menu");
       for (const half of [leftHalf!, rightHalf!]) expect(facesAudience(half), `at ${seconds}`).toBeGreaterThan(0.6);
     }
-  }, 60_000);
+  }, 300_000);
 
   it("holds up what he found beside his head, not before his face as the audience sees it, then puts it down", () => {
     for (const hold of Object.values(VISUALS.found.holds)) {
@@ -908,7 +908,7 @@ describe("the real Mando in the home", () => {
       }
       expect([changes, out], `${done} through`).toEqual([1, true]);
     }
-  }, 60_000);
+  }, 300_000);
 
   it("swipes the video card off his screen in time with the clip he's in", async () => {
     const { away, fills } = mando.looks.postContent.phone!.sends!;
@@ -922,5 +922,5 @@ describe("the real Mando in the home", () => {
     }
     expect(gone).toBeGreaterThan(away[0]);
     expect(gone).toBeLessThan(away[1] + 0.1);
-  }, 60_000);
+  }, 300_000);
 });

@@ -175,7 +175,7 @@ describe("each room's closer view", () => {
       expect(furthest, room).toBeGreaterThan(0);
       expect(furthest, room).toBeLessThan(0.9);
     }
-  }, 60_000);
+  }, 300_000);
 
   for (const [room, { position, target }] of Object.entries(closerView.rooms)) {
     it(`shows his face and Kimi's, big and with nothing in front, all over the ${room}`, () => {

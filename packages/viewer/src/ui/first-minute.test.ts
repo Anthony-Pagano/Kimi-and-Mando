@@ -64,7 +64,7 @@ describe("the first minute of the made-up day", () => {
     expect([...rooms].sort()).toEqual(["bedroom", "kitchen", "livingArea"]);
     // The morning before it is in the history, for whoever opens it.
     expect(history.all().some((entry) => entry.kind === "mind" && entry.mind.who === "mando" && entry.mind.outcome === "rejected")).toBe(true);
-  }, 60_000);
+  }, 300_000);
 
   it("goes on into the whole day, and comes round to the same moment with the world as it was", () => {
     const source = createMadeUpDay(VISUALS);

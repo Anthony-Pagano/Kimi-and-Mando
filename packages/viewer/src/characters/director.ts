@@ -3,7 +3,7 @@
 // it and walks (or flies) them there, a frame at a time. It never decides
 // what they do. Kimi's wandering while he's away is only for show.
 
-import type { EpochMs, Room, WorldState } from "@kimi-mando/shared";
+import type { EpochMs, KimiActionName, MandoActionName, Room, WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
 import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type PropHold, type RoomSpec, type Spot, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
@@ -37,7 +37,7 @@ export interface Director {
   readonly frontDoor: Object3D;
   /** The clip Mando is playing (or blending into). */
   readonly mandoClip: ClipName | null;
-  /** The room he's in, or "away": it changes as he walks, once he's well inside the next one. Null before the first update. */
+  /** The room the closer view should show him in, or "away": it changes as he walks, once he's well inside the next one. One he only cuts the corner of is left out. Null before the first update. */
   readonly mandoAt: MandoPlace;
   /** How each of them feels, from their latest turn with a mood. */
   readonly moods: Moods;
@@ -53,8 +53,8 @@ export interface Director {
   inPlace(who: "mando" | "kimi"): boolean;
   /** In about how many seconds a character will be out of the home: 0 once out, Infinity if they're staying (Kimi always is). */
   leavesIn(who: "mando" | "kimi"): number;
-  /** Someone says a line aloud, now, and it shows for `seconds`: they look at each other meanwhile. Left out: as long as Kimi's attention lasts. */
-  hear(who: "mando" | "kimi", seconds?: number): void;
+  /** Someone says a line aloud, now, and it shows for `seconds`: they look at each other meanwhile. Left out: as long as Kimi's attention lasts. `action` is what it was said with, which he answers to: by now she may be at something else. */
+  hear(who: "mando" | "kimi", seconds?: number, action?: MandoActionName | KimiActionName): void;
   /** Takes in a world update: sets where each of them is heading. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
@@ -132,6 +132,28 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       if (x > left + inside && x < right - inside && z > back + inside && z < front - inside) return name;
     }
     return null;
+  }
+
+  /**
+   * The room for the closer view: the one he's in, from well inside it on. A
+   * room he only cuts across the corner of is left out: it's the next one
+   * already, so the view doesn't swing there and straight on.
+   */
+  function roomToShow(): MandoPlace {
+    const here = roomUnder(moves.position);
+    if (here === null || here === mandoAt) return mandoAt;
+    let room: Room | null = here;
+    let metres = 0;
+    let [x, z] = moves.position;
+    for (const point of moves.wayAhead) {
+      const next = roomUnder(point);
+      if (next !== null && next !== room) [room, metres] = [next, 0];
+      else if (next !== null) metres += Math.hypot(point[0] - x, point[1] - z);
+      if (metres >= visuals.closerView.crossing) return room;
+      [x, z] = point;
+    }
+    // His way ends there.
+    return room;
   }
 
   /** Whether he's at his spot and in its pose. */
@@ -265,7 +287,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     mando.root.rotation.y = degrees(facing);
     mando.pieces.body!.position.y = height;
     showDoing(now);
-    mandoAt = visible ? (roomUnder(position) ?? mandoAt) : "away";
+    mandoAt = visible ? roomToShow() : "away";
     if (kept !== null && settled()) {
       takeIn(kept.news);
       showDoing(now);
@@ -444,11 +466,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // While he still takes in what came of his video, he isn't where his next line belongs.
     inPlace: (who) => (who === "mando" ? (settled() && actionNow() === lastAction) || moves.target === "away" : flight.there),
     leavesIn: (who) => (who === "mando" && moves.target === "away" ? moves.secondsLeft : Infinity),
-    hear(who, seconds = config.kimi.motion.listen.seconds) {
+    hear(who, seconds = config.kimi.motion.listen.seconds, action) {
       speaker = who;
       attentionUntil = elapsed + seconds;
-      const action = world?.kimi.activity?.action;
-      if (who === "kimi" && action && freeToLook()) gaze.answer(config.mando.gaze.answers[action] ?? []);
+      if (who === "kimi" && action && freeToLook()) gaze.answer(config.mando.gaze.answers[action as KimiActionName] ?? []);
     },
     apply(update) {
       const { state, log } = update;

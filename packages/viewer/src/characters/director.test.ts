@@ -908,7 +908,8 @@ describe("the director", () => {
           each.apply(update(room, action));
           return each;
         }) as [Director, Director];
-        heard.hear("kimi", 5);
+        // Not even for a guilt trip.
+        heard.hear("kimi", 5, "guiltTrip");
         for (const each of [heard, quiet]) run(each, 1);
         expect(heard.mando.pieces.head!.quaternion.angleTo(quiet.mando.pieces.head!.quaternion), action).toBeLessThan(degrees(0.1));
       }
@@ -922,7 +923,7 @@ describe("the director", () => {
           const each = createDirector(createApartment(VISUALS), visuals, { random: () => 0.5 });
           each.apply(withKimi(update("livingArea", null), action));
           run(each, 3);
-          each.hear("kimi", 5);
+          each.hear("kimi", 5, action);
           return each;
         }) as [Director, Director];
         let most = 0;
@@ -932,6 +933,59 @@ describe("the director", () => {
         }
         expect(most, action).toBeGreaterThan(degrees(least));
       }
+    });
+
+    /** The furthest his head gets (radians) from where a second Mando has his, one who is told nothing, in the three seconds after this line. */
+    const answersWith = (world: WorldUpdate, ...line: Parameters<Director["hear"]>): number => {
+      const pair = [0, 1].map(() => {
+        const each = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+        each.apply(world);
+        run(each, 3);
+        return each;
+      }) as [Director, Director];
+      pair[0].hear(...line);
+      let most = 0;
+      for (let t = 0; t < 3; t += 1 / 30) {
+        for (const each of pair) each.tick(1 / 30);
+        most = Math.max(most, pair[0].mando.pieces.head!.quaternion.angleTo(pair[1].mando.pieces.head!.quaternion));
+      }
+      return most;
+    };
+
+    it("he answers the line he hears, by the action it was said with, whatever she's at by then", () => {
+      // He's talking to her, so he looks at her all along: only his answer is different.
+      const praising = withKimi(update("livingArea", "talkToKimi"), "encourageOrPraise");
+      const guilt = answersWith(withKimi(update("livingArea", "talkToKimi"), "guiltTrip"), "kimi", 5, "guiltTrip");
+      expect(guilt).toBeGreaterThan(degrees(20));
+      expect(answersWith(praising, "kimi", 5, "guiltTrip")).toBeCloseTo(guilt, 1);
+      // Said with something he has no answer to.
+      expect(answersWith(praising, "kimi", 5, "leaveNote")).toBeLessThan(degrees(0.1));
+    });
+
+    it("he doesn't answer his own line", () => {
+      // Her action, as a check: his own has no answer anyway.
+      expect(answersWith(withKimi(update("livingArea", "talkToKimi"), "guiltTrip"), "mando", 5, "guiltTrip")).toBeLessThan(degrees(0.1));
+    });
+
+    it("he neither looks at her nor answers while he's still taking in news", () => {
+      const pair = [0, 1].map(() => {
+        const each = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+        each.apply(update("livingArea", "postContent"));
+        run(each, 1);
+        each.apply({ ...update("livingArea", "postContent"), log: [{ kind: "event", event: { type: "contentPosted", at: 1, outcome: "flop", coins: 1, followers: 2 } }] });
+        run(each, 0.2);
+        return each;
+      }) as [Director, Director];
+      const apart = (): number => pair[0].mando.pieces.head!.quaternion.angleTo(pair[1].mando.pieces.head!.quaternion);
+      pair[0].hear("kimi", 5, "guiltTrip");
+      const slumps = VISUALS.popReactions.flop.seconds;
+      for (let t = 0.3; t < slumps - 0.1; t += 1 / 30) {
+        for (const each of pair) each.tick(1 / 30);
+        expect(apart()).toBeLessThan(degrees(0.1));
+      }
+      // Then he does look, as the line is still there.
+      for (const each of pair) run(each, 1);
+      expect(apart()).toBeGreaterThan(degrees(10));
     });
 
     it("he looks at her as he comes home, if she's there by the door, and not for long", () => {
@@ -970,7 +1024,7 @@ describe("the director", () => {
     it("he nods at praise, twice", () => {
       director.apply(withKimi(update("livingArea", null), "encourageOrPraise"));
       run(director, 3);
-      director.hear("kimi", 4);
+      director.hear("kimi", 4, "encourageOrPraise");
       run(director, 0.95);
       const heights: number[] = [];
       run(director, 1.3, () => {
@@ -1181,18 +1235,18 @@ describe("the director, as an action goes on", () => {
   });
 
   describe("the room he's in, for the closer view", () => {
-    /** The rooms it says one after another on his way, and how far (metres) he was from where he set off at each change. */
-    const roomsOnTheWay = (from: [MandoLocation, MandoActionName | null], to: [MandoLocation, MandoActionName | null]): { room: MandoLocation; gone: number; settled: boolean }[] => {
+    /** The rooms it says one after another on his way, and at each change, where he was and how far (metres) that is from where he set off. */
+    const roomsOnTheWay = (from: [MandoLocation, MandoActionName | null], to: [MandoLocation, MandoActionName | null]): { room: MandoLocation; at: FloorPoint; gone: number; settled: boolean }[] => {
       director = createDirector(createApartment(VISUALS), VISUALS);
       director.apply(update(...from));
       run(director, 0.5);
       const [x, z] = floorPointOf(director);
-      const changes = [{ room: director.mandoAt!, gone: 0, settled: true }];
+      const changes = [{ room: director.mandoAt!, at: [x, z] as FloorPoint, gone: 0, settled: true }];
       director.apply(update(...to));
       run(director, 16, () => {
         if (director.mandoAt === changes.at(-1)!.room) return;
         const [nowX, nowZ] = floorPointOf(director);
-        changes.push({ room: director.mandoAt!, gone: Math.hypot(nowX - x, nowZ - z), settled: director.inPlace("mando") });
+        changes.push({ room: director.mandoAt!, at: [nowX, nowZ], gone: Math.hypot(nowX - x, nowZ - z), settled: director.inPlace("mando") });
       });
       return changes;
     };
@@ -1205,6 +1259,41 @@ describe("the director, as an action goes on", () => {
         expect(gone).toBeGreaterThan(1);
         expect(settled).toBe(false);
       }
+    });
+
+    it("changes as soon as he's the config's distance inside the room, and no sooner", () => {
+      const { inside } = VISUALS.closerView;
+      for (const [from, to] of [[["bedroom", null], ["livingArea", "watchTv"]], [["livingArea", null], ["bedroom", "lateNightGrind"]], [["livingArea", "watchTv"], ["kitchen", "doDishes"]]] as [[MandoLocation, MandoActionName | null], [MandoLocation, MandoActionName | null]][]) {
+        const { room, at: [x, z] } = roomsOnTheWay(from, to).find((each) => each.room === to[0])!;
+        const floor = VISUALS.apartment.rooms[room as keyof typeof VISUALS.apartment.rooms];
+        const deep = Math.min(x - floor.x[0], floor.x[1] - x, z - floor.z[0], floor.z[1] - z);
+        expect(deep, room).toBeGreaterThan(inside);
+        // A frame's walk further, at most.
+        expect(deep, room).toBeLessThan(inside + 0.1);
+      }
+    });
+
+    it("leaves out the bedroom when he only cuts across its corner, and not when he stays there", () => {
+      const rooms = (from: [MandoLocation, MandoActionName | null], to: [MandoLocation, MandoActionName | null]): MandoLocation[] => roomsOnTheWay(from, to).map(({ room }) => room);
+      expect(rooms(["bathroom", "shower"], ["livingArea", "watchTv"])).toEqual(["bathroom", "livingArea"]);
+      expect(rooms(["livingArea", "watchTv"], ["bathroom", "shower"])).toEqual(["livingArea", "bathroom"]);
+      expect(rooms(["bathroom", "shower"], ["bedroom", null])).toEqual(["bathroom", "bedroom"]);
+    });
+
+    it("comes back to a room he was cutting across if he stays there after all", () => {
+      director = createDirector(createApartment(VISUALS), VISUALS);
+      director.apply(update("bathroom", "shower"));
+      run(director, 0.5);
+      director.apply(update("livingArea", "watchTv"));
+      let seconds = 0;
+      while (director.mandoAt === "bathroom" && seconds < 20) {
+        run(director, 0.1);
+        seconds += 0.1;
+      }
+      expect(director.mandoAt).toBe("livingArea");
+      director.apply(update("bedroom", null));
+      run(director, 3);
+      expect(director.mandoAt).toBe("bedroom");
     });
 
     it("never goes back and forth in a doorway or along an edge", () => {

@@ -3,6 +3,7 @@ import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Room } from "@kimi-mando/shared";
 import { liftFor } from "../characters/mando-clips";
+import { createNavGrid } from "../characters/nav-grid";
 import { VISUALS, degrees, type Spot, type SpotName } from "../config/visuals";
 import { createApartment } from "./apartment";
 import { createCloserView, type CloserView, type MandoPlace } from "./closer-view";
@@ -146,6 +147,35 @@ describe("each room's closer view", () => {
     }) as [Vector3, Vector3];
     return { face: head.add(lying ? new Vector3(0, 0.3, 0) : new Vector3(sin * 0.28, 0, cos * 0.28)), her, talking };
   }
+
+  it("keeps his head well inside the picture wherever he walks in the room, from the edge it counts from on", () => {
+    const grid = createNavGrid(createApartment(VISUALS), VISUALS);
+    const ways = Object.values(spots as Record<string, Spot>).flatMap((from, _, all) => all.filter((to) => to !== from).map((to) => grid.route(from.from ?? from.at, to.from ?? to.at)));
+    for (const [room, { position, target }] of Object.entries(closerView.rooms) as [Room, (typeof closerView.rooms)[Room]][]) {
+      const { x: [left, right], z: [back, front] } = VISUALS.apartment.rooms[room];
+      const { camera } = createStage(VISUALS);
+      camera.aspect = 16 / 10;
+      camera.updateProjectionMatrix();
+      camera.position.set(...position);
+      camera.lookAt(...target);
+      camera.updateMatrixWorld(true);
+      let furthest = 0;
+      for (const way of ways) {
+        for (let index = 1; index < way.length; index++) {
+          const [from, to] = [way[index - 1]!, way[index]!];
+          // Ten points along each straight piece.
+          for (let share = 0; share <= 1; share += 0.1) {
+            const [x, z] = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+            if (Math.min(x - left, right - x, z - back, front - z) < closerView.inside) continue;
+            const seen = new Vector3(x, floor + neck + mando.headMiddle, z).project(camera);
+            furthest = Math.max(furthest, Math.abs(seen.x), Math.abs(seen.y));
+          }
+        }
+      }
+      expect(furthest, room).toBeGreaterThan(0);
+      expect(furthest, room).toBeLessThan(0.9);
+    }
+  }, 60_000);
 
   for (const [room, { position, target }] of Object.entries(closerView.rooms)) {
     it(`shows his face and Kimi's, big and with nothing in front, all over the ${room}`, () => {

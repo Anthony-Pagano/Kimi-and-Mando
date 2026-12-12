@@ -20,12 +20,17 @@ function setUp() {
   /** In how many seconds they'll be out of the home. */
   const leavesIn = { mando: Infinity, kimi: Infinity };
   const heard: string[] = [];
+  /** The same lines, each with how long it shows and the action it was said with. */
+  const lines: { readonly seconds: number; readonly action: string }[] = [];
   const characters = {
     mando: placeholderMando(VISUALS),
     kimi: createKimi(VISUALS),
     inPlace: (who: "mando" | "kimi") => inPlace[who],
     leavesIn: (who: "mando" | "kimi") => leavesIn[who],
-    hear: (who: "mando" | "kimi") => heard.push(who),
+    hear: (who: "mando" | "kimi", seconds: number, action: string) => {
+      heard.push(who);
+      lines.push({ seconds, action });
+    },
   };
   characters.kimi.root.position.set(0.5, 1.2, 0);
   const clicks: string[] = [];
@@ -37,7 +42,7 @@ function setUp() {
   const part = (who: "mando" | "kimi", kind: string): HTMLElement => element(who).querySelector(`.bubble.${kind}`)!;
   /** Everything open over someone's head, as text. */
   const open = (who: "mando" | "kimi"): string[] => [...element(who).querySelectorAll<HTMLElement>(".bubble")].filter((each) => !each.hidden).map((each) => each.textContent!);
-  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leavesIn, heard };
+  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leavesIn, heard, lines };
 }
 /** How long each stays up. */
 const reading = (text: string): number => readingSeconds(text.length, VISUALS);
@@ -167,6 +172,63 @@ describe("the bubbles", () => {
       expect(open("kimi")).toEqual(["Second thought, long enough to take a while."]);
       bubbles.tick(reading("Second thought, long enough to take a while."));
       expect(open("kimi")).toEqual(["Second line, long enough to take a while."]);
+    });
+
+    it("tell the other one the action each line was said with, not the one that has begun since, and how long it shows", () => {
+      const { bubbles, lines } = setUp();
+      const said = "You can do this, I know you can, you've done it before.";
+      bubbles.show([kimiTurn(1, "He needs a lift.", said, "aloud", { action: "encourageOrPraise" })]);
+      bubbles.tick(1);
+      bubbles.show([kimiTurn(2, "Still in bed?", said, "aloud", { action: "guiltTrip" })]);
+      expect(lines).toEqual([{ seconds: waitingLine, action: "encourageOrPraise" }]);
+      bubbles.tick(waitingLine);
+      bubbles.tick(reading("Still in bed?"));
+      // With nothing waiting behind it, it gets all the time it takes to read.
+      expect(reading(said)).toBeGreaterThan(waitingLine);
+      expect(lines.slice(1)).toEqual([{ seconds: reading(said), action: "guiltTrip" }]);
+    });
+
+    it("show the turn that waited once, and not again after its own line", () => {
+      const { bubbles, open } = setUp();
+      bubbles.show([turn("First", 1)]);
+      bubbles.show([turn("Second", 2)]);
+      bubbles.tick(waitingLine);
+      bubbles.tick(reading("Second thought, long enough to take a while."));
+      bubbles.tick(reading("Second line, long enough to take a while."));
+      expect(open("kimi")).toEqual(["…"]);
+      bubbles.tick(puffSeconds.up + 0.1);
+      bubbles.tick(5);
+      expect(open("kimi")).toEqual([]);
+    });
+
+    it("forget the turn that waited when a newer one can't wait", () => {
+      const { bubbles, open, leavesIn } = setUp();
+      bubbles.show([mandoTurn(1, "One.", "One!", "aloud")]);
+      bubbles.show([mandoTurn(2, "Two.", "Two!", "aloud")]);
+      leavesIn.mando = 5;
+      bubbles.show([mandoTurn(3, "Three.")]);
+      expect(open("mando")).toEqual(["Three."]);
+      bubbles.tick(reading("Three."));
+      expect(open("mando")).toEqual(["…"]);
+    });
+
+    it("count the time a turn has waited as gone from what there is for its words", () => {
+      const [thought, line] = ["She's hovering again.", "What's up, Kimi?"];
+      const both = reading(thought) + reading(line);
+      /** What's open once the turn that waited shows, if what he's doing takes `seconds`. */
+      const openWith = (seconds: number): string[] => {
+        const { bubbles, open } = setUp();
+        bubbles.show([mandoTurn(1, "One.", "One!", "aloud")]);
+        bubbles.show([mandoTurn(start.time, thought, line, "aloud")], {
+          state: { ...start, mando: { ...start.mando, activity: { action: "talkToKimi", startedAt: start.time, endsAt: start.time + 5 * MINUTE } } },
+          pace: (5 * MINUTE) / (seconds * 1000),
+        });
+        bubbles.tick(waitingLine);
+        return open("mando");
+      };
+      expect(openWith(both + waitingLine + 0.1)).toEqual([thought]);
+      // Time enough for one after the other as it came, but not any more.
+      expect(openWith(both + waitingLine - 0.1)).toEqual([thought, line]);
     });
 
     it("keep no queue: only the newest turn comes after it", () => {

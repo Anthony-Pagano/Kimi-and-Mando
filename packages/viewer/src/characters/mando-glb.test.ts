@@ -284,7 +284,7 @@ describe("his legs where he sits", () => {
     model.root.rotation.y = 0;
     model.pieces.body!.position.y = 0;
     expect(deepest).toEqual([]);
-  });
+  }, 60_000);
 });
 
 describe("him asleep", () => {

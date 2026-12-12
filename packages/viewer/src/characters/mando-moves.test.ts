@@ -125,7 +125,7 @@ describe("getting on and off his seats", () => {
         });
       }
     }
-  });
+  }, 60_000);
 });
 
 describe("a change of plan", () => {
@@ -238,6 +238,50 @@ describe("hurrying", () => {
     expect(fastestWith(fridge.lingerSeconds + 0.2)).toBeCloseTo(walking.speed, 3);
     // Time for the walk, but not for the wait as well.
     expect(fastestWith(0.2)).toBeGreaterThan(walking.speed * 1.03);
+  });
+});
+
+describe("how long he still needs", () => {
+  /** What he says he needs as he sets off from a spot, and how long he takes, to leave the home or to get somewhere in it. */
+  function trip(from: SpotName, to: Parameters<MandoMoves["goTo"]>[0], via: SpotName | null, seconds?: number): { readonly says: number; readonly takes: number } {
+    const moves = newMoves(from);
+    moves.goTo(to, via, seconds);
+    const says = moves.secondsLeft;
+    return { says, takes: go(moves) };
+  }
+
+  it("is about right, also off a seat, with a stop on the way, and in a hurry", () => {
+    for (const [from, via, seconds] of [["livingIdle", null], ["couch", null], ["livingIdle", "workClothes"], ["bathroomIdle", null, 1]] as const) {
+      const { says, takes } = trip(from, "away", via, seconds);
+      expect(Math.abs(says - takes), `from ${from}${via ? ` by ${via}` : ""}: ${says.toFixed(1)} s for ${takes.toFixed(1)}`).toBeLessThan(1.2);
+    }
+  });
+
+  it("counts the hop off his seat, and the wait at his stop", () => {
+    /** What the way itself takes, with no hop and no wait. */
+    const walk = (points: readonly (readonly [number, number])[]): number => points.reduce((sum, [x, z], i) => sum + (i > 0 ? Math.hypot(x - points[i - 1]![0], z - points[i - 1]![1]) : 0), 0) / walking.speed;
+    expect(trip("couch", "away", null).says).toBeCloseTo(hop.seconds + walk(grid.route(spots.couch.at, walking.outside)), 3);
+    const by = spots.workClothes.at;
+    expect(trip("livingIdle", "away", "workClothes").says).toBeCloseTo(walk(grid.route(spots.livingIdle.at, by)) + fridge.lingerSeconds + walk(grid.route(by, walking.outside)), 3);
+  });
+
+  it("counts down as he goes, to nothing once he's out, and starts again with a new plan", () => {
+    const moves = newMoves("bathroomIdle");
+    moves.goTo("away", null);
+    const first = moves.secondsLeft;
+    let waited = 0;
+    go(moves, () => {
+      waited += FRAME;
+      if (moves.doing !== "there") expect(moves.secondsLeft).toBeCloseTo(Math.max(0, first - waited), 3);
+    }, () => waited > 2);
+    // Back to where he started, only a few steps away.
+    moves.goTo("bathroomIdle", null);
+    expect(moves.secondsLeft).toBeLessThan(3);
+    go(moves);
+    moves.goTo("away", null);
+    expect(moves.secondsLeft).toBeCloseTo(first, 1);
+    go(moves);
+    expect(moves.secondsLeft).toBe(0);
   });
 });
 

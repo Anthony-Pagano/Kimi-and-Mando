@@ -40,6 +40,8 @@ export interface MandoMoves {
   readonly stopAhead: boolean;
   /** About how many seconds he still needs to get to his target, at the speed he goes. */
   readonly secondsLeft: number;
+  /** The way he still has to walk, as points close together, to his stop or else his target. Empty when he isn't walking. */
+  readonly wayAhead: readonly FloorPoint[];
   /** He has made his stop, and is on his way from it with what he got there. */
   readonly madeStop: boolean;
   /** Puts him straight at a target, in its pose. */
@@ -352,6 +354,9 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
         needs = (on ? hop.seconds : 0) + metres / paceFor(metres) + (stop?.left ?? 0);
       }
       return Math.max(0, needs);
+    },
+    get wayAhead() {
+      return move || there ? [] : walker.ahead;
     },
     get madeStop() {
       return madeStop;

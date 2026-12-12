@@ -3119,7 +3119,7 @@ const CHARACTERS = {
       rate: 5,
       /** Coming home to Kimi by the door (no further than `near` metres from her spot there), he looks at her for this long, walking on. */
       greets: { seconds: 2, near: 0.5 },
-      /** His small answer to a line of hers, by what she's doing: nods for praise, one for talk, a look away from a guilt trip, and his head sinking at his failures. */
+      /** His small answer to a line of hers, by the action she said it with: nods for praise, one for talk, a look away from a guilt trip, and his head sinking at his failures. */
       answers: {
         encourageOrPraise: [{ part: "nod", by: 12, shape: "loop", lasts: 1.2, times: 2, after: 1 }],
         talkToMando: [{ part: "nod", by: 12, shape: "loop", lasts: 0.8, after: 1 }],
@@ -3642,6 +3642,8 @@ export const VISUALS = {
     },
     /** He's in a room from this far inside its edges on, in metres. Nearer them he's still in the one he came from: standing in a doorway, he'd have the camera going back and forth. */
     inside: 0.3,
+    /** A room he walks through for fewer metres than this is left out: the camera goes on to the next one at once. */
+    crossing: 2.5,
     /** Seconds the camera takes to glide there, to the next room, or back. */
     glideSeconds: 1.4,
     /** Nearer than this to what it looks at, the camera counts as close up already, in metres. */

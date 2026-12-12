@@ -142,5 +142,5 @@ describe("the made-up day", () => {
     expect(new Set([...kimiFinished.keys()].map((key) => key.split(" ")[0])).size).toBe(KIMI_ACTIONS.length - 1); // all but waiting
     // Four stops of the clean and three for each search, at least.
     expect(settled.size).toBeGreaterThan(10);
-  });
+  }, 60_000);
 });

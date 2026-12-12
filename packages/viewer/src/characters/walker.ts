@@ -136,6 +136,11 @@ export class Walker {
     return this.metresPerSecond;
   }
 
+  /** The way he still has to go on this route, as points close together, from where he is to its end. Empty once he's there. */
+  get ahead(): readonly FloorPoint[] {
+    return this.arrived ? [] : [this.position, ...this.path.slice(this.passed + 1).map(({ at }) => at)];
+  }
+
   /**
    * Where he'd be if he began to stop now: a little further along his path.
    * A new route that goes by here carries on from his walk, instead of

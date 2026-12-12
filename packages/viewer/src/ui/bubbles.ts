@@ -10,6 +10,7 @@
 // The words come from the AIs, so they're only ever set as plain text
 // (textContent), never as HTML: a line with "<script>" in it shows as typed.
 
+import type { KimiActionName, MandoActionName } from "@kimi-mando/shared";
 import { Box3, Group, MathUtils, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import type { Visuals } from "../config/visuals";
@@ -31,8 +32,8 @@ export interface BubbleStage extends Readonly<Record<Who, BubbleTarget>> {
   inPlace(who: Who): boolean;
   /** In about how many seconds a character will be out of the home (Infinity if they're staying). */
   leavesIn(who: Who): number;
-  /** Told when a line said aloud shows, and for how long: that's when the other one hears it. */
-  hear(who: Who, seconds: number): void;
+  /** Told when a line said aloud shows, for how long, and the action it was said with (whoever said it may have gone on to the next): that's when the other one hears it. */
+  hear(who: Who, seconds: number, action: MandoActionName | KimiActionName): void;
 }
 
 export interface Bubbles {
@@ -76,6 +77,8 @@ interface Turn {
 interface Line {
   /** Said aloud, so it's heard when it shows. */
   readonly aloud: boolean;
+  /** The action it was said with. */
+  readonly action: MandoActionName | KimiActionName;
   /** How long it stays. */
   readonly seconds: number;
   /** When it shows at the latest, in place or not. */
@@ -176,7 +179,8 @@ export function createBubbles(
   function showTurn(bubbles: CharacterBubbles, { mind, update, came }: Turn): void {
     bubbles.waiting = null;
     const words = turnWords(mind);
-    if (!words) return;
+    if (!words || !mind.response) return;
+    const { action } = mind.response;
     const { who, thought, speech, puff } = bubbles;
     const refused = who === "mando" && words.refused !== null ? refusalWords(words.refused) : "";
     thought.textContent = words.thought;
@@ -201,7 +205,7 @@ export function createBubbles(
     const time = secondsFor(mind, update) - (now - came);
     // It waits for them to get into place, if it can still be read in time after that.
     const latest = Math.min(bubbles.closesAt + visuals.bubbles.waitForPlace, now + time - speaking);
-    bubbles.next = { aloud: said === "aloud", seconds: speaking, latest };
+    bubbles.next = { aloud: said === "aloud", action, seconds: speaking, latest };
     // No time for one after the other.
     if (time < thinking + speaking) sayWithThought(bubbles, bubbles.next);
   }
@@ -220,7 +224,7 @@ export function createBubbles(
     bubbles.thought.hidden = true;
     bubbles.speech.hidden = false;
     bubbles.closesAt = now + line.seconds;
-    if (line.aloud) stage.hear(bubbles.who, line.seconds);
+    if (line.aloud) stage.hear(bubbles.who, line.seconds, line.action);
   }
 
   /** Once what's open has been up long enough: the line, then the turn that waited for it, or else the puff, then nothing. */

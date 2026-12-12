@@ -184,7 +184,7 @@ describe("the cloud he's in while he's out", () => {
     };
     director.apply(world("away", "workShift", { gone: 20 }));
     run(director, 3);
-    const shown = (): string[] => ["pizzaShop", "supermarket", "clothesShop", "arcade"].filter(shows);
+    const shown = (): string[] => ["pizzaShop", "supermarket", "clothesShop", "arcade", "beachTrip"].filter(shows);
     expect(shown()).toEqual(["pizzaShop"]);
     director.apply(world("away", "groceryRun"));
     run(director, 10);
@@ -195,9 +195,12 @@ describe("the cloud he's in while he's out", () => {
     director.apply(world("away", "arcadeTrip"));
     run(director, 10);
     expect(shown()).toEqual(["arcade"]);
+    director.apply(world("away", "beachTrip"));
+    run(director, 10);
+    expect(shown()).toEqual(["beachTrip"]);
   }, 60_000);
 
-  it.each(["workShift", "groceryRun", "shoppingSpree", "arcadeTrip"] as const)("keeps him at it (%s), with a gag now and then, for as long as time stands still", (action) => {
+  it.each(["workShift", "groceryRun", "shoppingSpree", "arcadeTrip", "beachTrip"] as const)("keeps him at it (%s), with a gag now and then, for as long as time stands still", (action) => {
     const director = page();
     director.apply({ ...world("away", action, { gone: 20 }), pace: 0 });
     const gags = new Set<string>();

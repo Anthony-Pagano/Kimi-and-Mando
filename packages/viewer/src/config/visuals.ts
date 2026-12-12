@@ -2580,6 +2580,12 @@ export const CLIP_NAMES = [
   "stickComesOff",
   "moleHitsBack",
   "swapsPlaces",
+  // At the beach (blender/gag_clips_out_beach.py).
+  "sunbathe",
+  "shareIceCream",
+  "buriedSneeze",
+  "upTheParasol",
+  "blowUpDuck",
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   "mopDance",
   "rugSweep",
@@ -2831,6 +2837,12 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   stickComesOff: DRAWN_STAND_INS.talk,
   moleHitsBack: DRAWN_STAND_INS.talk,
   swapsPlaces: DRAWN_STAND_INS.talk,
+  // At the beach (blender/gag_clips_out_beach.py).
+  sunbathe: DRAWN_STAND_INS.talk,
+  shareIceCream: DRAWN_STAND_INS.talk,
+  buriedSneeze: DRAWN_STAND_INS.talk,
+  upTheParasol: DRAWN_STAND_INS.talk,
+  blowUpDuck: DRAWN_STAND_INS.talk,
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   mopDance: DRAWN_STAND_INS.talk,
   rugSweep: DRAWN_STAND_INS.talk,
@@ -7500,8 +7512,520 @@ const ARCADE: CloudScene = {
   },
 };
 
+// --- The beach: the cloud while he's out at it ------------------------------------
+// The home stands on a beach of its own, so this one is plainly another, small place: a
+// round island with his towel and his parasol. It has the same sand and sea colours, only
+// written a little lighter and bluer, as the light in the cloud is warm.
+const BEACH_TRIP_COLORS = {
+  sand: "#F3DDC2", foam: BEACH_DAY.foam, sea: "#9FDCEB", seaBack: "#B4E4EE", seaFar: "#C9EBF0",
+  red: "#E0603A", cream: "#FFF3DF", pole: "#FFF8EC", knob: "#F2C14E", towel: "#B9A7DB", towelStripe: "#FFF3DF", frame: "#F6CF63", lens: "#37313F", shine: "#FFFFFF",
+};
+/** Where he lies, and which way his feet go: to the right, turned a little to us. */
+const BEACH_TRIP_HIM = { to: vec3(-0.08, 0, 0.1), turned: 62 };
+/** A place measured from him as he lies there: where that is on the island. */
+const beachTripFromHim = ([x, y, z]: Vec3): Vec3 => {
+  const [placeX, , placeZ] = fromHim(BEACH_TRIP_HIM.to, [x, z], BEACH_TRIP_HIM.turned);
+  return [placeX, y, placeZ];
+};
+const BEACH_TRIP_LIES: CloudKey = { at: 0, on: "set", to: BEACH_TRIP_HIM.to, turn: [0, BEACH_TRIP_HIM.turned, 0] };
+
+/** Where his parasol stands, how tall its pole is, and how its top tips, in degrees. */
+const BEACH_TRIP_PARASOL = { at: vec3(-0.74, 0, -0.22), tall: 1.42, tips: vec3(10, 0, -9), wide: 0.62, petals: 8 };
+const BEACH_TRIP_TOP: readonly Part[] = [
+  ...Array.from({ length: BEACH_TRIP_PARASOL.petals }, (_, index): Part => {
+    const angle = (index * 360) / BEACH_TRIP_PARASOL.petals;
+    const out = BEACH_TRIP_PARASOL.wide / 2;
+    return { shape: "cushion", size: [BEACH_TRIP_PARASOL.wide, 0.13, index % 2 ? 0.5 : 0.34], corner: 0.8, puff: 0.8, at: [out * Math.cos(degrees(angle)), index % 2 ? -0.112 : -0.09, -out * Math.sin(degrees(angle))], turn: [0, angle, -22], color: index % 2 ? BEACH_TRIP_COLORS.cream : BEACH_TRIP_COLORS.red };
+  }),
+  { shape: "sphere", radius: 0.2, stretch: [1, 0.28, 1], at: [0, 0.012, 0], color: BEACH_TRIP_COLORS.red },
+  { shape: "sphere", radius: 0.055, at: [0, 0.075, 0], color: BEACH_TRIP_COLORS.knob },
+];
+/** The top on its pole, tipped `further` to our left than it is as he lies there. */
+const beachTripTop = (at: number, further = 0): CloudKey => {
+  const { at: foot, tall, tips } = BEACH_TRIP_PARASOL;
+  return { at, on: "set", to: [foot[0], tall, foot[2]], turn: [tips[0], tips[1], tips[2] + further] };
+};
+/** A row of waves, as wide as the island: its round tops, `apart` from one to the next, with a line of foam along them. `tall` is how far it reaches down. */
+const beachTripWaves = (count: number, apart: number, tall: number, color: string): readonly Part[] => [
+  { shape: "box", size: [count * apart, tall, 0.03], round: 0.012, at: [0, -tall / 2, 0], color },
+  ...Array.from({ length: count }, (_, index): Part[] => {
+    const x = (index - (count - 1) / 2) * apart;
+    return [
+      { shape: "sphere", radius: apart * 0.52, stretch: [1, 0.36, 0.08], at: [x, 0, 0], color },
+      { shape: "sphere", radius: apart * 0.52, stretch: [1, 0.36, 0.06], at: [x, 0.02, -0.006], color: BEACH_TRIP_COLORS.foam },
+    ];
+  }).flat(),
+];
+/** The waves go from side to side behind the island, each row its own way, once there and back in `seconds`. */
+const beachTripSwell = (seconds: number, times: number, at: Vec3, far: number): readonly CloudKey[] =>
+  Array.from({ length: times * 4 + 1 }, (_, quarter): CloudKey => {
+    const swing = Math.round(Math.sin((quarter * Math.PI) / 2));
+    const high = quarter % 2;
+    return { at: (quarter * seconds) / (times * 4), on: "set", to: [at[0] + swing * far, at[1] + high * 0.025, at[2]] };
+  });
+/** What's the same all through an act, however long: the waves, and the top of his parasol. Each act takes a whole number of swells. */
+const beachTripSea = (seconds: number): Readonly<Record<string, readonly CloudKey[]>> => {
+  const times = Math.round(seconds / 4);
+  return { beachTripNearWaves: beachTripSwell(seconds, times, [0, 0.1, -0.76], 0.06), beachTripFarWaves: beachTripSwell(seconds, times, [0.1, 0.24, -0.79], -0.05), beachTripParasolTop: [beachTripTop(0)] };
+};
+/** His sunglasses, measured from his neck: on his nose, and pushed up into his fur. */
+const BEACH_TRIP_GLASSES: readonly Part[] = [
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "sphere", radius: 0.083, stretch: [1, 0.86, 0.28], at: [side * 0.09, 0, 0], color: BEACH_TRIP_COLORS.frame },
+    { shape: "sphere", radius: 0.066, stretch: [1, 0.84, 0.34], at: [side * 0.09, -0.002, 0.008], color: BEACH_TRIP_COLORS.lens },
+    { shape: "sphere", radius: 0.016, stretch: [1.2, 0.8, 0.5], at: [side * 0.09 - 0.022, 0.022, 0.026], color: BEACH_TRIP_COLORS.shine },
+    { shape: "pipe", radius: 0.014, path: [[side * 0.16, 0.01, -0.005], [side * 0.235, 0.015, -0.1], [side * 0.25, 0.015, -0.24]], at: [0, 0, 0], color: BEACH_TRIP_COLORS.frame },
+  ]),
+  { shape: "capsule", radius: 0.014, length: 0.04, at: [0, 0.012, 0.004], turn: [0, 0, 90], color: BEACH_TRIP_COLORS.frame },
+];
+const BEACH_TRIP_GLASSES_ON = { on: "head", to: vec3(0, 0.242, 0.272) } as const;
+const BEACH_TRIP_GLASSES_UP = { on: "head", to: vec3(0, 0.4, 0.21), turn: vec3(-42, 0, 0) } as const;
+/** They're up in his fur between `from` and `until`, so his eyes show. */
+const beachTripGlasses = (from: number, until: number): readonly CloudKey[] => [
+  { at: 0, ...BEACH_TRIP_GLASSES_ON },
+  { at: from, ...BEACH_TRIP_GLASSES_ON },
+  { at: from + 0.18, ...BEACH_TRIP_GLASSES_UP, by: "up" },
+  { at: until, ...BEACH_TRIP_GLASSES_UP },
+  { at: until + 0.16, ...BEACH_TRIP_GLASSES_ON, by: "down" },
+];
+const BEACH_TRIP_GULL_COLORS = { white: "#FFFFFF", wing: "#9FB0C6", beak: "#F0A03C", eye: "#2A1E18" };
+/** A gull, measured from between its feet, looking to the left: its body, its wings as it flies, and its head, which goes about by itself. */
+const BEACH_TRIP_GULL: readonly Part[] = [
+  { shape: "sphere", radius: 0.125, stretch: [1.35, 0.95, 0.95], at: [0.02, 0.19, 0], color: BEACH_TRIP_GULL_COLORS.white },
+  { shape: "sphere", radius: 0.075, stretch: [1, 1.3, 0.9], at: [-0.1, 0.26, 0], color: BEACH_TRIP_GULL_COLORS.white },
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "cushion", size: [0.28, 0.05, 0.15], corner: 1, puff: 0.9, at: [0.07, 0.21, side * 0.1], turn: [side * 78, 0, -8], color: BEACH_TRIP_GULL_COLORS.wing },
+    { shape: "capsule", radius: 0.012, length: 0.07, at: [0.01, 0.05, side * 0.045], color: BEACH_TRIP_GULL_COLORS.beak },
+    { shape: "box", size: [0.085, 0.02, 0.06], round: 0.009, at: [-0.015, 0.01, side * 0.045], color: BEACH_TRIP_GULL_COLORS.beak },
+  ]),
+];
+const BEACH_TRIP_GULL_WINGS: readonly Part[] = [1, -1].map((side): Part => ({ shape: "cushion", size: [0.2, 0.04, 0.4], corner: 1, puff: 0.8, at: [0, 0.14, side * 0.16], turn: [side * -42, 0, 0], color: BEACH_TRIP_GULL_COLORS.wing }));
+const BEACH_TRIP_GULL_HEAD: readonly Part[] = [
+  { shape: "sphere", radius: 0.085, at: [0, 0.05, 0], color: BEACH_TRIP_GULL_COLORS.white },
+  { shape: "capsule", radius: 0.024, length: 0.075, at: [-0.115, 0.035, 0], turn: [0, 0, 90], color: BEACH_TRIP_GULL_COLORS.beak },
+  ...[1, -1].map((side): Part => ({ shape: "sphere", radius: 0.019, at: [-0.042, 0.072, side * 0.066], color: BEACH_TRIP_GULL_COLORS.eye })),
+];
+/** One moment of the gull's: where its feet are, how far its head tips (up is less than 0), which way it looks (0: to the left, 180: to the right), and how far its wings are up (left out: folded). */
+interface BeachTripGullMoment {
+  readonly at: number;
+  readonly to: Vec3;
+  readonly tips?: number;
+  readonly turned?: number;
+  readonly wings?: number;
+  /** It isn't there any more. */
+  readonly gone?: true;
+}
+/** How big it is, next to its parts above. */
+const BEACH_TRIP_GULL_SIZE = 0.84;
+/** The gull's way, for each of its three pieces. */
+function beachTripGull(way: readonly BeachTripGullMoment[]): Readonly<Record<string, readonly CloudKey[]>> {
+  const piece = (off: Vec3, more: (moment: BeachTripGullMoment) => { readonly tip?: number; readonly up?: number; readonly size?: Vec3 }): readonly CloudKey[] =>
+    way.map((moment) => {
+      const { at, to, turned = 0 } = moment;
+      const { tip = 0, up = 0, size = [1, 1, 1] as Vec3 } = more(moment);
+      const big = moment.gone ? 0 : BEACH_TRIP_GULL_SIZE;
+      const round = Math.cos(degrees(turned));
+      return { at, on: "set", to: [to[0] + off[0] * big * round, to[1] + (off[1] + up) * big, to[2] - off[0] * big * Math.sin(degrees(turned))], turn: [0, turned, tip * round], size: [size[0] * big, size[1] * big, size[2] * big] };
+    });
+  return {
+    beachTripGull: piece([0, 0, 0], () => ({})),
+    // Its neck gets longer as it looks up.
+    beachTripGullHead: piece([-0.14, 0.33, 0], ({ tips = 0 }) => ({ tip: tips, up: Math.max(0, -tips) * 0.0016 })),
+    beachTripGullWings: piece([0.03, 0.22, 0], ({ wings }) => ({ size: wings === undefined ? NONE : [1, wings, 1] })),
+  };
+}
+/** It flies from one place to the other, flapping. */
+const beachTripFlight = (from: number, until: number, start: Vec3, end: Vec3, turned: number, tips = 0): readonly BeachTripGullMoment[] => {
+  const flaps = Math.round((until - from) / 0.1);
+  return Array.from({ length: flaps + 1 }, (_, flap): BeachTripGullMoment => {
+    const share = flap / flaps;
+    const eased = 1 - (1 - share) ** 2;
+    return { at: from + (until - from) * share, to: [start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * eased, start[2] + (end[2] - start[2]) * share], turned, tips, wings: flap % 2 ? 0.15 : 1.1 };
+  });
+};
+/** On his foot, as he holds it out, and lower as the gull's weight comes down on it. */
+const BEACH_TRIP_PERCH = beachTripFromHim([0, 0.41, 0.4]);
+const beachTripPerched = (at: number, tips: number, lower = 0, ahead = 0): BeachTripGullMoment => ({ at, to: [BEACH_TRIP_PERCH[0] - ahead, BEACH_TRIP_PERCH[1] - lower, BEACH_TRIP_PERCH[2]], tips });
+/** Where the gull is gone: over our right, out of the picture. */
+const BEACH_TRIP_GONE: Vec3 = [1.5, 1.9, 0.1];
+const BEACH_TRIP_ICE: readonly Part[] = [
+  { shape: "sphere", radius: 0.052, stretch: [1, 2.1, 1], at: [0, 0.03, 0], color: "#E0A860" },
+  { shape: "cylinder", radius: 0.062, height: 0.04, at: [0, 0.1, 0], color: "#CF9450" },
+  { shape: "sphere", radius: 0.09, at: [0, 0.175, 0], color: "#F4A6B0" },
+  { shape: "sphere", radius: 0.075, at: [0, 0.285, 0], color: "#FFF3DF" },
+  { shape: "sphere", radius: 0.028, at: [0, 0.37, 0], color: "#D9564A" },
+];
+const BEACH_TRIP_ICE_HELD = { on: "left", to: vec3(0, 0.02, 0.02) } as const;
+
+/** The sand over him, with a flag on it. */
+const BEACH_TRIP_BURIED: Vec3 = [0.02, 0, 0.42];
+const BEACH_TRIP_DUNE: readonly Part[] = [
+  { shape: "sphere", radius: 0.46, stretch: [1, 0.86, 0.78], at: [0, 0, 0], color: BEACH_TRIP_COLORS.sand },
+  { shape: "sphere", radius: 0.36, stretch: [1, 0.84, 1.15], at: [-0.22, 0, 0], color: BEACH_TRIP_COLORS.sand },
+  { shape: "capsule", radius: 0.012, length: 0.3, at: [0.06, 0.5, 0], color: BEACH_TRIP_COLORS.pole },
+  { shape: "slice", radius: 0.2, height: 0.022, angle: 50, round: 0.01, at: [0.24, 0.58, 0], turn: [90, 0, 180], color: BEACH_TRIP_COLORS.red },
+];
+/** The sand as it flies: a ball of it all round, made bigger. */
+const BEACH_TRIP_CLODS: readonly Part[] = Array.from({ length: 34 }, (_, index): Part => {
+  const angle = degrees(index * 137.5);
+  const up = (index + 0.5) / 34;
+  const out = Math.sqrt(1 - up * up);
+  return { shape: "sphere", radius: 0.026 + ((index * 7) % 5) * 0.011, at: [0.5 * out * Math.cos(angle), 0.5 * up, 0.4 * out * Math.sin(angle)], color: index % 3 ? BEACH_TRIP_COLORS.sand : "#E2C49F" };
+});
+const BEACH_TRIP_SAND_ON_HEAD: readonly Part[] = [
+  { shape: "sphere", radius: 0.17, stretch: [1.15, 0.6, 1], at: [0, 0.5, 0], color: BEACH_TRIP_COLORS.sand },
+  { shape: "sphere", radius: 0.1, stretch: [1, 0.8, 1], at: [0.03, 0.58, 0], color: BEACH_TRIP_COLORS.sand },
+];
+const BEACH_TRIP_FEATHER: readonly Part[] = [
+  { shape: "sphere", radius: 0.14, stretch: [1, 0.25, 0.12], at: [0, 0, 0], color: "#8FA3C4" },
+  { shape: "capsule", radius: 0.01, length: 0.31, at: [0.02, 0, 0.012], turn: [0, 0, 90], color: BEACH_TRIP_GULL_COLORS.white },
+];
+const BEACH_TRIP_ON_NOSE = { on: "head", to: vec3(0, 0.185, 0.335), turn: vec3(0, 0, -14) } as const;
+/** The feather rocks from side to side on its way down to his nose: each place it swings out to, measured from there. */
+const beachTripRocks = (from: number, until: number, swings: readonly (readonly [side: number, up: number])[]): readonly CloudKey[] => [
+  ...swings.map(([side, up], index): CloudKey => ({ at: from + ((until - from) * index) / swings.length, on: "head", to: [BEACH_TRIP_ON_NOSE.to[0] + side, BEACH_TRIP_ON_NOSE.to[1] + up, BEACH_TRIP_ON_NOSE.to[2]], turn: [0, 0, Math.sign(side) * 24] })),
+  { at: until, ...BEACH_TRIP_ON_NOSE },
+];
+
+/** A wave, no higher than his foot, coming from the right. */
+const BEACH_TRIP_WAVE: readonly Part[] = [
+  { shape: "sphere", radius: 0.3, stretch: [1, 0.55, 0.75], at: [0.16, 0, 0], color: BEACH_TRIP_COLORS.sea },
+  { shape: "sphere", radius: 0.15, stretch: [1, 1.1, 1.3], at: [0, 0.08, 0], color: BEACH_TRIP_COLORS.sea },
+  // Its curling edge, all along it, and the foam it pushes ahead.
+  ...[-0.13, -0.045, 0.045, 0.13].flatMap((z): Part[] => [
+    { shape: "pipe", radius: 0.045, path: [[0.08, 0.24, z], [-0.04, 0.265, z], [-0.13, 0.22, z], [-0.165, 0.14, z]], at: [0, 0, 0], color: BEACH_TRIP_COLORS.foam },
+    { shape: "sphere", radius: 0.07, stretch: [1.3, 0.6, 1], at: [-0.15 - Math.abs(z) * 0.3, 0.01, z], color: BEACH_TRIP_COLORS.foam },
+  ]),
+];
+const beachTripWave = (at: number, x: number, size: Vec3 = [1, 1, 1]): CloudKey => ({ at, on: "set", to: [x, 0, 0.3], size });
+/** Where he is as he holds on to the pole, facing it: so far from it, `up` off the sand. */
+const BEACH_TRIP_HOLDS = { from: 0.28, turned: -75 };
+const beachTripOnPole = (at: number, up: number, by?: CloudKey["by"], turn = 0): CloudKey => {
+  const [x, , z] = fromHim(BEACH_TRIP_PARASOL.at, [0, -BEACH_TRIP_HOLDS.from], BEACH_TRIP_HOLDS.turned);
+  return { at, on: "set", to: [x, up, z], turn: [0, BEACH_TRIP_HOLDS.turned + turn, 0], ...(by ? { by } : {}) };
+};
+
+/** His duck, measured from where he blows into it: the rest of it is in front of him. */
+const BEACH_TRIP_DUCK: readonly Part[] = [
+  { shape: "capsule", radius: 0.022, length: 0.05, at: [0, 0, 0.03], turn: [90, 0, 0], color: BEACH_TRIP_COLORS.red },
+  { shape: "sphere", radius: 0.23, stretch: [0.9, 0.72, 1.1], at: [0, 0.02, 0.28], color: "#F9D24F" },
+  { shape: "sphere", radius: 0.145, at: [0, 0.25, 0.42], color: "#F9D24F" },
+  { shape: "sphere", radius: 0.06, stretch: [1.1, 0.55, 1.2], at: [0, 0.23, 0.57], color: "#EE8B3A" },
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "sphere", radius: 0.024, at: [side * 0.085, 0.29, 0.525], color: BEACH_TRIP_GULL_COLORS.eye },
+    { shape: "sphere", radius: 0.12, stretch: [0.35, 0.6, 1], at: [side * 0.2, 0.05, 0.24], color: "#F2BC33" },
+  ]),
+];
+const beachTripDuck = (at: number, full: number, flat = full): CloudKey => ({ at, on: "head", to: [0, 0.11, 0.25], size: [full, flat, full] });
+const beachTripFloats = (at: number, [x, y, z]: Vec3, turned: number, rolls = 0, by?: CloudKey["by"]): CloudKey => ({ at, on: "set", to: [x, y, z], turn: [0, turned, rolls], ...(by ? { by } : {}) });
+const BEACH_TRIP_CHEEKS = { on: "head", to: vec3(0, 0.125, 0.15) } as const;
+/** His cheeks, full as he blows between each two of these. */
+const beachTripBlows = (blows: readonly (readonly [from: number, until: number])[]): readonly CloudKey[] =>
+  blows.flatMap(([from, until]): CloudKey[] => [
+    { at: from, ...BEACH_TRIP_CHEEKS, size: NONE },
+    { at: from + 0.1, ...BEACH_TRIP_CHEEKS },
+    { at: until - 0.08, ...BEACH_TRIP_CHEEKS, size: [0.9, 0.9, 0.9] },
+    { at: until, ...BEACH_TRIP_CHEEKS, size: NONE },
+  ]);
+
+const BEACH_TRIP_THINGS: Readonly<Record<string, readonly Part[]>> = {
+  beachTripGull: BEACH_TRIP_GULL,
+  beachTripGullHead: BEACH_TRIP_GULL_HEAD,
+  beachTripGullWings: BEACH_TRIP_GULL_WINGS,
+  beachTripIce: BEACH_TRIP_ICE,
+  beachTripCover: COVER,
+  beachTripDune: BEACH_TRIP_DUNE,
+  beachTripClods: BEACH_TRIP_CLODS,
+  beachTripSandOnHead: BEACH_TRIP_SAND_ON_HEAD,
+  beachTripFeather: BEACH_TRIP_FEATHER,
+  beachTripWave: BEACH_TRIP_WAVE,
+  beachTripDuck: BEACH_TRIP_DUCK,
+  beachTripPuff: ([[0, 0, 0, 0.12], [-0.13, 0.05, 0, 0.09], [0.1, -0.08, 0.02, 0.085], [0.07, 0.11, 0, 0.07]] as const).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" })),
+  beachTripCheeks: [1, -1].map((side): Part => ({ shape: "sphere", radius: 0.085, at: [side * 0.125, 0, 0.02], color: MANDO_COLORS.face })),
+};
+
+const BEACH_TRIP_GAGS: Readonly<Record<string, CloudAct>> = {
+  // A gull on his foot has its eye on his ice cream. Up, down: so has its head. He looks at us, and it's gone.
+  gullAndIceCream: {
+    clip: "shareIceCream",
+    seconds: 8,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 0.3, face: "bored" },
+      { at: 1.1, face: "asleep" },
+      { at: 2.05, face: "excited" },
+      { at: 2.7, face: "bored" },
+      { at: 4.9, face: "smug" },
+      { at: 6.2, face: "asleep" },
+      { at: 6.9, face: "excited" },
+      { at: 7.3, face: "guilty" },
+      { at: 7.8, face: "excited" },
+    ],
+    him: [BEACH_TRIP_LIES],
+    things: {
+      ...beachTripSea(8),
+      beachTripGlasses: beachTripGlasses(0.25, 7.7),
+      beachTripIce: [
+        { at: 0.55, ...BEACH_TRIP_ICE_HELD, size: NONE },
+        { at: 0.7, ...BEACH_TRIP_ICE_HELD },
+        { at: 5.72, ...BEACH_TRIP_ICE_HELD },
+        ...beachTripFlight(5.86, 6.7, BEACH_TRIP_PERCH, BEACH_TRIP_GONE, 180).map(({ at, to }): CloudKey => ({ at, on: "set", to: [to[0] + 0.24, to[1] + 0.24, to[2]], turn: [0, 0, -50], by: "evenly" })),
+        { at: 6.71, on: "set", to: BEACH_TRIP_GONE, size: NONE, by: "jump" },
+      ],
+      ...beachTripGull([
+        ...beachTripFlight(1.05, 1.95, [1.3, 1.5, 0.1], BEACH_TRIP_PERCH, 0, 10).map((moment, index) => (index === 0 ? { ...moment, at: 1.05 } : moment)),
+        beachTripPerched(2.06, 0, 0.07),
+        beachTripPerched(2.22, 0),
+        beachTripPerched(2.95, 0),
+        beachTripPerched(3.25, -50),
+        beachTripPerched(3.7, -50),
+        beachTripPerched(4, 6),
+        beachTripPerched(4.35, 6),
+        beachTripPerched(4.55, -50),
+        beachTripPerched(4.75, -50),
+        beachTripPerched(4.93, 6),
+        beachTripPerched(5.2, -10),
+        beachTripPerched(5.55, -10),
+        { ...beachTripPerched(5.62, -10, 0.03, -0.03) },
+        { ...beachTripPerched(5.72, -5, -0.08, 0.14), wings: 1.1 },
+        ...beachTripFlight(5.86, 6.7, BEACH_TRIP_PERCH, BEACH_TRIP_GONE, 180, -10),
+        { at: 6.71, to: BEACH_TRIP_GONE, turned: 180, gone: true },
+      ]),
+    },
+  },
+  // Buried in the sand, with an itch on his nose.
+  buriedWithAnItch: {
+    clip: "buriedSneeze",
+    seconds: 8.4,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 0.7, face: "bored" },
+      { at: 2.5, face: "excited" },
+      { at: 3.3, face: "guilty" },
+      { at: 4.15, face: "asleep" },
+      { at: 4.35, face: "bored" },
+      { at: 5.2, face: "guilty" },
+      { at: 5.75, face: "excited" },
+      { at: 6.5, face: "asleep" },
+      { at: 6.95, face: "bored" },
+      { at: 7.85, face: "excited" },
+    ],
+    him: [
+      BEACH_TRIP_LIES,
+      { ...BEACH_TRIP_LIES, at: 0.69 },
+      { ...BEACH_TRIP_LIES, at: 0.7, to: BEACH_TRIP_BURIED, by: "jump" },
+      { ...BEACH_TRIP_LIES, at: 6.5, to: BEACH_TRIP_BURIED },
+      { ...BEACH_TRIP_LIES, at: 6.72, to: [-0.02, 0.22, 0.26], by: "up" },
+      { ...BEACH_TRIP_LIES, at: 6.95, by: "down" },
+    ],
+    things: {
+      ...beachTripSea(8.4),
+      beachTripGlasses: [
+        { at: 0, ...BEACH_TRIP_GLASSES_ON },
+        { at: 0.69, ...BEACH_TRIP_GLASSES_ON },
+        { at: 0.7, ...BEACH_TRIP_GLASSES_UP, by: "jump" },
+        { at: 7.75, ...BEACH_TRIP_GLASSES_UP },
+        { at: 7.9, ...BEACH_TRIP_GLASSES_ON, by: "down" },
+      ],
+      beachTripCover: cover(0.3),
+      beachTripDune: [
+        { at: 0.7, on: "set", to: BEACH_TRIP_BURIED },
+        { at: 5.7, on: "set", to: BEACH_TRIP_BURIED },
+        { at: 5.9, on: "set", to: BEACH_TRIP_BURIED, size: [1.03, 1.06, 1.03] },
+        { at: 6, on: "set", to: BEACH_TRIP_BURIED, size: [1.02, 1.03, 1.02] },
+        { at: 6.2, on: "set", to: BEACH_TRIP_BURIED, size: [1.05, 1.13, 1.05] },
+        { at: 6.3, on: "set", to: BEACH_TRIP_BURIED, size: [1.04, 1.09, 1.04] },
+        { at: 6.5, on: "set", to: BEACH_TRIP_BURIED, size: [1.1, 1.25, 1.1] },
+        { at: 6.6, on: "set", to: BEACH_TRIP_BURIED, size: [1.2, 0.2, 1.2] },
+        { at: 6.75, on: "set", to: BEACH_TRIP_BURIED, size: NONE },
+      ],
+      beachTripClods: [
+        { at: 6.5, on: "set", to: BEACH_TRIP_BURIED, size: [0.5, 0.5, 0.5] },
+        { at: 6.8, on: "set", to: [BEACH_TRIP_BURIED[0], 0.25, BEACH_TRIP_BURIED[2]], size: [1.5, 1.7, 1.2], by: "up" },
+        { at: 7.3, on: "set", to: [BEACH_TRIP_BURIED[0], -1.5, BEACH_TRIP_BURIED[2]], size: [2, 1.6, 1.4], by: "down" },
+        { at: 7.31, on: "set", to: BEACH_TRIP_BURIED, size: NONE, by: "jump" },
+      ],
+      beachTripSandOnHead: [
+        { at: 6.8, on: "head", to: [0, 0.3, 0], size: [0.8, 0.8, 0.8] },
+        { at: 6.95, on: "head", to: [0, -0.03, 0], by: "down" },
+        { at: 7.45, on: "head", to: [0, -0.03, 0] },
+        { at: 7.7, on: "head", to: [0.2, -0.2, 0.1], turn: [0, 0, -50], size: [0.7, 0.7, 0.7], by: "down" },
+        { at: 7.8, on: "head", to: [0.25, -0.4, 0.1], size: NONE },
+      ],
+      beachTripFeather: [
+        ...beachTripRocks(1.2, 3.3, [[0.3, 1.1], [-0.2, 0.85], [0.22, 0.62], [-0.16, 0.4], [0.1, 0.2]]),
+        { at: 4.28, ...BEACH_TRIP_ON_NOSE },
+        ...beachTripRocks(4.6, 5.2, [[0.06, 0.4], [-0.1, 0.22]]),
+        { at: 6.5, ...BEACH_TRIP_ON_NOSE },
+        { at: 6.9, on: "set", to: [0.7, 1.5, 0.5], turn: [0, 60, 300], by: "up" },
+        { at: 7.1, on: "set", to: [1, 1.7, 0.5], turn: [0, 60, 400], size: NONE },
+      ],
+    },
+  },
+  // A very small wave. Up the parasol.
+  waveOnHisToes: {
+    clip: "upTheParasol",
+    seconds: 7.6,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 3.45, face: "guilty" },
+      { at: 5.75, face: "smug" },
+      { at: 7.1, face: "excited" },
+    ],
+    him: [
+      BEACH_TRIP_LIES,
+      { ...BEACH_TRIP_LIES, at: 1.8 },
+      { at: 2, on: "set", to: [-0.28, 0.12, 0], turn: [0, 0, 0], by: "up" },
+      beachTripOnPole(2.2, 0.02),
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((shake) => beachTripOnPole(2.35 + shake * 0.12, 0.02, undefined, shake % 2 ? 3 : -3)),
+      beachTripOnPole(3.4, 0.02),
+      beachTripOnPole(4.5, 0.02),
+      beachTripOnPole(5.4, -0.11, "evenly"),
+      beachTripOnPole(5.85, -0.11),
+      { at: 6.15, on: "set", to: [-0.28, 0.06, 0], turn: [0, 0, 0], by: "up" },
+      { ...BEACH_TRIP_LIES, at: 6.42, by: "down" },
+    ],
+    things: {
+      ...beachTripSea(7.6),
+      beachTripGlasses: beachTripGlasses(1.55, 7),
+      beachTripParasolTop: [
+        beachTripTop(0),
+        beachTripTop(1.98),
+        beachTripTop(2.2, 46),
+        ...[0, 1, 2, 3, 4, 5, 6, 7].map((shake) => beachTripTop(2.35 + shake * 0.12, shake % 2 ? 41 : 37)),
+        beachTripTop(3.4, 39),
+        beachTripTop(5.85, 37),
+        beachTripTop(6.15, -8),
+        beachTripTop(6.4, 5),
+        beachTripTop(6.65, 0),
+      ],
+      beachTripWave: [
+        beachTripWave(0.15, 1.2),
+        { ...beachTripWave(1.5, 0.48), by: "evenly" },
+        beachTripWave(1.75, 0.38, [1.1, 0.8, 1.1]),
+        beachTripWave(2.3, 0.4, [1, 0.8, 1]),
+        beachTripWave(3.6, 1, [0.9, 0.6, 1]),
+        beachTripWave(4, 1.2, NONE),
+      ],
+    },
+  },
+  // He blows up his duck. Then the duck blows him up.
+  duckBlowsBack: {
+    clip: "blowUpDuck",
+    seconds: 8.4,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 0.3, face: "bored" },
+      { at: 1.3, face: "asleep" },
+      { at: 3.1, face: "bored" },
+      { at: 3.6, face: "excited" },
+      { at: 4.6, face: "guilty" },
+      { at: 5.6, face: "excited" },
+      { at: 6.95, face: "bored" },
+      { at: 7.65, face: "excited" },
+    ],
+    him: [
+      BEACH_TRIP_LIES,
+      { ...BEACH_TRIP_LIES, at: 4.3 },
+      beachTripFloats(4.9, [-0.05, 0.22, 0.12], 50, -6),
+      beachTripFloats(5.6, [0, 0.3, 0.14], 44, 6),
+      beachTripFloats(5.8, [0.38, 0.5, 0.2], 60, -50, "evenly"),
+      beachTripFloats(6, [0.1, 0.72, 0.1], 30, -170, "evenly"),
+      beachTripFloats(6.2, [-0.45, 0.5, 0.1], 50, -280, "evenly"),
+      beachTripFloats(6.45, [0.1, 0.42, 0.1], 62, -360, "evenly"),
+      { ...beachTripFloats(6.72, BEACH_TRIP_HIM.to, BEACH_TRIP_HIM.turned, -360, "down") },
+    ],
+    things: {
+      ...beachTripSea(8.4),
+      beachTripGlasses: beachTripGlasses(0.25, 7.55),
+      beachTripPuff: [
+        { at: 5.62, on: "set", to: [-0.1, 0.4, 0.3], size: [0.3, 0.3, 0.3] },
+        { at: 5.8, on: "set", to: [-0.14, 0.42, 0.3], by: "up" },
+        { at: 5.98, on: "set", to: [-0.16, 0.44, 0.3], size: NONE },
+        { at: 6, on: "set", to: [0.35, 0.8, 0.3], size: [0.3, 0.3, 0.3], by: "jump" },
+        { at: 6.2, on: "set", to: [0.42, 0.82, 0.3], by: "up" },
+        { at: 6.4, on: "set", to: [0.46, 0.84, 0.3], size: NONE },
+      ],
+      beachTripCheeks: beachTripBlows([[1.35, 1.8], [2, 2.45], [2.65, 3.15], [3.55, 4.4], [5.5, 5.75]]),
+      beachTripDuck: [
+        { at: 0.55, on: "left", to: [0, 0, 0.05], turn: [0, 60, 0], size: NONE },
+        { at: 0.7, on: "left", to: [0, 0, 0.05], turn: [0, 60, 0], size: [0.4, 0.16, 0.4] },
+        beachTripDuck(1.1, 0.4, 0.16),
+        beachTripDuck(1.4, 0.4, 0.18),
+        beachTripDuck(1.75, 0.62, 0.5),
+        beachTripDuck(2.05, 0.6, 0.46),
+        beachTripDuck(2.4, 0.84, 0.76),
+        beachTripDuck(2.7, 0.82, 0.72),
+        beachTripDuck(3.1, 1.08, 1.08),
+        beachTripDuck(3.5, 1.06, 1.04),
+        beachTripDuck(3.6, 1.1, 1.14),
+        beachTripDuck(4.1, 0.42, 0.14),
+        beachTripDuck(4.3, 0.4, 0.12),
+        { at: 4.6, on: "set", to: beachTripFromHim([-0.1, 0.06, 0.5]), turn: [0, 80, 0], size: [0.45, 0.14, 0.45], by: "down" },
+        { at: 7.7, on: "set", to: beachTripFromHim([-0.1, 0.06, 0.5]), turn: [0, 80, 0], size: [0.45, 0.14, 0.45] },
+        { at: 8, on: "set", to: beachTripFromHim([-0.1, 0.03, 0.5]), turn: [0, 80, 0], size: NONE },
+      ],
+    },
+  },
+};
+
+const BEACH_TRIP: CloudScene = {
+  stage: { size: 0.72, up: 0.76 },
+  turned: BEACH_TRIP_HIM.turned,
+  set: {
+    name: "beachTrip",
+    pivot: [0, 0, 0],
+    parts: [
+      // The sea behind, up to the skyline, and round the island with its foam.
+      { shape: "box", size: [2.2, 0.9, 0.03], round: 0.012, at: [0, -0.07, -0.825], color: BEACH_TRIP_COLORS.seaFar },
+      { shape: "sphere", radius: 1.2, stretch: [1, 0.06, 0.8], at: [0, -0.16, 0], color: BEACH_TRIP_COLORS.sea },
+      { shape: "sphere", radius: 1.12, stretch: [1, 0.1, 0.72], at: [0, -0.15, 0.02], color: BEACH_TRIP_COLORS.foam },
+      { shape: "sphere", radius: 1.06, stretch: [1, 0.17, 0.7], at: [0, -0.175, 0.02], color: BEACH_TRIP_COLORS.sand },
+      // A little heap at the foot of the parasol.
+      { shape: "sphere", radius: 0.17, stretch: [1, 0.45, 0.9], at: BEACH_TRIP_PARASOL.at, color: BEACH_TRIP_COLORS.sand },
+    ],
+    children: [
+      {
+        name: "beachTripParasol",
+        pivot: BEACH_TRIP_PARASOL.at,
+        parts: [{ shape: "cylinder", radius: 0.026, height: BEACH_TRIP_PARASOL.tall + 0.1, at: [0, BEACH_TRIP_PARASOL.tall / 2, 0], color: BEACH_TRIP_COLORS.pole }],
+      },
+      {
+        // His towel, over a heap of sand to lean on.
+        name: "beachTripTowel",
+        pivot: BEACH_TRIP_HIM.to,
+        turn: [0, BEACH_TRIP_HIM.turned, 0],
+        parts: [
+          { shape: "sphere", radius: 0.42, stretch: [1, 0.95, 0.75], at: [0, 0, -0.52], color: BEACH_TRIP_COLORS.sand },
+          { shape: "box", size: [0.6, 0.03, 0.66], round: 0.014, at: [0, 0.015, 0.2], color: BEACH_TRIP_COLORS.towel },
+          { shape: "box", size: [0.6, 0.03, 0.6], round: 0.014, at: [0, 0.2, -0.32], turn: [42, 0, 0], color: BEACH_TRIP_COLORS.towel },
+          ...[0.44, 0.33].map((z): Part => ({ shape: "box", size: [0.605, 0.034, 0.05], round: 0.014, at: [0, 0.016, z], color: BEACH_TRIP_COLORS.towelStripe })),
+        ],
+      },
+    ],
+  },
+  wears: [],
+  things: {
+    beachTripNearWaves: beachTripWaves(8, 0.31, 0.4, BEACH_TRIP_COLORS.sea),
+    beachTripFarWaves: beachTripWaves(6, 0.36, 0.4, BEACH_TRIP_COLORS.seaBack),
+    beachTripGlasses: BEACH_TRIP_GLASSES,
+    beachTripParasolTop: BEACH_TRIP_TOP,
+    ...BEACH_TRIP_THINGS,
+  },
+  ofCloud: ["beachTripCover", "beachTripPuff"],
+  // He lies in the sun, his foot going to a tune only he can hear.
+  plain: {
+    clip: "sunbathe",
+    seconds: 4,
+    faces: [{ at: 0, face: "excited" }],
+    him: [BEACH_TRIP_LIES],
+    things: { ...beachTripSea(4), beachTripGlasses: [{ at: 0, ...BEACH_TRIP_GLASSES_ON }] },
+  },
+  gags: BEACH_TRIP_GAGS,
+};
+
 /** What's in the cloud while he's out, by what he's out for. Nothing here: no cloud. */
-const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET, shoppingSpree: SPREE_SHOP, arcadeTrip: ARCADE };
+const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET, shoppingSpree: SPREE_SHOP, arcadeTrip: ARCADE, beachTrip: BEACH_TRIP };
 
 /**
  * The cloud he's in while he's out (scene/cloud.ts): a little stage of its
@@ -12057,6 +12581,12 @@ const CHARACTERS = {
         stickComesOff: "stand",
         moleHitsBack: "stand",
         swapsPlaces: "stand",
+        // At the beach (blender/gag_clips_out_beach.py).
+        sunbathe: "stand",
+        shareIceCream: "stand",
+        buriedSneeze: "stand",
+        upTheParasol: "stand",
+        blowUpDuck: "stand",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "stand",
         rugSweep: "stand",
@@ -12226,6 +12756,12 @@ const CHARACTERS = {
         stickComesOff: "stickComesOff",
         moleHitsBack: "moleHitsBack",
         swapsPlaces: "swapsPlaces",
+        // At the beach (blender/gag_clips_out_beach.py).
+        sunbathe: "sunbathe",
+        shareIceCream: "shareIceCream",
+        buriedSneeze: "buriedSneeze",
+        upTheParasol: "upTheParasol",
+        blowUpDuck: "blowUpDuck",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "mopDance",
         rugSweep: "rugSweep",

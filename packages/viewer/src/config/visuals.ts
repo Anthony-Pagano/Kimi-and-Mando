@@ -6648,15 +6648,17 @@ interface SpreeHat {
   readonly hangs: Vec3;
   /** How high over his neck its lower edge is, with the others under it. */
   readonly worn: number;
+  /** How far over its place it flies on the way there: less for the upper ones, so it all stays in the window. */
+  readonly over: number;
   /** When he has it in his claws, and when he throws it up. */
   readonly takes: number;
   readonly throws: number;
 }
 const SPREE_HATS: readonly SpreeHat[] = [
-  { name: "beanie", hangs: [-0.97, 0.98, 0.54], worn: 0.3, takes: 1.42, throws: 1.8 },
-  { name: "strawHat", hangs: [-1.12, 1.3, 0.5], worn: 0.585, takes: 2.37, throws: 2.75 },
-  { name: "topHat", hangs: [-1.27, 1.02, 0.54], worn: 0.705, takes: 3.17, throws: 3.5 },
-  { name: "smallHat", hangs: [-0.99, 0.72, 0.6], worn: 0.875, takes: 3.84, throws: 4.1 },
+  { name: "beanie", hangs: [-0.97, 0.98, 0.54], worn: 0.3, over: 0.3, takes: 1.42, throws: 1.8 },
+  { name: "strawHat", hangs: [-1.12, 1.3, 0.5], worn: 0.55, over: 0.2, takes: 2.37, throws: 2.75 },
+  { name: "topHat", hangs: [-1.27, 1.02, 0.54], worn: 0.655, over: 0.14, takes: 3.17, throws: 3.5 },
+  { name: "smallHat", hangs: [-0.99, 0.72, 0.6], worn: 0.79, over: 0.06, takes: 3.84, throws: 4.1 },
 ];
 const SPREE_HAT_LOOKS: Readonly<Record<string, readonly Part[]>> = {
   beanie: [
@@ -6666,18 +6668,18 @@ const SPREE_HAT_LOOKS: Readonly<Record<string, readonly Part[]>> = {
   ],
   strawHat: [
     { shape: "cylinder", radius: 0.33, height: 0.03, at: [0, 0, 0], color: SPREE.straw },
-    { shape: "cylinder", radius: 0.19, height: 0.12, at: [0, 0.06, 0], color: SPREE.straw },
+    { shape: "cylinder", radius: 0.19, height: 0.105, at: [0, 0.0525, 0], color: SPREE.straw },
     { shape: "cylinder", radius: 0.196, height: 0.05, at: [0, 0.045, 0], color: SPREE.red },
   ],
   topHat: [
     { shape: "cylinder", radius: 0.21, height: 0.028, at: [0, 0, 0], color: SPREE.plum },
-    { shape: "cylinder", radius: 0.135, height: 0.17, at: [0, 0.085, 0], color: SPREE.plum },
+    { shape: "cylinder", radius: 0.135, height: 0.135, at: [0, 0.0675, 0], color: SPREE.plum },
     { shape: "cylinder", radius: 0.141, height: 0.045, at: [0, 0.04, 0], color: SPREE.pink },
   ],
   smallHat: [
-    { shape: "cylinder", radius: 0.085, height: 0.11, at: [0, 0.055, 0], color: SPREE.red },
-    { shape: "sphere", radius: 0.022, at: [0, 0.12, 0], color: SPREE.gold },
-    { shape: "capsule", radius: 0.012, length: 0.08, at: [0.085, 0.085, 0.03], turn: [0, 0, 12], color: SPREE.gold },
+    { shape: "cylinder", radius: 0.085, height: 0.095, at: [0, 0.0475, 0], color: SPREE.red },
+    { shape: "sphere", radius: 0.022, at: [0, 0.102, 0], color: SPREE.gold },
+    { shape: "capsule", radius: 0.012, length: 0.06, at: [0.085, 0.07, 0.03], turn: [0, 0, 12], color: SPREE.gold },
   ],
 };
 /** How big a hat is on the stand, next to how big it is on him. */
@@ -6688,7 +6690,7 @@ const spreeHatHangs = ({ hangs }: SpreeHat, at: number): CloudKey => ({ at, on: 
 const SPREE_TOWER = { falls: 5.85, by: 0.13, bows: 7.3 };
 /** One hat's way: off the stand, up on top of the others, swaying the more the higher it is, down over his eyes, and back. */
 function spreeHatKeys(hat: SpreeHat, index: number): readonly CloudKey[] {
-  const { worn, takes, throws } = hat;
+  const { worn, over, takes, throws } = hat;
   const { falls, by, bows } = SPREE_TOWER;
   const inClaws = (at: number): CloudKey => ({ at, on: "right", to: [-0.1, 0.02, 0.03], turn: [0, 0, 10] });
   const onHead = (at: number, aside = 0, up = 0, size = 1): CloudKey => ({ at, on: "head", to: [aside * (index + 0.3), worn + up, 0], turn: [0, 0, -aside * 110], size: [size, 2 - size, size] });
@@ -6701,7 +6703,7 @@ function spreeHatKeys(hat: SpreeHat, index: number): readonly CloudKey[] {
     spreeHatHangs(hat, takes),
     inClaws(takes + 0.14),
     inClaws(throws),
-    { at: throws + 0.15, on: "head", to: [-0.12, worn + 0.3, 0.05], turn: [0, 0, 30], by: "up" },
+    { at: throws + 0.15, on: "head", to: [-0.12, worn + over, 0.05], turn: [0, 0, 30], by: "up" },
     { ...onHead(throws + 0.28), by: "down" },
     onHead(throws + 0.34, 0, -0.012, 1.05),
     onHead(throws + 0.44),
@@ -7057,8 +7059,9 @@ const SPREE_SHOP: CloudScene = {
           spreeCoatHangs(0),
           spreeCoatHangs(0.8),
           { at: 1.1, to: [-0.42, 0.5, 0.95], size: [0.72, 0.72, 0.6], turned: 10, tips: -10, right: 40, left: 40 },
-          { at: 1.4, to: [-0.04, 0.62, 0.5], right: 70, left: 70, by: "up" },
-          { at: 1.48, to: [-0.02, 0.64, 0.46], right: 75, left: 75 },
+          // Bunched up as it goes over his head, and then down to its full length.
+          { at: 1.4, to: [-0.04, 0.6, 0.5], size: [0.95, 0.68, 0.95], right: 70, left: 70, by: "up" },
+          { at: 1.48, to: [-0.02, 0.61, 0.46], size: [0.97, 0.68, 0.97], right: 75, left: 75 },
           { at: 1.75, to: SPREE_WEARS, right: 100, left: 100, by: "down" },
           { at: 1.84, to: SPREE_WEARS, size: [1.07, 0.93, 1.07], right: 60, left: 60 },
           { at: 2, to: SPREE_WEARS, right: 5, left: 5 },
@@ -7635,20 +7638,26 @@ function beachTripGull(way: readonly BeachTripGullMoment[]): Readonly<Record<str
     beachTripGullWings: piece([0.03, 0.22, 0], ({ wings }) => ({ size: wings === undefined ? NONE : [1, wings, 1] })),
   };
 }
-/** It flies from one place to the other, flapping. */
-const beachTripFlight = (from: number, until: number, start: Vec3, end: Vec3, turned: number, tips = 0): readonly BeachTripGullMoment[] => {
-  const flaps = Math.round((until - from) / 0.1);
-  return Array.from({ length: flaps + 1 }, (_, flap): BeachTripGullMoment => {
-    const share = flap / flaps;
-    const eased = 1 - (1 - share) ** 2;
-    return { at: from + (until - from) * share, to: [start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * eased, start[2] + (end[2] - start[2]) * share], turned, tips, wings: flap % 2 ? 0.15 : 1.1 };
-  });
-};
 /** On his foot, as he holds it out, and lower as the gull's weight comes down on it. */
 const BEACH_TRIP_PERCH = beachTripFromHim([0, 0.41, 0.4]);
 const beachTripPerched = (at: number, tips: number, lower = 0, ahead = 0): BeachTripGullMoment => ({ at, to: [BEACH_TRIP_PERCH[0] - ahead, BEACH_TRIP_PERCH[1] - lower, BEACH_TRIP_PERCH[2]], tips });
-/** Where the gull is gone: over our right, out of the picture. */
-const BEACH_TRIP_GONE: Vec3 = [1.5, 1.9, 0.1];
+/** The gull's way out, from his foot: up over the low end of the cloud on our right, and down behind it. It comes the same way. These are what the curve bends towards. */
+const BEACH_TRIP_WAY_OUT: readonly Vec3[] = [BEACH_TRIP_PERCH, [0.75, 1.3, 0.5], [1.65, 1.5, -1], [1.12, 0.15, -1.1]];
+const BEACH_TRIP_GONE = BEACH_TRIP_WAY_OUT[3]!;
+/** Where it is on that way: 0 on his foot, 1 behind the cloud. */
+const beachTripOnWay = (share: number): Vec3 => {
+  const weights = [(1 - share) ** 3, 3 * share * (1 - share) ** 2, 3 * share ** 2 * (1 - share), share ** 3];
+  const along = (axis: 0 | 1 | 2) => BEACH_TRIP_WAY_OUT.reduce((sum, place, index) => sum + place[axis] * weights[index]!, 0);
+  return [along(0), along(1), along(2)];
+};
+/** It flies all that way, flapping: in to him, or out. */
+const beachTripFlight = (from: number, until: number, way: "in" | "out", tips = 0): readonly BeachTripGullMoment[] => {
+  const flaps = Math.round((until - from) / 0.1);
+  return Array.from({ length: flaps + 1 }, (_, flap): BeachTripGullMoment => {
+    const share = flap / flaps;
+    return { at: from + (until - from) * share, to: beachTripOnWay(way === "out" ? share : (1 - share) ** 1.5), turned: way === "out" ? 180 : 0, tips, wings: flap % 2 ? 0.15 : 1.1 };
+  });
+};
 const BEACH_TRIP_ICE: readonly Part[] = [
   { shape: "sphere", radius: 0.052, stretch: [1, 2.1, 1], at: [0, 0.03, 0], color: "#E0A860" },
   { shape: "cylinder", radius: 0.062, height: 0.04, at: [0, 0.1, 0], color: "#CF9450" },
@@ -7770,11 +7779,11 @@ const BEACH_TRIP_GAGS: Readonly<Record<string, CloudAct>> = {
         { at: 0.55, ...BEACH_TRIP_ICE_HELD, size: NONE },
         { at: 0.7, ...BEACH_TRIP_ICE_HELD },
         { at: 5.72, ...BEACH_TRIP_ICE_HELD },
-        ...beachTripFlight(5.86, 6.7, BEACH_TRIP_PERCH, BEACH_TRIP_GONE, 180).map(({ at, to }): CloudKey => ({ at, on: "set", to: [to[0] + 0.24, to[1] + 0.24, to[2]], turn: [0, 0, -50], by: "evenly" })),
-        { at: 6.71, on: "set", to: BEACH_TRIP_GONE, size: NONE, by: "jump" },
+        ...beachTripFlight(5.86, 6.8, "out").map(({ at, to }): CloudKey => ({ at, on: "set", to: [to[0] + 0.24, to[1] + 0.24, to[2]], turn: [0, 0, -50], by: "evenly" })),
+        { at: 6.81, on: "set", to: BEACH_TRIP_GONE, size: NONE, by: "jump" },
       ],
       ...beachTripGull([
-        ...beachTripFlight(1.05, 1.95, [1.3, 1.5, 0.1], BEACH_TRIP_PERCH, 0, 10).map((moment, index) => (index === 0 ? { ...moment, at: 1.05 } : moment)),
+        ...beachTripFlight(1.05, 1.95, "in", 10),
         beachTripPerched(2.06, 0, 0.07),
         beachTripPerched(2.22, 0),
         beachTripPerched(2.95, 0),
@@ -7789,8 +7798,8 @@ const BEACH_TRIP_GAGS: Readonly<Record<string, CloudAct>> = {
         beachTripPerched(5.55, -10),
         { ...beachTripPerched(5.62, -10, 0.03, -0.03) },
         { ...beachTripPerched(5.72, -5, -0.08, 0.14), wings: 1.1 },
-        ...beachTripFlight(5.86, 6.7, BEACH_TRIP_PERCH, BEACH_TRIP_GONE, 180, -10),
-        { at: 6.71, to: BEACH_TRIP_GONE, turned: 180, gone: true },
+        ...beachTripFlight(5.86, 6.8, "out", -10),
+        { at: 6.81, to: BEACH_TRIP_GONE, turned: 180, gone: true },
       ]),
     },
   },
@@ -7854,7 +7863,7 @@ const BEACH_TRIP_GAGS: Readonly<Record<string, CloudAct>> = {
         { at: 7.8, on: "head", to: [0.25, -0.4, 0.1], size: NONE },
       ],
       beachTripFeather: [
-        ...beachTripRocks(1.2, 3.3, [[0.3, 1.1], [-0.2, 0.85], [0.22, 0.62], [-0.16, 0.4], [0.1, 0.2]]),
+        ...beachTripRocks(1.2, 3.3, [[0.3, 1], [-0.2, 0.82], [0.22, 0.62], [-0.16, 0.4], [0.1, 0.2]]),
         { at: 4.28, ...BEACH_TRIP_ON_NOSE },
         ...beachTripRocks(4.6, 5.2, [[0.06, 0.4], [-0.1, 0.22]]),
         { at: 6.5, ...BEACH_TRIP_ON_NOSE },
@@ -7876,7 +7885,7 @@ const BEACH_TRIP_GAGS: Readonly<Record<string, CloudAct>> = {
     him: [
       BEACH_TRIP_LIES,
       { ...BEACH_TRIP_LIES, at: 1.8 },
-      { at: 2, on: "set", to: [-0.28, 0.12, 0], turn: [0, 0, 0], by: "up" },
+      { at: 2, on: "set", to: [-0.28, 0.06, 0], turn: [0, 0, 0], by: "up" },
       beachTripOnPole(2.2, 0.02),
       ...[0, 1, 2, 3, 4, 5, 6, 7].map((shake) => beachTripOnPole(2.35 + shake * 0.12, 0.02, undefined, shake % 2 ? 3 : -3)),
       beachTripOnPole(3.4, 0.02),
@@ -7892,7 +7901,7 @@ const BEACH_TRIP_GAGS: Readonly<Record<string, CloudAct>> = {
       beachTripParasolTop: [
         beachTripTop(0),
         beachTripTop(1.98),
-        beachTripTop(2.2, 46),
+        beachTripTop(2.2, 42),
         ...[0, 1, 2, 3, 4, 5, 6, 7].map((shake) => beachTripTop(2.35 + shake * 0.12, shake % 2 ? 41 : 37)),
         beachTripTop(3.4, 39),
         beachTripTop(5.85, 37),

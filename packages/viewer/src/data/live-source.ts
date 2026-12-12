@@ -73,11 +73,11 @@ export function livePace(recent: readonly Arrival[], speed: Speed): number {
 
 /**
  * How his needs went over the last game day, for their graphs: the server's
- * hello has the whole world at every step of it. Nothing if it has none: a
- * new game, or a server from before it kept them.
+ * hello has the whole world at every step of it. Empty for a new game, and
+ * left out only by a server from before it kept them.
  */
 function needsBefore(past: readonly PastMoment[] | undefined): Pick<WorldUpdate, "needsBefore"> {
-  if (!past?.length) return {};
+  if (!past) return {};
   return { needsBefore: past.map(({ state }) => ({ at: state.time, needs: state.mando.needs })) };
 }
 

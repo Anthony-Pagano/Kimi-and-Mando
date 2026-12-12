@@ -102,13 +102,13 @@ describe("the live world source", () => {
     expect(updates[1]!.needsBefore).toBeUndefined();
   });
 
-  it("watches a server from before it sent the past just the same, without one", () => {
+  it("tells a world with no past yet (a new game) from a server that sends none", () => {
     const { source, updates, last } = setUp();
     source.start();
     last().opens();
     last().says(hello());
-    expect(updates).toHaveLength(1);
-    expect(updates[0]!.needsBefore).toBeUndefined();
+    last().says(JSON.stringify({ ...JSON.parse(hello()), past: [] }));
+    expect(updates.map(({ needsBefore }) => needsBefore)).toEqual([undefined, []]);
   });
 
   it("passes on each update's world, clock and log, and nothing before the hello", () => {

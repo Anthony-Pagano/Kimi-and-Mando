@@ -46,6 +46,15 @@ describe("the last game day of Mando's needs", () => {
     expect(samples.list().map((sample) => sample.needs.hunger)).toEqual([15]);
   });
 
+  it("lets go of everything when it's cleared", () => {
+    const samples = createNeedSamples({ windowMs: DAY, limit: 100 });
+    samples.add(start, needs(10));
+    samples.clear();
+    expect(samples.list()).toEqual([]);
+    samples.add(start + HOUR, needs(20));
+    expect(samples.list()).toHaveLength(1);
+  });
+
   it("starts over if the world's time goes back (a new game)", () => {
     const samples = createNeedSamples({ windowMs: DAY, limit: 100 });
     samples.add(start, needs(10));

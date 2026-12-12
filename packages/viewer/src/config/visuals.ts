@@ -2399,7 +2399,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
   "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid", "rolledInThePlan", "stepsBackTooFar",
-  "ideaFlame", "actsItOut",
+  "ideaFlame", "actsItOut", "findsHerself", "dazzled",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -2976,6 +2976,49 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
         { part: "roll", by: 20, shape: "swing", lasts: lasts!, times: 2, after: after! },
       ]),
       { part: "pitch", by: 40, shape: "loop", lasts: 0.4, after: 3.85 },
+    ],
+  },
+  // Nose up to the lens: is it on? Somebody in there! She jumps back. Comes closer again, slowly, head to one side; it tilts its head too. Oh. It's her. So: one horn straight, then the other, and a step back for the pose.
+  findsHerself: {
+    bob: 0.2,
+    moves: [
+      { part: "forward", by: 0.1, shape: "hold", lasts: 0.7, snap: 0.25 },
+      { part: "pitch", by: 16, shape: "hold", lasts: 0.7, snap: 0.25 },
+      { part: "forward", by: -0.2, shape: "hold", lasts: 0.75, snap: 0.1, after: 0.68 },
+      { part: "up", by: 0.2, shape: "hold", lasts: 0.6, snap: 0.1, after: 0.68 },
+      { part: "wingLift", by: 65, shape: "hold", lasts: 0.7, snap: 0.08, after: 0.68 },
+      { part: "forward", by: 0.1, shape: "hold", lasts: 1.35, snap: 0.3, after: 1.4 },
+      { part: "roll", by: 22, shape: "hold", lasts: 0.45, snap: 0.15, after: 1.5 },
+      { part: "headTilt", by: 34, shape: "hold", lasts: 0.55, snap: 0.12, after: 1.95 },
+      { part: "wingsApart", by: -75, shape: "hold", lasts: 0.55, snap: 0.12, after: 1.95 },
+      { part: "headTilt", by: -34, shape: "hold", lasts: 0.45, snap: 0.12, after: 2.45 },
+      { part: "wingsApart", by: 75, shape: "hold", lasts: 0.45, snap: 0.12, after: 2.45 },
+      { part: "forward", by: -0.12, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.85 },
+      { part: "spin", by: -40, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.85 },
+      { part: "pitch", by: -18, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.85 },
+      { part: "nod", by: -14, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.85 },
+      { part: "wingLift", by: 60, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.85 },
+      { part: "tail", by: 45, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.85 },
+    ],
+  },
+  // Nose right up to the dark ring. Tap. Tap. All of it comes on at once, in her face. Back she goes, tumbling, can't see a thing, and flies off very surely the wrong way, right into nothing. Stars round her head; she shakes them off, and turns round.
+  dazzled: {
+    bob: 0.2,
+    moves: [
+      { part: "forward", by: 0.1, shape: "hold", lasts: 0.95, snap: 0.2 },
+      { part: "pitch", by: 20, shape: "loop", lasts: 0.6, times: 2, after: 0.2 },
+      { part: "pitch", by: -360, shape: "turn", lasts: 0.55, after: 0.95 },
+      { part: "forward", by: -0.4, shape: "hold", lasts: 3, snap: 0.35, after: 0.95 },
+      { part: "up", by: 0.35, shape: "hold", lasts: 2.8, snap: 0.35, after: 0.95 },
+      { part: "wingLift", by: 60, shape: "hold", lasts: 0.9, snap: 0.1, after: 0.95 },
+      { part: "spin", by: 180, shape: "hold", lasts: 2.1, snap: 0.25, after: 1.45 },
+      { part: "forward", by: -0.22, shape: "hold", lasts: 1.5, snap: 0.3, after: 1.75 },
+      { part: "pitch", by: 24, shape: "hold", lasts: 0.45, snap: 0.15, after: 1.7 },
+      { part: "stretch", by: -0.3, shape: "hold", lasts: 0.3, snap: 0.05, after: 2.12 },
+      { part: "pitch", by: -26, shape: "hold", lasts: 0.8, snap: 0.08, after: 2.12 },
+      { part: "wingLift", by: -50, shape: "hold", lasts: 0.95, snap: 0.15, after: 2.15 },
+      { part: "roll", by: 20, shape: "swing", lasts: 0.8, after: 2.25 },
+      { part: "headTilt", by: 34, shape: "swing", lasts: 0.5, times: 3, after: 2.95 },
     ],
   },
 };
@@ -5169,6 +5212,26 @@ const IDEA_FLAME: readonly Part[] = [
   { shape: "sphere", radius: 0.055, stretch: [1, 1.2, 1], at: [0, 0, 0.045], color: "#FFD45C", glow: "#FFD45C" },
   ...[-115, -62, 62, 115].map((turn): Part => ({ shape: "capsule", radius: 0.016, length: 0.07, at: [-0.185 * Math.sin(degrees(turn)), 0.02 + 0.185 * Math.cos(degrees(turn)), 0], turn: [0, 0, turn], color: "#FFD45C", glow: "#FFD45C" })),
 ];
+/** What the camera sees, in a little frame over it: and in it, her own face. */
+const CAMERA_PICTURE: readonly Part[] = [
+  { shape: "box", size: [0.5, 0.4, 0.02], round: 0.02, at: [0, 0, 0], color: GADGET },
+  { shape: "box", size: [0.45, 0.35, 0.012], round: 0.01, at: [0, 0, 0.008], color: "#FFE9C9", glow: "#6B5F4C" },
+  { shape: "sphere", radius: 0.017, at: [0.19, 0.14, 0.016], color: "#FF3B30", glow: "#FF3B30" },
+];
+const HER_FACE: readonly Part[] = [
+  { shape: "sphere", radius: 0.1, stretch: [1.1, 1, 0.2], at: [0, 0, 0], color: KIMI_COLORS.body },
+  { shape: "sphere", radius: 0.055, stretch: [1.3, 0.8, 0.3], at: [0, -0.035, 0.016], color: KIMI_COLORS.snout },
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "sphere", radius: 0.02, stretch: [1, 1.2, 0.5], at: [side * 0.045, 0.028, 0.02], color: KIMI_COLORS.eyes },
+    { shape: "capsule", radius: 0.014, length: 0.05, at: [side * 0.04, 0.11, 0], turn: [0, 0, side * -14], color: KIMI_COLORS.horns },
+  ]),
+];
+/** Over the camera, from `beforeCamera`, turned to the audience: how far, how big her face is in it, and how tilted. */
+const pictureAt = (at: number, size = 1): KimiThingMoment => ({ at, on: "place", to: [0, 0.62, 0.62], turn: [-18, -54, 0], size: [size, size, size] });
+const faceAt = (at: number, size: number, tilt = 0): KimiThingMoment => ({ at, on: "place", to: [-0.04, 0.635, 0.65], turn: [-18, -54, tilt], size: [size, size, size] });
+
+/** Three little stars going round her head: she has had enough light for today. */
+const DIZZY_STARS: readonly Part[] = [0, 120, 240].map((turn): Part => ({ shape: "sphere", radius: 0.034, at: [0.19 * Math.cos(degrees(turn)), 0, 0.19 * Math.sin(degrees(turn))], color: "#FFC928", glow: "#C98F10" }));
 
 /** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
 const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
@@ -5373,6 +5436,42 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
       { after: 2.9, effects: ["gagCheer"] },
       { after: 3.8 },
     ],
+  },
+  // --- Setting up the camera ---
+  // She checks the picture from the front, and finds herself in it. She fixes a horn.
+  findsHerself: {
+    during: "setUpCamera",
+    seconds: 4,
+    gesture: "findsHerself",
+    at: "beforeCamera",
+    steps: [{ after: 2, effects: ["gagGleam"] }, { after: 3.4 }],
+    things: {
+      picture: { parts: CAMERA_PICTURE, keys: [pictureAt(0.3, 0), pictureAt(0.45), pictureAt(3.6), pictureAt(3.8, 0)] },
+      face: {
+        parts: HER_FACE,
+        keys: [faceAt(0.4, 0), faceAt(0.55, 1.35), faceAt(0.68, 1.35), faceAt(0.8, 0.55), faceAt(1.4, 0.55), faceAt(1.5, 0.7), faceAt(1.7, 1, -22), faceAt(1.95, 1, -22), faceAt(2.1, 1.05, -34), faceAt(2.42, 1.05, -34), faceAt(2.58, 1.05, 34), faceAt(2.85, 1.05, 34), faceAt(3, 1, 8), faceAt(3.55, 1, 8), faceAt(3.7, 0)],
+      },
+    },
+  },
+  // The ring light comes on in her face, and she flies off in the wrong direction.
+  dazzled: {
+    during: "setUpCamera",
+    seconds: 4,
+    gesture: "dazzled",
+    part: 1,
+    at: "beforeCamera",
+    steps: [{ after: 0, ringLight: false }, { after: 0.95, ringLight: true }],
+    things: {
+      stars: {
+        parts: DIZZY_STARS,
+        keys: [
+          { at: 2.12, on: "her", to: [0, 0.46, 0], size: [0, 0, 0] },
+          { at: 2.25, on: "her", to: [0, 0.46, 0], turn: [8, 90, 0], by: "evenly" },
+          { at: 3.1, on: "her", to: [0, 0.46, 0], turn: [8, 700, 0], by: "evenly" },
+          { at: 3.35, on: "her", to: [0, 0.6, 0], turn: [8, 860, 0], size: [0, 0, 0], by: "evenly" },
+        ],
+      },
+    },
   },
 };
 

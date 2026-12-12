@@ -11902,8 +11902,7 @@ export const VISUALS = {
     gap: 6,
     /** How close to the window's edges they may come (CSS pixels); they slide inwards to stay inside. */
     margin: 8,
-    /** And to his needs and the rent, in the top corners. They move past those, if that's no more than `aside` sideways, or else down under them. */
-    gap: 6,
+    /** They keep `gap` from his needs and the rent too, in the top corners: past those, if that is no more than this many CSS pixels sideways, or else down under them. */
     aside: 70,
     /** They slide there: each second they close about this many times the gap that's left. */
     slideRate: 10,

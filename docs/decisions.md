@@ -280,3 +280,5 @@ Decisions for the 3D viewer (`packages/viewer`), kept in their own table so view
 | 2026-12-12 | His gags at work start only at the beginning of a toss, and all of them start and end in its first pose | Or the dough would jump from one place to another |
 | 2026-12-12 | Kimi's gags home alone are only for when she has no action, or is waiting. Any other action, a line being said, or him being on his way back breaks them off | What she does in the world comes first |
 | 2026-12-12 | To play him she puts on a small shirt like his (`hisShirt`), and takes it off when she remembers herself | Without it, from the default camera, her shuffle only looked like flying low |
+| 2026-12-12 | Provisional: the cloud's size and place stay, over the kitchen window and the top of the fridge | Smaller, his face would be hard to read, and it's the only room between the neon sign and his followers and coins |
+| 2026-12-12 | Provisional: clicking him in the cloud opens his history. A click on the cloud round him does nothing, also if Kimi is behind it | The same as clicking him at home, and what you see is what you click |

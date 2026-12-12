@@ -27,8 +27,10 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
+  Raycaster,
   Scene,
   SphereGeometry,
+  Vector2,
   Vector3,
   Vector4,
   type Object3D,
@@ -66,6 +68,8 @@ export interface Cloud {
   update(seconds: number, now: { readonly wanted: CloudSceneName | null; readonly atOnce?: boolean; readonly gag: string | null; readonly time: EpochMs | null }): void;
   /** Draws it over the picture of the home, in a window (or canvas) this big, in CSS pixels. */
   draw(renderer: Drawer, width: number, height: number): void;
+  /** What of it is at this point of a window this big (CSS pixels from its top left): him, the rest of the cloud, or null for nothing. */
+  at(x: number, y: number, width: number, height: number): "him" | "cloud" | null;
   /** Gets the graphics card ready for it while the page loads, so it doesn't stop the picture as it first comes. */
   warmUp(renderer: Drawer): void;
 }
@@ -309,6 +313,20 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
     glow.visible = glowColour.opacity > 0;
   }
 
+  /** The square of the window the cloud's camera fills: its middle, and how wide it is, in CSS pixels. */
+  function square(width: number, height: number): { readonly x: number; readonly y: number; readonly side: number } {
+    const place = cloudPlace(width, height, visuals);
+    return { x: place.x, y: place.y, side: (place.width / config.width) * sees };
+  }
+  const ray = new Raycaster();
+  /** Whether the ray hits something of this that's showing. */
+  function hits(part: Object3D): boolean {
+    return ray.intersectObject(part, true).some(({ object }) => {
+      for (let node: Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+      return true;
+    });
+  }
+
   return {
     scene,
     get there() {
@@ -348,8 +366,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
     },
     draw(renderer, width, height) {
       if (there === 0) return;
-      const { x, y, width: across } = cloudPlace(width, height, visuals);
-      const side = (across / config.width) * sees;
+      const { x, y, side } = square(width, height);
       const before = renderer.getViewport(new Vector4());
       const { autoClear } = renderer;
       // Over what's drawn already, and in front of all of it. The graphics card counts up from the bottom.
@@ -359,6 +376,18 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
       renderer.render(scene, camera);
       renderer.autoClear = autoClear;
       renderer.setViewport(before);
+    },
+    at(x, y, width, height) {
+      if (there === 0) return null;
+      const { x: middleX, y: middleY, side } = square(width, height);
+      const point = new Vector2((x - middleX) / (side / 2), (middleY - y) / (side / 2));
+      if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return null;
+      camera.updateMatrixWorld();
+      ray.setFromCamera(point, camera);
+      if (hits(him.root)) return "him";
+      // The glow round it at night isn't something to click.
+      balls.computeBoundingSphere();
+      return hits(balls) || hits(wall) || hits(floor) ? "cloud" : null;
     },
     warmUp(renderer) {
       const before = renderer.getViewport(new Vector4());

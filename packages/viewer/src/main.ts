@@ -79,9 +79,7 @@ const panel = createHistoryPanel(history, VISUALS);
 container.appendChild(panel.element);
 const bubbles = createBubbles(director, VISUALS, (who) => panel.open(who));
 stage.scene.add(bubbles.group);
-listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) =>
-  panel.open(who),
-);
+listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) => panel.open(who), director.cloud);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
 const closerView = createCloserView(controls, stage.camera, VISUALS);

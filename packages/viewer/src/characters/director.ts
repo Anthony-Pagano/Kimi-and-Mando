@@ -5,7 +5,7 @@
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type FloorPoint, type KimiThingName, type PhoneRest, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type Spot, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
@@ -20,11 +20,11 @@ import { placeholderMando, type MandoModel } from "./load-mando";
 import { createMandoAnimator } from "./mando-animator";
 import { createMandoFace } from "./mando-face";
 import { DEFAULT_MOODS, nextMoods, type Moods } from "./moods";
-import { clipFor } from "./mando-clips";
+import { clipFor, liftFor } from "./mando-clips";
 import { createMandoMoves } from "./mando-moves";
 import { createKimi, type CharacterModel } from "./models";
 import { createNavGrid } from "./nav-grid";
-import { mandoNow, type MandoNow } from "./look-now";
+import { mandoNow, type MandoNow, type Target } from "./look-now";
 import { roomNow } from "./room-now";
 import { createHeldProps, createRoomProps } from "./props";
 
@@ -239,16 +239,50 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let speaker: "mando" | "kimi" | null = null;
   let attentionUntil = -Infinity;
 
+  /** How high the middle of his head is when he stands: lying, it's that far behind his feet. */
+  const headUp = mando.pieces.head!.localToWorld(new Vector3(0, config.mando.headMiddle, 0)).y;
+
+  /**
+   * Where Kimi should take his head (and his feet) to be, so she's never in
+   * front of his face, nor in the fridge door's way. As he walks, it's a
+   * little ahead of him: just as far as she'd otherwise trail behind. As he
+   * gets onto what he'll lie on, and as he comes up to the fridge, it's where
+   * his head will be there, so she's in her place before him. Returns the
+   * pose that goes with it.
+   */
+  function aheadOfHim(head: Vector3, feet: Vector3): Pose {
+    const spotOf = (target: Target | null | undefined): Spot | null => (!target || target === "away" ? null : config.spots[target]);
+    const stop = moves.stopAhead ? spotOf(now?.via) : null;
+    const bed = moves.doing === "gettingOn" ? spotOf(moves.target) : null;
+    const toStop = (x: number, z: number): number => (stop ? Math.hypot(stop.at[0] - x, stop.at[1] - z) : Infinity);
+    const left = toStop(...moves.position);
+    if (stop && left < config.fridge.kimiGoesAhead) {
+      head.set(stop.at[0], floor + headUp, stop.at[1]);
+      // Behind him, she takes him to reach from here to there, so she goes over him and not through.
+      if (toStop(kimi.root.position.x, kimi.root.position.z) < left) feet.set(stop.at[0], floor, stop.at[1]);
+    } else if (bed?.pose === "lie") {
+      const angle = degrees(bed.facing);
+      head.set(bed.at[0] - Math.sin(angle) * headUp, floor + liftFor("lie", bed.seat ?? 0, visuals), bed.at[1] - Math.cos(angle) * headUp);
+      return "lie";
+    } else {
+      const ahead = moves.speed / config.kimi.catchUp;
+      head.x += Math.sin(degrees(moves.facing)) * ahead;
+      head.z += Math.cos(degrees(moves.facing)) * ahead;
+    }
+    return moves.pose;
+  }
+
   function moveKimi(seconds: number): void {
     if (world === null) return;
     // His pieces' places in the room are only current after this; the renderer does the same each frame.
     mando.root.updateMatrixWorld(true);
     mando.pieces.head!.localToWorld(mandoHead.set(0, config.mando.headMiddle, 0));
     mando.pieces.body!.getWorldPosition(mandoFeet);
+    const pose = aheadOfHim(mandoHead, mandoFeet);
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose: moves.pose, facing: moves.facing, onCouch: now?.target === "couchLie" },
+      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onCouch: now?.target === "couchLie" },
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
     });

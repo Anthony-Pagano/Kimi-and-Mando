@@ -3154,6 +3154,8 @@ const CHARACTERS = {
   fridge: {
     /** How near to where Mando stands at it (the `fridge` spot), in metres. */
     openDistance: 0.55,
+    /** When he's this close to it, in metres, Kimi goes ahead to her place beside him there, to be out of its door's way before it opens. */
+    kimiGoesAhead: 2.8,
     /** How far its open door reaches from its hinge, and where that is: it stays shut for Kimi while Mando is in its way, in metres. */
     doorReach: 1.1,
     doorHinge: [4.28, -3.2] as FloorPoint,

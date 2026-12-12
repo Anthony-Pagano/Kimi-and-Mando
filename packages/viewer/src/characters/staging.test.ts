@@ -4,7 +4,7 @@
 
 import { Box3, Mesh, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import type { WorldState } from "@kimi-mando/shared";
+import type { MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
@@ -106,6 +106,45 @@ describe("Kimi's place beside him", () => {
       her.y += floor + beside.up[spot.pose] + body;
       for (const [thing, box] of things) expect(box.distanceToPoint(her), `${name}: ${thing}`).toBeGreaterThan(0.12);
     }
+  });
+});
+
+describe("Kimi beside him on the way", () => {
+  it("hardly ever comes between his face and the audience, walking or getting on the bed and the stools", () => {
+    const camera = audience();
+    // The TV's picture is most of the work, and nobody's watching.
+    const visuals = { ...VISUALS, pictures: { ...VISUALS.pictures, perSecond: 0.01 } };
+    const director = createDirector(createApartment(visuals), visuals, { random: () => 0.5 });
+    const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+    const day: [MandoLocation, MandoActionName, seconds: number][] = [
+      ["livingArea", "watchTv", 1],
+      ["bedroom", "sleep", 12],
+      ["bedroom", "lateNightGrind", 8],
+      ["bedroom", "nap", 8],
+      ["bathroom", "shower", 12],
+      ["bedroom", "filmContent", 14],
+      ["livingArea", "watchTv", 12],
+      ["kitchen", "eatFromFridge", 16],
+    ];
+    const [head, her] = [new Vector3(), new Vector3()];
+    const FRAME = 1 / 30;
+    day.forEach(([location, action, seconds], index) => {
+      director.apply({ state: { ...start, mando: { ...start.mando, location, activity: { action, startedAt: index, endsAt: index + 1 } } }, log: [], pace: 0 });
+      let hidden = 0;
+      for (let time = 0; time < seconds; time += FRAME) {
+        director.tick(FRAME);
+        director.mando.root.updateMatrixWorld(true);
+        director.mando.pieces.head!.localToWorld(head.set(0, VISUALS.characters.mando.headMiddle, 0));
+        // Her middle, from her feet.
+        her.copy(director.kimi.root.position).sub(head);
+        her.y += 0.22;
+        const towards = camera.position.clone().sub(head).normalize();
+        const nearer = her.dot(towards);
+        // His head and her body are together 0.33 m across from middle to middle, where they start to overlap much.
+        if (nearer > 0 && her.addScaledVector(towards, -nearer).length() < 0.33) hidden += FRAME;
+      }
+      expect(hidden, `seconds hidden on the way to ${action}`).toBeLessThan(0.8);
+    });
   });
 });
 

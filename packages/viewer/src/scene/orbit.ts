@@ -30,6 +30,9 @@ export function createOrbit(
   // Pan along the floor, never up or down. Otherwise right-dragging could
   // sink the target below the floor and take the camera under with it.
   controls.screenSpacePanning = false;
+  // Zooming goes to what's between the fingers, or under the mouse.
+  controls.zoomToCursor = true;
+  controls.maxTargetRadius = visuals.orbit.reach;
   controls.update();
   return controls;
 }

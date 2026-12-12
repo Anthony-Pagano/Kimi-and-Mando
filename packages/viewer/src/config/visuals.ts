@@ -11801,6 +11801,8 @@ export const VISUALS = {
     maxPolarAngle: degrees(80),
     /** How far it turns to the left and to the right, counted from straight in front of the back wall (it starts at 36°): never round behind the back or the left wall, which would hide him. */
     turns: { from: degrees(-10), to: degrees(100) },
+    /** The point it turns round stays this near to the middle of the home, in metres, wherever someone zooms or slides to: the home never goes out of the picture. */
+    reach: 6,
     /** In a window lower than this many CSS pixels, a drag or a swipe turns it just as far as it would in one this tall. Without it, a short swipe on a phone held sideways went half way round. */
     steadyUnder: 810,
     /** Glide after letting go: lower = longer glide. */

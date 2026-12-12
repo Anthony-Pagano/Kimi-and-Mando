@@ -97,9 +97,10 @@ stage.scene.add(bubbles.group);
 const orbit = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // Closer than the audience may go, to check hands and props.
 orbit.minDistance = VISUALS.studio.minDistance;
-// And from all sides, through the walls too.
+// And from all sides, through the walls too, wherever it's told to look.
 orbit.minAzimuthAngle = -Infinity;
 orbit.maxAzimuthAngle = Infinity;
+orbit.maxTargetRadius = Infinity;
 
 function fit(): void {
   renderer.setSize(window.innerWidth, window.innerHeight);

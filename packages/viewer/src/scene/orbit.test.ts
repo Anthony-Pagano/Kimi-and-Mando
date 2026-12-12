@@ -46,6 +46,19 @@ describe("createOrbit", () => {
     }
   });
 
+  it("zooms to what's under the fingers, but never so far aside that the home is out of the picture", () => {
+    expect(controls.zoomToCursor).toBe(true);
+    const each = new PerspectiveCamera();
+    each.position.set(...VISUALS.camera.position);
+    const slid = createOrbit(each, target, VISUALS);
+    slid.target.x += 40;
+    each.position.x += 40;
+    slid.update();
+    expect(slid.target.length()).toBeLessThan(VISUALS.orbit.reach + 0.01);
+    // Every room's closer view is within that.
+    for (const { target: room } of Object.values(VISUALS.closerView.rooms)) expect(new Vector3(...room).length()).toBeLessThan(VISUALS.orbit.reach);
+  });
+
   it("turns as far for a swipe in a low window as in a wide one, and no faster in a tall one", () => {
     /** How far a drag of so many pixels turns it, as a share of the way round (what the controls do with their speed). */
     const turned = (pixels: number, height: number): number => {

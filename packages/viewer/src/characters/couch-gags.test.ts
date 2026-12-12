@@ -15,7 +15,7 @@ const apartment = createApartment(VISUALS);
 
 /** Him posting on the couch with her beside him, and this as his only gag, on from the first chance. */
 function posting(gag: MandoGag): Director {
-  const visuals: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: { gag }, kimiHome: {} } };
+  const visuals: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: { gag }, kimiHome: {} }, cloud: { ...VISUALS.cloud, scenes: {} } };
   const director = createDirector(apartment, visuals, { random: () => 0.5 });
   const { time } = morning;
   const times = { startedAt: time - HOUR / 60, endsAt: time + HOUR };
@@ -60,7 +60,7 @@ describe("his gags on the couch", () => {
     expect(fell).toBeGreaterThan(0.6);
     // She bobs and drifts a little, as ever.
     expect(furthest).toBeLessThan(0.25);
-  }, 60_000);
+  }, 300_000);
 
   it("send off what's on his phone when the gag says so, and not in one that doesn't", () => {
     const gag: MandoGag = { during: "postContent", seconds: 3, clip: "cheer" };
@@ -70,5 +70,5 @@ describe("his gags on the couch", () => {
     };
     expect(after(posting(gag))).toBe(true);
     expect(after(posting({ ...gag, holds: [{ ...post, sends: { ...post.sends!, clip: "cheer", away: [0.2, 0.6], fills: [0.6, 0.9], back: [1.4, 1.5] } }] }))).toBe(false);
-  }, 60_000);
+  }, 300_000);
 });

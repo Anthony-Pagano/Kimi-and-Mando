@@ -7,9 +7,13 @@ import type { Mind, Words } from "../data/feed";
 
 export const NAMES = { mando: "Mando", kimi: "Kimi" } as const;
 
-/** "scrollPhone" → "scroll phone": an action's name in plain words. */
+/** The words that keep their capitals. */
+const CAPITALS: Readonly<Record<string, string>> = { ...NAMES, tv: "TV" };
+
+/** "scrollPhone" → "scroll phone", "talkToMando" → "talk to Mando": an action's name in plain words. */
 export function actionWords(name: string): string {
-  return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
+  const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(" ");
+  return words.map((word) => CAPITALS[word] ?? word).join(" ");
 }
 
 /** A time as the apartment's clock shows it, with the day: "Wed 14:05". */

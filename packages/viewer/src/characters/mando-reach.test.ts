@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { degrees, VISUALS, type ClipName, type MandoLook, type PropHold, type Spot, type SpotName } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { placeShown } from "../scene/place-shown";
 import { gagHolds } from "./home-gags";
 import { loadKimi } from "./load-kimi";
 import { loadMando, type MandoModel } from "./load-mando";
@@ -112,7 +113,7 @@ function gagScenes(scenes: readonly Scene[]): Scene[] {
 interface Solid {
   readonly name: string;
   readonly box: Box3;
-  readonly sides: readonly Plane[];
+  readonly sides: Plane[];
 }
 
 function solidOf(name: string, part: Mesh): Solid {
@@ -129,10 +130,17 @@ function solidOf(name: string, part: Mesh): Solid {
   return { name, box: new Box3().setFromObject(part, true), sides: [...sides.values()] };
 }
 
+/** Each thing's sides, kept: the room is asked for three times, with only the stove a little different, and nothing in it moves. */
+const solidParts = new Map<Mesh, Solid>();
+
 function solidsOf(name: string, object: Object3D): Solid[] {
   object.updateWorldMatrix(true, true);
   const solids: Solid[] = [];
-  object.traverseVisible((part) => part instanceof Mesh && solids.push(solidOf(name, part)));
+  object.traverseVisible((part) => {
+    if (!(part instanceof Mesh)) return;
+    if (!solidParts.has(part)) solidParts.set(part, solidOf(name, part));
+    solids.push(solidParts.get(part)!);
+  });
   return solids;
 }
 
@@ -140,9 +148,14 @@ function solidsOf(name: string, object: Object3D): Solid[] {
 function depthIn(point: Vector3, { box, sides }: Solid): number {
   if (!box.containsPoint(point)) return 0;
   let depth = Infinity;
-  for (const side of sides) {
+  for (let index = 0; index < sides.length; index++) {
+    const side = sides[index]!;
     depth = Math.min(depth, -side.distanceToPoint(point));
-    if (depth <= 0) return 0;
+    if (depth > 0) continue;
+    // Likely outside this side for the next point too: that one is asked first.
+    sides[index] = sides[0]!;
+    sides[0] = side;
+    return 0;
   }
   return depth;
 }
@@ -248,9 +261,10 @@ function deepest(): Map<string, { depth: number; seconds: number }> {
     let toHer: Matrix4[] = [];
     for (let step = 0; step < steps; step++) {
       mixer.setTime((step / steps) * played.duration);
-      mando.root.updateMatrixWorld(true);
+      // Only what shows: most of what hangs on him is things he isn't holding.
+      placeShown(mando.root);
       held.update(0);
-      mando.root.updateMatrixWorld(true);
+      placeShown(mando.root);
       // Where she hovers, and where she comes round to to talk (see `beside` in visuals.ts), facing the way he does.
       const { talking, up, ...usual } = characters.kimi.beside;
       if (!sheDodges && (!gag || step === 0)) toHer = [usual, talking].map(({ distance, direction }) => {
@@ -307,6 +321,9 @@ const MEANT_TO: Readonly<Record<string, number>> = {
   "couch raceFall: right arm in couch": 0.07,
   // Fast asleep on the floor, on this arm, in the soft rug.
   "couchLie napFall: left arm in rug": 0.02,
+  // Rolling over his own arms, straight at his sides, in the soft mattress: they're inside the rolled-up blanket, so nobody sees it.
+  "bed blanketRoll: left arm in bed": 0.085,
+  "bed blanketRoll: right arm in bed": 0.085,
 };
 
 describe("his arms and what he holds", () => {

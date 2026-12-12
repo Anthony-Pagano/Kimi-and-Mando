@@ -1,6 +1,25 @@
 # Progress
 
-## The 3D viewer's actions (2026-12-12, the afternoon and evening): start here
+## The night of 12 to 13 December, in the viewer: start here
+
+- **What's new, and how to see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173 (reload the page if it was open).
+  - **Little gags:** 160 short funny moments, about 4 to 7 for each thing Mando does, and more for Kimi, 20 to 40 seconds apart. The list is in `visuals.ts` under `gags`; `/studio.html?gag=NAME` plays one, for example `?gag=giantZ`.
+  - **Where he is when he's out:** a cloud behind the house, with him at the pizza shop (7 gags) or in the supermarket (6).
+  - **The beach** behind the home, with sunset, night, stars and a little boat.
+  - **Softer furniture:** the couch, fridge, window, TV, lamps, table, stools, sink, stove, toilet and shower. New: two pictures, a shelf, a plant, a bath mat and a towel.
+  - **A small History button** beside "Who's who": it opens what they thought, said and did, by keyboard too.
+  - **Smoother:** clean shadows by day, without dots or stripes, and less for the computer to draw in each picture.
+  - From before: the needs, coins, followers and rent along the top, the neon sign, the who's-who card, and no clothes in the shower.
+- **Checked:** one review of the code and one of the page by eye, with what they found fixed. All gags' clips are tested: they start and end where the action does, and his arms and claws stay out of the furniture and of Kimi.
+- **Yours to decide** (provisional, in `decisions.md`):
+  - Yellow taps and shower, or grey? A wooden toilet seat, or a white one?
+  - The words on the who's-who card ("Both are AIs, living out their own day") and on the sign ("off to work", "doing nothing").
+  - Whether visitors should see his needs, coins and followers at all.
+  - How often gags come: now 20 to 40 seconds apart at home, and none in an action shorter than 30 seconds.
+- **Known, left alone:** `mando.glb` is 7.7 MB (about 3.5 MB zipped), as every gag is a clip of its own. Most gags were looked at in strips of still pictures, not watched in motion. It hasn't been tried on a real phone.
+- **Waiting for you, not merged:** the branch `outings`, with three things Mando can do outside for fun: the beach, shopping for fun, and the arcade. It changes the game's rules, so look first: `docs/plans/2026-12-13-outings.md`.
+
+## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 
 - **Done and merged into `main`** (fast-forward only, nothing pushed, each batch reviewed first). Each round: find what doesn't read, write the spec, build it, review it. The details are in the Frontend section, rounds 4 to 6.
   - Every action has its own movement and things in hand, and the room answers: night and day, mess, the TV, steam, what Kimi prepped.

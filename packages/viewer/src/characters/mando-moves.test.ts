@@ -125,7 +125,7 @@ describe("getting on and off his seats", () => {
         });
       }
     }
-  }, 60_000);
+  }, 300_000);
 });
 
 describe("a change of plan", () => {

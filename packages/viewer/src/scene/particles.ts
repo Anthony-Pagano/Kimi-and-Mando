@@ -37,6 +37,8 @@ interface Particle {
 /** One effect: its settings, its particles, and where they come from. */
 interface Emitter {
   readonly spec: EffectSpec;
+  /** All its particles. */
+  readonly set: Group;
   readonly source: Object3D;
   readonly pointsAhead: boolean;
   readonly particles: readonly Particle[];
@@ -114,6 +116,8 @@ export function createParticles(
     const facesCamera = "facesCamera" in look ? look.facesCamera === true : isSoft;
     const set = new Group();
     set.name = name;
+    // Shown only while one of them is out, so nobody has to go through them all each frame.
+    set.visible = false;
     group.add(set);
     const particles: Particle[] = [];
     // Enough for every one that can be out at once, and one to spare.
@@ -131,14 +135,14 @@ export function createParticles(
       set.add(mesh);
       particles.push({ mesh, velocity: new Vector3(), age: 0 });
     }
-    emitters.set(name, { spec, source: findSource(spec.from), pointsAhead: "pointsAhead" in look && look.pointsAhead === true, particles, on: false, toCome: 0, waiting: 0, left: 1 });
+    emitters.set(name, { spec, set, source: findSource(spec.from), pointsAhead: "pointsAhead" in look && look.pointsAhead === true, particles, on: false, toCome: 0, waiting: 0, left: 1 });
   }
 
   const color = new Color();
   /** A random number between −1 and 1. */
   const either = (): number => random() * 2 - 1;
 
-  function letOut({ spec, source, pointsAhead, particles }: Emitter): void {
+  function letOut({ spec, set, source, pointsAhead, particles }: Emitter): void {
     const free = particles.find((particle) => !particle.mesh.visible);
     if (!free) return; // all out: skip this one
     const { mesh, velocity } = free;
@@ -160,12 +164,13 @@ export function createParticles(
     color.set(spec.colors[Math.floor(random() * spec.colors.length)]!);
     mesh.material.color.copy(color);
     mesh.material.emissive.copy(color).multiplyScalar(spec.glow);
-    mesh.visible = true;
+    mesh.visible = set.visible = true;
   }
 
   function moveOn(emitter: Emitter, seconds: number): void {
-    const { spec, particles, on } = emitter;
+    const { spec, set, particles, on } = emitter;
     emitter.left = on || spec.clearsIn === undefined ? 1 : Math.max(0, emitter.left - seconds / spec.clearsIn);
+    let out = false;
     for (const particle of particles) {
       const { mesh } = particle;
       if (!mesh.visible) continue;
@@ -174,11 +179,13 @@ export function createParticles(
         mesh.visible = false;
         continue;
       }
+      out = true;
       const t = particle.age / spec.life;
       mesh.position.addScaledVector(particle.velocity, seconds);
       mesh.scale.setScalar(spec.size[0] + (spec.size[1] - spec.size[0]) * t);
       mesh.material.opacity = (spec.opacity[0] + (spec.opacity[1] - spec.opacity[0]) * t) * emitter.left;
     }
+    set.visible = out;
   }
 
   return {

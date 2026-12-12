@@ -28,7 +28,8 @@ export function pickAt(point: Vector2, camera: Camera, characters: Readonly<Reco
   for (const who of ["mando", "kimi"] as const) {
     const root = characters[who];
     if (!showing(root)) continue;
-    const hit = ray.intersectObject(root, true)[0];
+    // Not what's hidden, like a thing he could be holding: that may be anywhere.
+    const hit = ray.intersectObject(root, true).find(({ object }) => showing(object));
     if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { who, distance: hit.distance };
   }
   return nearest?.who ?? null;

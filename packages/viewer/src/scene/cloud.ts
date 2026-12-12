@@ -96,8 +96,8 @@ export function cloudPlace(width: number, height: number, visuals: Visuals): { r
   function tried(size: number, under: boolean) {
     let x = Math.min(width / 2 + right * home, width - ends * size);
     if (!under) {
-      // What's up beside the right corner stays left of it.
-      for (const { side, top } of clear.right) if (over(x, size) - top * size < counts.foot) x = Math.min(x, width - counts.width - side * size);
+      // What's up beside the right corner stays left of it. Twice, for further left is also further up.
+      for (const { side, top } of [...clear.right, ...clear.right]) if (over(x, size) - top * size < counts.foot) x = Math.min(x, width - counts.width - side * size);
     }
     const y = over(x, size);
     const ceiling = under ? counts.foot : x - clear.left * size < needs.width ? needs.foot : spare;

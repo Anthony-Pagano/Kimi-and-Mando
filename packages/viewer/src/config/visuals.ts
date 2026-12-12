@@ -791,16 +791,15 @@ const FURNITURE: readonly FurnitureSpec[] = [
     parts: [
       { shape: "box", size: [0.84, 0.03, 0.6], round: 0.014, corner: 0.07, at: [0, 0.715, 0], color: PORCELAIN },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, -0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, -0.13], color: "#3A3640" },
+      { shape: "cylinder", radius: 0.09, height: 0.02, at: [0.2, 0.735, -0.14], color: "#3A3640" },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, 0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, 0.13], color: "#3A3640" },
     ],
     pieces: [
       {
-        // The burner nearest his right hand, wider than the pan so its glow shows around it.
+        // The burner nearest his right hand, the big one: wider than the pan, so its glow shows around it.
         name: "burner",
         pivot: [0.2, 0.738, 0.13],
-        parts: [{ shape: "torus", radius: 0.14, tube: 0.018, at: [0, 0, 0], turn: [90, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
+        parts: [{ shape: "cylinder", radius: 0.158, height: 0.02, at: [0, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
         on: "glow",
         // Low over the pan, clear of his belly, or it bleaches his shirt.
         light: { at: [0, 0.2, -0.05], color: "#FF8A3D", intensity: 0.22, reach: 1.2 },
@@ -944,6 +943,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
             { shape: "box", size: [0.75, 0.04, 0.54], round: 0.018, corner: 0.15, at: [0.425, 1.55, 0.08], turn: [90, 0, 0], color: FRIDGE.panel },
             { shape: "box", size: [0.75, 0.04, 1.12], round: 0.018, corner: 0.15, at: [0.425, 0.68, 0.08], turn: [90, 0, 0], color: FRIDGE.panel },
             { shape: "box", size: [0.85, 0.028, 0.028], round: 0.012, at: [0.425, 1.26, 0.085], color: FRIDGE.line },
+            // Its seal, a little way into the opening: shut, there's no seeing in past its edge.
+            { shape: "box", size: [0.76, 0.034, 1.81], round: 0.012, corner: 0.16, at: [0.425, 0.95, -0.005], turn: [90, 0, 0], color: FRIDGE.panel },
           ]),
           // Bent handles to grip. They and the magnets are on their own, so nobody has to keep clear of the whole door as if it were that thick.
           joined([
@@ -5666,9 +5667,9 @@ const PIZZA_SHOP_MORE_GAGS: Readonly<Record<string, CloudAct>> = {
         wideOnClaw(3, 1.7, 2600),
         // Both arms for it now, and up.
         { at: 3.4, on: "right", to: [0.34, 0.06, 0.16], turn: [74, 2880, 0], size: [1.9, 1, 1.9] },
-        { at: 3.62, on: "right", to: [0.32, 0.12, 0.2], turn: [60, 2950, 0], size: [1.9, 1, 1.9] },
-        { at: 4.05, on: "set", to: [0, 2.15, 0.2], turn: [14, 3240, 0], size: [2.2, 1, 2.2], by: "up" },
-        { at: 4.3, on: "set", to: [0, 2.12, 0.12], turn: [6, 3420, 0], size: [2.2, 1, 2.2], by: "evenly" },
+        { at: 3.62, on: "right", to: [0.32, 0.1, 0.2], turn: [44, 2950, 0], size: [1.9, 1, 1.9] },
+        { at: 4.05, on: "set", to: [0, 1.7, 0.2], turn: [14, 3240, 0], size: [2.2, 1, 2.2], by: "up" },
+        { at: 4.3, on: "set", to: [0, 1.7, 0.12], turn: [6, 3420, 0], size: [2.2, 1, 2.2], by: "evenly" },
         { at: 4.66, on: "set", to: [0, 1.12, 0.02], turn: [0, 3600, 0], size: [2, 1, 1.8], by: "down" },
         { at: 4.67, on: "set", to: [0, 1.12, 0.02], size: NONE, by: "jump" },
         // Off over his head, and back into his claws.
@@ -5891,7 +5892,7 @@ const PIZZA_SHOP: CloudScene = {
           { at: 3.75, on: "right", to: [0.05, 0.1, 0.02], turn: [30, 3440, 16], by: "evenly" },
           { at: 4, on: "right", to: [0.11, 0.13, 0.02], turn: [38, 3580, -14], by: "evenly" },
           { at: 4.25, on: "right", to: [0.2, 0.2, 0], turn: [24, 3680, -22], by: "evenly" },
-          { at: 4.42, on: "head", to: [-0.08, 0.86, 0], turn: [8, 3720, -10], by: "up" },
+          { at: 4.42, on: "head", to: [-0.08, 0.84, 0], turn: [8, 3720, -10], by: "up" },
           { at: 4.65, on: "head", to: [0, 0.6, 0.02], turn: [0, 3740, 0], by: "down" },
           { at: 4.66, on: "head", to: [0, 0.6, 0.02], size: NONE, by: "jump" },
           // Off his head, and back into his claws.
@@ -6131,7 +6132,7 @@ const SNAIL: readonly Part[] = [
 const RIM: readonly Part[] = (
   [
     [-0.35, -0.2, 1.4, 0.2], [-0.02, -0.2, 1.4, 0.23], [0.34, -0.2, 1.4, 0.2], [0.66, -0.2, 1.4, 0.24], [0.96, -0.12, 1.4, 0.26], [1.28, 0.02, 1.35, 0.38],
-    [-1.3, 0.35, 0, 0.33], [-1.32, 0.8, -0.05, 0.36], [-1.22, 1.26, -0.12, 0.31], [1.3, 0.4, 0, 0.33], [1.32, 0.84, -0.05, 0.36], [1.22, 1.28, -0.12, 0.31],
+    [-1.3, 0.35, 0, 0.33], [-1.32, 0.8, -0.05, 0.36], [-1.22, 1.26, -0.12, 0.31], [1.16, 0.46, 0, 0.26], [1.12, 0.84, -0.05, 0.27], [1.08, 1.24, -0.12, 0.27],
   ] as const
 ).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" }));
 const SNAIL_WAY = { z: 1.1, size: vec3(1.3, 1.3, 1.3) };
@@ -6275,9 +6276,9 @@ const butBetween = (place: CloudKey, from: number, until: number): readonly Clou
 ];
 const floatsOff = (from: number): readonly CloudKey[] => [
   { at: from, on: "set", to: [0.12, 1.5, 0.5], size: NONE },
-  { at: from + 0.3, on: "set", to: [0.17, 1.6, 0.5], turn: [0, 0, -8], size: [1.2, 1.2, 1.2] },
-  { at: from + 1.3, on: "set", to: [0.33, 1.92, 0.5], turn: [0, 0, 8], size: [1.8, 1.8, 1.8], by: "evenly" },
-  { at: from + 1.6, on: "set", to: [0.37, 2, 0.5], size: NONE, by: "evenly" },
+  { at: from + 0.3, on: "set", to: [0.17, 1.57, 0.5], turn: [0, 0, -8], size: [1.2, 1.2, 1.2] },
+  { at: from + 1.3, on: "set", to: [0.36, 1.67, 0.5], turn: [0, 0, 8], size: [1.5, 1.5, 1.5], by: "evenly" },
+  { at: from + 1.6, on: "set", to: [0.41, 1.7, 0.5], size: NONE, by: "evenly" },
 ];
 /** Into the trolley for good: from where it lies on top, down among what he has bought already. */
 const sinksIn = (from: number, to: Vec3, turn: Vec3, size: number): readonly CloudKey[] => [
@@ -6527,10 +6528,10 @@ const SUPERMARKET: CloudScene = {
           { at: 5.9, on: "right", to: [0, 0.06, 0.04], size: [0, 0, 0] },
           { at: 6.05, on: "right", to: [0, 0.06, 0.04] },
           { at: 6.55, on: "right", to: [0, 0.06, 0.04] },
-          { at: 6.8, on: "set", to: [0, 1.95, 0.9], turn: [0, 0, -160], by: "up" },
+          { at: 6.8, on: "set", to: [0, 1.73, 0.9], turn: [0, 0, -160], by: "up" },
           { at: 7.05, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360], by: "down" },
           { at: 7.15, on: "set", to: onTop(PILE_WAY[1], -0.07), turn: [0, 0, -360] },
-          { at: 7.3, on: "set", to: onTop(PILE_WAY[1], 0.03), turn: [0, 0, -360] },
+          { at: 7.3, on: "set", to: onTop(PILE_WAY[1], 0.015), turn: [0, 0, -360] },
           { at: 7.45, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360] },
           { at: 8.4, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360] },
           { at: 8.8, on: "set", to: [PILE_WAY[1][0] - 0.13, ON_TOP[1], 1.02], turn: [0, 0, -358] },
@@ -8041,11 +8042,11 @@ const CLOUD = {
   width: 2.26,
   /** Where its middle is on its stage. */
   middle: vec3(0, 1.12, 0),
-  /** Each ball it's made of: where its middle is, measured from the cloud's, and how big. The first ones go round behind him, then come those in front, which hide the foot of the counter, and the low ends that reach along behind the home. */
+  /** Each ball it's made of: where its middle is, measured from the cloud's, and how big. The first ones go round behind him, then come those in front, which hide the foot of the counter, and the low ends that reach along behind the home: lower on the right, where the rent is over them. */
   puffs: [
     [-0.86, -0.06, -0.5, 0.24], [-0.76, 0.26, -0.55, 0.3], [-0.42, 0.44, -0.6, 0.27], [-0.02, 0.44, -0.62, 0.38], [0.4, 0.44, -0.6, 0.28], [0.75, 0.28, -0.55, 0.31], [0.88, -0.04, -0.5, 0.23],
     [-0.84, -0.42, 0.3, 0.27], [-0.5, -0.72, 0.62, 0.27], [-0.16, -0.76, 0.7, 0.2], [0.2, -0.75, 0.66, 0.28], [0.55, -0.74, 0.64, 0.21], [0.84, -0.44, 0.3, 0.28],
-    [-1.56, 0, -0.62, 0.23], [-1.2, 0.02, -0.6, 0.31], [1.2, -0.16, -0.55, 0.33], [1.58, -0.3, -0.6, 0.25],
+    [-1.56, 0, -0.62, 0.23], [-1.2, 0.02, -0.6, 0.31], [1.13, -0.43, -0.55, 0.29], [1.47, -0.58, -0.6, 0.23],
   ] as readonly (readonly [x: number, y: number, z: number, radius: number])[],
   /** The wall behind him: how wide and tall half of it is, and how far back. It hides behind the puffs round it. */
   wall: { half: [0.9, 0.62] as const, back: -0.62, up: -0.04 },
@@ -8069,7 +8070,7 @@ const CLOUD = {
     /** How far these are from the cloud's middle: what's level with the wall's edge, its top, and its ends. */
     foot: 0.225,
     top: 0.363,
-    ends: 0.81,
+    ends: 0.79,
     /** It's never more of the window's width than this, and the sky over it is never less than this many pixels. */
     most: 0.6,
     spare: 5,
@@ -8083,8 +8084,13 @@ const CLOUD = {
       small: { needs: { width: 164, foot: 80 }, counts: { width: 202, foot: 136 } },
       narrow: 704,
     },
-    /** What may not be under them (the puffs may): how far out it reaches to the left or right, and how high its top is. On the left that's the oven and the shelves, on the right he himself, and then what's beside him. */
-    clear: { left: 0.32, right: [{ side: 0.24, top: 0.19 }, { side: 0.38, top: 0 }] },
+    /**
+     * What may not be under them: how far out it reaches to the left or
+     * right, and how high its top is. On the left that's the oven and the
+     * shelves (the puffs may be), on the right all of it: its low end, the
+     * puffs over that, and the round ones at the top.
+     */
+    clear: { left: 0.32, right: [{ side: 0.76, top: -0.15 }, { side: 0.64, top: -0.06 }, { side: 0.6, top: 0.21 }, { side: 0.48, top: 0.265 }, { side: 0.3, top: 0.33 }] },
   },
   /** How far off everything in it counts as being, from 0 (right at the camera) to 1 (as far as the camera sees): farther than anything at home. */
   behind: 0.999,
@@ -8401,7 +8407,7 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
     during: "checkFollowerStats",
     seconds: 7,
     clip: "statsCount",
-    faces: [{ at: 3.85, face: "guilty" }, { at: 5.6, face: "bored" }],
+    face: "bored",
     holds: [],
     things: { phone: { parts: CHART_PHONE, keys: [CHART_HELD, { ...CHART_HELD, at: 0.2 }, { at: 0.5, ...knees }, { at: 6.22, ...knees }, { ...CHART_HELD, at: 6.7 }] } },
   })),
@@ -10590,7 +10596,7 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
     during: "checkFollowerStats",
     seconds: 7,
     clip: "armsLength",
-    faces: [{ at: 0.9, face: "guilty" }, { at: 5.2, face: "bored" }],
+    face: "bored",
     holds: [],
     things: {
       phone: {
@@ -10617,7 +10623,7 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
     during: "checkFollowerStats",
     seconds: 7.4,
     clip: "wipesScreen",
-    faces: [{ at: 3.2, face: "guilty" }, { at: 5.7, face: "smug" }, { at: 6.7, face: "bored" }],
+    face: "bored",
     holds: [],
     things: {
       phone: {
@@ -13158,17 +13164,28 @@ export const VISUALS = {
       intensity: DAY.strength,
       position: DAY.from,
       /** Shadow blur in shadow-map pixels: higher = softer edges. */
-      shadowBlur: 4,
-      /** Shadow-map resolution (square). Higher = crisper, slower. */
-      shadowMapSize: 2048,
+      shadowBlur: 3,
+      /** Shadow-map resolution (square). Higher = crisper, slower: 2048 would take about 2 ms more for every frame. */
+      shadowMapSize: 1024,
       /**
-       * Half the width of the square the shadow covers, as seen from the
-       * light: the home and the ground its shadows fall on (a test checks).
-       * Past it the bare floor is simply lit.
+       * What the shadow map takes in, as seen from the light: half the width
+       * of its square, and how near to the light it begins and ends, in
+       * metres. Only the home has to be in it, for a shadow on the sand is
+       * right behind what casts it (a test checks). The closer it fits, the
+       * finer its pixels: here 16 mm.
        */
-      shadowHalfSize: 22,
-      /** Nudges shadows off the surfaces that cast them, to stop striping. */
-      shadowBias: -0.0005,
+      shadowHalfSize: 8,
+      shadowFrom: 4,
+      shadowTo: 36,
+      /**
+       * A point counts as in the shade by what's just off its surface: this
+       * many metres, as far as the blur reaches. Any less, and a surface
+       * would shade itself here and there, in dots and stripes. And a hair
+       * nearer to the light, as a share of the way from `shadowFrom` to
+       * `shadowTo`.
+       */
+      shadowOff: 0.05,
+      shadowBias: -0.0003,
     },
   },
 
@@ -13232,7 +13249,8 @@ export const VISUALS = {
       // All from much the same side as the camera starts, only lower, so going from room to room it slides along and hardly turns. The living area's is from a little further left, for the front door not to hide the TV.
       bedroom: { position: vec3(0.2, 3.45, 2.7), target: vec3(-2.8, 0.95, -1.75) },
       bathroom: { position: vec3(-0.78, 3.27, 6.44), target: vec3(-3.5, 1.15, 2.55) },
-      kitchen: { position: vec3(6.75, 3.7, 2.44), target: vec3(3.4, 1.1, -2.35) },
+      // Near enough to the TV to look down over it: he carries his food past behind it.
+      kitchen: { position: vec3(6.8, 4.2, 1.6), target: vec3(3.2, 1, -2.35) },
       livingArea: { position: vec3(5.34, 3.68, 7.16), target: vec3(2.35, 0.75, 1.3) },
     },
     /** He's in a room from this far inside its edges on, in metres. Nearer them he's still in the one he came from: standing in a doorway, he'd have the camera going back and forth. */
@@ -13394,6 +13412,10 @@ export const VISUALS = {
     gap: 6,
     /** How close to the window's edges they may come (CSS pixels); they slide inwards to stay inside. */
     margin: 8,
+    /** They keep `gap` from his needs and the rent too, in the top corners: past those, if that is no more than this many CSS pixels sideways, or else down under them. */
+    aside: 70,
+    /** They slide there: each second they close about this many times the gap that's left. */
+    slideRate: 10,
     /** How far each head reaches to each side, in metres: bubbles pushed down from the window's top go past it. */
     headHalf: { mando: 0.32, kimi: 0.26 },
     /** Size of the little "…" puff a bubble shrinks to once read. */

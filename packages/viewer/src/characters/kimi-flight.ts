@@ -469,6 +469,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         there = false;
         [gagAt, comingBack] = [null, false];
         rooms.clear();
+        steering.startAfresh();
         place = nearestPlace();
         if (nextTo(place, view)) place = nextPlace(view);
       }

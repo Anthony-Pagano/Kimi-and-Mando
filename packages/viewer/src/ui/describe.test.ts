@@ -15,6 +15,9 @@ describe("plain words", () => {
     expect(actionWords("scrollPhone")).toBe("scroll phone");
     expect(actionWords("checkFollowerStats")).toBe("check follower stats");
     expect(actionWords("nap")).toBe("nap");
+    expect(actionWords("talkToMando")).toBe("talk to Mando");
+    expect(actionWords("talkToKimi")).toBe("talk to Kimi");
+    expect(actionWords("watchTv")).toBe("watch TV");
   });
 
   it("tells the time on the apartment's clock (Sydney), with the day", () => {
@@ -37,8 +40,8 @@ describe("plain words", () => {
     expect(events.map(eventWords)).toEqual([
       "Mando started to scroll phone (30 min)",
       "Mando finished: scroll phone",
-      "Kimi started: talk to mando",
-      "Kimi finished: talk to mando",
+      "Kimi started: talk to Mando",
+      "Kimi finished: talk to Mando",
       "Mando found the controller, and worked out Kimi hid it",
       "A new week: Kimi's points are back to 100",
       "Followers: 120 (+4)",

@@ -28,6 +28,8 @@ export interface KimiSteering {
   clear(point: Vector3): void;
   /** Moves a point out of whatever has moved onto it: a door, or Mando. Returns whether anything had. */
   dodge(point: Vector3): boolean;
+  /** She's at something new: whichever side of things she was on doesn't matter any more. */
+  startAfresh(): void;
 }
 
 const AXES = ["x", "y", "z"] as const;
@@ -179,7 +181,8 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
   /**
    * Which side of each box she went to last. It stays the one unless another is
    * clearly shorter: beside him as his head sways, she'd fly from one side of
-   * the TV to the other and back.
+   * the TV to the other and back. Once she's at something new, `startAfresh`
+   * forgets them.
    */
   const sides = new Map<Box3, number>();
 
@@ -230,6 +233,7 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
         if (!known) [moving, solid].forEach((list) => list.push(him));
       } else if (known) [moving, solid].forEach((list) => list.splice(list.indexOf(him), 1));
     },
+    startAfresh: () => sides.clear(),
     headFor(from, to, out) {
       out.copy(to);
       for (let attempt = 0; attempt < tries; attempt++) {

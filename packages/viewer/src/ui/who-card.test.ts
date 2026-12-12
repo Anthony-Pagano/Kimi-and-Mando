@@ -116,12 +116,31 @@ describe("the who's-who card", () => {
     stop();
   });
 
+  it("shows the focus as a ring only to someone who uses the keyboard", () => {
+    const { reopen, close, stop } = visit();
+    const click = (button: HTMLElement, detail: number): void => void button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+    expect(close.classList.contains("quiet")).toBe(true);
+    click(close, 1);
+    expect(document.activeElement).toBe(reopen);
+    expect(reopen.classList.contains("quiet")).toBe(true);
+    // Any key, and the ring is there. Enter on a button counts as a click too, with no `detail`.
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+    expect(reopen.classList.contains("quiet")).toBe(false);
+    click(reopen, 0);
+    expect(close.classList.contains("quiet")).toBe(false);
+    stop();
+  });
+
   it("tells a screen reader what it is, what it says and what its buttons do", () => {
     const { card, reopen, close, stop } = visit();
     expect(card.getAttribute("role")).toBe("dialog");
     expect(document.getElementById(card.getAttribute("aria-labelledby")!)!.textContent).toBe("Who's who");
-    expect(document.getElementById(card.getAttribute("aria-describedby")!)!.textContent).toContain(WHO.kimi);
+    const words = card.getAttribute("aria-describedby")!.split(" ").map((id) => document.getElementById(id)!.textContent);
+    expect(words.join(" ")).toContain(WHO.kimi);
+    expect(words.join(" ")).toContain("Both are AIs");
     expect(close.textContent).toBe("Got it");
+    // The words may have to scroll; the way out never does.
+    expect(document.getElementById("who-words")!.contains(close)).toBe(false);
     expect(reopen.textContent).toBe("Who's who");
     expect(reopen.getAttribute("aria-haspopup")).toBe("dialog");
     stop();

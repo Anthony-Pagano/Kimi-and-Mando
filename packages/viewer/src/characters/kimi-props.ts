@@ -8,6 +8,7 @@
 import { Group, Object3D } from "three";
 import { degrees, type CloudKey, type KimiActionGag, type KimiHold, type KimiHoldName, type KimiThingMoment, type KimiThingName, type Visuals } from "../config/visuals";
 import { buildThing, createThingMover } from "../scene/moving-things";
+import { placeShown } from "../scene/place-shown";
 import { buildGroup } from "../scene/shapes";
 import type { CharacterModel } from "./models";
 
@@ -97,7 +98,7 @@ export function createKimiProps(kimi: CharacterModel, visuals: Visuals): KimiPro
       hands.position.subVectors(body.position, restingAt);
       const things = inGags.filter(({ gag, thing }) => thing.visible || gag === gagNow?.name);
       if (things.length === 0) return;
-      kimi.root.updateMatrixWorld(true);
+      placeShown(kimi.root);
       mover.look();
       for (const { gag, thing, keys } of things) mover.put(thing, gag === gagNow?.name ? keys : undefined, gagNow?.seconds ?? 0);
     },

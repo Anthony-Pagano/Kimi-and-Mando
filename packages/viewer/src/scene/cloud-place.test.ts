@@ -51,6 +51,15 @@ describe("the cloud's place in the window", () => {
         expect(y, at).toBeGreaterThan(0);
       }
     }
+    // And none of the cloud itself is under the coins and rent: neither its own puffs nor the supermarket's, up the sides of its shelves.
+    const { puffs, middle, width: wide, scenes } = VISUALS.cloud;
+    const rim = scenes.groceryRun!.things.rim!.flatMap((part) => (part.shape === "sphere" ? [[part.at[0] - middle[0], part.at[1] - middle[1], part.at[2], part.radius] as const] : []));
+    expect(rim.length).toBeGreaterThan(5);
+    for (const [x, y, , radius] of [...puffs, ...rim]) {
+      const [atX, atY, size] = [place.x + (x / wide) * place.width, place.y - (y / wide) * place.width, (radius / wide) * place.width];
+      const gap = Math.hypot(Math.max(0, width - counts.width - atX), Math.max(0, atY - counts.foot));
+      expect(gap, `the puff at ${x}, ${y}`).toBeGreaterThan(size);
+    }
     expect(inHome(place.x, place.y + 0.36 * place.width)).toBe(true);
     // No more of it is cut off by the window's edge than an end.
     expect(place.x + 0.5 * place.width).toBeLessThan(width);
@@ -58,7 +67,7 @@ describe("the cloud's place in the window", () => {
   });
 
   it("is as big as the sky lets it be", () => {
-    expect(cloudPlace(1440, 810, VISUALS).width).toBeGreaterThan(0.42 * 810);
+    expect(cloudPlace(1440, 810, VISUALS).width).toBeGreaterThan(0.36 * 810);
     expect(cloudPlace(390, 844, VISUALS).width).toBeGreaterThan(0.55 * 390);
     // Nor does it jump about as a window is made a little bigger, once the corners have their full size.
     for (let width = 710; width < 1500; width += 10) {

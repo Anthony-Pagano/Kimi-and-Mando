@@ -129,10 +129,7 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
       // Bob, squash and stretch, and lean (into her flight, or in towards him when she talks).
       body.position.set(rest.body.x + add.side, rest.body.y + add.bob * bobAt(time, motion) + add.up, rest.body.z + add.forward);
       // Part of the way, or all of it, to what she reaches for. Once that's gone she still has the way back to do, so it's remembered.
-      if (reachFor) {
-        kimi.root.updateMatrixWorld(true);
-        kimi.root.worldToLocal(reachWay.copy(reachFor));
-      }
+      if (reachFor) kimi.root.worldToLocal(reachWay.copy(reachFor));
       body.position.addScaledVector(reachWay, add.reach);
       stretchAt(time, flying, motion, body.scale, add.stretch);
       body.rotation.x = degrees(motion.lean) * flying + degrees(motion.listen.leanIn) * leaningIn + degrees(add.pitch);
@@ -161,7 +158,6 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
       // counted), within what a neck allows. Eased, so a new line never
       // makes it snap.
       if (lookAt) {
-        kimi.root.updateMatrixWorld(true);
         head.parent!.worldToLocal(toTarget.copy(lookAt)).sub(head.position);
         const turn = clamp(Math.atan2(toTarget.x, toTarget.z), degrees(motion.listen.headTurnMax));
         const nod = clamp(-Math.atan2(toTarget.y, Math.hypot(toTarget.x, toTarget.z)), degrees(motion.listen.headNodMax));

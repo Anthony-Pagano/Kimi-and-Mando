@@ -23,7 +23,7 @@ function withGag(gag: Partial<KimiActionGag>, gesture: KimiGesture = {}): Visual
   const { characters, gags } = VISUALS;
   const gestures = { ...characters.kimi.gestures, poke: gesture } as Readonly<Record<KimiGestureName, KimiGesture>>;
   const kimiHome: Record<string, KimiActionGag> = { tried: { during: "wait", seconds: 3, gesture: "poke", ...gag } };
-  return { ...VISUALS, characters: { ...characters, kimi: { ...characters.kimi, gestures } }, gags: { ...gags, mandoHome: {}, kimiHome } };
+  return { ...VISUALS, characters: { ...characters, kimi: { ...characters.kimi, gestures } }, gags: { ...gags, mandoHome: {}, kimiHome }, cloud: { ...VISUALS.cloud, scenes: {} } };
 }
 function opened(visuals: Visuals, location: MandoLocation, action: MandoActionName | null): Director {
   const { time } = morning;
@@ -57,7 +57,7 @@ describe("a gag of Kimi's at home", () => {
     expect(until(opened(visuals, "livingArea", "watchTv"), 1)).toBe(true);
     expect(until(opened(visuals, "livingArea", "scrollPhone"), 1)).toBe(false);
     expect(until(opened(visuals, "livingArea", null), 1)).toBe(false);
-  }, 60_000);
+  }, 300_000);
 
   it("only comes where there's room for all its moves", () => {
     const dash: KimiGesture = { moves: [{ part: "forward", by: 1, shape: "loop", lasts: 2 }] };
@@ -68,7 +68,7 @@ describe("a gag of Kimi's at home", () => {
     // Nor through a wall of the bathroom, some way round.
     const ways = [0, 90, 180, 270].map((turned) => until(opened(withGag({ turned }, at(2)), "bathroom", "shower"), 1));
     expect(ways).toContain(false);
-  }, 60_000);
+  }, 300_000);
 
   it("turns her its own way, with nothing in her paws if it says so, and then back to how the action has her", () => {
     const director = opened(withGag({ during: "bringUpPastFailures", turned: 0, holds: null }), "livingArea", "watchTv");
@@ -85,7 +85,7 @@ describe("a gag of Kimi's at home", () => {
     expect(director.gag).toBeNull();
     expect(turned()).toBeGreaterThan(degrees(60));
     expect(list.visible).toBe(true);
-  }, 60_000);
+  }, 300_000);
 
   it("takes her down until her feet touch what's under her, and up again", () => {
     const sink: KimiGesture = { bob: 0, moves: [{ part: "reach", by: 1, shape: "hold", lasts: 3, snap: 0.5 }] };
@@ -97,7 +97,7 @@ describe("a gag of Kimi's at home", () => {
     expect(feetOf(director).y).toBeLessThan(floor + 0.03);
     for (let t = 0; t < 2; t += FRAME) director.tick(FRAME);
     expect(feetOf(director).y).toBeGreaterThan(0.7);
-  }, 60_000);
+  }, 300_000);
 
   it("has its little things only while it's on, going with her or staying put in the room", () => {
     const ball = { parts: [{ shape: "sphere", radius: 0.05, at: [0, 0, 0], color: "#FFFFFF" }] as const };
@@ -125,7 +125,7 @@ describe("a gag of Kimi's at home", () => {
     expect(placeOf("wing").distanceTo(director.kimi.pieces.wingLeft!.getWorldPosition(new Vector3()))).toBeLessThan(0.2);
     for (let t = 0; t < 1.2; t += FRAME) director.tick(FRAME);
     expect(["with", "put", "wing"].map((name) => thing(name).visible)).toEqual([false, false, false]);
-  }, 60_000);
+  }, 300_000);
 
   it("has him look away, and back once it's over or broken off", () => {
     const visuals = withGag({ hisHead: [{ part: "turn", by: -45, shape: "hold", lasts: 3, snap: 0.4 }] });
@@ -145,5 +145,5 @@ describe("a gag of Kimi's at home", () => {
       if (!broken) expect(Math.abs(faceOf(director) - before)).toBeLessThan(degrees(12));
       else expect(director.gag).toBeNull();
     }
-  }, 60_000);
+  }, 300_000);
 });

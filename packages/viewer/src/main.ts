@@ -5,7 +5,7 @@
 // VISUALS.
 
 import type { WorldState } from "@kimi-mando/shared";
-import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
+import { NeutralToneMapping, PCFShadowMap, Scene, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "./characters/director";
 import { findKimi } from "./characters/load-kimi";
@@ -23,10 +23,13 @@ import { createStage } from "./scene/create-stage";
 import { createDaylight } from "./scene/daylight";
 import { fitCamera } from "./scene/fit-camera";
 import { frameSeconds } from "./scene/frame-seconds";
+import { placeShown } from "./scene/place-shown";
+import { joinStill } from "./scene/join-still";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { createCloserButton } from "./ui/closer-button";
 import { followWorld } from "./ui/follow-world";
+import { createHistoryButton } from "./ui/history-button";
 import { createHistoryPanel } from "./ui/history-panel";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
@@ -83,14 +86,16 @@ const history = createHistoryStore(VISUALS.history.limit);
 const panel = createHistoryPanel(history, VISUALS);
 container.appendChild(panel.element);
 const bubbles = createBubbles(director, VISUALS, (who) => panel.open(who));
-stage.scene.add(bubbles.group);
+// On a stage of their own: looking for them in all of the home takes a while, every frame.
+const bubbleScene = new Scene();
+bubbleScene.add(bubbles.group);
 listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) => panel.open(who), director.cloud, apartment.group);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
 const closerView = createCloserView(controls, stage.camera, VISUALS);
 container.appendChild(createCloserButton(closerView, document));
 // Who they are, for someone here for the first time. (Just asking for the browser's storage fails if it's blocked.)
-addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen });
+addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen, beside: [createHistoryButton(panel, document)] });
 
 function fitToWindow(): void {
   // Read the pixel density each time: it changes if the window moves to
@@ -100,10 +105,14 @@ function fitToWindow(): void {
   bubbleLayer.setSize(container.clientWidth, container.clientHeight);
   fitCamera(stage.camera, container.clientWidth, container.clientHeight, VISUALS);
 }
+// The furniture has been measured by all who need to.
+joinStill(apartment, VISUALS);
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
 director.cloud.warmUp(renderer);
+// From now on `placeShown` says where everything is, once a frame.
+stage.scene.matrixWorldAutoUpdate = false;
 
 const timer = new Timer();
 renderer.setAnimationLoop((now) => {
@@ -117,9 +126,10 @@ renderer.setAnimationLoop((now) => {
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);
   bubbles.fit(stage.camera, bubbleLayer.getSize());
+  placeShown(stage.scene);
   renderer.render(stage.scene, stage.camera);
   director.cloud.draw(renderer, container.clientWidth, container.clientHeight);
-  bubbleLayer.render(stage.scene, stage.camera);
+  bubbleLayer.render(bubbleScene, stage.camera);
 });
 
 // Where the world comes from: the made-up day by default, or the world

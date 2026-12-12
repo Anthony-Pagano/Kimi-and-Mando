@@ -609,8 +609,6 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   function moveKimi(seconds: number): void {
     if (world === null) return;
-    // His pieces' places in the room are only current after this; the renderer does the same each frame.
-    mando.root.updateMatrixWorld(true);
     mando.pieces.head!.localToWorld(mandoHead.set(0, config.mando.headMiddle, 0));
     mando.pieces.body!.getWorldPosition(mandoFeet);
     // In a gag of his he may fall over, right off the couch: she stays by where his head was as it began, or he'd drag her through himself.

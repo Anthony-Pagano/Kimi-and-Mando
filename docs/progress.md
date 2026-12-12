@@ -70,8 +70,9 @@
 A slider to go back over the last 24 game hours; the page opens on now. Design: `plans/2026-12-12-look-back-design.md`. Three parts:
 
 - [x] **1. The server remembers the day** (reviewed, merged into local `main`): it keeps the world at every step, sends it to each viewer who connects, and keeps it through a restart. Only the need graphs use it so far. It only goes back to when this server first runs: restart a running server to start recording.
-- [ ] **2. The viewer can show any moment.** Next. It starts once `live-need-graphs` is merged, which fills a live page's need graphs from the server's `past`.
-- [ ] **3. The slider.**
+- [x] **2. The viewer can show any moment** (branch `look-back-2`): the page keeps the last game day and can be sent to any moment of it, where everything is as on a page just opened then.
+- [x] **3. The slider** (same branch): along the bottom, a mark for everything they did, ◀ ▶ between those, and "Back to live". Tried on the made-up day, and on a scripted server with a restart and a new game.
+- [ ] Yours: watch it, then say whether it can go into local `main`.
 
 ## Current step
 

@@ -38,11 +38,11 @@
 - `doingWords(state: WorldState): string`: what's going on at a moment between stops.
 
 **Behaviour the tests pin:**
-- [ ] Every turn that went ahead gives a stop, with that turn, in the order they happened: "Mando is cooking", "Kimi is tidying up". Not from the `actionStarted` events: the server sends none for what they choose themselves, only the made-up day does. Every action of both has words (a record over the action names, so a new action doesn't compile without).
-- [ ] Moving out is no turn of his, so there the `actionStarted` event gives the stop, with no turn.
-- [ ] Kimi choosing to wait is no stop: nothing happened.
-- [ ] `rentPaid`: "Mando paid the rent". `evicted`: "Mando was evicted". No other event is a stop, nor is a refused turn.
-- [ ] Commit: "The stops of the last game day: what started, the rent and an eviction"
+- [x] Every turn that went ahead gives a stop, with that turn, in the order they happened: "Mando is cooking", "Kimi is tidying up". Not from the `actionStarted` events: the server sends none for what they choose themselves, only the made-up day does. Every action of both has words (a record over the action names, so a new action doesn't compile without).
+- [x] Moving out is no turn of his, so there the `actionStarted` event gives the stop, with no turn.
+- [x] Kimi choosing to wait is no stop: nothing happened.
+- [x] `rentPaid`: "Mando paid the rent". `evicted`: "Mando was evicted". No other event is a stop, nor is a refused turn.
+- [x] Commit: "The stops of the last game day: what started, the rent and an eviction"
 
 ### Task 2: The bar
 
@@ -53,15 +53,15 @@
 - Produces `createLookBackBar(lookBack: LookBack, visuals: Visuals): { readonly element: HTMLElement }`.
 
 **Behaviour the tests pin:**
-- [ ] Live: the thumb is at the right end, the caption is hidden, "Back to live" is hidden, and ▶ is off.
-- [ ] The range input has one step for each moment kept, oldest first, so the arrow keys always land on one (from the server that's every 5 game minutes). Moving it calls `goTo`; all the way to the right calls `goLive`.
-- [ ] ◀ goes to the last stop before where the visitor is, ▶ to the next; past the last one, ▶ goes live. Stops at the same time are gone through one by one.
-- [ ] Looking back, the caption says "Looking back · Sat 18:40 · Mando is cooking · “She's going to love this”"; the words are the stop's turn's, its line if it has one, else its thought. Between stops, it says what he's doing then.
-- [ ] `aria-valuetext` is the time and what's going on, or "Now".
-- [ ] One mark per stop, in its kind's colour, where it is on the track. Marks are only drawn again once they change.
-- [ ] The left end says "24 h ago", or the oldest moment's time while there's less than a day. With one moment only, all of it is off and it says it fills in as you watch.
-- [ ] The caption and "Back to live" have a row of their own over the slider, so the track never changes size. After "Back to live" the slider has the focus, not a button that's gone.
-- [ ] Commit: "A slider back through the last game day, with a stop for everything they did"
+- [x] Live: the thumb is at the right end, the caption is hidden, "Back to live" is hidden, and ▶ is off.
+- [x] The range input has one step for each moment kept, oldest first, so the arrow keys always land on one (from the server that's every 5 game minutes). Moving it calls `goTo`; all the way to the right calls `goLive`.
+- [x] ◀ goes to the last stop before where the visitor is, ▶ to the next; past the last one, ▶ goes live. Stops at the same time are gone through one by one.
+- [x] Looking back, the caption says "Looking back · Sat 18:40 · Mando is cooking · “She's going to love this”"; the words are the stop's turn's, its line if it has one, else its thought. Between stops, it says what he's doing then.
+- [x] `aria-valuetext` is the time and what's going on, or "Now".
+- [x] One mark per stop, in its kind's colour, where it is on the track. Marks are only drawn again once they change.
+- [x] The left end says "24 h ago", or the oldest moment's time while there's less than a day. With one moment only, all of it is off and it says it fills in as you watch.
+- [x] The caption and "Back to live" have a row of their own over the slider, so the track never changes size. After "Back to live" the slider has the focus, not a button that's gone.
+- [x] Commit: "A slider back through the last game day, with a stop for everything they did"
 
 ### Task 3: On the page
 
@@ -70,12 +70,12 @@
 - On a window wider than it's tall, the bar is at the bottom, between the corner buttons. The open who's-who card and the open history push its ends in; where that leaves too little, it steps aside like the buttons do.
 - On a window taller than it's wide, it has a row of its own along the bottom, and the corner buttons, the who's-who card and the line behind the scenes go up by its height.
 - The caption sits right on top of the bar.
-- [ ] Tests: it's on the page, after the history panel in the document; the theme hands over its sizes.
-- [ ] By eye, live and looking back, with the who's-who card and the history open and closed: 390×844, 844×390, 820×1180, 1440×900.
-- [ ] Commit: "The slider has its place on the page, on a phone, a tablet and a desktop"
+- [x] Tests: it's on the page, after the history panel in the document; the theme hands over its sizes.
+- [x] By eye, live and looking back, with the who's-who card and the history open and closed: 390×844, 844×390, 820×1180, 1440×900.
+- [x] Commit: "The slider has its place on the page, on a phone, a tablet and a desktop"
 
 ### Task 4: The real server, docs, review
 
-- [ ] A run against the scripted server (`--scripted`, its own port and save, no AI): a day at fast-forward, look back, live updates meanwhile, a restart, a new game.
-- [ ] `docs/design/viewer.md`, `docs/decisions.md`, `docs/progress.md`.
+- [x] A run against the scripted server (`--scripted`, its own port and save, no AI): a day at fast-forward, look back, live updates meanwhile, a restart, a new game.
+- [x] `docs/design/viewer.md`, `docs/decisions.md`, `docs/progress.md`.
 - [ ] The whole test suite and types, then one fresh review.

@@ -180,6 +180,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     return room;
   }
 
+  /** Whether the world has him home, but he's still outside: the cloud goes first. */
+  const comingIn = (): boolean => moves.target === "away" && world !== null && world.mando.location !== "away";
+
   /** Whether he's at his spot and in its pose. */
   const settled = (): boolean => moves.doing === "there";
 
@@ -479,12 +482,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** Seconds since he went out of the door. A page opened with him out: he's been gone a while. */
   let outFor = Infinity;
 
-  /** What he should be seen at in the cloud, or null for no cloud: not before he's well out of the door, and gone again before he's back. */
+  /** What he should be seen at in the cloud, or null for no cloud: from when he's well out of the door until the world has him home, however long after the planned time that is. */
   function inCloud(): CloudSceneName | null {
-    const { comesAfter, goesBefore, shortest, scenes } = visuals.cloud;
+    const { comesAfter, shortest, scenes } = visuals.cloud;
     const action = world?.mando.activity?.action;
     if (!action || !scenes[action] || world!.mando.location !== "away" || moves.visible || outFor < comesAfter) return null;
-    return secondsTillBack() > goesBefore + (cloud.there ? 0 : shortest) ? action : null;
+    // It doesn't come for a moment only. On a page that opens with him out, it's there already.
+    return cloud.there || outFor === Infinity || secondsTillBack() > shortest ? action : null;
   }
 
   /** Moves on whoever's gag it is, and the cloud with it. Comes after Kimi has moved. */
@@ -495,10 +499,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const wanted = inCloud();
     const back = secondsTillBack();
     // Out there nobody is talking to him, so he finishes his through a line. Hers only stops for a line of her own.
-    const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back - visuals.cloud.goesBefore, mayStart: cloud.atStart, ready: true, throughLines: true } : hisChance();
+    const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back, mayStart: cloud.atStart, ready: true, throughLines: true } : hisChance();
     const fits = Object.keys(visuals.gags.kimi).filter((name) => !visuals.gags.kimi[name]!.needsCloud || his !== null);
     const hers: Chance | null = flight.alone ? { gags: fits, seconds: back - config.kimi.door.waitsFor, mayStart: true, ready: flight.atGag === turns.on?.name, throughLines: speaker !== "kimi" } : herChance();
     turns.update(seconds, { speaking: elapsed < attentionUntil, atHome: world!.mando.location !== "away", mando: his, kimi: hers });
+    // Any other cloud after this one comes the usual way.
+    if (atOnce && wanted !== null) outFor = visuals.cloud.comesAfter;
     cloud.update(seconds, { wanted, atOnce, gag: turns.on?.who === "mando" ? turns.on.name : null, time: clock.now(elapsed * 1000) });
   }
 
@@ -643,8 +649,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       feel(nextMoods(DEFAULT_MOODS, entries));
     },
     // While he still takes in what came of his video, he isn't where his next line belongs.
-    inPlace: (who) => (who === "mando" ? (settled() && actionNow() === lastAction) || moves.target === "away" : flight.there),
-    leavesIn: (who) => (who === "mando" && moves.target === "away" ? moves.secondsLeft : Infinity),
+    inPlace: (who) => (who === "mando" ? !comingIn() && ((settled() && actionNow() === lastAction) || moves.target === "away") : flight.there),
+    leavesIn: (who) => (who === "mando" && moves.target === "away" && !comingIn() ? moves.secondsLeft : Infinity),
     hear(who, seconds = config.kimi.motion.listen.seconds, action) {
       speaker = who;
       attentionUntil = elapsed + seconds;

@@ -39,21 +39,47 @@ function run(director: Director, seconds: number): { cloud: number[]; him: numbe
 const AT_HOME = world("livingArea", "watchTv");
 
 describe("the cloud he's in while he's out", () => {
-  it("comes once he has gone out of the door to work, and is gone before he's back in", () => {
+  it("comes once he has gone out of the door to work, stays until the world has him home, and is gone before he's in", () => {
     const director = page();
     director.apply(AT_HOME);
     run(director, 2);
     director.apply(world("away", "workShift", { seconds: 40 }));
-    const out = run(director, 39);
+    // The shift is over after 40 seconds, but the world takes its time to say what he does next.
+    const out = run(director, 55);
     expect(out.him).toHaveLength(1);
-    expect(out.cloud).toHaveLength(2);
+    expect(out.cloud).toHaveLength(1);
     expect(out.cloud[0]!).toBeGreaterThan(out.him[0]! + VISUALS.cloud.comesAfter - 0.1);
-    // It leaves by itself, ahead of the world.
-    expect(out.cloud[1]!).toBeGreaterThan(36);
     director.apply(AT_HOME);
-    // The way is clear, so he's at the door at once.
-    expect(director.mando.root.visible).toBe(true);
-    expect(run(director, 3)).toEqual({ cloud: [], him: [] });
+    const home = run(director, 3);
+    expect(home.cloud).toHaveLength(1);
+    expect(home.cloud[0]!).toBeLessThan(VISUALS.cloud.goes + 0.1);
+    expect(home.him).toHaveLength(1);
+    expect(home.him[0]! - home.cloud[0]!).toBeLessThan(0.1);
+  }, 60_000);
+
+  it("starts no gag once his time there is up, nor one that would go on past it", () => {
+    const director = page();
+    director.apply(world("away", "workShift", { seconds: 60, gone: 10 }));
+    for (let t = 0; t < 120; t += FRAME) {
+      director.tick(FRAME);
+      if (t > 50) expect(director.gag, `${(t - 50).toFixed(2)} s late`).toBeNull();
+    }
+    expect(director.cloud.there).toBe(true);
+  }, 60_000);
+
+  it("has him nowhere near his place for a line until he's in, however the cloud goes", () => {
+    const director = page();
+    director.apply(world("away", "workShift", { gone: 20 }));
+    run(director, 5);
+    // Out there, and on his way out, a line is said before he's gone.
+    expect(director.leavesIn("mando")).toBe(0);
+    director.apply(world("livingArea", "talkToKimi"));
+    for (let t = 0; t < 30 && !(director.mando.root.visible && director.inPlace("mando")); t += FRAME) {
+      expect(director.inPlace("mando"), `${t.toFixed(2)} s in`).toBe(false);
+      expect(director.leavesIn("mando"), `${t.toFixed(2)} s in`).toBe(Infinity);
+      director.tick(FRAME);
+    }
+    expect(director.inPlace("mando")).toBe(true);
   }, 60_000);
 
   it("goes first if he's wanted home before its time, and he waits outside for it", () => {
@@ -89,10 +115,16 @@ describe("the cloud he's in while he's out", () => {
     run(director, 2);
     director.apply(world("away", "workShift", { seconds: 9 }));
     expect(run(director, 9).cloud).toEqual([]);
-    // Nor on a page opened right at the end of one.
-    const late = page();
-    late.apply(world("away", "workShift", { gone: 58 }));
-    expect(run(late, 2).cloud).toEqual([]);
+  }, 60_000);
+
+  it("is there on a page opened at the very end of a shift, or after it: he's still out", () => {
+    for (const gone of [58, 75]) {
+      const director = page();
+      director.apply(world("away", "workShift", { gone }));
+      director.tick(FRAME);
+      expect(director.cloud.there).toBe(true);
+      expect(run(director, 5)).toEqual({ cloud: [], him: [] });
+    }
   }, 60_000);
 
   it("isn't there for shopping, which has no scene yet", () => {

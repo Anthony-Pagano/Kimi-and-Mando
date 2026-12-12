@@ -3811,11 +3811,10 @@ const CLOUD = {
   /** Seconds after he's out of the door that it comes, and the seconds it takes. */
   comesAfter: 0.7,
   comes: 0.8,
-  /** It starts to go this many seconds before he's back, and takes so long. */
-  goesBefore: 1.6,
+  /** It goes once the world has him home, and takes so long. Then he comes in. */
   goes: 0.4,
-  /** It doesn't come at all for a shift with fewer real seconds than this left. */
-  shortest: 4,
+  /** It doesn't come at all if he's back within this many real seconds. */
+  shortest: 5.6,
   /** How much of the time it comes in is gone before the last puff starts to grow, and how far each grows past its size before it settles. He and the shop follow the first puffs: they start to grow once `insideFrom` of the time is gone. */
   puffing: { spread: 0.55, over: 1.6, insideFrom: 0.35 },
 

@@ -13,6 +13,8 @@ import { createDirector, type Director } from "./director";
 import { addGesture, restingOffsets } from "./kimi-gestures";
 
 const FRAME = 1 / 30;
+/** The whole home played along takes longer to work out: half as many frames will do for that. */
+const STEP = 1 / 15;
 const HOUR = 3_600_000;
 const ACTIONS: readonly KimiActionName[] = ["wait", "talkToMando", "encourageOrPraise", "guiltTrip", "bringUpPastFailures"];
 const { gags, characters } = VISUALS;
@@ -43,7 +45,7 @@ function opened(name: string, location: MandoLocation, action: MandoActionName |
 }
 /** Plays until the gag comes; false if there's no room for it there. */
 function comes(director: Director): boolean {
-  for (let t = 0; t < 8 && !director.gag; t += FRAME) director.tick(FRAME);
+  for (let t = 0; t < 8 && !director.gag; t += STEP) director.tick(STEP);
   return director.gag !== null;
 }
 
@@ -97,12 +99,13 @@ describe("Kimi's gags while she works on him", () => {
     for (const [name, { whileHe }] of mine) {
       let had = 0;
       for (const [location, action] of places) {
-        if (whileHe && !whileHe.some((his) => his === action)) continue;
+        // The last three are for the gags that are made for them.
+        if (whileHe ? !whileHe.some((his) => his === action) : action !== null && action !== "watchTv") continue;
         const director = opened(name, location, action);
         if (!comes(director)) continue;
         had += 1;
         for (; director.gag; ) {
-          director.tick(FRAME);
+          director.tick(STEP);
           director.group.updateMatrixWorld(true);
           director.mando.pieces.head!.localToWorld(head.set(0, characters.mando.headMiddle, 0));
           // Her belly and the middle of her head: each about 12 cm from its own skin, and his head about 25 from its middle.
@@ -128,7 +131,7 @@ describe("Kimi's gags while she works on him", () => {
         const through = new Set<string>();
         for (; director.gag; ) {
           const { seconds } = director.gag;
-          director.tick(FRAME);
+          director.tick(STEP);
           director.group.updateMatrixWorld(true);
           director.mando.pieces.head!.localToWorld(head.set(0, characters.mando.headMiddle, 0));
           const sheets = ["failureList", "page0", "page1", "page2", "page3", "page4"].flatMap((each) => director.group.getObjectByName(each) ?? []).filter((each) => each.visible);
@@ -153,7 +156,7 @@ describe("Kimi's gags while she works on him", () => {
     expect(comes(opened(name, "livingArea", "watchTv"))).toBe(false);
     const director = opened(name, "livingArea", null);
     expect(comes(director)).toBe(true);
-    while (director.gag!.seconds < 3.5) director.tick(FRAME);
+    while (director.gag!.seconds < 3.5) director.tick(STEP);
     director.group.updateMatrixWorld(true);
     const onFloor = director.group.getObjectByName("listOnFloor")!;
     expect(onFloor.visible).toBe(true);

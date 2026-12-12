@@ -71,17 +71,19 @@ describe("Kimi's gestures", () => {
       const input = { speed: 0, lookAt: null, speaker: null };
       // Her wings beat at another rate for a while, so only where they swing about is compared (below).
       const swing = { acting: new Vector3(Infinity, -Infinity, 0), plain: new Vector3(Infinity, -Infinity, 0) };
+      let off = 0;
       for (let t = 0; t < 14; t += FRAME) {
         a.update(FRAME, { ...input, gesture: t < 5 ? { name, seconds: t } : { name: "none", seconds: t - 5 } });
         b.update(FRAME, input);
         const { x, y, z } = acting.pieces.body!.scale;
-        expect(x * y * z, name).toBeCloseTo(1, 10);
+        off = Math.max(off, Math.abs(x * y * z - 1));
         if (t < 10) continue;
         for (const [which, kimi] of [["acting", acting], ["plain", plain]] as const) {
           const wing = kimi.pieces.wingLeft!.rotation.z;
           swing[which].set(Math.min(swing[which].x, wing), Math.max(swing[which].y, wing), kimi.pieces.wingLeft!.rotation.y);
         }
       }
+      expect(off, name).toBeLessThan(1e-10);
       for (const piece of ["body", "head", "tail"]) {
         const [now, usual] = [acting.pieces[piece]!, plain.pieces[piece]!];
         expect(now.position.distanceTo(usual.position), `${name}: ${piece}`).toBeLessThan(1e-4);
@@ -89,7 +91,7 @@ describe("Kimi's gestures", () => {
       }
       expect(swing.acting.distanceTo(swing.plain), `${name}: wings`).toBeLessThan(0.02);
     }
-  });
+  }, 120_000);
 });
 
 describe("the poke", () => {

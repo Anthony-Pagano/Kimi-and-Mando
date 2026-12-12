@@ -55,7 +55,7 @@ describe("Kimi's mood particles", () => {
     const [puff] = out("kimiSmoke");
     expect(puff).toBeDefined();
     expect(puff!.position.distanceTo(source("kimiSmoke"))).toBeLessThan(0.05);
-    expect(`#${puff!.material.color.getHexString().toUpperCase()}`).toBe("#D6D0E3");
+    expect(`#${puff!.material.color.getHexString().toUpperCase()}`).toBe(smoke.colors[0]);
     const start = { y: puff!.position.y, opacity: puff!.material.opacity, size: puff!.scale.x };
     run(smoke.life / 2);
     expect(puff!.position.y).toBeGreaterThan(start.y + 0.1);
@@ -183,9 +183,9 @@ describe("every effect", () => {
 
   it("runs beside the others, each from its own place", () => {
     const { particles, run, out, source } = setUp();
-    particles.show(["cookSteam", "kimiSmoke"]);
-    run(Math.max(VISUALS.effects.cookSteam.every, smoke.every) + FRAME);
-    for (const name of ["cookSteam", "kimiSmoke"] as const) {
+    particles.show(["cookSteam", "kimiFlame"]);
+    run(Math.max(VISUALS.effects.cookSteam.every, flame.every) + FRAME);
+    for (const name of ["cookSteam", "kimiFlame"] as const) {
       const { spread } = VISUALS.effects[name];
       expect(out(name).length, name).toBeGreaterThan(0);
       for (const each of out(name)) expect(each.position.distanceTo(source(name)), name).toBeLessThan(0.4 + Math.hypot(...spread));
@@ -194,8 +194,8 @@ describe("every effect", () => {
 
   it("keeps its turn when it's shown again every frame", () => {
     const { particles, run } = setUp();
-    run(2, () => particles.show(["kimiSmoke"]));
-    expect(particles.live("kimiSmoke")).toBeGreaterThan(2);
+    run(2, () => particles.show(["cookSteam"]));
+    expect(particles.live("cookSteam")).toBeGreaterThan(2);
   });
 });
 

@@ -1135,18 +1135,18 @@ const FROM_HIS_PHONE = {
 } as const;
 
 const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
-  // Kimi frustrated: lilac-grey puffs (art-style.md).
+  // Kimi frustrated: lilac-grey puffs (art-style.md), one now and then, as it goes on for as long as the mood does.
   kimiSmoke: {
     shape: "ball",
     from: SNOUT,
     spread: [0, 0, 0],
-    colors: ["#D6D0E3"],
-    every: 0.4,
-    life: 1.8,
+    colors: ["#8F86AD"],
+    every: 1.3,
+    life: 1.5,
     velocity: [0, 0.22, 0],
     drift: 0.05,
-    size: [0.014, 0.042],
-    opacity: [0.7, 0],
+    size: [0.035, 0.1],
+    opacity: [1, 0.15],
     glow: 0.25,
   },
   // Kimi fed up: a tiny orange and yellow flame, shrinking as it rises.
@@ -2875,7 +2875,7 @@ const KIMI_LOOKS = {
   // The four ways she talks to him are told apart by height and by which way she's turned: her head is too small to see.
   talkToMando: all({ at: "mando", comesRound: true, turned: 0, gesture: "talk" }),
   encourageOrPraise: all({ at: "mando", comesRound: true, turned: 0, gesture: "praise", effects: ["hearts"] }),
-  guiltTrip: all({ at: "mando", comesRound: true, turned: 180, gesture: "guilt" }),
+  guiltTrip: all({ at: "mando", comesRound: true, turned: 180, gesture: "guilt", effects: ["kimiSmoke"] }),
   bringUpPastFailures: all({ at: "mando", comesRound: true, turned: 45, gesture: "failures", effects: ["gloomCloud"] }),
   // He's always asleep, so she goes on tiptoe.
   hidePhone: {

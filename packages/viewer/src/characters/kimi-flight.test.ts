@@ -102,8 +102,8 @@ describe("the four ways Kimi talks to him", () => {
     expect(seen.guiltTrip.turned).toBeGreaterThan(degrees(130));
   });
 
-  it("let out hearts for praise and a grey cloud for his failures, only while she's at it", () => {
-    for (const [kimi, effect] of [["encourageOrPraise", "hearts"], ["bringUpPastFailures", "gloomCloud"]] as const) {
+  it("let out hearts for praise, a huff for a guilt trip and a grey cloud for his failures, only while she's at it", () => {
+    for (const [kimi, effect] of [["encourageOrPraise", "hearts"], ["guiltTrip", "kimiSmoke"], ["bringUpPastFailures", "gloomCloud"]] as const) {
       const director = opened({ kimi });
       expect(particles(director, effect), kimi).toBeGreaterThan(0);
       show(director, {});

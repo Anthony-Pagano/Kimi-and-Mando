@@ -53,10 +53,10 @@ declare global {
     /**
      * For the screenshot script: moves everything on by game-free real seconds,
      * then draws; the same until the gag asked for has been on for `into`
-     * seconds (false: it never came); and lets his phone burst out with the
+     * seconds (false: it never came); says how long the one that's on lasts (0: none is); and lets his phone burst out with the
      * `pop` asked for.
      */
-    studio?: { advance(seconds: number): void; toGag(into?: number): boolean; pop(): void; view(cam: readonly number[], look: readonly number[]): void };
+    studio?: { advance(seconds: number): void; toGag(into?: number): boolean; gagSeconds(): number; pop(): void; view(cam: readonly number[], look: readonly number[]): void };
   }
 }
 
@@ -161,7 +161,7 @@ if (still) {
   bubbles.show(update);
   if (signOn) signWorld = update.state;
   const pop = (): void => director.apply({ state: studioState(address), log: studioPop(address) });
-  window.studio = { advance, toGag, pop, view };
+  window.studio = { advance, toGag, gagSeconds: () => director.gagLasts, pop, view };
 } else {
   // From its start to its end over a few seconds, then again.
   const { actionMinutes, actionSeconds } = VISUALS.studio;

@@ -49,6 +49,8 @@ export interface Director {
   readonly cloud: Cloud;
   /** The gag that's on, or null: his in the cloud or hers home alone, or a moment inside what one of them is doing at home. */
   readonly gag: GagTurns["on"];
+  /** How many seconds that one lasts, or 0. */
+  readonly gagLasts: number;
   /** For the studio page: plays only this one from now on, over and over. */
   playGag(name: string): void;
   /** The game time to show right now (the light goes by it), or null before the first update. */
@@ -405,7 +407,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   // --- The cloud, and whose turn it is for a gag ----------------------------------
   const { mandoHome, kimiHome, kimi: kimiAlone, atHome, startsWithin } = visuals.gags;
-  const turns = createGagTurns({ ...visuals.gags, gags: Object.assign({}, kimiAlone, mandoHome, kimiHome, ...Object.values(visuals.cloud.scenes).map((scene) => scene.gags)) }, random);
+  const gagsByName: Readonly<Record<string, { readonly seconds: number }>> = Object.assign({}, kimiAlone, mandoHome, kimiHome, ...Object.values(visuals.cloud.scenes).map((scene) => scene.gags));
+  const turns = createGagTurns({ ...visuals.gags, gags: gagsByName }, random);
   const hisClips = new Set(mando.clips.map(({ name }) => name));
   /** The gag he was last seen at, to notice it beginning and ending. */
   let gagShown: MandoGag | null = null;
@@ -593,6 +596,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     cloud,
     get gag() {
       return turns.on;
+    },
+    get gagLasts() {
+      return turns.on ? gagsByName[turns.on.name]!.seconds : 0;
     },
     playGag: turns.only,
     get time() {

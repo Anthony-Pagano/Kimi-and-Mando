@@ -1125,6 +1125,7 @@ export const EFFECT_NAMES = [
   "kimiFlame",
   "speech",
   "hearts",
+  "gloomRain",
   "sparkles",
   "cookSteam",
   "dishBubbles",
@@ -1358,6 +1359,21 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     size: [0.05, 0.075],
     opacity: [1, 0.5],
     glow: 0.45,
+  },
+  // Out of her own little rain cloud (her gag `ownRain`), down over her and no further than her feet.
+  gloomRain: {
+    shape: "drop",
+    from: { of: "kimi", name: "body", at: [0, 0.2, 0], above: 0.4 },
+    spread: [0.15, 0.02, 0.08],
+    colors: ["#6FA8F0", "#8FBEF5"],
+    every: 0.045,
+    life: 0.55,
+    velocity: [0, -1.1, 0],
+    drift: 0,
+    size: [0.03, 0.03],
+    opacity: [0.95, 0.6],
+    glow: 0.4,
+    clearsIn: 0.2,
   },
   // Kimi scrubbing the floor: white and gold twinkles popping up round her.
   sparkles: {
@@ -2589,7 +2605,7 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
   "hangsUpsideDown", "drawsPlan", "clapsAway", "deflates", "tapsCross",
   // Her gags while she works on him (`KIMI_PERSUADING_GAGS`).
-  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver", "pomPoms", "dizzyLoop", "oneSpark",
+  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver", "pomPoms", "dizzyLoop", "oneSpark", "faints", "ownRain", "sulksAway",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3881,6 +3897,68 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "pitch", by: -12, shape: "hold", lasts: 3, snap: 0.3, after: 2.9 },
       { part: "wingLift", by: 28, shape: "hold", lasts: 3, snap: 0.3, after: 2.9 },
       { part: "headTurn", by: -55, shape: "hold", lasts: 1.2, snap: 0.2, after: 4.3 },
+    ],
+  },
+  // Guilt 1. She's turned to him, one wing to her forehead: oh! She sways, and falls flat on her back in the air, away from him, sinking. Quite still. Her head comes up: is he looking? Down again at once. She checks once more.
+  faints: {
+    wingSwing: 0.1,
+    sway: 0.1,
+    bob: 0,
+    moves: [
+      { part: "pitch", by: -14, shape: "hold", lasts: 1.5, snap: 0.3, back: 0.2, after: 0.1 },
+      { part: "nod", by: -20, shape: "hold", lasts: 1.4, snap: 0.3, back: 0.2, after: 0.1 },
+      { part: "wingsApart", by: 60, shape: "hold", lasts: 1.6, snap: 0.25, after: 0.1 },
+      { part: "roll", by: 10, shape: "swing", lasts: 1, times: 1, after: 0.5 },
+      { part: "pitch", by: -90, shape: "hold", lasts: 5.5, snap: 0.5, back: 0.4, after: 1.4 },
+      { part: "up", by: -0.1, shape: "hold", lasts: 5.5, snap: 1.6, back: 0.4, after: 1.5 },
+      { part: "up", by: 0.06, shape: "loop", lasts: 0.35, after: 1.85 },
+      { part: "wingLift", by: 35, shape: "hold", lasts: 5.4, snap: 0.3, after: 1.5 },
+      { part: "pitch", by: 26, shape: "hold", lasts: 0.95, snap: 0.25, back: 0.1, after: 3.2 },
+      { part: "nod", by: 50, shape: "hold", lasts: 0.95, snap: 0.25, back: 0.1, after: 3.2 },
+      { part: "pitch", by: 40, shape: "hold", lasts: 1.1, snap: 0.35, back: 0.1, after: 4.9 },
+      { part: "nod", by: 50, shape: "hold", lasts: 1.1, snap: 0.35, back: 0.1, after: 4.9 },
+    ],
+  },
+  // Guilt 2. She looks up and puffs, and there's her own little rain cloud. She sits under it, dripping. She moves out from under it. It comes too. She sighs, and stays.
+  ownRain: {
+    pose: { wingLift: -10 },
+    wingSwing: 0.15,
+    sway: 0.1,
+    bob: 0.2,
+    moves: [
+      { part: "nod", by: -32, shape: "hold", lasts: 1.2, snap: 0.3 },
+      { part: "pitch", by: -10, shape: "hold", lasts: 1.2, snap: 0.3 },
+      { part: "nod", by: 30, shape: "hold", lasts: 6, snap: 0.5, after: 1.3 },
+      { part: "pitch", by: 12, shape: "hold", lasts: 6, snap: 0.5, after: 1.3 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 6, snap: 0.5, after: 1.3 },
+      { part: "up", by: -0.16, shape: "hold", lasts: 6, snap: 0.6, after: 1.3 },
+      { part: "side", by: 0.4, shape: "hold", lasts: 4.7, snap: 0.4, back: 0.8, after: 2.9 },
+      { part: "headTurn", by: -60, shape: "hold", lasts: 0.9, snap: 0.2, after: 3.5 },
+      { part: "up", by: -0.1, shape: "loop", lasts: 1.2, after: 5.2 },
+      { part: "stretch", by: -0.1, shape: "loop", lasts: 1.2, after: 5.2 },
+    ],
+  },
+  // Guilt 3. Off she flies, as far as she can get from him, her back turned and her nose in the air. A look over her shoulder: can he see it from there? She moves back a bit. And a bit.
+  sulksAway: {
+    pose: { pitch: -10, nod: -12 },
+    wingSwing: 0.3,
+    bob: 0.2,
+    moves: [
+      { part: "wingLift", by: -35, shape: "hold", lasts: 6.4, snap: 0.4, back: 0.6, after: 0.6 },
+      { part: "wingFold", by: 50, shape: "hold", lasts: 6.4, snap: 0.4, back: 0.6, after: 0.6 },
+      { part: "pitch", by: 34, shape: "loop", lasts: 0.8 },
+      // All the way off. Then back in two hops, still with her back to him.
+      { part: "forward", by: 0.22, shape: "hold", lasts: 3.9, snap: 0.7, back: 0.3 },
+      { part: "forward", by: 0.22, shape: "hold", lasts: 5.4, snap: 0.7, back: 0.3 },
+      { part: "forward", by: 0.22, shape: "hold", lasts: 7.6, snap: 0.7, back: 0.6 },
+      { part: "up", by: 0.12, shape: "loop", lasts: 0.35, after: 3.6 },
+      { part: "up", by: 0.12, shape: "loop", lasts: 0.35, after: 5.1 },
+      // Looks over her shoulder: all of her comes round a bit, as a head alone won't show.
+      ...[1.7, 4.2, 5.8].flatMap((after): KimiMove[] => [
+        { part: "headTurn", by: 75, shape: "hold", lasts: 0.9, snap: 0.15, after },
+        { part: "spin", by: 55, shape: "hold", lasts: 0.9, snap: 0.15, after },
+      ]),
+      { part: "tail", by: 55, shape: "swing", lasts: 0.8, after: 2.7 },
     ],
   },
 };
@@ -6300,6 +6378,22 @@ const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
       { at: 3.8, on: "place", to: [0.02, 1.3, 0.05], size: [0, 0, 0], turn: [0, 0, 60] },
     ] } },
   },
+  // --- Making him feel guilty ---
+  faints: { during: "guiltTrip", seconds: 7.2, gesture: "faints", turned: 36, steps: [{ after: 0, effects: [] }] },
+  ownRain: {
+    during: "guiltTrip", seconds: 8, gesture: "ownRain", turned: 126,
+    // It only rains on her under the cloud: not while she's out from under it.
+    steps: [{ after: 0, effects: [] }, { after: 1.4, effects: ["gloomRain"] }, { after: 2.8, effects: [] }, { after: 4.6, effects: ["gloomRain"] }, { after: 6.9, effects: [] }],
+    things: { rainCloud: { parts: [[-0.13, 0, 0, 0.09], [0, 0.04, 0, 0.12], [0.13, 0.005, 0, 0.095], [0.05, -0.02, 0.06, 0.08], [-0.06, -0.02, 0.06, 0.08]].map(([x, y, z, radius]): Part => ({ shape: "sphere", radius: radius!, at: [x!, y!, z!], color: "#8E88A6", glow: "#2A2638" })), keys: [
+      { at: 0.5, on: "place", to: [0, 0.4, 0.05], size: [0.1, 0.1, 0.1] },
+      { at: 1.1, on: "place", to: [0, 0.62, 0], size: [1, 1, 1], by: "up" },
+      { at: 4, on: "place", to: [0, 0.52, 0], size: [1, 1, 1] },
+      { at: 4.8, on: "place", to: [0.4, 0.52, 0], size: [1, 1, 1] },
+      { at: 7, on: "place", to: [0.38, 0.52, 0], size: [1, 1, 1] },
+      { at: 7.6, on: "place", to: [0.2, 0.7, 0], size: [0, 0, 0] },
+    ] } },
+  },
+  sulksAway: { during: "guiltTrip", seconds: 7.8, gesture: "sulksAway", turned: 216, steps: [{ after: 0, effects: [] }] },
 };
 // --- The little things in those gags ---
 /** The note she has written, held up for a look, and the red cross she puts through it. */

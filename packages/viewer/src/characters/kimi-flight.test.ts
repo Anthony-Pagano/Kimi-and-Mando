@@ -161,6 +161,22 @@ describe("the four ways Kimi talks to him", () => {
   });
 });
 
+describe("Kimi's huff at a guilt trip", () => {
+  it("is one puff now and then, not a stream", () => {
+    const director = opened({ kimi: "guiltTrip" });
+    let puffs = 0;
+    let before = new Set<Object3D>();
+    run(director, 13, () => {
+      const out = new Set(director.group.getObjectByName("particles")!.getObjectByName("kimiSmoke")!.children.filter((each) => each.visible));
+      for (const puff of out) if (!before.has(puff)) puffs += 1;
+      before = out;
+    });
+    // About ten in 13 seconds.
+    expect(puffs).toBeGreaterThan(7);
+    expect(puffs).toBeLessThan(13);
+  });
+});
+
 describe("Kimi with nothing to do", () => {
   it("looks slowly about beside him, so she's plainly awake", () => {
     for (const kimi of [null, "wait"] as const) {
@@ -173,19 +189,21 @@ describe("Kimi with nothing to do", () => {
   });
 
   it("fidgets now and then: a drift to the side, a small hop, a tilt of her head", () => {
-    const director = opened({ kimi: null });
-    const { body, head } = director.kimi.pieces;
-    const [side, up, tilt]: number[][] = [[], [], []];
-    run(director, 20, () => {
-      side!.push(body!.position.x);
-      up!.push(body!.position.y);
-      tilt!.push(head!.rotation.z);
-    });
-    const range = (values: number[]): number => Math.max(...values) - Math.min(...values);
-    expect(range(side!)).toBeGreaterThan(0.2);
-    // More than she bobs.
-    expect(range(up!)).toBeGreaterThan(0.15);
-    expect(Math.max(...tilt!)).toBeGreaterThan(degrees(15));
+    for (const kimi of [null, "wait"] as const) {
+      const director = opened({ kimi });
+      const { body, head } = director.kimi.pieces;
+      const [side, up, tilt]: number[][] = [[], [], []];
+      run(director, 20, () => {
+        side!.push(body!.position.x);
+        up!.push(body!.position.y);
+        tilt!.push(head!.rotation.z);
+      });
+      const range = (values: number[]): number => Math.max(...values) - Math.min(...values);
+      expect(range(side!), `${kimi}`).toBeGreaterThan(0.2);
+      // More than she bobs.
+      expect(range(up!), `${kimi}`).toBeGreaterThan(0.15);
+      expect(Math.max(...tilt!), `${kimi}`).toBeGreaterThan(degrees(15));
+    }
   });
 
   it("keeps still while a line is being said, as they look at each other", () => {

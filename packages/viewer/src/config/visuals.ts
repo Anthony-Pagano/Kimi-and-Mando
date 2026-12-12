@@ -3328,6 +3328,8 @@ const CHARACTERS = {
       swingRoom: 0.1,
       /** How quickly she swings round to a new way, in times her `catchUp`: 4 or more, or she'd overshoot. */
       turns: 4,
+      /** If she has been on her way this many seconds and is still within this many metres of one place, she's stuck: she rises and goes over everything instead. */
+      stuck: { after: 2, within: 0.3 },
       /** Metres per second she gets out of the way of a swinging door. */
       dodgeSpeed: 3,
     },

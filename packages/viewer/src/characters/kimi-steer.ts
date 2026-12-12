@@ -3,7 +3,9 @@
 // floor (she never goes underneath). If one is in the way of the straight
 // line to where she's going, she heads for a point just over it, or just past
 // one of its corners, whichever makes the shorter way. That's worked out
-// again every frame, so it's a rule of thumb, not a planned route.
+// again every frame, so it's a rule of thumb, not a planned route. Should it
+// ever get her nowhere, there's a plain way that can't fail: up, over
+// everything, and down (`over`).
 
 import { Box3, Vector3, type Object3D } from "three";
 import type { Visuals } from "../config/visuals";
@@ -14,6 +16,8 @@ export interface KimiSteering {
   look(him: { readonly head: Vector3; readonly feet: Vector3 } | null): void;
   /** Where to head for right now, to get from one point to another: written into `out`. */
   headFor(from: Vector3, to: Vector3, out: Vector3): Vector3;
+  /** The plain way that always gets there: straight up, across over everything in between, and down again. Where to head for right now, written into `out`. */
+  over(from: Vector3, to: Vector3, out: Vector3): Vector3;
   /** Whether a point is clear of everything but Mando. */
   free(point: Vector3): boolean;
   /** Moves a point beside Mando clear of everything: over his head, if what's in the way would push it into him. */
@@ -129,6 +133,8 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
   /** The four corners of the box in the way, a little outside it, and how far it is from each to where she's going. */
   const corners = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   const onwards = [0, 0, 0, 0];
+  /** Whether something else stands at each. */
+  const blocked = [false, false, false, false];
 
   /** The best way past one box: over it, or round by its corners. Written into `out`. */
   function past(from: Vector3, to: Vector3, box: Box3, out: Vector3): void {
@@ -148,16 +154,16 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
       // As high as she'd be at that point of the way.
       const [before, after] = [Math.hypot(corner.x - from.x, corner.z - from.z), Math.hypot(to.x - corner.x, to.z - corner.z)];
       corner.y = from.y + (to.y - from.y) * (before / (before + after || 1));
-      onwards[index] = crosses(corner, to, box, share) ? Infinity : corner.distanceTo(to);
+      // No way leads on through a corner where something else stands.
+      blocked[index] = solid.some((other) => other !== box && room(corner, other) < 1);
+      onwards[index] = blocked[index] || crosses(corner, to, box, share) ? Infinity : corner.distanceTo(to);
     });
     corners.forEach((corner, index) => {
       // Straight on from this corner, or else by way of the next one round, either way.
       const byWayOf = (next: number): number => corner.distanceTo(corners[next]!) + onwards[next]!;
       const rest = Math.min(onwards[index]!, byWayOf((index + 1) % 4), byWayOf((index + 3) % 4));
       const length = from.distanceTo(corner) + rest;
-      if (length >= best || crosses(from, corner, box, share)) return;
-      // No good if something else is standing there.
-      if (solid.some((other) => other !== box && room(corner, other) < 1)) return;
+      if (blocked[index] || length >= best || crosses(from, corner, box, share)) return;
       out.copy(corner);
       best = length;
     });
@@ -220,6 +226,16 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
         past(from, aim.copy(out), box, out);
       }
       return out;
+    },
+    over(from, to, out) {
+      // As high as the tallest thing still ahead of her. Everything reaches down to the floor, so there's nothing above her on the way up, nor above her place on the way down.
+      let top = -Infinity;
+      for (const box of solid) {
+        const share = shareFor(from, to, box);
+        if (share > 0 && crosses(from, to, box, share, ["x", "z"])) top = Math.max(top, box.max.y + grow.max.y * share);
+      }
+      if (from.y < top) return out.copy(from).setY(top + margin);
+      return out.copy(to).setY(Math.max(to.y, top));
     },
     free(at) {
       return solid.every((box) => box === him || room(at, box) >= keeps(box));

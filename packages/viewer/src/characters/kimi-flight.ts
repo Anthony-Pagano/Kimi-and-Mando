@@ -75,6 +75,25 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   let placed = false;
   let facing = 0;
 
+  // --- Getting stuck ---------------------------------------------------------
+  /** Where she last made headway, how many seconds ago, and whether she has given up on finding a way round. */
+  const lastHeadway = new Vector3();
+  let without = 0;
+  let overAll = false;
+
+  /** Notices when she's on her way but getting nowhere. From then until she's there, she goes over everything. */
+  function seeIfStuck(frame: number): void {
+    const { after, within } = config.steering.stuck;
+    if (goal.distanceTo(position) < config.arriveDistance) [without, overAll] = [0, false];
+    else if (position.distanceTo(lastHeadway) > within) {
+      lastHeadway.copy(position);
+      without = 0;
+    } else {
+      without += frame;
+      overAll ||= without > after;
+    }
+  }
+
   // --- Her action ------------------------------------------------------------
   /** The action she was last seen at, and since when, to notice a new one. */
   let action = "";
@@ -205,14 +224,19 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   /**
    * Flies her towards `goal`, round and over what's in the way: fast when
    * far, easing in as she arrives, and up over the walls on a long way.
+   * If that gets her nowhere, she goes over everything.
    * Returns her speed.
    */
   function fly(frame: number, pace: number, catchUp: number): number {
     const { crossing } = config;
     const distance = goal.distanceTo(position);
+    seeIfStuck(frame);
     aim.copy(goal);
-    if (Math.hypot(goal.x - position.x, goal.z - position.z) > crossing.distance) aim.y = Math.max(goal.y, floor + config.flyHeight);
-    steering.headFor(position, aim, aim);
+    if (overAll) steering.over(position, goal, aim);
+    else {
+      if (Math.hypot(goal.x - position.x, goal.z - position.z) > crossing.distance) aim.y = Math.max(goal.y, floor + config.flyHeight);
+      steering.headFor(position, aim, aim);
+    }
     gap.subVectors(aim, position);
     const length = gap.length();
     const speed = Math.min(config.speed * pace, distance * catchUp, frame > 0 ? length / frame : Infinity);

@@ -69,7 +69,9 @@ const her = (() => {
   // Her waiting is sent to whichever place we like, and one of her spots is moved to whichever point.
   const looks = { ...VISUALS.characters.kimi.looks } as Record<string, KimiLook>;
   const movedSpots = { ...kimiSpots } as Record<string, KimiSpot>;
-  const visuals = { ...VISUALS, characters: { ...VISUALS.characters, kimiSpots: movedSpots, kimi: { ...VISUALS.characters.kimi, looks } } } as typeof VISUALS;
+  // She never gives up on finding a way round (kimi-stuck.test.ts), so here it's the way she finds that has to get her there.
+  const steering = { ...VISUALS.characters.kimi.steering, stuck: { after: Infinity, within: 0 } };
+  const visuals = { ...VISUALS, characters: { ...VISUALS.characters, kimiSpots: movedSpots, kimi: { ...VISUALS.characters.kimi, looks, steering } } } as typeof VISUALS;
   const kimi = createKimi(visuals);
   const flight = createKimiFlight(kimi, apartment, visuals, () => 0.5);
   let trip = 0;
@@ -105,6 +107,7 @@ const her = (() => {
       const through = [...things, ["him", box] as const]
         .filter(([, thing]) => !ends.some((end) => end.intersectsBox(thing)) && path.some((her) => her.intersectsBox(thing)))
         .map(([name]) => name);
+      if (!flight.there) through.push("never got there");
       // The whole length of the home takes her about 8 seconds.
       return path.length * FRAME > 10 ? [...through, "too long on the way"] : through;
     },
@@ -174,6 +177,56 @@ describe("Kimi finding her way", () => {
       expect(her.go(from, to, him, things), `${from} to ${to}, him at ${him}`).toEqual([]);
       expect(her.go(null, from, him, things), `${to} back to ${from}, him at ${him}`).toEqual([]);
     }
+  });
+});
+
+describe("Kimi getting there", () => {
+  const { rounds, flyHeight } = VISUALS.characters.kimi;
+  const tidying = rounds.places.map(([x, z]) => new Vector3(x, floor + rounds.up, z));
+  const bathroom = VISUALS.apartment.rooms.bathroom;
+
+  it("gets from tidying in the bathroom to her work in the bedroom, and back", () => {
+    const things = setDoors("shut");
+    const low = tidying.filter(({ x, z }) => x < bathroom.x[1] && z > bathroom.z[0]);
+    expect(low).toHaveLength(2);
+    for (const from of low) {
+      for (const to of ["desk", "clothes", "camera", "pastPillow", "ringSide"] as const) {
+        const way = `between ${from.toArray().join(", ")} and ${to}`;
+        expect(her.go(from, to, "kitchenStool", things), way).toEqual([]);
+        expect(her.go(to, from, "kitchenStool", things), `${way}, back`).toEqual([]);
+      }
+    }
+  });
+
+  it("gets to the fridge and to him while he stands by its open door", () => {
+    const things = setDoors("open");
+    for (const [from, to, him] of [["ringSide", "fridge", "kitchenIdle"], ["nightstand", "mando", "fridge"], ["desk", "mando", "kitchenIdle"], ["kitchenTable", "fridge", "shower"]] as const) {
+      expect(her.go(from, to, him, things), `${from} to ${to}, him at ${him}`).not.toContain("never got there");
+    }
+  });
+
+  it("gets from anywhere to anywhere, wherever he is and however the doors stand", () => {
+    // The same made-up trips every time.
+    let seed = 7;
+    const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pick = <T>(all: readonly T[]): T => all[Math.floor(random() * all.length)]!;
+    const places = [
+      ...(Object.values(kimiSpots) as KimiSpot[]).map(({ at, up = flyHeight }) => new Vector3(at[0], floor + up, at[1])),
+      ...tidying,
+    ];
+    const never: string[] = [];
+    for (let trip = 0; trip < 400; trip++) {
+      const doors = pick(["shut", "open"] as const);
+      setDoors(doors);
+      const [from, to, him] = [pick(places).clone(), pick(places), pick(Object.keys(spots) as (keyof typeof spots)[])];
+      // Not always right from the spot: she bobs and fidgets about it, or is sent off on her way to it.
+      from.x += (random() - 0.5) * 0.3;
+      from.y += random() * 0.1;
+      from.z += (random() - 0.5) * 0.3;
+      const what = her.go(from, random() < 0.2 ? "mando" : to, him, []);
+      if (what.length > 0) never.push(`${from.toArray().map((each) => each.toFixed(2)).join(", ")} to ${to.toArray().join(", ")}, him at ${him}, doors ${doors}: ${what.join()}`);
+    }
+    expect(never).toEqual([]);
   });
 });
 
@@ -274,6 +327,42 @@ describe.each([["at his ease", 0], ["in a hurry", 1]])("Kimi beside him as he co
 });
 
 describe("Kimi fidgeting beside him", () => {
+  it("keeps still where there's room for it on one side only, whichever that is", () => {
+    setDoors("shut");
+    const config = VISUALS.characters.kimi;
+    /** How far she goes to either side as she fidgets, sent to this point and facing this way. */
+    const drifts = (at: Vector3, facing: number): number => {
+      const spot: KimiSpot = { room: "livingArea", at: [at.x, at.z], up: at.y - floor, facing };
+      const looks = { ...config.looks, wait: { stages: [{ from: 0, at: "camera", gesture: "fidget" }] } } as typeof config.looks;
+      const visuals = { ...VISUALS, characters: { ...VISUALS.characters, kimiSpots: { ...kimiSpots, camera: spot }, kimi: { ...config, looks } } } as typeof VISUALS;
+      const kimi = createKimi(visuals);
+      const flight = createKimiFlight(kimi, apartment, visuals, () => 0.5);
+      const { head, feet } = himAt("shower");
+      const view: KimiView = {
+        world: { ...start, kimi: { ...start.kimi, activity: { action: "wait", startedAt: 0, endsAt: 10, words: "" } } },
+        time: 1,
+        mando: { home: true, inSight: true, head, feet, pose: "stand", facing: 0, onCouch: false, backIn: Infinity, talking: false },
+        lying: { phone: true, controller: true },
+        found: null,
+        speaker: null,
+        mood: "calm",
+      };
+      let furthest = 0;
+      for (let t = 0; t < 16; t += FRAME) {
+        flight.update(FRAME, view);
+        // Once she has turned the way she's to face.
+        if (t > 2) furthest = Math.max(furthest, Math.abs(kimi.pieces.body!.position.x));
+      }
+      return furthest;
+    };
+    // Out on clear floor, and then right beside the island's end: on her left, and on her right.
+    const { min, max } = new Box3().setFromObject(apartment.furniture.counter!);
+    const beside = new Vector3(max.x + 0.25, floor + 0.5, (min.z + max.z) / 2);
+    expect(drifts(new Vector3(2.7, floor + 1, 1.6), 0)).toBeGreaterThan(0.1);
+    expect(drifts(beside, 0)).toBeLessThan(0.03);
+    expect(drifts(beside, 180)).toBeLessThan(0.03);
+  });
+
   it("stays clear of his head, the furniture and the walls, wherever he is", () => {
     setDoors("shut");
     const places: [MandoLocation, MandoActionName | null][] = [

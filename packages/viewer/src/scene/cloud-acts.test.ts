@@ -29,15 +29,17 @@ const near = (one: Seen, other: Seen): boolean =>
   one.at.distanceTo(other.at) < 0.005 && one.turn.angleTo(other.turn) < 0.02 && one.size.distanceTo(other.size) < 0.02;
 
 describe.each(Object.entries(VISUALS.cloud.scenes))("his acts in the cloud, at %s", (_, scene) => {
-  const { plain, gags, things } = scene!;
+  const { plain, gags, things, turned } = scene!;
+  // Where he is if the act doesn't say.
+  const standing: readonly CloudKey[] = [{ at: 0, on: "set", to: [0, 0, 0], turn: [0, turned, 0] }];
   // Things with the same look may change places (the goods on the shelves move up by one).
   const alike = (one: string, other: string): boolean => things[one] === things[other];
   const acts = Object.entries({ plain, ...gags });
-  const begins = seenAt({ ...plain.things, him: plain.him ?? [{ at: 0, on: "set", to: [0, 0, 0] }] }, 0);
+  const begins = seenAt({ ...plain.things, him: plain.him ?? standing }, 0);
 
   it.each(acts)("%s starts and ends where his plain act starts", (name, act) => {
     for (const into of [0, act.seconds]) {
-      const seen = seenAt({ ...act.things, him: act.him ?? [{ at: 0, on: "set", to: [0, 0, 0] }] }, into);
+      const seen = seenAt({ ...act.things, him: act.him ?? standing }, into);
       expect(seen.map((thing) => thing.name).length, `${name} at ${into} s: ${seen.map((thing) => thing.name)}`).toBe(begins.length);
       for (const thing of begins) {
         const same = seen.some((other) => (other.name === thing.name || alike(other.name, thing.name)) && near(thing, other));

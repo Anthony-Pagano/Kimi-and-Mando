@@ -66,10 +66,10 @@ def legs(base, way):
     return keys
 
 
-def hips_moves(base):
+def hips_moves(base, ways=WAYS):
     """Where his hips go in each of them, for HIPS_MOVES."""
     moves = {}
-    for name, way in WAYS.items():
+    for name, way in ways.items():
         moves[name] = []
         for t in moments(base, way):
             steps, walking, up, forward, aside = at(way, t)

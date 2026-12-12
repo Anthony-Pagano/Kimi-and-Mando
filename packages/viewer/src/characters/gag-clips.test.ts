@@ -78,4 +78,21 @@ describe("his gags at home and his file", () => {
       }
     }
   });
+
+  it("has each clip in the cloud lasting as long as its act, from the first pose of his plain one and back to it", () => {
+    for (const scene of Object.values(VISUALS.cloud.scenes)) {
+      for (const [name, { clip, seconds }] of Object.entries(scene!.gags)) {
+        expect(clipOf(clip).duration, name).toBeCloseTo(seconds, 1);
+        for (const track of clipOf(clip).tracks) {
+          const start = valuesAt(clipOf(scene!.plain.clip).tracks.find((each) => each.name === track.name)!, "first");
+          // A turn can be written two ways: as it is, or with every sign flipped.
+          const gap = (here: number[], sign: 1 | -1): number => Math.max(...here.map((value, index) => Math.abs(value * sign - start[index]!)));
+          for (const which of ["first", "last"] as const) {
+            const here = valuesAt(track, which);
+            expect(Math.min(gap(here, 1), track.name.endsWith(".quaternion") ? gap(here, -1) : Infinity), `${name} ${which} ${track.name}`).toBeLessThan(0.015);
+          }
+        }
+      }
+    }
+  });
 });

@@ -2435,6 +2435,10 @@ export const CLIP_NAMES = [
   "pushPile",
   "rideTrolley",
   "pushInCircles",
+  // The same, a second helping (blender/gag_clips_more_shopping.py).
+  "hideLettuce",
+  "melonPillow",
+  "tinPyramid",
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   "mopDance",
   "rugSweep",
@@ -2660,6 +2664,10 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   pushPile: DRAWN_STAND_INS.talk,
   rideTrolley: DRAWN_STAND_INS.talk,
   pushInCircles: DRAWN_STAND_INS.talk,
+  // The same, a second helping (blender/gag_clips_more_shopping.py).
+  hideLettuce: DRAWN_STAND_INS.talk,
+  melonPillow: DRAWN_STAND_INS.talk,
+  tinPyramid: DRAWN_STAND_INS.talk,
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   mopDance: DRAWN_STAND_INS.talk,
   rugSweep: DRAWN_STAND_INS.talk,
@@ -6004,6 +6012,257 @@ const PILE_WAY: readonly [Vec3, Vec3, Vec3] = [[0.04, 0, 0.14], [0.27, 0, 0.2], 
 /** The apple on top, where he stands with the pile by then. */
 const onTop = (way: Vec3, up = 0): Vec3 => [way[0] + ON_TOP[0], ON_TOP[1] + up, way[2] + ON_TOP[2]];
 
+// --- The supermarket, a second helping ---
+/** Where he stops to look at something: turned more to us, the trolley still in front of him. */
+const STOPS = { to: vec3(-0.34, 0, 0.2), turned: 30 };
+/** He stops there between `from` and `until`. */
+const stopsBetween = (from: number, until: number): readonly CloudKey[] => [
+  ahead(0),
+  ...([[from - 0.6, IN_AISLE], [from, STOPS], [until, STOPS], [until + 0.8, IN_AISLE]] as const).map(([at, { to, turned }]): CloudKey => ({ at, on: "set", to, turn: [0, turned, 0] })),
+];
+/** A place measured from him as he stands there: where that is in the shop. */
+const fromThere = ([x, y, z]: Vec3): Vec3 => {
+  const [placeX, , placeZ] = fromHim(STOPS.to, [x, z], STOPS.turned);
+  return [placeX, y, placeZ];
+};
+/** The same for how far something is from his claws. */
+const offClaws = ([x, y, z]: Vec3): Vec3 => {
+  const [offX, , offZ] = fromHim([0, 0, 0], [x, z], STOPS.turned);
+  return [offX, y, offZ];
+};
+const THERE_TURN = vec3(0, STOPS.turned, 0);
+
+const LETTUCE: readonly Part[] = [
+  { shape: "sphere", radius: 0.12, at: [0, 0, 0], color: "#A9D57C" },
+  ...Array.from({ length: 10 }, (_, index): Part => {
+    const angle = degrees(index * 72 + (index < 5 ? 0 : 36));
+    return { shape: "sphere", radius: 0.085, stretch: [1, index < 5 ? 0.9 : 0.7, 1], at: [0.085 * Math.cos(angle), index < 5 ? -0.035 : 0.045, 0.085 * Math.sin(angle)], color: index < 5 ? MARKET.green : "#93C96C" };
+  }),
+];
+/** A big bag of crisps, standing up, with a crisp on it. */
+const CRISPS: readonly Part[] = [
+  { shape: "box", size: [0.3, 0.34, 0.13], round: 0.06, at: [0, 0, 0], color: MARKET.red },
+  ...[1, -1].map((side): Part => ({ shape: "box", size: [0.3, 0.04, 0.025], round: 0.01, at: [0, side * 0.178, 0], color: MARKET.yellow })),
+  { shape: "sphere", radius: 0.09, stretch: [1.1, 0.8, 0.3], at: [0, 0, 0.06], color: MARKET.yellow },
+];
+const MELON: readonly Part[] = [
+  { shape: "sphere", radius: 0.155, at: [0, 0, 0], color: "#9CCF7E" },
+  ...[0, 45, 90, 135].map((turn): Part => ({ shape: "torus", radius: 0.148, tube: 0.014, at: [0, 0, 0], turn: [0, turn, 0], color: MARKET.leaf })),
+  { shape: "capsule", radius: 0.012, length: 0.04, at: [0, 0.165, 0], color: MARKET.bread },
+];
+/** A pyramid of tins on a low table: `rows` of them, the lowest one the longest. He takes the first of that one. */
+const TINS = { rows: 4, first: vec3(-0.04, 0.405, 0.5), wide: 0.205, tall: 0.2 };
+const TIN_PLACES = Array.from({ length: TINS.rows }, (_, row) => Array.from({ length: TINS.rows - row }, (_, place) => ({ row, place }))).flat();
+const tinName = (index: number): string => `tin${index}`;
+const tin = (index: number): readonly Part[] => [
+  { shape: "cylinder", radius: 0.095, height: 0.19, at: [0, 0, 0], color: index % 2 ? MARKET.teal : MARKET.red },
+  { shape: "cylinder", radius: 0.098, height: 0.08, at: [0, 0, 0], color: MARKET.cream },
+];
+/** When the puff has hidden everything: the table is there, or gone. */
+const TINS_FROM = 0.9;
+const TINS_TO = 10.6;
+/** One of the tins that stay: it sways as the first one goes, the more the higher it is, and then holds. Until he breathes out. */
+function tinKeys(index: number): readonly CloudKey[] {
+  const { row, place } = TIN_PLACES[index]!;
+  const { first, wide, tall } = TINS;
+  const at = (aside = 0): Vec3 => [first[0] + (place + row / 2) * wide + aside * row, first[1] + row * tall, first[2]];
+  const falls = 6.5 + row * 0.05 + place * 0.04;
+  // Each has its own place on the floor to come down, and rolls on from there.
+  const spread = (index * 5) % 9;
+  const down: Vec3 = [-0.12 + spread * 0.105, 0.095, 0.82 + (spread % 3) * 0.13];
+  const rolls = spread < 4 ? -0.12 : 0.16;
+  const lying = (spin: number): Vec3 => [90, spin, 0];
+  return [
+    { at: TINS_FROM, on: "set", to: at() },
+    ...([[3.35, 0], [3.5, 0.022], [3.7, -0.026], [3.9, 0.016], [4.1, -0.01], [4.3, 0], [6.4, 0]] as const).map(([when, aside]): CloudKey => ({ at: when, on: "set", to: at(aside) })),
+    { at: falls, on: "set", to: at(-0.03) },
+    { at: falls + 0.12, on: "set", to: [at()[0], at()[1] + 0.03, 0.72], turn: [40, 0, 0], by: "evenly" },
+    { at: falls + 0.4, on: "set", to: down, turn: lying(0), by: "down" },
+    { at: falls + 0.52, on: "set", to: [down[0] + rolls * 0.2, 0.2, down[2]], turn: lying(rolls * 200), by: "up" },
+    { at: falls + 0.64, on: "set", to: [down[0] + rolls * 0.4, 0.095, down[2]], turn: lying(rolls * 400), by: "down" },
+    { at: falls + 1.5, on: "set", to: [down[0] + rolls, 0.095, down[2]], turn: lying(rolls * 800), by: "up" },
+    { at: TINS_TO, on: "set", to: [down[0] + rolls, 0.095, down[2]], turn: lying(rolls * 800) },
+    { at: TINS_TO + 0.01, on: "set", to: down, size: NONE, by: "jump" },
+  ];
+}
+const IN_CLAWS_TIN = { on: "right", to: vec3(0.11, 0.01, 0.02) } as const;
+const TIN_BACK: Vec3 = [TINS.first[0] + 0.06, TINS.first[1], TINS.first[2] + 0.02];
+
+/** There but for the time between, when the puff hides it. */
+const butBetween = (place: CloudKey, from: number, until: number): readonly CloudKey[] => [
+  place,
+  { ...place, at: from, size: NONE, by: "jump" },
+  { ...place, at: until - 0.01, size: NONE },
+  { ...place, at: until, by: "jump" },
+];
+const floatsOff = (from: number): readonly CloudKey[] => [
+  { at: from, on: "set", to: [0.12, 1.5, 0.5], size: NONE },
+  { at: from + 0.3, on: "set", to: [0.17, 1.6, 0.5], turn: [0, 0, -8], size: [1.2, 1.2, 1.2] },
+  { at: from + 1.3, on: "set", to: [0.33, 1.92, 0.5], turn: [0, 0, 8], size: [1.8, 1.8, 1.8], by: "evenly" },
+  { at: from + 1.6, on: "set", to: [0.37, 2, 0.5], size: NONE, by: "evenly" },
+];
+/** Into the trolley for good: from where it lies on top, down among what he has bought already. */
+const sinksIn = (from: number, to: Vec3, turn: Vec3, size: number): readonly CloudKey[] => [
+  { at: from, on: "set", to, turn },
+  { at: from + 0.9, on: "set", to: [0, 0.57, 0.8], turn, size: [size, size, size] },
+  { at: from + 0.91, on: "set", to: [0, 0.57, 0.8], turn, size: NONE, by: "jump" },
+];
+
+const SUPERMARKET_MORE_THINGS: Readonly<Record<string, readonly Part[]>> = {
+  lettuce: LETTUCE,
+  crisps: CRISPS,
+  crispsInTrolley: CRISPS,
+  melon: MELON,
+  melonInTrolley: MELON,
+  melonZ: SNORE_Z,
+  nextMelonZ: SNORE_Z,
+  tinTable: [
+    { shape: "box", size: [0.98, 0.28, 0.3], round: 0.03, at: [0.27, 0.14, 0.5], color: MARKET.cream },
+    { shape: "box", size: [1.02, 0.04, 0.34], round: 0.015, at: [0.27, 0.29, 0.5], color: MARKET.handle },
+  ],
+  ...Object.fromEntries(TIN_PLACES.map((_, index) => [tinName(index), tin(index)])),
+};
+const SUPERMARKET_MORE_WITH_HIM: readonly string[] = ["crispsInTrolley", "melonInTrolley"];
+
+const CRISPS_AT = { to: vec3(0.02, 1, 0.7), turn: vec3(-72, 0, 0) };
+const MELON_AT: Vec3 = [0, 0.95, 0.68];
+/** The melon between his claws, `apart` from the middle of it, and squeezed so much. */
+const melonHeld = (at: number, apart = 0.15, squeezed = 0): CloudKey => ({ at, on: "right", to: offClaws([apart, 0, 0.02]), turn: THERE_TURN, size: [1 - squeezed, 1 + squeezed * 0.5, 1 + squeezed * 0.3] });
+/** The melon at his ear, or under his cheek. */
+const melonAtEar = (at: number): CloudKey => ({ at, on: "right", to: offClaws([0.25, 0.04, -0.1]), turn: [0, STOPS.turned, -30] });
+
+const SUPERMARKET_MORE_GAGS: Readonly<Record<string, CloudAct>> = {
+  // A lettuce. Crisps. The lettuce goes under the crisps.
+  lettuceUnderCrisps: {
+    clip: "hideLettuce",
+    seconds: 10.5,
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 3.2, face: "excited" },
+      { at: 4.1, face: "bored" },
+      { at: 4.75, face: "excited" },
+      { at: 5.5, face: "bored" },
+      { at: 6, face: "guilty" },
+      { at: 7.2, face: "smug" },
+      { at: 9.6, face: "bored" },
+    ],
+    him: stopsBetween(1.1, 8.9),
+    things: {
+      ...WITH_TROLLEY,
+      ...goodsPast([[0, 0], [0.75, 0.2], [9.5, 0.2], [10.5, 0.5]]),
+      lettuce: [
+        { at: 1.25, on: "right", to: offClaws([0.02, 0.08, 0.05]), size: NONE },
+        { at: 1.42, on: "right", to: offClaws([0.02, 0.08, 0.05]) },
+        { at: 5.85, on: "right", to: offClaws([0.02, 0.08, 0.05]) },
+        { at: 6.02, on: "set", to: fromThere([-0.02, 0.97, 0.7]), by: "down" },
+        { at: 7.4, on: "set", to: fromThere([-0.02, 0.97, 0.7]) },
+        { at: 7.5, on: "set", to: fromThere([-0.02, 0.88, 0.7]), size: [1.15, 0.7, 1.15] },
+        { at: 7.85, on: "set", to: fromThere([0, 0.78, 0.74]), size: [1, 0.7, 1] },
+        { at: 8.25, on: "set", to: fromThere([0, 0.58, 0.8]), size: [0.7, 0.6, 0.7] },
+        { at: 8.3, on: "set", to: fromThere([0, 0.58, 0.8]), size: NONE, by: "jump" },
+      ],
+      crisps: [
+        { at: 2.75, on: "left", to: offClaws([-0.02, 0.12, 0.06]), turn: [0, 10, 0], size: NONE },
+        { at: 2.92, on: "left", to: offClaws([-0.02, 0.12, 0.06]), turn: [0, 10, 0] },
+        { at: 7.25, on: "left", to: offClaws([-0.02, 0.12, 0.06]), turn: [0, 10, 0] },
+        { at: 7.43, on: "set", to: fromThere([CRISPS_AT.to[0], 1.06, CRISPS_AT.to[2]]), turn: [-72, 0, 0], by: "down" },
+        { at: 7.6, on: "set", to: fromThere([CRISPS_AT.to[0], 1.05, CRISPS_AT.to[2]]), turn: [-72, 0, 0] },
+        { at: 7.85, on: "set", to: fromThere([CRISPS_AT.to[0], 1.02, CRISPS_AT.to[2]]), turn: [-72, 0, 0], size: [1.06, 1.06, 0.85] },
+        { at: 8.05, on: "set", to: fromThere([CRISPS_AT.to[0], 1.03, CRISPS_AT.to[2]]), turn: [-72, 0, 0] },
+        { at: 8.25, on: "set", to: fromThere(CRISPS_AT.to), turn: [-72, 0, 0], size: [1.06, 1.06, 0.85] },
+        { at: 8.45, on: "set", to: fromThere(CRISPS_AT.to), turn: [-72, 0, 0] },
+        { at: 8.8, on: "set", to: fromThere(CRISPS_AT.to), turn: [-72, 0, 0] },
+        { at: 8.81, on: "set", to: fromThere(CRISPS_AT.to), size: NONE, by: "jump" },
+      ],
+      crispsInTrolley: [{ at: 8.81, on: "set", to: CRISPS_AT.to, turn: [-72, -STOPS.turned, 0] }, ...sinksIn(9.2, CRISPS_AT.to, [-72, -STOPS.turned, 0], 0.5)],
+    },
+  },
+  // Is the melon ripe? He listens to it, and it's a very good pillow.
+  melonPillow: {
+    clip: "melonPillow",
+    seconds: 11.5,
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 4, face: "asleep" },
+      { at: 8.55, face: "excited" },
+      { at: 9, face: "guilty" },
+      { at: 9.8, face: "smug" },
+      { at: 10.8, face: "bored" },
+    ],
+    him: stopsBetween(1.1, 10.4),
+    things: {
+      ...WITH_TROLLEY,
+      ...goodsPast([[0, 0], [0.75, 0.2], [10.5, 0.2], [11.5, 0.5]]),
+      melon: [
+        { ...melonHeld(1), size: NONE },
+        melonHeld(1.2),
+        melonHeld(1.75),
+        melonHeld(2.05, 0.11, 0.24),
+        melonHeld(2.25),
+        melonHeld(2.5, 0.1, 0.28),
+        melonHeld(2.75),
+        melonAtEar(3.3),
+        melonAtEar(8.4),
+        melonHeld(8.65),
+        melonHeld(9.82),
+        { at: 9.95, on: "set", to: fromThere([0, 0.99, 0.68]), turn: THERE_TURN, by: "down" },
+        { at: 10.15, on: "set", to: fromThere([0, 0.99, 0.68]), turn: THERE_TURN },
+        { at: 10.25, on: "set", to: fromThere(MELON_AT), turn: THERE_TURN },
+        { at: 10.35, on: "set", to: fromThere(MELON_AT), turn: THERE_TURN },
+        { at: 10.36, on: "set", to: fromThere(MELON_AT), size: NONE, by: "jump" },
+      ],
+      melonInTrolley: [{ at: 10.36, on: "set", to: MELON_AT }, ...sinksIn(10.4, MELON_AT, [0, 0, 0], 0.6)],
+      melonZ: floatsOff(4.8),
+      nextMelonZ: floatsOff(6.6),
+    },
+  },
+  // One tin from the bottom of the pyramid. It holds. He breathes out. It doesn't hold.
+  tinPyramid: {
+    clip: "tinPyramid",
+    seconds: 11.5,
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 2.1, face: "smug" },
+      { at: 3.4, face: "excited" },
+      { at: 5.6, face: "smug" },
+      { at: 6.6, face: "excited" },
+      { at: 7.8, face: "guilty" },
+      { at: 10.7, face: "bored" },
+    ],
+    him: [
+      ahead(0),
+      { at: TINS_FROM - 0.01, on: "set", to: IN_AISLE.to, turn: [0, IN_AISLE.turned, 0] },
+      { at: TINS_FROM, on: "set", to: [-0.55, 0, 0.3], turn: [0, 64, 0], by: "jump" },
+      { at: TINS_TO - 0.01, on: "set", to: [-0.55, 0, 0.3], turn: [0, 64, 0] },
+      { at: TINS_TO, on: "set", to: IN_AISLE.to, turn: [0, IN_AISLE.turned, 0], by: "jump" },
+    ],
+    things: {
+      ...WITH_TROLLEY,
+      ...goodsPast([[0, 0], [0.85, 0.22], [10.6, 0.22], [11.5, 0.5]]),
+      cover: [...cover(TINS_FROM - 0.43), ...cover(TINS_TO - 0.43)],
+      trolley: butBetween(STILL[0]!, TINS_FROM, TINS_TO),
+      bought: butBetween(STILL[0]!, TINS_FROM, TINS_TO),
+      wheel: butBetween(WHEEL_STILL[0]!, TINS_FROM, TINS_TO),
+      tinTable: [
+        { at: TINS_FROM, on: "set", to: [0, 0, 0] },
+        { at: TINS_TO, on: "set", to: [0, 0, 0] },
+        { at: TINS_TO + 0.01, on: "set", to: [0, 0, 0], size: NONE, by: "jump" },
+      ],
+      ...Object.fromEntries(TIN_PLACES.map((_, index) => [tinName(index), tinKeys(index)])),
+      // His own.
+      tin0: [
+        { at: TINS_FROM, on: "set", to: TINS.first },
+        { at: 3.35, on: "set", to: TINS.first },
+        { at: 3.5, ...IN_CLAWS_TIN },
+        { at: 9.5, ...IN_CLAWS_TIN },
+        { at: 9.62, on: "set", to: TIN_BACK },
+        { at: TINS_TO, on: "set", to: TIN_BACK },
+        { at: TINS_TO + 0.01, on: "set", to: TIN_BACK, size: NONE, by: "jump" },
+      ],
+    },
+  },
+};
+
 const SUPERMARKET: CloudScene = {
   stage: { size: 0.66, up: 0.745 },
   turned: IN_AISLE.turned,
@@ -6029,8 +6288,9 @@ const SUPERMARKET: CloudScene = {
     snail: SNAIL,
     cover: COVER,
     rim: RIM,
+    ...SUPERMARKET_MORE_THINGS,
   },
-  goWithHim: ["trolley", "wheel", "bought", "pile"],
+  goWithHim: ["trolley", "wheel", "bought", "pile", ...SUPERMARKET_MORE_WITH_HIM],
   ofCloud: ["cover", "rim"],
   // He shuffles along behind his trolley, leaning on it.
   plain: {
@@ -6162,6 +6422,7 @@ const SUPERMARKET: CloudScene = {
         ],
       },
     },
+    ...SUPERMARKET_MORE_GAGS,
   },
 };
 
@@ -10352,6 +10613,10 @@ const CHARACTERS = {
         pushPile: "stand",
         rideTrolley: "stand",
         pushInCircles: "stand",
+        // The same, a second helping (blender/gag_clips_more_shopping.py).
+        hideLettuce: "stand",
+        melonPillow: "stand",
+        tinPyramid: "stand",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "stand",
         rugSweep: "stand",
@@ -10495,6 +10760,10 @@ const CHARACTERS = {
         pushPile: "pushPile",
         rideTrolley: "rideTrolley",
         pushInCircles: "pushInCircles",
+        // The same, a second helping (blender/gag_clips_more_shopping.py).
+        hideLettuce: "hideLettuce",
+        melonPillow: "melonPillow",
+        tinPyramid: "tinPyramid",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "mopDance",
         rugSweep: "rugSweep",

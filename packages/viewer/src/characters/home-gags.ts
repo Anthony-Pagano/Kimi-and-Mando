@@ -4,7 +4,7 @@
 // is worked out in gag-turns.ts.
 
 import type { ItemName, KimiActionName, MandoActionName, WorldState } from "@kimi-mando/shared";
-import type { ClipName, KimiActionGag, KimiStage, MandoFaceName, MandoGag, Pose, PropHold, Visuals } from "../config/visuals";
+import type { ClipName, KimiActionGag, KimiSpotName, KimiStage, MandoFaceName, MandoGag, Pose, PropHold, Visuals } from "../config/visuals";
 import type { MandoNow } from "./look-now";
 
 /** What he holds during a gag, instead of what he had: its own list, or what he had, but for anything that's one of its things now. */
@@ -70,6 +70,12 @@ export function herGagsFor({ action, part, his }: { readonly action: KimiActionN
 export function withGag(stage: KimiStage, gag: KimiActionGag): KimiStage {
   return { ...stage, gesture: gag.gesture, holds: gag.holds === undefined ? stage.holds : (gag.holds ?? undefined), turned: gag.turned ?? stage.turned };
 }
+
+/** Whether a gag of hers has this thing of his in her paws at any moment of it. */
+export const showsHis = (item: ItemName, { holds, steps = [] }: KimiActionGag): boolean => holds === item || steps.some((step) => step.holds === item || step.takes === item);
+
+/** On her way to the gag's own place: she still has what the action has her hold, and leaves what it left. */
+export const offToGagAt = (stage: KimiStage, at: KimiSpotName): KimiStage => ({ ...stage, at, turned: undefined, hops: undefined });
 
 /**
  * What the gag's step has changed, `seconds` into it, laid over the rest:

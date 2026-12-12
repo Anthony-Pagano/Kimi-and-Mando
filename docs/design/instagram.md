@@ -167,6 +167,7 @@ In live mode, real numbers replace the dice. In practice mode the dice stay, wit
   - In both memories, "filmed and posted a video" takes the place of the filming. With drafts it must follow the draft he chose, and a binned draft is no longer remembered as waiting.
   - Posting is remembered straight away, and the result is added to it 48 hours later. Otherwise he'd go on thinking about a video he has already posted.
   - Of the five results, big and viral are key moments; the rest are routine.
+  - Five dead videos in a row are a key moment too, as one line ("your last 5 videos all died"): a dead one alone is too common, and would push evictions and fights out of his memory. The 5 is a dial. **(proposed)** It's remembered once per streak, counted as results arrive, and Kimi gets the same line in her words.
 - **World rules** stay free of AI and network calls. Writing scripts belongs with the agents; making and uploading videos belongs with the server.
 - **Viewer protocol:** new fields and events, so its version goes up, with new samples.
 - **Numbers** go in `packages/sim/src/config/dials.ts` and `dials.md`. Addresses, retries and caps go in the server's settings.

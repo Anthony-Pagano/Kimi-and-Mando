@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-12 | In long-term memory, big and viral videos are key moments, and so are 5 dead videos in a row, as one line; dead, eh and decent ones are routine (the streak was passed on by the session working on his memory) | Dead videos are the most common, so one by one they'd push evictions, lies and fights out of the prompt |
 | 2026-12-12 | The builder may edit the files in `prompts/` for the Instagram feature, and shows the author the changes at each review | The author gave permission |
 | 2026-12-12 | Mando gets a real Instagram account, Instagram only, and posts videos with his own titles and captions. He can't read or answer comments. Built on the branch `step-9-instagram` (`design/instagram.md`, approved) | The author wants to see how his ideas do with real people |
 | 2026-12-12 | The videos star his own 3D figure in his apartment, talking to the camera, not AI-generated clips | He's always himself, the set already exists, and the picture costs nothing |

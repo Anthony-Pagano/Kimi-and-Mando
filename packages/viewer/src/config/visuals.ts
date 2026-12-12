@@ -255,6 +255,11 @@ const WOOD = { light: "#E0BE98", mid: "#C9A27E", dark: "#B88F6B" };
 const PORCELAIN = "#FFFFFF";
 const METAL = "#BFC7CC";
 const GADGET = "#4A4A5A";
+/** His instant noodles: the cup, its coloured band and foil lid, the noodles and the soup under them. */
+const NOODLES = { cup: "#FFF6E8", band: "#E0603A", lid: "#F4F1EA", noodle: "#FFE08A", soup: "#E9B64A" };
+/** A heap of curly noodles, as a ring of small loops round one in the middle: `height` above the pivot, each loop's tube `thick` (its radius), in metres. */
+const noodleCurls = (height: number, thick: number): Part[] =>
+  [[0, 0], [0.06, 0], [-0.03, 0.052], [-0.03, -0.052]].map(([x, z]): Part => ({ shape: "torus", radius: 0.035, tube: thick, at: [x!, height, z!], turn: [90, 0, 0], color: NOODLES.noodle }));
 const BLANKET = "#9DB7E0";
 /** Its other side, where the top is folded over. */
 const BLANKET_FOLD = "#BFD1EF";
@@ -581,6 +586,31 @@ const FURNITURE: readonly FurnitureSpec[] = [
           { shape: "sphere", radius: 0.03, at: [0.04, 0.08, 0.02], color: "#E0603A" },
           { shape: "sphere", radius: 0.03, at: [-0.04, 0.08, -0.03], color: "#4FA37A" },
           { shape: "capsule", radius: 0.016, length: 0.16, at: [0.2, 0.05, 0.06], turn: [0, -17, 90], color: WOOD.dark },
+        ],
+        on: "show",
+      },
+      {
+        // For instant noodles, in the pan's place: a pale pot with an ear on each side, full of yellow noodles.
+        name: "pot",
+        pivot: [0.2, 0.755, 0.13],
+        parts: [
+          { shape: "cylinder", radius: 0.13, height: 0.1, at: [0, 0.05, 0], color: "#CFE6EA" },
+          { shape: "torus", radius: 0.035, tube: 0.012, at: [0.145, 0.075, 0], turn: [90, 0, 0], color: "#7FB4C4" },
+          { shape: "torus", radius: 0.035, tube: 0.012, at: [-0.145, 0.075, 0], turn: [90, 0, 0], color: "#7FB4C4" },
+          { shape: "sphere", radius: 0.115, stretch: [1, 0.12, 1], at: [0, 0.098, 0], color: NOODLES.soup },
+          ...noodleCurls(0.105, 0.012),
+        ],
+        on: "show",
+      },
+      {
+        // The cup they came in, on the counter's end beside the ring. Its lid is peeled back and stands up behind it, facing the audience.
+        name: "openCup",
+        pivot: [0.575, 0.7, -0.02],
+        parts: [
+          { shape: "cylinder", radius: 0.09, height: 0.18, at: [0, 0.09, 0], color: NOODLES.cup },
+          { shape: "cylinder", radius: 0.094, height: 0.06, at: [0, 0.1, 0], color: NOODLES.band },
+          { shape: "sphere", radius: 0.08, stretch: [1, 0.2, 1], at: [0, 0.178, 0], color: NOODLES.soup },
+          { shape: "cylinder", radius: 0.092, height: 0.01, at: [0.04, 0.245, 0.075], turn: [72, 0, -20], color: NOODLES.lid },
         ],
         on: "show",
       },
@@ -1492,6 +1522,7 @@ export const REACTION_NAMES = [
   "tvSoft",
   "tvGame",
   "stoveOn",
+  "stoveNoodles",
   "sinkOn",
   "cleanPlates",
   "ringLight",
@@ -1522,6 +1553,7 @@ const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
   tvSoft: { pieces: ["tv.screen"], picture: "show" },
   tvGame: { pieces: ["tv.screen"], picture: "game" },
   stoveOn: { pieces: ["stove.burner", "stove.pan"] },
+  stoveNoodles: { pieces: ["stove.burner", "stove.pot", "stove.openCup"] },
   sinkOn: { pieces: ["sink.water"] },
   cleanPlates: { pieces: ["sink.cleanPlates"], growing: true },
   ringLight: { pieces: ["ringLight.ring"] },
@@ -2316,6 +2348,8 @@ export const PROP_NAMES = [
   "mop",
   "mopUpright",
   "phone",
+  "phoneChart",
+  "menu",
   "workPile",
 ] as const;
 export type PropName = (typeof PROP_NAMES)[number];
@@ -2551,8 +2585,8 @@ const PROPS = {
     name: "noodleCup",
     pivot: [0, 0, 0],
     parts: [
-      { shape: "cylinder", radius: 0.09, height: 0.18, at: [0, 0.07, 0.06], color: "#FFF6E8" },
-      { shape: "cylinder", radius: 0.094, height: 0.06, at: [0, 0.1, 0.06], color: "#E0603A" },
+      { shape: "cylinder", radius: 0.09, height: 0.18, at: [0, 0.07, 0.06], color: NOODLES.cup },
+      { shape: "cylinder", radius: 0.094, height: 0.06, at: [0, 0.1, 0.06], color: NOODLES.band },
     ],
   },
   chopsticks: {
@@ -2605,6 +2639,36 @@ const PROPS = {
       { shape: "box", size: [0.11, 0.21, 0.02], round: 0.01, at: [0, 0, 0.004], color: GADGET },
       { shape: "box", size: [0.126, 0.226, 0.012], round: 0.006, at: [0, 0, -0.01], color: "#2E3A55", glow: "#FFFFFF" },
     ],
+  },
+  phoneChart: {
+    // His phone on its side, showing his follower numbers: chunky green bars
+    // on a bright screen. The one thing on his phone the audience can read,
+    // so it's a size bigger than his phone is otherwise. Its screen is its
+    // front here (towards +z), not its back.
+    name: "phoneChart",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [0.27, 0.18, 0.02], round: 0.01, at: [0, 0, 0], color: GADGET },
+      { shape: "box", size: [0.245, 0.155, 0.01], round: 0.004, at: [0, 0, 0.008], color: "#E9F7EC", glow: "#FFFFFF" },
+      ...[0.045, 0.08, 0.06, 0.125].map((height, bar): Part => ({
+        shape: "box",
+        size: [0.04, height, 0.016],
+        round: 0.006,
+        at: [-0.081 + bar * 0.054, -0.064 + height / 2, 0.014],
+        color: "#1E9E52",
+      })),
+    ],
+  },
+  menu: {
+    // A takeaway's menu, folded down the middle: a red strip along the top and a plate of food in each corner.
+    name: "menu",
+    pivot: [0, 0, 0],
+    parts: [-1, 1].flatMap((side): Part[] => [
+      { shape: "box", size: [0.15, 0.27, 0.01], round: 0.004, at: [side * 0.073, 0, 0], turn: [0, side * -12, 0], color: "#FFF6E8" },
+      { shape: "box", size: [0.152, 0.06, 0.012], round: 0.004, at: [side * 0.073, 0.106, 0.002], turn: [0, side * -12, 0], color: "#D8392B" },
+      { shape: "cylinder", radius: 0.045, height: 0.02, at: [side * 0.073, 0.02, 0.004], turn: [90, 0, side * 12], color: side < 0 ? "#F2B632" : "#4FA37A" },
+      { shape: "cylinder", radius: 0.045, height: 0.02, at: [side * 0.073, -0.08, 0.004], turn: [90, 0, side * 12], color: side < 0 ? "#C8643A" : "#F2B632" },
+    ]),
   },
   takeoutBox: {
     name: "takeoutBox",
@@ -2753,9 +2817,14 @@ const PHONE_IN_HAND: PropHold = right("phone", { at: [0.02, -0.03, -0.03], turn:
 /** His phone when he's using it, its lower part in his claws and its top tipped back, so the screen faces him. */
 const TO_HIS_FACE: HoldWay = { at: [0.02, 0.06, 0.02], turn: [25, -20, 0] };
 /** His phone at his right ear: its screen against his head, its lower end towards his mouth. */
-const AT_HIS_EAR: HoldWay = { at: [0.055, 0.05, 0.01], turn: [-25, 90, 0] };
+const AT_HIS_EAR: HoldWay = { at: [0.014, 0.052, -0.017], turn: [55, -65, 70] };
+/** The menu in his left claws: open towards his face, and leaning over to his right so the audience sees what's on it. */
+const MENU_IN_HAND: HoldWay = { at: [-0.07, 0.08, 0.03], turn: [-74, -25, -56] };
 /** The colour his phone's screen shines for what he's doing on it, so each is told apart from afar. */
-const PHONE_GLOW = { scroll: "#6FC3F2", post: "#FF7F66", stats: "#4FC47A", order: "#F7A63C" };
+const PHONE_GLOW = { scroll: "#6FC3F2", post: "#FF7F66", stats: "#CFEFD8" };
+
+/** His follower numbers, held low: the screen faces up to him and over to his right, where the audience is. */
+const CHART_IN_HAND: PropHold = right("phoneChart", { at: [0.07, 0.06, 0.05], turn: [-74, -25, -56], glow: PHONE_GLOW.stats });
 
 /** Found: held up in his right claws, the screen or the buttons towards the audience (from where he searches the living area). */
 const FOUND_PHONE: PropHold = right("phone", { at: [-0.02, 0.09, 0.02], turn: [128, 53, -135], glow: PHONE_GLOW.scroll });
@@ -2826,7 +2895,7 @@ const MANDO_LOOKS = {
     where: {
       // He makes them at the stove, stirring with his chopsticks, and takes the steaming cup to the table.
       route: [
-        { spot: "stove", clip: "stir", holds: [right("chopsticks", { at: [0, 0.02, 0], turn: [-12, 0, 0] })], room: ["stoveOn"], effects: ["cookSteam"] },
+        { spot: "stove", clip: "stir", holds: [right("chopsticks", { at: [0, 0.02, 0], turn: [-12, 0, 0] })], room: ["stoveNoodles"], effects: ["cookSteam"] },
         { spot: "kitchenStool", walkClip: "walkCarry", walkHolds: [left("noodleCup")], walkEffects: ["noodleSteam"] },
       ],
     },
@@ -2847,14 +2916,14 @@ const MANDO_LOOKS = {
     where: "phoneSpot",
     // Ringing up to order, then eating it when it comes.
     phases: [
-      { from: 0, clip: "phoneCall", phone: right("phone", { ...AT_HIS_EAR, glow: PHONE_GLOW.order }) },
+      { from: 0, clip: "phoneCall", phone: right("phone", AT_HIS_EAR), holds: [left("menu", MENU_IN_HAND)] },
       { from: 2 / 3, clip: "eat", holds: [left("takeoutBox"), right("fork", TO_MOUTH)] },
     ],
   },
   scrollPhone: { where: "phoneSpot", clip: "sitPhone", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.scroll }) },
   postContent: { where: "phoneSpot", clip: "phoneUp", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.post }) },
-  // Between both claws.
-  checkFollowerStats: { where: "phoneSpot", clip: "phoneClose", phone: right("phone", { at: [0.07, 0.06, 0.05], turn: [25, -26, 0], glow: PHONE_GLOW.stats }) },
+  // A chart the audience can read too; he counts along its bars with his left claws.
+  checkFollowerStats: { where: "phoneSpot", clip: "phoneClose", phone: CHART_IN_HAND },
   watchTv: { where: { spots: { livingArea: "couch" } }, clip: "watch", room: ["tvSoft"] },
   // His phone stays in his pocket: up in his claws, he seemed to be filming himself.
   talkToKimi: { where: "stay", clip: "talk", seatedClip: "sitTalk" },

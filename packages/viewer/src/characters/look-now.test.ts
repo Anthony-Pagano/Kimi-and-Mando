@@ -168,7 +168,7 @@ describe("what he does as the action goes on", () => {
   it("changes clip and what he holds with the action's phases", () => {
     const ordering = at("orderTakeout", "livingArea", 0.5);
     expect(ordering).toMatchObject({ target: "couch", clip: "phoneCall", phone: "hand" });
-    expect(ordering.holds.map((hold) => hold.prop)).toEqual(["phone"]);
+    expect(ordering.holds.map((hold) => [hold.prop, hold.hand])).toEqual([["menu", "left"], ["phone", "right"]]);
     const eating = at("orderTakeout", "livingArea", 0.8);
     expect(eating).toMatchObject({ target: "couch", clip: "eat", phone: "none" });
     expect(eating.holds.map((hold) => hold.prop)).toEqual(["takeoutBox", "fork"]);
@@ -196,12 +196,13 @@ describe("where his phone and the controller are", () => {
     expect(now("scrollPhone", "kitchen").phone).toBe("hand");
   });
 
-  it("lights the phone in its own colour for each thing he does on it, and leaves it dark otherwise", () => {
+  it("lights the phone in its own colour for each thing he looks at on it, and leaves it dark otherwise, also at his ear", () => {
     const glowOf = (action: MandoActionName | null): string | undefined =>
-      now(action, "livingArea").holds.find((hold) => hold.prop === "phone")!.glow;
-    const colours = (["scrollPhone", "postContent", "checkFollowerStats", "orderTakeout"] as const).map(glowOf);
-    expect(new Set(colours).size).toBe(4);
+      now(action, "livingArea").holds.find((hold) => hold.hand === "right")!.glow;
+    const colours = (["scrollPhone", "postContent", "checkFollowerStats"] as const).map(glowOf);
+    expect(new Set(colours).size).toBe(3);
     expect(colours).not.toContain(undefined);
+    expect(glowOf("orderTakeout")).toBeUndefined();
     expect(glowOf(null)).toBeUndefined();
   });
 

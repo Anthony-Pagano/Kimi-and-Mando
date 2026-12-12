@@ -297,6 +297,11 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Lines that used to go missing show now: one still waiting as the next turn comes, and his on a short way out.
   - Her three hellos at the front door are told apart from afar, and she's there in time, also after a pause.
 
+- After the last blind test (34 of Mando's 37 pictures named, 92%), its three misses (2026-12-12, waiting for the next test).
+  - His follower numbers are a bar chart on his phone that the audience can see, and he counts along it.
+  - Ordering takeout is a call: the phone flat on his ear, a menu in his other claws.
+  - Instant noodles have their own pot, and the open cup stands beside the ring.
+
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**

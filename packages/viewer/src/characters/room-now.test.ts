@@ -79,7 +79,7 @@ describe("what the room does for what he's doing", () => {
   });
 
   it("cooks the noodles first, then steams off the cup all the way to the table and there", () => {
-    expect(ask("kitchen", "eatInstantNoodles", { done: 0.2 })).toEqual({ reactions: { stoveOn: 1 }, effects: ["cookSteam"] });
+    expect(ask("kitchen", "eatInstantNoodles", { done: 0.2 })).toEqual({ reactions: { stoveNoodles: 1 }, effects: ["cookSteam"] });
     expect(ask("kitchen", "eatInstantNoodles", { done: 0.6, settled: false })).toEqual({ reactions: {}, effects: ["noodleSteam"] });
     // Hopping onto the stool.
     expect(ask("kitchen", "eatInstantNoodles", { done: 0.6, settled: false, onFoot: false }).effects).toEqual([]);

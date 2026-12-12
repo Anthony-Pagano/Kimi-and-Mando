@@ -115,6 +115,17 @@ describe("the furniture's reactions", () => {
     expect(piece("stove.pan").visible).toBe(false);
   });
 
+  it("put a pot of noodles and their open cup out for instant noodles, and a pan of food for a cooked meal", () => {
+    const out = (): string[] => ["stove.pan", "stove.pot", "stove.openCup"].filter((name) => piece(name).visible);
+    settleOn({ stoveNoodles: 1 });
+    expect(out()).toEqual(["stove.pot", "stove.openCup"]);
+    expect(glowOf("stove.burner")).toBeGreaterThan(0);
+    settleOn({ stoveOn: 1 });
+    expect(out()).toEqual(["stove.pan"]);
+    settleOn({});
+    expect(out()).toEqual([]);
+  });
+
   it("pile up a growing piece by their amount, at least one as soon as it's on", () => {
     const plates = piece("sink.cleanPlates");
     const shown = (): number => (plates.visible ? plates.children.filter((each) => each.visible).length : 0);

@@ -632,29 +632,70 @@ describe("what his clips do", () => {
     onHips();
   });
 
-  it("uses his phone four ways that can't be mixed up: low and slumped, punched up in the air, close in both claws, or at his ear", () => {
-    const phone = (): Vector3 => partsOf("phone")[0]!.getWorldPosition(new Vector3());
+  it("uses his phone four ways that can't be mixed up: low and slumped, punched up in the air, its chart low before him, or at his ear", () => {
+    const phone = (prop: PropName = "phone"): Vector3 => partsOf(prop)[0]!.getWorldPosition(new Vector3());
     act("sitPhone", 0.3, [looks.scrollPhone.phone!]);
     const [scroll, scrollLeft] = [phone(), grip("Left")];
     act("phoneUp", 1.2, [looks.postContent.phone!]);
     const post = phone();
     act("phoneClose", 1.1, [looks.checkFollowerStats.phone!]);
-    const [stats, statsLeft, statsRight] = [phone(), grip("Left"), grip("Right")];
+    const [stats, statsRight] = [phone("phoneChart"), grip("Right")];
     expect(post.y).toBeGreaterThan(scroll.y + 0.25);
     expect(post.y).toBeGreaterThan(1.3);
     expect(scrollLeft.y).toBeLessThan(0.65);
-    expect(statsLeft.distanceTo(stats)).toBeLessThan(0.15);
+    expect(stats.y).toBeLessThan(post.y - 0.4);
     // At his right ear, clear of his head.
     act("phoneCall", 2, [looks.orderTakeout.phases![0]!.phone!]);
     const head = model.pieces.head!.localToWorld(new Vector3(0, mando.headMiddle, 0));
-    expect(phone().x).toBeLessThan(head.x - 0.25);
+    expect(phone().x).toBeLessThan(head.x - 0.2);
     expect(phone().distanceTo(head)).toBeLessThan(0.36);
-    // Between both claws.
+    // In his right claws.
     expect(statsRight.distanceTo(stats)).toBeLessThan(0.15);
     // However far he leans in, his face stays well clear of it.
     for (const seconds of through("phoneClose")) {
       act("phoneClose", seconds, [looks.checkFollowerStats.phone!]);
-      expect(gapTo(mouth(), partsOf("phone")), `at ${seconds}`).toBeGreaterThan(0.12);
+      expect(gapTo(mouth(), partsOf("phoneChart")), `at ${seconds}`).toBeGreaterThan(0.12);
+    }
+  });
+
+  it("counts along the bars on his phone, one after another, its screen turned up and to his right, where the audience is", () => {
+    const phone = looks.checkFollowerStats.phone!;
+    /** Where his claws are along the chart, from its left end to its right, each time they touch it. */
+    const along = [0.3, 0.8, 1.3, 1.8].map((seconds) => {
+      act("phoneClose", seconds, [phone]);
+      const [, screen, ...bars] = partsOf("phoneChart");
+      const faces = new Vector3(0, 0, 1).transformDirection(screen!.matrixWorld);
+      // Towards the audience, as they are to him on the couch: 59 degrees round to his right and 30 up.
+      expect(faces.dot(new Vector3(-0.742, 0.5, 0.446)), `at ${seconds}`).toBeGreaterThan(0.7);
+      expect(gapTo(claw("Left"), bars), `at ${seconds}`).toBeLessThan(0.08);
+      return screen!.worldToLocal(claw("Left")).x;
+    });
+    for (const step of [1, 2, 3]) expect(along[step], `bar ${step + 1}`).toBeGreaterThan(along[step - 1]! + 0.03);
+  });
+
+  it("makes his call with the phone flat against his head, touching it but never cutting in, and the menu where he can read it", () => {
+    const { phone, holds } = looks.orderTakeout.phases![0]!;
+    for (const seconds of through("phoneCall", 8)) {
+      act("phoneCall", seconds, [...holds!, phone!]);
+      const skin: Vector3[] = [];
+      model.pieces.head!.traverse((part) => part instanceof Mesh && part.parent === model.pieces.head && skin.push(...cornersOf(part)));
+      // How far each point of his head is from the phone, or (below 0) how deep in it.
+      const gaps = partsOf("phone").flatMap((part) => {
+        part.geometry.computeBoundingBox();
+        const { min, max } = part.geometry.boundingBox!;
+        return skin.map((point) => {
+          const at = part.worldToLocal(point.clone());
+          const outside = [min.x - at.x, at.x - max.x, min.y - at.y, at.y - max.y, min.z - at.z, at.z - max.z];
+          const most = Math.max(...outside);
+          return most <= 0 ? most : Math.hypot(...outside.map((each) => Math.max(0, each)));
+        });
+      });
+      const nearest = Math.min(...gaps);
+      expect(nearest, `at ${seconds}`).toBeGreaterThan(-0.004);
+      expect(nearest, `at ${seconds}`).toBeLessThan(0.02);
+      // Near enough to read, and not on his nose.
+      expect(gapTo(mouth(), partsOf("menu")), `at ${seconds}`).toBeGreaterThan(0.1);
+      expect(gapTo(mouth(), partsOf("menu")), `at ${seconds}`).toBeLessThan(0.4);
     }
   });
 

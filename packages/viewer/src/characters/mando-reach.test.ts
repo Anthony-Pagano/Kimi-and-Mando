@@ -164,7 +164,17 @@ function reaching(): Reaching[] {
 function deepest(): Map<string, number> {
   const apartment = createApartment(VISUALS);
   apartment.group.updateMatrixWorld(true);
-  const room = [...Object.entries(apartment.furniture).flatMap(([name, piece]) => solidsOf(name, piece)), ...solidsOf("wall", apartment.walls)];
+  /** Everything solid in the apartment, all its pieces out at once, but for these. */
+  const roomWithout = (...hidden: readonly string[]): Solid[] => {
+    for (const name of hidden) apartment.pieces[name]!.visible = false;
+    const solids = [...Object.entries(apartment.furniture).flatMap(([name, piece]) => solidsOf(name, piece)), ...solidsOf("wall", apartment.walls)];
+    for (const name of hidden) apartment.pieces[name]!.visible = true;
+    return solids;
+  };
+  const room = roomWithout();
+  // The pan and the pot take turns on the same ring: what he stirs with says which one is there.
+  const roomCooking = roomWithout("stove.pot", "stove.openCup");
+  const roomNoodles = roomWithout("stove.pan");
   // Kimi, standing at 0 and facing forward: his points are moved to where she'd be, not the other way round.
   kimi.root.position.set(0, 0, 0);
   const her = solidsOf("kimi", kimi.root);
@@ -184,7 +194,8 @@ function deepest(): Map<string, number> {
     mando.pieces.body!.position.y = liftFor(spot.pose, spot.seat ?? 0, VISUALS);
     // Only what's within his reach.
     const reach = new Box3().setFromCenterAndSize(new Vector3(spot.at[0], 1, spot.at[1]), new Vector3(4, 4, 4));
-    const near = room.filter(({ box }) => box.intersectsBox(reach));
+    const here = clip !== "stir" ? room : holds.some(({ prop }) => prop === "spatula") ? roomCooking : roomNoodles;
+    const near = here.filter(({ box }) => box.intersectsBox(reach));
     for (let step = 0; step < STEPS; step++) {
       mixer.setTime((step / STEPS) * played.duration);
       mando.root.updateMatrixWorld(true);
@@ -229,6 +240,8 @@ const MEANT_TO: Readonly<Record<string, number>> = {
   // Down in the pan, which counts as solid here.
   "stove stir: spatula in stove": 0.035,
   "stove stir: right arm in stove": 0.035,
+  // Down among the noodles in the pot.
+  "stove stir: chopsticks in stove": 0.035,
   // Pressed into the rug.
   "cleanLiving mop: mop in rug": 0.02,
 };

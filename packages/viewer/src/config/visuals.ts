@@ -2398,7 +2398,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  */
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
-  "skatesOnCloth", "findsASock",
+  "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -2748,6 +2748,48 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "headTurn", by: 70, shape: "hold", lasts: 0.8, snap: 0.15, after: 3 },
       { part: "nod", by: 20, shape: "loop", lasts: 0.35, after: 3.2 },
       { part: "nod", by: -18, shape: "hold", lasts: 0.5, after: 3.7 },
+    ],
+  },
+  // A crouch, and up onto a pencil twice her size. It bucks one way and the other, each time further, its point on the paper all along, one wing in the air like at a rodeo. Round and round with it; a bow from the saddle; and down.
+  ridesPencil: {
+    wingSwing: 0.4,
+    sway: 0.4,
+    bob: 0,
+    moves: [
+      { part: "pitch", by: 24, shape: "loop", lasts: 0.45 },
+      { part: "up", by: 0.24, shape: "hold", lasts: 3.35, snap: 0.22, after: 0.4 },
+      { part: "roll", by: 22, shape: "swing", lasts: 0.9, after: 0.75 },
+      { part: "side", by: -0.13, shape: "swing", lasts: 0.9, after: 0.75 },
+      { part: "roll", by: 36, shape: "swing", lasts: 1, after: 1.65 },
+      { part: "side", by: -0.2, shape: "swing", lasts: 1, after: 1.65 },
+      { part: "wingsApart", by: 60, shape: "hold", lasts: 1.9, snap: 0.2, after: 0.85 },
+      { part: "nod", by: -18, shape: "hold", lasts: 1.9, snap: 0.2, after: 0.85 },
+      { part: "spin", by: 720, shape: "turn", lasts: 0.6, after: 2.65 },
+      { part: "roll", by: -28, shape: "hold", lasts: 0.55, snap: 0.12, after: 3.2 },
+      { part: "side", by: 0.16, shape: "hold", lasts: 0.55, snap: 0.12, after: 3.2 },
+      { part: "wingLift", by: 60, shape: "hold", lasts: 0.55, snap: 0.12, after: 3.2 },
+    ],
+  },
+  // Busy strokes; up with it to read it, head on one side. No. Down, and two great slashes through it. Up with it: that's better gone. Then the very same strokes, and the very same look. Now it's right.
+  writesItAgain: {
+    bob: 0.2,
+    moves: [
+      ...[0, 2.6].flatMap((after): KimiMove[] => [
+        { part: "pitch", by: 40, shape: "hold", lasts: 0.65, snap: 0.14, after },
+        { part: "side", by: 0.07, shape: "swing", lasts: 0.6, times: 3, after },
+        { part: "up", by: 0.16, shape: "hold", lasts: 0.85, snap: 0.16, after: after + 0.65 },
+        { part: "nod", by: -34, shape: "hold", lasts: 0.85, snap: 0.16, after: after + 0.65 },
+        { part: "wingLift", by: 45, shape: "hold", lasts: 0.85, snap: 0.16, after: after + 0.65 },
+        { part: "roll", by: 14, shape: "hold", lasts: 0.65, snap: 0.15, after: after + 0.8 },
+      ]),
+      // The cross.
+      { part: "pitch", by: 42, shape: "hold", lasts: 0.55, snap: 0.1, after: 1.5 },
+      { part: "side", by: 0.18, shape: "swing", lasts: 0.5, after: 1.52 },
+      { part: "roll", by: -24, shape: "swing", lasts: 0.5, after: 1.52 },
+      { part: "up", by: 0.1, shape: "hold", lasts: 0.6, snap: 0.12, after: 2.02 },
+      { part: "pitch", by: -16, shape: "hold", lasts: 0.6, snap: 0.12, after: 2.02 },
+      { part: "nod", by: -30, shape: "hold", lasts: 0.6, snap: 0.12, after: 2.02 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 0.6, snap: 0.12, after: 2.02 },
     ],
   },
 };
@@ -4886,6 +4928,18 @@ export interface KimiGagStep {
 /** Her gags while she works on him: waiting, talking, praising, guilt and his failures. */
 const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {};
 // --- The little things in those gags ---
+/** The note she has written, held up for a look, and the red cross she puts through it. */
+const NOTE_SHEET: readonly Part[] = [
+  { shape: "box", size: [0.34, 0.26, 0.014], round: 0.006, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+  ...([[0.07, 0.24, 0], [0.01, 0.16, -0.04], [-0.05, 0.24, 0]] as const).map(([y, long, x]): Part => ({ shape: "box", size: [long, 0.028, 0.01], round: 0.004, at: [x, y, 0.007], color: PAPER.blue })),
+  { shape: "sphere", radius: 0.024, stretch: [1, 1, 0.3], at: [0.1, 0.01, 0.007], color: PAPER.blue },
+];
+const NOTE_CROSS: readonly Part[] = [40, -40].map((turn): Part => ({ shape: "capsule", radius: 0.02, length: 0.3, at: [0, 0, 0.018], turn: [0, 0, 90 + turn], color: "#E23B3B", glow: "#5A1010" }));
+/** Where the note is all through `writesItAgain`: up over her head to be read, down on the table to be written on, and the same again. */
+const NOTE_UP: Vec3 = [0, 0.62, 0.06];
+const NOTE_DOWN: Vec3 = [0, -0.115, 0.152];
+const FLAT: Vec3 = [-90, 0, 0];
+const noteAt = (at: number, up: boolean, by?: KimiThingMoment["by"], size = 1): KimiThingMoment => ({ at, on: up ? "her" : "place", to: up ? NOTE_UP : NOTE_DOWN, turn: up ? [-14, 0, 0] : FLAT, size: [size, size, size], by });
 
 /** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
 const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
@@ -4906,6 +4960,42 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
       { after: 3.6, holds: null, effects: ["gagPuff"] },
       { after: 3.9, holds: null, effects: [] },
     ],
+  },
+  // --- Leaving a note ---
+  // The pencil is taller than she is. She rides it.
+  ridesPencil: {
+    during: "leaveNote",
+    seconds: 3.9,
+    gesture: "ridesPencil",
+    steps: [
+      { after: 0.4, holds: "tallPencil" },
+      { after: 3.7 },
+    ],
+  },
+  // She writes it, crosses it out, and writes exactly the same again.
+  writesItAgain: {
+    during: "leaveNote",
+    seconds: 4.2,
+    gesture: "writesItAgain",
+    steps: [
+      { after: 0.65, shows: [] },
+      { after: 1.5 },
+      { after: 2.02, shows: [] },
+      { after: 2.6 },
+      { after: 3.25, shows: [] },
+      { after: 4.1 },
+    ],
+    things: {
+      sheet: {
+        parts: NOTE_SHEET,
+        keys: [
+          noteAt(0.65, false), noteAt(0.82, true), noteAt(1.4, true), noteAt(1.52, false),
+          noteAt(2.02, false), noteAt(2.15, true), noteAt(2.5, true), noteAt(2.62, false), noteAt(2.63, false, "jump", 0),
+          noteAt(3.24, false, "jump", 0), noteAt(3.25, false, "jump"), noteAt(3.42, true), noteAt(4, true), noteAt(4.14, false), noteAt(4.15, false, "jump", 0),
+        ],
+      },
+      cross: { parts: NOTE_CROSS, keys: [noteAt(1.6, false, undefined, 0), noteAt(1.95, false, "up"), noteAt(2.02, false), noteAt(2.15, true), noteAt(2.5, true), noteAt(2.62, false), noteAt(2.63, false, "jump", 0)] },
+    },
   },
 };
 

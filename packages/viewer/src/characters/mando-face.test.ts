@@ -8,7 +8,7 @@ const shown = (mando: ReturnType<typeof createMando>): string[] =>
   MANDO_FACE_NAMES.filter((mood) => mando.pieces[faceName(mood)]!.visible);
 
 describe("Mando's face", () => {
-  it("has one face per mood and one asleep, and starts bored", () => {
+  it("has one face per mood, one asleep and one peeking, and starts bored", () => {
     const mando = createMando(VISUALS);
     for (const mood of MANDO_FACE_NAMES) expect(mando.pieces[faceName(mood)], mood).toBeDefined();
     createMandoFace(mando);

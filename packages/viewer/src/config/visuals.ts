@@ -1905,8 +1905,8 @@ export { KIMI_MOODS, MANDO_MOODS };
 export type MandoMoodName = MandoMood;
 export type KimiMoodName = KimiMood;
 
-/** Mando's faces: one for each mood, and one for while he's asleep, whatever his mood. */
-export const MANDO_FACE_NAMES = [...MANDO_MOODS, "asleep"] as const;
+/** Mando's faces: one for each mood, one for while he's asleep, whatever his mood, and one with an eye open, for a sleeper who peeks. */
+export const MANDO_FACE_NAMES = [...MANDO_MOODS, "asleep", "oneEye"] as const;
 export type MandoFaceName = (typeof MANDO_FACE_NAMES)[number];
 
 /** The name of the piece holding one of Mando's faces: "bored" → "faceBored". */
@@ -1922,6 +1922,10 @@ function eyes(white: { radius: number; stretch: Vec3; y: number }, pupil: { radi
   ] satisfies Part[]);
 }
 
+/** One closed eye: two short cream lines meeting in a low point. His left one at 1, his right at -1. */
+const closedEye = (side: number): Part[] =>
+  [1, -1].map((end) => ({ shape: "capsule", radius: 0.005, length: 0.026, at: [side * 0.075 + end * 0.013, 0.23, 0.262], turn: [0, 0, end * -65], color: MANDO_COLORS.face }));
+
 /** The blush, the same on every face. */
 const BLUSH: Part[] = [1, -1].map((side) => ({
   shape: "sphere",
@@ -1934,7 +1938,7 @@ const BLUSH: Part[] = [1, -1].map((side) => ({
 /**
  * His faces, one per mood (art-style.md) and one asleep, on the front of his
  * head. Only one is shown at a time. The fur, cream mask, eye patches and nose are on
- * the head itself and never change.
+ * the head itself and never change. "oneEye" is for a sleeper who peeks.
  */
 const MANDO_FACES: Readonly<Record<MandoFaceName, readonly Part[]>> = {
   // Sleepy half-closed eyes, a lazy half-smile.
@@ -1966,13 +1970,16 @@ const MANDO_FACES: Readonly<Record<MandoFaceName, readonly Part[]>> = {
     { shape: "sphere", radius: 0.018, stretch: [1.3, 0.6, 0.35], at: [0, 0.098, 0.234], color: MANDO_COLORS.tongue },
     ...BLUSH,
   ],
-  // Closed eyes: each two short cream lines meeting in a low point. A small mouth, a little open.
+  // Closed eyes. A small mouth, a little open.
   asleep: [
-    ...[1, -1].flatMap((side) =>
-      [1, -1].map(
-        (end): Part => ({ shape: "capsule", radius: 0.005, length: 0.026, at: [side * 0.075 + end * 0.013, 0.23, 0.262], turn: [0, 0, end * -65], color: MANDO_COLORS.face }),
-      ),
-    ),
+    ...[1, -1].flatMap(closedEye),
+    { shape: "sphere", radius: 0.016, stretch: [1, 0.75, 0.5], at: [0.01, 0.115, 0.232], color: MANDO_COLORS.mouth },
+    ...BLUSH,
+  ],
+  // The same, but for his left eye: wide open.
+  oneEye: [
+    ...closedEye(-1),
+    ...eyes({ radius: 0.034, stretch: [1, 1, 0.5], y: 0.244 }, { radius: 0.015, dx: 0.003, dy: -0.002 }).slice(0, 2),
     { shape: "sphere", radius: 0.016, stretch: [1, 0.75, 0.5], at: [0.01, 0.115, 0.232], color: MANDO_COLORS.mouth },
     ...BLUSH,
   ],
@@ -2232,6 +2239,21 @@ export const CLIP_NAMES = [
   "notAtHerSeated",
   "foundACrisp",
   "underHisFoot",
+  // His gags on the couch and in bed (blender/gag_clips_couch.py).
+  "raceFall",
+  "jumpUp",
+  "tvHides",
+  "airSnack",
+  "phoneOnFace",
+  "phoneSideways",
+  "napFall",
+  "napPeek",
+  "blanketFoot",
+  "pillowHug",
+  "postPress",
+  "postBar",
+  "statsPeek",
+  "statsCount",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2384,6 +2406,21 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   notAtHerSeated: DRAWN_STAND_INS.eat,
   foundACrisp: DRAWN_STAND_INS.talk,
   underHisFoot: DRAWN_STAND_INS.talk,
+  // His gags on the couch and in bed (blender/gag_clips_couch.py).
+  raceFall: DRAWN_STAND_INS.sitGaming,
+  jumpUp: DRAWN_STAND_INS.sitGaming,
+  tvHides: DRAWN_STAND_INS.sit,
+  airSnack: DRAWN_STAND_INS.sit,
+  phoneOnFace: DRAWN_STAND_INS.sitPhone,
+  phoneSideways: DRAWN_STAND_INS.sitPhone,
+  napFall: DRAWN_STAND_INS.lieDown,
+  napPeek: DRAWN_STAND_INS.lieDown,
+  blanketFoot: DRAWN_STAND_INS.lieDown,
+  pillowHug: DRAWN_STAND_INS.lieDown,
+  postPress: DRAWN_STAND_INS.sitPhone,
+  postBar: DRAWN_STAND_INS.sitPhone,
+  statsPeek: DRAWN_STAND_INS.sitPhone,
+  statsCount: DRAWN_STAND_INS.sitPhone,
 };
 
 /**
@@ -3889,7 +3926,7 @@ const MOP_AT_HIS_SIDE: PropHold = right("mopUpright", { height: 0.475 });
 /** His phone when he's only carrying it: flat along his claws, going with his hand. */
 const PHONE_IN_HAND: PropHold = right("phone", { at: [0.02, -0.03, -0.03], turn: [90, 0, 90], leans: true });
 /** His phone when he's using it, its lower part in his claws and its top tipped back, so the screen faces him. */
-const TO_HIS_FACE: HoldWay = { at: [0.02, 0.06, 0.02], turn: [25, -20, 0] };
+const TO_HIS_FACE = { at: [0.02, 0.06, 0.02], turn: [25, -20, 0] } as const satisfies HoldWay;
 /** His phone at his right ear: its screen against his head, its lower end towards his mouth. */
 const AT_HIS_EAR: HoldWay = { at: [0.014, 0.052, -0.017], turn: [55, -65, 70] };
 /** The menu in his left claws: open towards his face, and leaning over to his right so the audience sees what's on it. */
@@ -4589,8 +4626,74 @@ export interface MandoGag {
   readonly off?: { readonly reaction: ReactionName; readonly from: number; readonly to: number };
 }
 
+/** His phone as a thing of a gag's own, so it can leave his claws: its screen lit as while he scrolls. */
+const SCROLLING_PHONE: readonly Part[] = PROPS.phone.parts.map((part) => ("glow" in part ? { ...part, glow: PHONE_GLOW.scroll } : part));
+/** Where that phone is while he just scrolls: where his claws hold it otherwise. */
+const SCROLLS = { on: "right", to: TO_HIS_FACE.at, turn: TO_HIS_FACE.turn } as const;
+
 /** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */
-const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {};
+const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
+  // --- Gaming ---
+  // He leans with the car on the screen, further and further, until he falls over. He plays on, lying on his side.
+  raceFall: { during: "gamingMarathon", seconds: 5.6, clip: "raceFall", face: "excited" },
+  // He lifts the controller as he jumps in the game, as if that helps. It's in his right claws for this, not in front of his belly, so it can go up with them: `at` puts it just where it was.
+  jumpUp: { during: "gamingMarathon", seconds: 4.6, clip: "jumpUp", face: "excited", holds: [right("controller", { at: [0.12, -0.01, 0.02], turn: [-12, 0, 0] })] },
+  // --- Watching TV ---
+  // A scary bit: he hides behind his claws, and looks through them.
+  tvHides: { during: "watchTv", seconds: 5.4, clip: "tvHides", faces: [{ at: 0.45, face: "guilty" }, { at: 4.7, face: "bored" }] },
+  // He reaches for a snack that isn't there, and eats it anyway.
+  airSnack: { during: "watchTv", seconds: 5.6, clip: "airSnack" },
+  // --- Scrolling ---
+  // He lies back with the phone over his face, and it drops on it. He stays like that for a while. Only where there's a back to lean on.
+  phoneOnFace: {
+    during: "scrollPhone",
+    spots: ["couch"],
+    seconds: 5.8,
+    clip: "phoneOnFace",
+    faces: [{ at: 2, face: "guilty" }, { at: 4.65, face: "bored" }],
+    holds: [],
+    things: {
+      phone: {
+        parts: SCROLLING_PHONE,
+        keys: [
+          { at: 0, ...SCROLLS },
+          { at: 0.25, ...SCROLLS },
+          { at: 0.85, on: "right", to: [0.11, 0.05, 0.03], turn: [-42, -8, 0] },
+          { at: 1.86, on: "right", to: [0.11, 0.05, 0.03], turn: [-42, -8, 0] },
+          // Down on his nose, and there it stays.
+          { at: 2.04, on: "head", to: [0, 0.2, 0.325], turn: [0, 0, 8], by: "down" },
+          { at: 3.73, on: "head", to: [0, 0.2, 0.325], turn: [0, 0, 8] },
+          // Off his face into his lap, where he picks it up.
+          { at: 3.95, on: "head", to: [-0.03, 0.05, 0.36], turn: [30, 0, 4], by: "down" },
+          { at: 4.17, on: "set", to: [-0.08, 0.92, 0.34], turn: [-70, -10, 0], by: "down" },
+          { at: 4.4, on: "right", to: SCROLLS.to, turn: [-30, -20, 0] },
+          { at: 4.85, ...SCROLLS },
+        ],
+      },
+    },
+  },
+  // He turns the phone sideways, then his head, then the phone back, but not his head.
+  phoneSideways: {
+    during: "scrollPhone",
+    seconds: 5.6,
+    clip: "phoneSideways",
+    holds: [],
+    things: {
+      phone: {
+        parts: SCROLLING_PHONE,
+        keys: [
+          { at: 0, ...SCROLLS },
+          { at: 0.75, on: "right", to: SCROLLS.to, turn: [10, -20, 0] },
+          { at: 1.05, on: "right", to: [0.04, 0.05, 0.03], turn: [10, -20, -90] },
+          { at: 2.75, on: "right", to: [0.04, 0.05, 0.03], turn: [10, -20, -90] },
+          { at: 3.05, on: "right", to: SCROLLS.to, turn: [10, -20, 0] },
+          { at: 4.5, on: "right", to: SCROLLS.to, turn: [10, -20, 0] },
+          { at: 5, ...SCROLLS },
+        ],
+      },
+    },
+  },
+};
 // --- His gags in the kitchen, and while he talks or searches ---
 // The clips are in blender/gag_clips_kitchen.py. Every `at` below is a moment
 // of the gag's own clip, so change the two together.
@@ -6019,6 +6122,21 @@ const CHARACTERS = {
         notAtHerSeated: "sit",
         foundACrisp: "stand",
         underHisFoot: "stand",
+        // His gags on the couch and in bed (blender/gag_clips_couch.py).
+        raceFall: "sit",
+        jumpUp: "sit",
+        tvHides: "sit",
+        airSnack: "sit",
+        phoneOnFace: "sit",
+        phoneSideways: "sit",
+        napFall: "lie",
+        napPeek: "lie",
+        blanketFoot: "lie",
+        pillowHug: "lie",
+        postPress: "sit",
+        postBar: "sit",
+        statsPeek: "sit",
+        statsCount: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -6089,6 +6207,21 @@ const CHARACTERS = {
         notAtHerSeated: "notAtHerSeated",
         foundACrisp: "foundACrisp",
         underHisFoot: "underHisFoot",
+        // His gags on the couch and in bed (blender/gag_clips_couch.py).
+        raceFall: "raceFall",
+        jumpUp: "jumpUp",
+        tvHides: "tvHides",
+        airSnack: "airSnack",
+        phoneOnFace: "phoneOnFace",
+        phoneSideways: "phoneSideways",
+        napFall: "napFall",
+        napPeek: "napPeek",
+        blanketFoot: "blanketFoot",
+        pillowHug: "pillowHug",
+        postPress: "postPress",
+        postBar: "postBar",
+        statsPeek: "statsPeek",
+        statsCount: "statsCount",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {
@@ -6109,6 +6242,7 @@ const CHARACTERS = {
         guilty: "faceGuilty",
         excited: "faceExcited",
         asleep: "faceAsleep",
+        oneEye: "faceOneEye",
       } as Readonly<Record<MandoFaceName, string>>,
     },
   },

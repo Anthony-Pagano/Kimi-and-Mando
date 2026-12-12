@@ -72,8 +72,9 @@ COLORS = {
     "sweat": "#9BD3F0",
 }
 
-# His faces: one for each mood, and one for when he's asleep.
-FACES = ["bored", "smug", "guilty", "excited", "asleep"]
+# His faces: one for each mood, one for when he's asleep, and one for a
+# sleeper who opens an eye to see who's looking.
+FACES = ["bored", "smug", "guilty", "excited", "asleep", "oneEye"]
 
 # Face pictures: pixels across (square).
 FACE_PIXELS = 512
@@ -294,16 +295,21 @@ def paint_face(face):
         # A wide open smile with a tongue.
         ellipse(0, 1.124, 0.046, 0.034, "mouth", below=1.124)
         ellipse(0, 1.098, 0.022, 0.01, "tongue", below=1.124)
-    elif face == "asleep":
+    elif face in ("asleep", "oneEye"):
         # Closed eyes: each a curve hanging down in the middle, in the cream
         # of his face, because a dark line wouldn't show on the dark patches.
         wide, sag, pieces = 0.052, 0.012, 8
-        for s in (1, -1):
+        for s in (1, -1) if face == "asleep" else (-1,):
             # From -1 (one end of the eye) to 1 (the other), joined by short lines.
             along = [2 * i / pieces - 1 for i in range(pieces + 1)]
             curve = [(s * 0.075 + u * wide / 2, 1.236 - sag * (1 - u * u)) for u in along]
             for (x0, y0), (x1, y1) in zip(curve, curve[1:]):
                 stroke(x0, y0, x1, y1, 0.005, "face")
+        if face == "oneEye":
+            # The other one, his left, wide open: big, as it's all there is to see.
+            ellipse(0.075, 1.244, 0.035, 0.034, "eyeWhite")
+            ellipse(0.078, 1.242, 0.015, 0.015, "pupil")
+            ellipse(0.084, 1.249, 0.005, 0.005, "eyeWhite")
         # A small mouth, a little open.
         ellipse(0.01, 1.115, 0.016, 0.012, "mouth")
     return picture
@@ -335,7 +341,7 @@ def front_of_head(x, y):
 
 def face_decal(face, arm):
     """One of his faces: its picture on a thin shell over the front of his head, pinned to his head bone."""
-    obj = face_shell("face" + face.capitalize(), paint_face(face), front_of_head, HEAD_CENTRE[2] + FRONT_ONLY)
+    obj = face_shell("face" + face[0].upper() + face[1:], paint_face(face), front_of_head, HEAD_CENTRE[2] + FRONT_ONLY)
     pin(obj, arm, "Head")
     return obj
 

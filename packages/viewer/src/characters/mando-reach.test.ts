@@ -19,8 +19,9 @@ const fs = (await import("node:fs" as string)) as { readFileSync(path: URL): Uin
 const { characters, apartment: home } = VISUALS;
 const spots = characters.spots;
 const UP = new Vector3(0, 1, 0);
-/** How many moments of each clip are looked at. */
+/** How many moments of each clip are looked at; of a gag's, which is longer and livelier, one this often, in seconds. */
 const STEPS = 16;
+const GAG_STEP = 1 / 12;
 
 function fileBytes(name: string): ArrayBuffer {
   const bytes = fs.readFileSync(new URL(`../../public/models/${name}.glb`, import.meta.url));
@@ -34,6 +35,8 @@ interface Scene {
   readonly holds: readonly PropHold[];
   /** Kimi gets out of his way herself (a gag of his where she ducks). */
   readonly sheDodges?: boolean;
+  /** It's a gag: Kimi stays beside where his head was as it began. */
+  readonly gag?: boolean;
 }
 
 /** Everything he can be seen doing, and where: each action in each room, all the way through it. */
@@ -81,14 +84,14 @@ function gagScenes(doing: readonly Scene[]): Scene[] {
     const look: MandoLook = characters.mando.looks[during];
     const own = within ?? look.clip;
     // At his stop on the way.
-    if (look.via && only?.includes(look.via)) found.set(`${look.via} ${clip}`, { spot: look.via, clip, holds: holds ?? [] });
+    if (look.via && only?.includes(look.via)) found.set(`${look.via} ${clip}`, { spot: look.via, clip, holds: holds ?? [], gag: true });
     for (const scene of doing) {
       const seated = scene.clip === look.seatedClip;
       if (scene.clip !== own && !seated) continue;
       if (only && !only.includes(scene.spot)) continue;
       const played = seated && seatedClip ? seatedClip : clip;
       if (characters.mando.clips.poses[played] !== spots[scene.spot].pose) continue;
-      const each = { spot: scene.spot, clip: played, holds: holds ?? scene.holds.filter(({ prop }) => !(prop in things)), sheDodges: answer === "ducks" };
+      const each = { spot: scene.spot, clip: played, holds: holds ?? scene.holds.filter(({ prop }) => !(prop in things)), sheDodges: answer === "ducks", gag: true };
       found.set(JSON.stringify(each), each);
     }
   }
@@ -204,7 +207,7 @@ function deepest(): Map<string, number> {
   const her = solidsOf("kimi", kimi.root);
   const worst = new Map<string, number>();
   const point = new Vector3();
-  for (const { spot: name, clip, holds, sheDodges = false } of everyScene()) {
+  for (const { spot: name, clip, holds, gag, sheDodges = false } of everyScene()) {
     const spot: Spot = spots[name];
     const played = mando.clips.find((each) => each.name === clip)!;
     const mixer = new AnimationMixer(mando.root);
@@ -220,14 +223,16 @@ function deepest(): Map<string, number> {
     const reach = new Box3().setFromCenterAndSize(new Vector3(spot.at[0], 1, spot.at[1]), new Vector3(4, 4, 4));
     const here = clip !== "stir" ? room : holds.some(({ prop }) => prop === "spatula") ? roomCooking : roomNoodles;
     const near = here.filter(({ box }) => box.intersectsBox(reach));
-    for (let step = 0; step < STEPS; step++) {
-      mixer.setTime((step / STEPS) * played.duration);
+    const steps = gag ? Math.ceil(played.duration / GAG_STEP) : STEPS;
+    let places: Vector3[] = [];
+    for (let step = 0; step < steps; step++) {
+      mixer.setTime((step / steps) * played.duration);
       mando.root.updateMatrixWorld(true);
       held.update(0);
       mando.root.updateMatrixWorld(true);
       // Where she hovers, and where she comes round to to talk (see `beside` in visuals.ts), facing the way he does.
       const { talking, up, ...usual } = characters.kimi.beside;
-      const places = [usual, talking].map(({ distance, direction }) => {
+      if (!gag || step === 0) places = [usual, talking].map(({ distance, direction }) => {
         const place = mando.pieces.head!.localToWorld(new Vector3(0, characters.mando.headMiddle, 0));
         return place.addScaledVector(new Vector3(...direction).normalize(), distance).setY(place.y + up[spot.pose]);
       });
@@ -268,6 +273,8 @@ const MEANT_TO: Readonly<Record<string, number>> = {
   "stove stir: chopsticks in stove": 0.035,
   // Pressed into the rug.
   "cleanLiving mop: mop in rug": 0.02,
+  // He has fallen over on this arm, into the soft seat.
+  "couch raceFall: right arm in couch": 0.07,
 };
 
 describe("his arms and what he holds", () => {

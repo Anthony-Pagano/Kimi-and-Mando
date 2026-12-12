@@ -211,3 +211,27 @@ describe("asOne", () => {
     expect(seen).toEqual(new Set(["F28C5B", "4FA37A"]));
   });
 });
+
+describe("a cushion, and parts drawn as one", () => {
+  const cushion: Part = { shape: "cushion", size: [1, 0.2, 0.7], corner: 0.3, puff: 0.4, at: [0.1, 0.5, 0], color: "#9CCBC4" };
+  const cord: Part = { shape: "piping", size: [1, 0, 0.7], corner: 0.3, tube: 0.02, at: [0.1, 0.5, 0], color: "#FFFFFF" };
+
+  it("puffs a cushion up to the size it's given, highest in the middle", () => {
+    const mesh = makePart(cushion, VISUALS);
+    mesh.updateMatrixWorld(true);
+    const size = new Box3().setFromObject(mesh).getSize(new Vector3());
+    [1, 0.2, 0.7].forEach((expected, axis) => expect(size.getComponent(axis)).toBeCloseTo(expected, 2));
+    expect(new Box3().setFromObject(mesh).max.y).toBeCloseTo(0.6);
+  });
+
+  it("makes one shape of joined parts, each in its place and its own colour", () => {
+    const mesh = makePart({ shape: "joined", parts: [cushion, cord], at: [2, 0, 0], color: "#FFFFFF" }, VISUALS);
+    mesh.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(mesh);
+    // The cord stands out from the cushion's edge by its own thickness.
+    expect(box.max.x).toBeCloseTo(2.1 + 0.5 + 0.02, 2);
+    const colours = mesh.geometry.getAttribute("color");
+    const seen = new Set(Array.from({ length: colours.count }, (_, index) => colours.getX(index).toFixed(3)));
+    expect(seen.size).toBe(2);
+  });
+});

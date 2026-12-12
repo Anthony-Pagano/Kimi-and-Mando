@@ -71,6 +71,51 @@ export interface PipePart {
   readonly glow?: string;
 }
 
+/** A cushion: puffed up in the middle, thinner towards its edges. */
+export interface CushionPart {
+  readonly shape: "cushion";
+  /** Width (x), height (y), depth (z), at its widest and its thickest. */
+  readonly size: Vec3;
+  /** How round it is seen from above: 1 is a circle (or an oval), towards 0 a square. */
+  readonly corner: number;
+  /** How round it is seen from the side: 1 is a ball (a leaf, if it's thin), towards 0 a flat box. */
+  readonly puff: number;
+  readonly at: Vec3;
+  readonly color: string;
+  readonly turn?: Vec3;
+  readonly glow?: string;
+}
+
+/** The cord sewn round a cushion's widest edge, or any ring with corners. Lies flat unless turned. */
+export interface PipingPart {
+  readonly shape: "piping";
+  /** Width (x) and depth (z) of the ring, to the middle of the cord; the height isn't used. */
+  readonly size: Vec3;
+  /** As for the cushion it goes round. */
+  readonly corner: number;
+  /** Thickness of the cord (its radius). */
+  readonly tube: number;
+  readonly at: Vec3;
+  readonly color: string;
+  readonly turn?: Vec3;
+  readonly glow?: string;
+}
+
+/**
+ * Several parts that never move apart, drawn as one: each keeps its own
+ * colour, but the graphics card has one thing to draw, not many (a cushion and
+ * its piping, a stool). They're measured from its `at`. None of them glows.
+ */
+export interface JoinedPart {
+  readonly shape: "joined";
+  readonly parts: readonly Part[];
+  readonly at: Vec3;
+  /** Tints all of it: white leaves each part its own colour. */
+  readonly color: string;
+  readonly turn?: Vec3;
+  readonly glow?: string;
+}
+
 /**
  * One rounded piece of a model (a couch is a base, a back, two arms and
  * cushions). Only rounded shapes exist, so nothing can have a sharp edge
@@ -148,6 +193,9 @@ export type Part =
       readonly turn?: Vec3;
       readonly glow?: string;
     }
+  | CushionPart
+  | PipingPart
+  | JoinedPart
   | BowlPart
   | PipePart
   | ClothPart;
@@ -343,7 +391,9 @@ const PILLOW = {
 } as const satisfies Omit<PartGroup, "name">;
 /** His moving boxes, and the tape round them. */
 const CARDBOARD = { box: "#C9A27A", tape: "#B88F6B" };
-const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4" };
+/** His couch: its frame, its arms, its cushions and the cord sewn round them. */
+const COUCH = { frame: "#7FB3AE", arm: "#74A8A3", cushion: "#9CCBC4", cord: "#D3EBE4" };
+const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4", panel: "#CDE8EC" };
 /** Kimi's own blue, on things of hers too. */
 const KIMI_BLUE = "#5C7FE8";
 /** The meal she preps: a box of food with her blue lid, on or still beside it. */
@@ -371,6 +421,38 @@ function legs(x: number, z: number, height: number, radius: number, color: strin
     color,
   }));
 }
+
+/** Parts drawn as one, each in its own colour. `at` is what they're measured from; left out, the piece's own origin. */
+const joined = (parts: readonly Part[], at: Vec3 = [0, 0, 0], turn: Vec3 = [0, 0, 0]): Part => ({ shape: "joined", parts, at, turn, color: "#FFFFFF" });
+
+/** A puffed cushion with a cord round its edge. `thick` is the cord's radius. */
+const pipedCushion = (cushion: Omit<CushionPart, "shape">, cord: string, thick: number): Part =>
+  joined([
+    { shape: "cushion", ...cushion },
+    { shape: "piping", size: [cushion.size[0] - thick, 0, cushion.size[2] - thick], corner: cushion.corner, tube: thick, at: cushion.at, turn: cushion.turn ?? [0, 0, 0], color: cord },
+  ]);
+
+/** A stool: a round padded seat on three legs that lean out, with a ring between them. `top` is how high the seat is. */
+function stool(top: number, at: Vec3): Part {
+  const [under, out] = [top - 0.1, 0.15];
+  return joined(
+    [
+      { shape: "cushion", size: [0.42, 0.12, 0.42], corner: 1, puff: 0.5, at: [0, top - 0.06, 0], color: "#E8A87C" },
+      { shape: "piping", size: [0.41, 0, 0.41], corner: 1, tube: 0.014, at: [0, top - 0.06, 0], color: "#F6CDAF" },
+      { shape: "cylinder", radius: 0.15, height: 0.04, at: [0, under, 0], color: WOOD.mid },
+      // Its feet end on the floor: the round end of a leg is as far up as it's thick.
+      ...[30, 150, 270].map((turn): Part => {
+        const [x, z] = [Math.sin(degrees(turn)), Math.cos(degrees(turn))];
+        return { shape: "pipe", radius: 0.032, path: [[x * 0.07, under, z * 0.07], [x * out, 0.032, z * out]], at: [0, 0, 0], color: WOOD.mid };
+      }),
+      { shape: "torus", radius: 0.115, tube: 0.015, at: [0, 0.19, 0], turn: [90, 0, 0], color: WOOD.dark },
+    ],
+    at,
+  );
+}
+
+/** A lamp's shade: a round dome, open underneath, that lights up. It hangs round [0, 0, 0]. */
+const lampShade = (width: number, height: number): Part => ({ shape: "bowl", size: [width, height, width], wall: 0.022, curve: width * 0.27, at: [0, 0, 0], turn: [180, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" });
 
 /** A plate: a wide, shallow bowl with a rim. `at` is the middle of it. */
 const plate = (at: Vec3, color: string): Part => ({ shape: "bowl", size: [0.29, 0.034, 0.29], wall: 0.012, curve: 0.07, at, color });
@@ -569,12 +651,26 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [-0.33, 1.75],
     turn: -85,
     parts: [
-      { shape: "box", size: [2.3, 0.4, 0.95], round: 0.12, at: [0, 0.2, 0], color: "#7FB3AE" },
-      { shape: "box", size: [2.3, 0.6, 0.28], round: 0.12, at: [0, 0.6, 0.34], color: "#7FB3AE" },
-      { shape: "box", size: [0.28, 0.55, 0.95], round: 0.12, at: [-1.15, 0.45, 0], color: "#74A8A3" },
-      { shape: "box", size: [0.28, 0.55, 0.95], round: 0.12, at: [1.15, 0.45, 0], color: "#74A8A3" },
-      { shape: "box", size: [1, 0.18, 0.7], round: 0.08, at: [-0.5, 0.48, -0.08], color: "#9CCBC4" },
-      { shape: "box", size: [1, 0.18, 0.7], round: 0.08, at: [0.5, 0.48, -0.08], color: "#9CCBC4" },
+      // The frame, on four short feet, with a padded front edge.
+      joined([
+        { shape: "box", size: [2.3, 0.32, 0.93], round: 0.12, at: [0, 0.24, 0.01], color: COUCH.frame },
+        ...[[1.1, 0.34], [-1.1, 0.34], [1.1, -0.34], [-1.1, -0.34]].map(([x, z]): Part => ({ shape: "cylinder", radius: 0.06, height: 0.14, at: [x!, 0.07, z!], color: WOOD.dark })),
+      ]),
+      { shape: "box", size: [2.3, 0.62, 0.22], round: 0.1, at: [0, 0.56, 0.365], color: COUCH.frame },
+      // Two rolled arms, each with a round button on its front.
+      ...[-1.15, 1.15].map((x) =>
+        joined(
+          [
+            { shape: "box", size: [0.22, 0.5, 0.91], round: 0.09, at: [0, 0.34, 0], color: COUCH.arm },
+            { shape: "cylinder", radius: 0.15, height: 0.95, at: [0, 0.575, 0], turn: [90, 0, 0], color: COUCH.arm },
+            { shape: "cylinder", radius: 0.085, height: 0.03, at: [0, 0.575, -0.475], turn: [90, 0, 0], color: COUCH.cord },
+          ],
+          [x, 0, 0],
+        ),
+      ),
+      // Two cushions to sit on, and two to lean on, no further forward than his back.
+      ...[-0.5, 0.5].map((x) => pipedCushion({ size: [1, 0.2, 0.74], corner: 0.22, puff: 0.35, at: [x, 0.475, -0.1], color: COUCH.cushion }, COUCH.cord, 0.016)),
+      ...[-0.5, 0.5].map((x) => pipedCushion({ size: [0.98, 0.21, 0.38], corner: 0.28, puff: 0.5, at: [x, 0.71, 0.265], turn: [90, 0, 0], color: COUCH.cushion }, COUCH.cord, 0.016)),
     ],
   },
   {
@@ -607,8 +703,16 @@ const FURNITURE: readonly FurnitureSpec[] = [
     turn: -14,
     restsOn: "tvStand",
     parts: [
-      { shape: "box", size: [0.4, 0.06, 0.2], round: 0.03, at: [0, 0.39, 0], color: GADGET },
-      { shape: "box", size: [1.5, 0.88, 0.1], round: 0.05, at: [0, 0.86, 0], color: GADGET },
+      // On two splayed feet, its back puffed out, with a brass button under the screen.
+      joined([
+        { shape: "box", size: [1.5, 0.1, 0.88], round: 0.045, corner: 0.13, at: [0, 0.86, 0], turn: [90, 0, 0], color: GADGET },
+        { shape: "cushion", size: [1.2, 0.2, 0.62], corner: 0.4, puff: 0.6, at: [0, 0.84, -0.04], turn: [90, 0, 0], color: "#5E5E70" },
+        ...[-1, 1].flatMap((side): Part[] => [
+          { shape: "pipe", radius: 0.028, path: [[side * 0.36, 0.47, 0], [side * 0.44, 0.388, 0.085]], at: [0, 0, 0], color: WOOD.light },
+          { shape: "pipe", radius: 0.028, path: [[side * 0.36, 0.47, 0], [side * 0.44, 0.388, -0.085]], at: [0, 0, 0], color: WOOD.light },
+        ]),
+        { shape: "sphere", radius: 0.017, at: [0.6, 0.455, 0.045], color: BRASS },
+      ]),
     ],
     pieces: [
       {
@@ -773,11 +877,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
     room: "kitchen",
     at: [4.7, -3.5],
     parts: [
-      { shape: "box", size: [0.85, 1.9, 0.12], round: 0.05, at: [0, 0.95, -0.34], color: FRIDGE.shell },
-      { shape: "box", size: [0.1, 1.9, 0.7], round: 0.05, at: [-0.375, 0.95, -0.05], color: FRIDGE.shell },
-      { shape: "box", size: [0.1, 1.9, 0.7], round: 0.05, at: [0.375, 0.95, -0.05], color: FRIDGE.shell },
-      { shape: "box", size: [0.85, 0.14, 0.7], round: 0.05, at: [0, 1.83, -0.05], color: FRIDGE.shell },
-      { shape: "box", size: [0.85, 0.14, 0.7], round: 0.05, at: [0, 0.07, -0.05], color: FRIDGE.shell },
+      // A deep tub laid on its back wall, open to the front: round corners at the top and the bottom, in one piece.
+      { shape: "bowl", size: [0.85, 0.7, 1.9], corner: 0.2, wall: 0.07, curve: 0.06, at: [0, 0.95, -0.05], turn: [90, 0, 0], color: FRIDGE.shell },
     ],
     pieces: [
       {
@@ -817,10 +918,24 @@ const FURNITURE: readonly FurnitureSpec[] = [
         name: "door",
         pivot: [-0.425, 0, 0.3],
         parts: [
-          { shape: "box", size: [0.85, 1.9, 0.1], round: 0.05, at: [0.425, 0.95, 0.05], color: FRIDGE.shell },
-          { shape: "box", size: [0.8, 0.03, 0.03], round: 0.012, at: [0.425, 1.25, 0.09], color: FRIDGE.line },
-          { shape: "capsule", radius: 0.03, length: 0.35, at: [0.73, 1.55, 0.13], color: PORCELAIN },
-          { shape: "capsule", radius: 0.03, length: 0.35, at: [0.73, 0.8, 0.13], color: PORCELAIN },
+          joined([
+            { shape: "box", size: [0.85, 0.088, 1.9], round: 0.042, corner: 0.2, at: [0.425, 0.95, 0.044], turn: [90, 0, 0], color: FRIDGE.shell },
+            // Two padded panels, a short one over a tall one.
+            { shape: "box", size: [0.75, 0.04, 0.54], round: 0.018, corner: 0.15, at: [0.425, 1.55, 0.08], turn: [90, 0, 0], color: FRIDGE.panel },
+            { shape: "box", size: [0.75, 0.04, 1.12], round: 0.018, corner: 0.15, at: [0.425, 0.68, 0.08], turn: [90, 0, 0], color: FRIDGE.panel },
+            { shape: "box", size: [0.85, 0.028, 0.028], round: 0.012, at: [0.425, 1.26, 0.085], color: FRIDGE.line },
+          ]),
+          // Bent handles to grip. They and the magnets are on their own, so nobody has to keep clear of the whole door as if it were that thick.
+          joined([
+            ...[1.55, 0.8].map((height): Part => ({ shape: "pipe", radius: 0.026, path: [[0, -0.18, -0.03], [0, -0.16, 0.015], [0, 0, 0.022], [0, 0.16, 0.015], [0, 0.18, -0.03]], at: [0.73, height, 0.112], color: PORCELAIN })),
+          ]),
+          joined([
+            // Magnets: a flower like the ones on his shirt, and two round ones.
+            ...[0, 72, 144, 216, 288].map((turn): Part => ({ shape: "cylinder", radius: 0.032, height: 0.016, at: [0.26 + Math.sin(degrees(turn)) * 0.036, 1.6 + Math.cos(degrees(turn)) * 0.036, 0.104], turn: [90, 0, 0], color: "#F28C5B" })),
+            { shape: "cylinder", radius: 0.026, height: 0.024, at: [0.26, 1.6, 0.107], turn: [90, 0, 0], color: "#F2C14E" },
+            { shape: "cylinder", radius: 0.036, height: 0.018, at: [0.42, 1.46, 0.104], turn: [90, 0, 0], color: "#3E8E9B" },
+            { shape: "cylinder", radius: 0.036, height: 0.018, at: [0.24, 1.02, 0.104], turn: [90, 0, 0], color: "#F4A6C6" },
+          ]),
         ],
         on: "hinge",
         openAngle: -105,
@@ -833,13 +948,22 @@ const FURNITURE: readonly FurnitureSpec[] = [
     room: "kitchen",
     at: [3.5, -3.3],
     parts: [
-      { shape: "cylinder", radius: 0.45, height: 0.06, at: [0, 0.75, 0], color: WOOD.light },
-      { shape: "cylinder", radius: 0.06, height: 0.72, at: [0, 0.36, 0], color: WOOD.mid },
-      { shape: "cylinder", radius: 0.25, height: 0.04, at: [0, 0.02, 0], color: WOOD.mid },
+      // A thick round top, and a turned leg on three feet.
+      joined([
+        { shape: "cylinder", radius: 0.45, height: 0.07, at: [0, 0.745, 0], color: WOOD.light },
+        { shape: "cylinder", radius: 0.36, height: 0.06, at: [0, 0.69, 0], color: WOOD.mid },
+      ]),
+      joined([
+        { shape: "cylinder", radius: 0.055, height: 0.6, at: [0, 0.4, 0], color: WOOD.mid },
+        { shape: "sphere", radius: 0.105, stretch: [1, 1.15, 1], at: [0, 0.32, 0], color: WOOD.mid },
+        { shape: "torus", radius: 0.062, tube: 0.022, at: [0, 0.48, 0], turn: [90, 0, 0], color: WOOD.light },
+        ...[0, 120, 240].map((turn): Part => {
+          const [x, z] = [Math.sin(degrees(turn)), Math.cos(degrees(turn))];
+          return { shape: "pipe", radius: 0.042, path: [[0, 0.22, 0], [x * 0.12, 0.15, z * 0.12], [x * 0.27, 0.042, z * 0.27]], at: [0, 0, 0], color: WOOD.mid };
+        }),
+      ]),
       // A stool beside it.
-      { shape: "cylinder", radius: 0.2, height: 0.08, at: [-0.75, 0.5, 0], color: "#E8A87C" },
-      { shape: "cylinder", radius: 0.04, height: 0.46, at: [-0.75, 0.23, 0], color: WOOD.mid },
-      { shape: "cylinder", radius: 0.16, height: 0.03, at: [-0.75, 0.015, 0], color: WOOD.mid },
+      stool(0.545, [-0.75, 0, 0]),
     ],
   },
   {
@@ -910,14 +1034,18 @@ const FURNITURE: readonly FurnitureSpec[] = [
       ...[0.14, 0.36].flatMap((height) => drawer([0, height, 0.2], [0.35, 0.18])),
       // The lamp's foot and its round belly, up clear of the phone he leaves beside it.
       { shape: "cylinder", radius: 0.055, height: 0.05, at: [0, 0.52, 0], color: BRASS },
-      { shape: "sphere", radius: 0.085, at: [0, 0.62, 0], color: BRASS },
+      joined([
+        { shape: "sphere", radius: 0.085, at: [0, 0.62, 0], color: BRASS },
+        { shape: "cylinder", radius: 0.022, height: 0.2, at: [0, 0.75, 0], color: BRASS },
+        { shape: "sphere", radius: 0.026, at: [0, 0.88, 0], color: BRASS },
+      ]),
     ],
     pieces: [
       {
         // Its shade, lit when it's dark out (`DAYLIGHT`).
         name: "lamp",
         pivot: [0, 0.78, 0],
-        parts: [{ shape: "cylinder", radius: 0.14, height: 0.16, at: [0, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" }],
+        parts: [lampShade(0.28, 0.17)],
         on: "glow",
         light: { at: [0, 0.12, 0.15], color: "#FFC98A", intensity: 2, reach: 4 },
       },
@@ -1002,9 +1130,7 @@ const FURNITURE: readonly FurnitureSpec[] = [
     room: "bedroom",
     at: [-2.07, -2.4],
     parts: [
-      { shape: "cylinder", radius: 0.22, height: 0.08, at: [0, 0.48, 0], color: "#E8A87C" },
-      { shape: "cylinder", radius: 0.04, height: 0.44, at: [0, 0.22, 0], color: WOOD.mid },
-      { shape: "cylinder", radius: 0.18, height: 0.03, at: [0, 0.015, 0], color: WOOD.mid },
+      stool(0.525, [0, 0, 0]),
     ],
   },
   // --- Bathroom ----------------------------------------------------------------
@@ -1066,14 +1192,18 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [-1, 2.75],
     onWall: true,
     parts: [
-      { shape: "cylinder", radius: 0.07, height: 0.04, at: [0, 0.89, 0], color: "#F2C14E" },
-      { shape: "cylinder", radius: 0.02, height: 0.2, at: [0, 1, 0], color: "#F2C14E" },
+      joined([
+        { shape: "cylinder", radius: 0.075, height: 0.04, at: [0, 0.89, 0], color: BRASS },
+        { shape: "sphere", radius: 0.06, at: [0, 0.96, 0], color: BRASS },
+        { shape: "cylinder", radius: 0.02, height: 0.25, at: [0, 1.11, 0], color: BRASS },
+        { shape: "sphere", radius: 0.026, at: [0, 1.26, 0], color: BRASS },
+      ]),
     ],
     pieces: [
       {
         name: "lamp",
         pivot: [0, 1.16, 0],
-        parts: [{ shape: "cylinder", radius: 0.13, height: 0.17, at: [0, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" }],
+        parts: [lampShade(0.27, 0.17)],
         on: "glow",
         light: { at: [0.25, 0.16, 0], color: "#FFC98A", intensity: 2.6, reach: 4.5 },
       },
@@ -1096,13 +1226,19 @@ const FURNITURE: readonly FurnitureSpec[] = [
     at: [2.5, -3.9],
     onWall: true,
     parts: [
-      { shape: "box", size: [1.3, 0.9, 0.06], round: 0.025, at: [0, 1.45, 0], color: "#F7F2EA" },
-      { shape: "box", size: [0.05, 0.78, 0.05], round: 0.02, at: [0, 1.45, 0.04], color: "#F7F2EA" },
-      { shape: "box", size: [1.18, 0.05, 0.05], round: 0.02, at: [0, 1.45, 0.04], color: "#F7F2EA" },
-      // Its sill, shallow enough that he never knocks it as he talks on the stool.
-      { shape: "box", size: [1.4, 0.06, 0.1], round: 0.025, at: [0, 0.99, 0.03], color: "#F7F2EA" },
+      // A frame with round corners, hollow for the glass, and two bars across it. Flat to the wall, so Kimi has room to fidget beside him on the stool.
+      joined([
+        { shape: "bowl", size: [1.3, 0.12, 0.9], corner: 0.17, wall: 0.075, curve: 0.01, at: [0, 1.45, -0.03], turn: [90, 0, 0], color: "#F7F2EA" },
+        { shape: "capsule", radius: 0.02, length: 0.74, at: [0, 1.45, 0.01], color: "#F7F2EA" },
+        { shape: "capsule", radius: 0.02, length: 1.14, at: [0, 1.45, 0.01], turn: [0, 0, 90], color: "#F7F2EA" },
+      ]),
+      // A wooden sill on two small brackets, shallow enough that he never knocks it as he talks on the stool.
+      joined([
+        { shape: "box", size: [1.4, 0.075, 0.13], round: 0.036, at: [0, 0.985, 0.015], color: WOOD.light },
+        ...[-0.5, 0.5].map((x): Part => ({ shape: "capsule", radius: 0.032, length: 0.05, at: [x, 0.925, 0.01], color: WOOD.mid })),
+      ]),
       // The glass: the only part that glows.
-      { shape: "box", size: [1.14, 0.74, 0.03], round: 0.012, at: [0, 1.45, 0.03], color: "#BFE3F2", glow: "#BFE3F2" },
+      { shape: "box", size: [1.19, 0.03, 0.79], round: 0.012, corner: 0.11, at: [0, 1.45, -0.01], turn: [90, 0, 0], color: "#BFE3F2", glow: "#BFE3F2" },
     ],
   },
   // --- The mess ------------------------------------------------------------------

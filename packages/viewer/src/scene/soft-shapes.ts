@@ -1,10 +1,11 @@
-// Three shapes three.js doesn't have, with nothing sharp on them: a bowl,
+// Shapes three.js doesn't have, with nothing sharp on them: a bowl,
 // hollow and open at the top (the sinks, the toilet, a pan); a pipe bent
 // through a few points (a tap's neck, a handle); and a slab, flat with wide
-// round corners (a rug, a table top).
+// round corners (a rug, a table top); and a cushion, puffed up in the middle,
+// with the cord round its edge.
 
-import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Vector3 } from "three";
-import type { BowlPart, PipePart, Vec3, Visuals } from "../config/visuals";
+import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, TubeGeometry, Vector3 } from "three";
+import type { BowlPart, CushionPart, PipePart, PipingPart, Vec3, Visuals } from "../config/visuals";
 
 /**
  * A skin over rings of points, each ring with as many points as the one
@@ -109,4 +110,32 @@ export function pipeGeometry(part: PipePart, visuals: Visuals): BufferGeometry {
   ];
   const tip = (step: number, along: number): Vector3 => curve.getPointAt(step / steps).addScaledVector(tangents[step]!, along);
   return skin(rings, tip(0, -radius), tip(steps, radius));
+}
+
+/** A number to a power, keeping its sign. */
+const bend = (value: number, power: number): number => Math.sign(value) * Math.abs(value) ** power;
+
+/** A ring of `points` points round a cushion, `share` of its full width and depth: between a circle (`corner` 1) and a square (towards 0). */
+const cushionRing = ([width, , depth]: Vec3, corner: number, share: number, up: number, points: number): Vector3[] =>
+  Array.from({ length: points }, (_, point) => {
+    const turn = (point / points) * 2 * Math.PI;
+    return new Vector3((width / 2) * share * bend(Math.cos(turn), corner), up, (depth / 2) * share * bend(Math.sin(turn), corner));
+  });
+
+/** Rings from the bottom to the top, widest half way up. */
+export function cushionGeometry({ size, corner, puff }: CushionPart, visuals: Visuals): BufferGeometry {
+  const { curveSegments } = visuals.rounding;
+  const steps = curveSegments / 2;
+  const half = size[1] / 2;
+  const rings = Array.from({ length: steps - 1 }, (_, step) => {
+    const rise = ((step + 1) / steps - 0.5) * Math.PI;
+    return cushionRing(size, corner, Math.cos(rise) ** puff, half * bend(Math.sin(rise), puff), curveSegments);
+  });
+  return skin(rings, new Vector3(0, -half, 0), new Vector3(0, half, 0));
+}
+
+/** A cord all the way round. */
+export function pipingGeometry({ size, corner, tube }: PipingPart, visuals: Visuals): BufferGeometry {
+  const { curveSegments, rimSegments } = visuals.rounding;
+  return new TubeGeometry(new CatmullRomCurve3(cushionRing(size, corner, 1, 0, curveSegments), true), curveSegments * 2, tube, rimSegments, true);
 }

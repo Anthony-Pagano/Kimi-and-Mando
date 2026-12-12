@@ -22,7 +22,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { degrees, type Part, type PartGroup, type Visuals } from "../config/visuals";
 import { clothGeometry } from "./cloth";
-import { bowlGeometry, pipeGeometry, slabGeometry } from "./soft-shapes";
+import { bowlGeometry, cushionGeometry, pipeGeometry, pipingGeometry, slabGeometry } from "./soft-shapes";
 
 /**
  * A cylinder with rounded rims. three.js's own cylinder has sharp edges, so
@@ -81,6 +81,8 @@ function reachOf(part: Part): number {
       return part.radius;
     case "pipe":
       return part.radius + Math.max(...part.path.map((point) => Math.hypot(...point)));
+    case "joined":
+      return Math.max(...part.parts.map((each) => Math.hypot(...each.at) + reachOf(each)));
     default:
       return Math.max(...part.size) / 2;
   }
@@ -93,7 +95,7 @@ function reachOf(part: Part): number {
  */
 function detailFor(part: Part, visuals: Visuals): Visuals {
   const { thin, curveSegments } = visuals.rounding;
-  const across = "size" in part ? Math.max(...part.size) / 2 : part.shape === "pipe" ? Infinity : part.radius;
+  const across = "size" in part ? Math.max(...part.size) / 2 : part.shape === "pipe" || part.shape === "joined" ? Infinity : part.radius;
   // Particles are drawn with fewer points already.
   if (across >= thin.under || curveSegments <= thin.curveSegments) return visuals;
   return { ...visuals, rounding: { ...visuals.rounding, ...thin } };
@@ -127,6 +129,15 @@ function makeGeometry(part: Part, visuals: Visuals): BufferGeometry {
       return pipeGeometry(part, visuals);
     case "cloth":
       return clothGeometry(part, visuals);
+    case "cushion":
+      return cushionGeometry(part, visuals);
+    case "piping":
+      return pipingGeometry(part, visuals);
+    case "joined": {
+      const group = new Group();
+      for (const each of part.parts) group.add(makePart(each, visuals));
+      return (asOne(group, visuals).children[0] as Mesh).geometry;
+    }
   }
 }
 
@@ -139,10 +150,11 @@ const NOT_SHAPE = ["at", "turn", "stretch", "color", "glow"];
  * The shape of a part. Parts with the same measurements share one, as making
  * one is slow and there are hundreds (each thing he holds is built for every
  * grip). So nobody may change a part's geometry: clone it first. A cloth has
- * measurements of its own inside, and there's only one, so it isn't shared.
+ * measurements of its own inside, and there's only one, so it isn't shared;
+ * nor are joined parts, which have their places and colours inside.
  */
 function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
-  if (part.shape === "cloth") return makeGeometry(part, visuals);
+  if (part.shape === "cloth" || part.shape === "joined") return makeGeometry(part, visuals);
   const shapes = made.get(visuals.rounding) ?? new Map<string, BufferGeometry>();
   made.set(visuals.rounding, shapes);
   const key = JSON.stringify(part, (name, value: unknown) => (NOT_SHAPE.includes(name) ? undefined : value));
@@ -153,7 +165,7 @@ function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
 
 /** Builds one part as a matte mesh that casts and catches shadows (a knob or a pea only catches them: its own would be a speck, and cost as much to draw as the part). */
 export function makePart(part: Part, visuals: Visuals): Mesh {
-  const material = new MeshStandardMaterial({ color: part.color, ...visuals.matte });
+  const material = new MeshStandardMaterial({ color: part.color, ...visuals.matte, vertexColors: part.shape === "joined" });
   if (part.glow !== undefined) {
     material.emissive.set(part.glow);
     material.emissiveIntensity = visuals.glowIntensity;

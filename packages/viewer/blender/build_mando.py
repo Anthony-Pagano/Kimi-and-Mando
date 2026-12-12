@@ -45,11 +45,12 @@ import gag_clips_more_couch  # noqa: E402
 import gag_clips_more_kitchen  # noqa: E402
 import gag_clips_more_shopping  # noqa: E402
 import gag_clips_more_talk  # noqa: E402
+import gag_clips_out_arcade  # noqa: E402
 import gag_clips_out_shop  # noqa: E402
 import gag_clips_pizza  # noqa: E402
 
 # Where the clips of his gags at home are written, a file for each group.
-GAG_FILES = (gag_clips_couch, gag_clips_kitchen, gag_clips_busy, gag_clips_more_couch, gag_clips_more_kitchen, gag_clips_more_bed, gag_clips_more_talk, gag_clips_more_busy, gag_clips_pizza, gag_clips_more_shopping, gag_clips_out_shop)
+GAG_FILES = (gag_clips_couch, gag_clips_kitchen, gag_clips_busy, gag_clips_more_couch, gag_clips_more_kitchen, gag_clips_more_bed, gag_clips_more_talk, gag_clips_more_busy, gag_clips_pizza, gag_clips_more_shopping, gag_clips_out_shop, gag_clips_out_arcade)
 import gag_clips_shopping  # noqa: E402
 
 OUT = sys.argv[sys.argv.index("--") + 1]

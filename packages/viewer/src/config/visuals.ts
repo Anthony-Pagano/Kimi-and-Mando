@@ -2574,6 +2574,12 @@ export const CLIP_NAMES = [
   "lateReflection",
   "lostInCoat",
   "coolShades",
+  // In the cloud while he's at the arcade (blender/gag_clips_out_arcade.py).
+  "playClaw",
+  "dancesTooSoon",
+  "stickComesOff",
+  "moleHitsBack",
+  "swapsPlaces",
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   "mopDance",
   "rugSweep",
@@ -2819,6 +2825,12 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   lateReflection: DRAWN_STAND_INS.talk,
   lostInCoat: DRAWN_STAND_INS.talk,
   coolShades: DRAWN_STAND_INS.talk,
+  // In the cloud while he's at the arcade (blender/gag_clips_out_arcade.py).
+  playClaw: DRAWN_STAND_INS.talk,
+  dancesTooSoon: DRAWN_STAND_INS.talk,
+  stickComesOff: DRAWN_STAND_INS.talk,
+  moleHitsBack: DRAWN_STAND_INS.talk,
+  swapsPlaces: DRAWN_STAND_INS.talk,
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   mopDance: DRAWN_STAND_INS.talk,
   rugSweep: DRAWN_STAND_INS.talk,
@@ -7124,8 +7136,372 @@ const SPREE_SHOP: CloudScene = {
   },
 };
 
+// --- The arcade: the cloud while he's out playing the machines -----------------
+const ARCADE_COLORS = {
+  floor: "#8E7CC3", dot: "#F6CF63", dotTwo: "#7FD0C7", pink: "#EF7F92", pinkDark: "#D9607A", inside: "#54468C", post: "#FFE9C9", sign: "#FFD35C",
+  teal: "#5DB7AE", tealDark: "#43958D", top: "#FFF0D2", hole: "#3B3350", metal: "#DDE4EC", red: "#E4483B", mint: "#8FE3C4", rose: "#FF9DBB", knob: "#63BEF7", blue: "#86B6F2",
+  bear: "#C68A54", duck: "#F8D25C", beak: "#F08A3C", frog: "#8CCB7A", bunny: "#FFF7EE", bunnyInner: "#F5A9B8", eye: "#2E2530", mole: "#8A6248", moleFace: "#E9C9A4", moleNose: "#F07F93",
+};
+/** Where the claw machine stands, and the one with the moles. He's between them, and turns round from one to the other. */
+const ARCADE_CLAW: Vec3 = [-0.86, 0, 0.04];
+const ARCADE_MOLES: Vec3 = [0.88, 0, 0.04];
+const ARCADE_HIM = { to: vec3(-0.07, 0, -0.2), claw: -58, moles: 60 };
+/** The claw machine's glass: from its toys up to its roof. */
+const ARCADE_GLASS = { from: 0.5, to: 1.27 };
+/** Its joystick stands on a shelf at its side, with a button behind it. */
+const ARCADE_STICK: Vec3 = [-0.38, 0.69, 0.14];
+
+/** These parts of a machine, where it stands. */
+const arcadeAt = ([x, , z]: Vec3, parts: readonly Part[]): Part[] => parts.map((part) => ({ ...part, at: [part.at[0] + x, part.at[1], part.at[2] + z] }));
+const arcadeEyes = (y: number, z: number, apart = 0.035, radius = 0.014): Part[] => [-1, 1].map((side): Part => ({ shape: "sphere", radius, at: [side * apart, y, z], color: ARCADE_COLORS.eye }));
+/** A toy of the claw machine, standing at `at`: a head on a belly, with these ears. */
+const arcadeToy = ([x, y, z]: Vec3, color: string, ears: readonly Part[]): Part[] => [
+  { shape: "sphere", radius: 0.1, at: [x, y + 0.08, z], color },
+  ...[{ shape: "sphere", radius: 0.095, at: [0, 0.22, 0.01], color } as const, ...arcadeEyes(0.235, 0.1), ...ears].map((part): Part => ({ ...part, at: [part.at[0] + x, part.at[1] + y, part.at[2] + z] })),
+];
+const arcadeRoundEars = (color: string): Part[] => [-1, 1].map((side): Part => ({ shape: "sphere", radius: 0.038, at: [side * 0.07, 0.3, 0], color }));
+/** The rabbit: the one toy that gets anywhere. Its ears are what the claw takes it by. */
+const ARCADE_BUNNY: readonly Part[] = [
+  ...arcadeToy([0, 0, 0], ARCADE_COLORS.bunny, [
+    ...[-1, 1].flatMap((side): Part[] => [
+      { shape: "capsule", radius: 0.032, length: 0.12, at: [side * 0.045, 0.37, -0.01], turn: [0, 0, side * -9], color: ARCADE_COLORS.bunny },
+      { shape: "capsule", radius: 0.016, length: 0.09, at: [side * 0.046, 0.37, 0.014], turn: [0, 0, side * -9], color: ARCADE_COLORS.bunnyInner },
+    ]),
+    { shape: "sphere", radius: 0.018, at: [0, 0.2, 0.105], color: ARCADE_COLORS.bunnyInner },
+  ]),
+  ...[-1, 1].flatMap((side): Part[] => [
+    { shape: "capsule", radius: 0.028, length: 0.06, at: [side * 0.095, 0.1, 0.04], turn: [-50, 0, side * 30], color: ARCADE_COLORS.bunny },
+    { shape: "sphere", radius: 0.042, at: [side * 0.06, 0.025, 0.08], color: ARCADE_COLORS.bunny },
+  ]),
+];
+/** Three fingers round a hub, on a cable that goes up into the roof. They close by the whole of it getting narrower. */
+const ARCADE_GRABBER: readonly Part[] = [
+  { shape: "capsule", radius: 0.014, length: 0.3, at: [0, 0.19, 0], color: ARCADE_COLORS.post },
+  { shape: "sphere", radius: 0.06, at: [0, 0, 0], color: ARCADE_COLORS.red },
+  ...[-90, 30, 150].flatMap((round): Part[] => {
+    const [x, z] = [Math.sin(degrees(round)), Math.cos(degrees(round))];
+    return [
+      { shape: "pipe", radius: 0.02, path: [[0, 0, 0], [x * 0.12, -0.02, z * 0.12], [x * 0.15, -0.11, z * 0.15], [x * 0.07, -0.19, z * 0.07]], at: [0, 0, 0], color: ARCADE_COLORS.metal },
+    ];
+  }),
+];
+const ARCADE_JOYSTICK: readonly Part[] = [
+  { shape: "capsule", radius: 0.016, length: 0.1, at: [0, 0.06, 0], color: ARCADE_COLORS.post },
+  { shape: "sphere", radius: 0.06, at: [0, 0.15, 0], color: ARCADE_COLORS.knob },
+];
+/** A soft hammer: its handle up from where it's held, its head across the top. */
+const ARCADE_HAMMER: readonly Part[] = [
+  { shape: "capsule", radius: 0.02, length: 0.3, at: [0, 0.12, 0], color: ARCADE_COLORS.sign },
+  { shape: "cylinder", radius: 0.085, height: 0.2, at: [0, 0.32, 0], turn: [0, 0, 90], color: ARCADE_COLORS.red },
+  ...[-1, 1].map((side): Part => ({ shape: "cylinder", radius: 0.095, height: 0.035, at: [side * 0.1, 0.32, 0], turn: [0, 0, 90], color: ARCADE_COLORS.sign })),
+];
+/** A mole, from the top of its hole up. */
+const ARCADE_MOLE: readonly Part[] = [
+  { shape: "capsule", radius: 0.09, length: 0.2, at: [0, 0.02, 0], color: ARCADE_COLORS.mole },
+  { shape: "sphere", radius: 0.058, stretch: [1.15, 0.8, 0.7], at: [0, 0.1, 0.065], color: ARCADE_COLORS.moleFace },
+  { shape: "sphere", radius: 0.027, at: [0, 0.125, 0.108], color: ARCADE_COLORS.moleNose },
+  ...arcadeEyes(0.165, 0.076, 0.034, 0.015),
+];
+/** Where the holes are, and the moles' names. */
+const ARCADE_HOLES: Readonly<Record<"moleOne" | "moleTwo" | "moleThree", Vec3>> = { moleOne: [0.68, 0.6, 0.14], moleTwo: [0.92, 0.6, -0.06], moleThree: [1.16, 0.6, 0.14] };
+type ArcadeMole = keyof typeof ARCADE_HOLES;
+/** A mole that comes up at each of these moments, for so long, and goes down again. It's not there for the rest. */
+const arcadeMole = (mole: ArcadeMole, ups: readonly (readonly [at: number, down: number, high?: number])[] = []): CloudKey[] => {
+  const [x, y, z] = ARCADE_HOLES[mole];
+  const low: CloudKey = { at: 0, on: "set", to: [x, y - 0.26, z], turn: [0, -18, 0], size: NONE };
+  return [
+    low,
+    ...ups.flatMap(([at, down, high = 0.02]): CloudKey[] => [
+      { ...low, at },
+      { ...low, at: at + 0.16, to: [x, y + high + 0.03, z], size: [0.93, 1.1, 0.93], by: "up" },
+      { ...low, at: at + 0.26, to: [x, y + high, z], size: [1, 1, 1] },
+      { ...low, at: down, to: [x, y + high, z], size: [1, 1, 1] },
+      { ...low, at: down + 0.1, by: "down" },
+    ]),
+  ];
+};
+
+const ARCADE_STARS: readonly Part[] = [0, 120, 240].flatMap((round): Part[] => {
+  const [x, z] = [Math.sin(degrees(round)) * 0.3, Math.cos(degrees(round)) * 0.3];
+  return ([[0, 0, 0], [0, 0, 60], [0, 0, 120], [90, 0, 0]] as const).map((turn): Part => ({ shape: "capsule", radius: 0.024, length: 0.09, at: [x, 0, z], turn, color: ARCADE_COLORS.sign }));
+});
+
+/** The cloud's own edge: puffs along the front of the floor, and up both sides, clear of the machines. */
+const ARCADE_RIM: readonly Part[] = (
+  [
+    [-0.35, -0.2, 1.4, 0.2], [-0.02, -0.2, 1.4, 0.23], [0.34, -0.2, 1.4, 0.2], [0.66, -0.2, 1.4, 0.24], [0.96, -0.16, 1.4, 0.24], [1.3, -0.06, 1.35, 0.3],
+    [-1.6, 0.35, -0.1, 0.33], [-1.58, 0.8, -0.2, 0.36], [1.62, 0.4, -0.1, 0.33], [1.6, 0.84, -0.2, 0.36],
+  ] as const
+).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" }));
+
+/** The claw in its machine: `x` along it from its middle, `up` from its toys (0) to its roof (1), and how far open. */
+const arcadeClaw = (at: number, x: number, up: number, open = 1, by?: CloudKey["by"]): CloudKey => ({ at, on: "set", to: [ARCADE_CLAW[0] + x, 0.9 + 0.27 * up, 0.08], size: [0.62 + 0.5 * open, 1, 0.62 + 0.5 * open], ...(by && { by }) });
+/** The joystick, leaned over to our right by this many degrees. */
+const arcadeStick = (at: number, over: number): CloudKey => ({ at, on: "set", to: ARCADE_STICK, turn: [0, 0, -over] });
+const ARCADE_BUNNY_AT: Vec3 = [ARCADE_CLAW[0] + 0.04, ARCADE_GLASS.from + 0.02, 0.12];
+/** On its head at the corner of the moles' machine, its handle up. */
+const ARCADE_HAMMER_AT: CloudKey = { at: 0, on: "set", to: [0.47, 1.01, 0.2], turn: [0, 0, -180] };
+const arcadeHim = (at: number, turned: number, to: Vec3 = ARCADE_HIM.to): CloudKey => ({ at, on: "set", to, turn: [0, turned, 0] });
+/** Where he dances: a little nearer to us, clear of both machines. */
+const ARCADE_DANCES: Vec3 = [0.04, 0, 0.2];
+/** What's there in every act, as it is when nothing happens to it. */
+const ARCADE_STILL: Readonly<Record<string, CloudKey[]>> = {
+  bunny: [{ at: 0, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] }],
+  hammer: [ARCADE_HAMMER_AT],
+  moleOne: arcadeMole("moleOne"),
+  moleTwo: arcadeMole("moleTwo"),
+  moleThree: arcadeMole("moleThree"),
+  rim: [{ at: 0, on: "set", to: [0, 0, 0] }],
+};
+
+/** Every light on both machines: the warm ones are one thing to draw, and the cool ones another. Each that glowed by itself would be one more. */
+const ARCADE_LIGHTS: readonly Part[] = (
+  [
+    [
+      "#8F5230",
+      // The claw machine's sign, two of the bulbs along its roof, and its button.
+      [
+        { shape: "capsule", radius: 0.1, length: 0.5, at: [0, 1.43, 0.05], turn: [0, 0, 90], color: ARCADE_COLORS.sign },
+        ...[-0.3, 0.1].map((x): Part => ({ shape: "sphere", radius: 0.038, at: [x, 1.32, 0.37], color: ARCADE_COLORS.sign })),
+        { shape: "cylinder", radius: 0.05, height: 0.05, at: [0.5, 0.7, -0.12], color: ARCADE_COLORS.red },
+      ],
+      // The rings on the moles' board, and two lights on its front.
+      [
+        { shape: "torus", radius: 0.2, tube: 0.024, at: [-0.02, 0.94, -0.25], color: ARCADE_COLORS.rose },
+        { shape: "torus", radius: 0.12, tube: 0.022, at: [-0.02, 0.94, -0.25], color: ARCADE_COLORS.sign },
+        { shape: "sphere", radius: 0.055, stretch: [1, 1, 0.4], at: [-0.26, 0.3, 0.315], color: ARCADE_COLORS.rose },
+        { shape: "sphere", radius: 0.055, stretch: [1, 1, 0.4], at: [0, 0.3, 0.315], color: ARCADE_COLORS.sign },
+      ],
+    ],
+    [
+      "#2C7F84",
+      [-0.1, 0.3].map((x): Part => ({ shape: "sphere", radius: 0.038, at: [x, 1.32, 0.37], color: ARCADE_COLORS.mint })),
+      [
+        { shape: "sphere", radius: 0.045, stretch: [1, 1, 0.5], at: [-0.02, 0.94, -0.25], color: ARCADE_COLORS.mint },
+        { shape: "sphere", radius: 0.055, stretch: [1, 1, 0.4], at: [0.26, 0.3, 0.315], color: ARCADE_COLORS.blue },
+      ],
+    ],
+  ] satisfies [glow: string, claw: Part[], moles: Part[]][]
+).map(([glow, claw, moles]): Part => ({ shape: "joined", at: [0, 0, 0], color: "#FFFFFF", glow, parts: [...arcadeAt(ARCADE_CLAW, claw), ...arcadeAt(ARCADE_MOLES, moles)] }));
+
+const ARCADE: CloudScene = {
+  stage: { size: 0.66, up: 0.745 },
+  turned: ARCADE_HIM.claw,
+  set: {
+    name: "arcade",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [2.7, 0.1, 1.8], round: 0.04, at: [0, -0.05, 0.5], color: ARCADE_COLORS.floor },
+      ...([[-0.15, 0.75], [0.3, 0.4], [0.2, 1.05], [-0.5, 1], [0.65, 0.8], [-0.9, 0.7], [1.05, 1.02], [-0.02, 0.2]] as const).map(([x, z], index): Part => ({ shape: "cylinder", radius: 0.05, height: 0.02, at: [x, 0, z], color: index % 2 ? ARCADE_COLORS.dot : ARCADE_COLORS.dotTwo })),
+      // The claw machine: what it stands on, with the flap a toy would come out of, its back, its posts and its roof.
+      ...arcadeAt(ARCADE_CLAW, [
+        { shape: "box", size: [0.86, 0.5, 0.7], round: 0.06, at: [0, 0.25, 0], color: ARCADE_COLORS.pink },
+        { shape: "box", size: [0.36, 0.25, 0.03], round: 0.014, corner: 0.05, at: [0.16, 0.25, 0.345], color: ARCADE_COLORS.post },
+        { shape: "box", size: [0.28, 0.17, 0.03], round: 0.014, corner: 0.04, at: [0.16, 0.25, 0.356], color: ARCADE_COLORS.hole },
+        { shape: "box", size: [0.82, 0.8, 0.04], round: 0.018, at: [0, 0.88, -0.32], color: ARCADE_COLORS.inside },
+        ...([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([x, z]): Part => ({ shape: "capsule", radius: 0.026, length: 0.76, at: [x * 0.395, 0.88, z * 0.315], color: ARCADE_COLORS.post })),
+        { shape: "box", size: [0.9, 0.13, 0.74], round: 0.05, at: [0, 1.32, 0], color: ARCADE_COLORS.pink },
+        // Its shelf.
+        { shape: "box", size: [0.24, 0.07, 0.5], round: 0.03, at: [0.49, 0.65, 0.04], color: ARCADE_COLORS.post },
+        { shape: "box", size: [0.12, 0.3, 0.36], round: 0.04, at: [0.44, 0.5, 0.04], color: ARCADE_COLORS.pinkDark },
+        // Its other toys.
+        ...arcadeToy([-0.27, 0.5, 0.17], ARCADE_COLORS.bear, arcadeRoundEars(ARCADE_COLORS.bear)),
+        ...arcadeToy([0.28, 0.48, 0.19], ARCADE_COLORS.duck, [{ shape: "sphere", radius: 0.035, stretch: [1.3, 0.6, 1], at: [0, 0.21, 0.11], color: ARCADE_COLORS.beak }]),
+        ...arcadeToy([-0.12, 0.56, -0.14], ARCADE_COLORS.frog, arcadeRoundEars(ARCADE_COLORS.frog)),
+        ...arcadeToy([0.2, 0.54, -0.14], ARCADE_COLORS.rose, arcadeRoundEars(ARCADE_COLORS.rose)),
+      ]),
+      // The moles' machine: a low chest with three holes in its top, and a board behind.
+      ...arcadeAt(ARCADE_MOLES, [
+        { shape: "box", size: [0.86, 0.54, 0.62], round: 0.07, at: [0, 0.27, 0], color: ARCADE_COLORS.teal },
+        { shape: "box", size: [0.92, 0.07, 0.68], round: 0.03, at: [0, 0.565, 0], color: ARCADE_COLORS.top },
+        { shape: "box", size: [0.76, 0.62, 0.07], round: 0.03, corner: 0.03, at: [-0.02, 0.86, -0.3], color: ARCADE_COLORS.tealDark },
+      ]),
+      ...Object.values(ARCADE_HOLES).flatMap(([x, y, z]): Part[] => [
+        { shape: "cylinder", radius: 0.105, height: 0.012, at: [x, y, z], color: ARCADE_COLORS.hole },
+        { shape: "torus", radius: 0.108, tube: 0.018, at: [x, y + 0.004, z], turn: [90, 0, 0], color: ARCADE_COLORS.pink },
+      ]),
+      ...ARCADE_LIGHTS,
+    ],
+  },
+  wears: [],
+  things: {
+    claw: ARCADE_GRABBER,
+    stick: ARCADE_JOYSTICK,
+    bunny: ARCADE_BUNNY,
+    hammer: ARCADE_HAMMER,
+    moleOne: ARCADE_MOLE,
+    moleTwo: ARCADE_MOLE,
+    moleThree: ARCADE_MOLE,
+    moleHammer: ARCADE_HAMMER,
+    stars: ARCADE_STARS,
+    cover: COVER,
+    rim: ARCADE_RIM,
+  },
+  ofCloud: ["cover", "rim"],
+  // At the claw machine: he leans whichever way the claw goes, all of him. Down it goes, and up again with nothing.
+  plain: {
+    clip: "playClaw",
+    seconds: 5.2,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 4.2, face: "bored" },
+      { at: 4.9, face: "excited" },
+    ],
+    him: [arcadeHim(0, ARCADE_HIM.claw)],
+    things: {
+      ...ARCADE_STILL,
+      claw: [arcadeClaw(0, 0, 1), arcadeClaw(0.15, 0, 1), arcadeClaw(0.9, -0.22, 1), arcadeClaw(1.2, -0.22, 1), arcadeClaw(2.1, 0.22, 1), arcadeClaw(2.4, 0.22, 1), arcadeClaw(2.9, 0.1, 1), arcadeClaw(3.05, 0.1, 1), arcadeClaw(3.5, 0.1, 0.15), arcadeClaw(3.7, 0.1, 0.15, 0), arcadeClaw(4.3, 0.1, 1, 0), arcadeClaw(4.6, 0.1, 1), arcadeClaw(5.2, 0, 1)],
+      stick: [arcadeStick(0, 0), arcadeStick(0.25, -26), arcadeStick(0.9, -26), arcadeStick(1.2, 0), arcadeStick(1.4, 26), arcadeStick(2.35, 26), arcadeStick(2.9, 0)],
+      // Somebody's waiting for him over there.
+      moleTwo: arcadeMole("moleTwo", [[2.5, 4]]),
+    },
+  },
+  gags: {
+    // The claw has the rabbit! He's dancing already, with his back to it.
+    dancesTooSoon: {
+      clip: "dancesTooSoon",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "excited" },
+        { at: 2.4, face: "smug" },
+        { at: 4.9, face: "excited" },
+        { at: 6.25, face: "bored" },
+      ],
+      him: [arcadeHim(0, ARCADE_HIM.claw), arcadeHim(1.95, ARCADE_HIM.claw), arcadeHim(2.35, 8, ARCADE_DANCES), arcadeHim(5.45, 8, ARCADE_DANCES), arcadeHim(5.85, ARCADE_HIM.claw)],
+      things: {
+        ...ARCADE_STILL,
+        claw: [arcadeClaw(0, 0, 1), arcadeClaw(0.15, 0.04, 1), arcadeClaw(0.55, 0.04, 0.1), arcadeClaw(0.8, 0.04, 0.1, 0), arcadeClaw(1.6, 0.04, 1, 0), arcadeClaw(2.6, 0.04, 1, 0), arcadeClaw(4.1, 0.2, 1, 0), arcadeClaw(4.2, 0.2, 1, 1.15), arcadeClaw(7, 0.2, 1), arcadeClaw(7.7, 0, 1)],
+        stick: [arcadeStick(0, 0), arcadeStick(8, 0)],
+        bunny: [
+          { at: 0, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] },
+          { at: 0.8, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] },
+          { at: 1.6, on: "set", to: [ARCADE_BUNNY_AT[0], ARCADE_BUNNY_AT[1] + 0.243, 0.1], turn: [0, 14, 0] },
+          { at: 2, on: "set", to: [ARCADE_BUNNY_AT[0], ARCADE_BUNNY_AT[1] + 0.243, 0.1], turn: [0, 14, 5] },
+          { at: 2.6, on: "set", to: [ARCADE_BUNNY_AT[0], ARCADE_BUNNY_AT[1] + 0.243, 0.1], turn: [0, 14, -6] },
+          { at: 4.1, on: "set", to: [ARCADE_BUNNY_AT[0] + 0.16, ARCADE_BUNNY_AT[1] + 0.243, 0.1], turn: [0, 14, 0] },
+          { at: 4.4, on: "set", to: [ARCADE_BUNNY_AT[0] + 0.1, ARCADE_BUNNY_AT[1], 0.14], turn: [0, 14, 30], size: [1.12, 0.85, 1.12], by: "down" },
+          { at: 4.6, on: "set", to: [ARCADE_BUNNY_AT[0] + 0.06, ARCADE_BUNNY_AT[1] + 0.06, 0.14], turn: [0, 14, 10] },
+          { at: 4.8, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0], by: "down" },
+        ],
+      },
+    },
+    // Left! Right! Further! He leans so far that the joystick comes off. Nobody saw that.
+    stickComesOff: {
+      clip: "stickComesOff",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "excited" },
+        { at: 2.25, face: "guilty" },
+        { at: 5.7, face: "smug" },
+        { at: 6.2, face: "guilty" },
+        { at: 7.2, face: "excited" },
+      ],
+      // He turns to us a little with what he has there.
+      him: [arcadeHim(0, ARCADE_HIM.claw), arcadeHim(2.3, ARCADE_HIM.claw), arcadeHim(2.8, -18), arcadeHim(4.85, -18), arcadeHim(5.2, ARCADE_HIM.claw)],
+      things: {
+        ...ARCADE_STILL,
+        claw: [arcadeClaw(0, 0, 1), arcadeClaw(0.7, -0.22, 1), arcadeClaw(0.9, -0.22, 1), arcadeClaw(2, 0.24, 1), arcadeClaw(7.1, 0.24, 1), arcadeClaw(7.8, 0, 1)],
+        stick: [
+          arcadeStick(0, 0), arcadeStick(0.2, -26), arcadeStick(0.8, -26), arcadeStick(1.1, 26), arcadeStick(2.1, 38),
+          { at: 2.12, on: "left", to: [0.02, -0.13, 0.03], turn: [0, 0, -38] },
+          { at: 2.6, on: "left", to: [0.02, -0.13, 0.03], turn: [0, 0, 10] },
+          { at: 3.3, on: "left", to: [0.02, -0.13, 0.03], turn: [0, 0, 0] },
+          { at: 5.2, on: "left", to: [0.02, -0.13, 0.03], turn: [0, 0, 0] },
+          arcadeStick(5.45, 0), arcadeStick(6.05, 0), arcadeStick(6.35, 74), arcadeStick(6.43, 66), arcadeStick(6.5, 74), arcadeStick(6.85, 74), arcadeStick(7.1, 0),
+        ],
+      },
+    },
+    // One mole, two moles... where have they gone? One of them has a hammer of its own.
+    moleHitsBack: {
+      clip: "moleHitsBack",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "excited" },
+        { at: 3, face: "bored" },
+        { at: 4.36, face: "asleep" },
+        { at: 5.5, face: "oneEye" },
+        { at: 6.5, face: "bored" },
+        { at: 7.4, face: "excited" },
+      ],
+      him: [arcadeHim(0, ARCADE_HIM.claw), arcadeHim(0.2, ARCADE_HIM.claw), arcadeHim(0.7, ARCADE_HIM.moles), arcadeHim(6.9, ARCADE_HIM.moles), arcadeHim(7.45, ARCADE_HIM.claw)],
+      things: {
+        ...ARCADE_STILL,
+        claw: [arcadeClaw(0, 0, 1)],
+        stick: [arcadeStick(0, 0)],
+        hammer: [
+          ARCADE_HAMMER_AT,
+          { ...ARCADE_HAMMER_AT, at: 0.85 },
+          { at: 0.98, on: "right", to: [0, 0, 0], turn: [0, 0, -95] },
+          { at: 1.15, on: "right", to: [0, 0, 0], turn: [0, 0, -40] },
+          { at: 1.4, on: "right", to: [0, 0, 0], turn: [0, 0, 35] },
+          { at: 1.55, on: "right", to: [0, 0, 0], turn: [10, 0, -84], by: "down" },
+          { at: 1.7, on: "right", to: [0, 0, 0], turn: [10, 0, -80] },
+          { at: 2, on: "right", to: [0, 0, 0], turn: [0, 0, 30] },
+          { at: 2.2, on: "right", to: [0, 0, 0], turn: [0, 0, 35] },
+          { at: 2.35, on: "right", to: [0, 0, 0], turn: [0, 0, -84], by: "down" },
+          { at: 2.5, on: "right", to: [0, 0, 0], turn: [0, 0, -80] },
+          { at: 3, on: "right", to: [0, 0, 0], turn: [0, 0, 30] },
+          { at: 4.35, on: "right", to: [0, 0, 0], turn: [0, 0, 30] },
+          { at: 4.85, on: "right", to: [0, 0, 0], turn: [0, 0, 165] },
+          { at: 6.2, on: "right", to: [0, 0, 0], turn: [0, 0, 165] },
+          { ...ARCADE_HAMMER_AT, at: 6.6, turn: [0, 0, 180] },
+        ],
+        moleOne: [...arcadeMole("moleOne", [[1.15, 1.54]])],
+        moleTwo: [...arcadeMole("moleTwo", [[1.95, 2.34], [3.35, 4.75, 0.12]])],
+        moleThree: [...arcadeMole("moleThree", [[4.5, 5.6]])],
+        moleHammer: [
+          { at: 3.35, on: "set", to: [0.84, 0.45, 0.04], turn: [0, 0, 0], size: NONE },
+          { at: 3.6, on: "set", to: [0.84, 0.78, 0.04], turn: [0, 0, -20], size: [0.9, 0.9, 0.9] },
+          { at: 4.05, on: "set", to: [0.84, 0.8, 0.04], turn: [0, 0, -38], size: [0.9, 0.9, 0.9] },
+          { at: 4.22, on: "set", to: [0.84, 0.8, 0.04], turn: [0, 0, -42], size: [0.9, 0.9, 0.9] },
+          { at: 4.36, on: "set", to: [0.76, 0.9, 0.04], turn: [0, 0, 58], size: [0.9, 0.9, 0.9], by: "down" },
+          { at: 4.6, on: "set", to: [0.78, 0.86, 0.04], turn: [0, 0, 40], size: [0.9, 0.9, 0.9] },
+          { at: 4.75, on: "set", to: [0.8, 0.78, 0.04], turn: [0, 0, 0], size: [0.9, 0.9, 0.9] },
+          { at: 4.87, on: "set", to: [0.86, 0.42, -0.02], turn: [0, 0, 0], size: NONE },
+        ],
+        stars: [
+          { at: 4.36, on: "head", to: [0, 0.5, 0], size: NONE },
+          { at: 4.5, on: "head", to: [0, 0.56, 0], turn: [0, 40, 0] },
+          ...[1, 2, 3, 4, 5].map((step): CloudKey => ({ at: 4.5 + step * 0.35, on: "head", to: [0, 0.56, 0], turn: [0, 40 + step * 110, 0], by: "evenly" })),
+          { at: 6.5, on: "head", to: [0, 0.56, 0], turn: [0, 680, 0], size: NONE },
+        ],
+      },
+    },
+    // The rabbit at the joystick, and him in with the toys. It very nearly wins him.
+    swapsPlaces: {
+      clip: "swapsPlaces",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "excited" },
+        { at: 0.5, face: "bored" },
+        { at: 1.1, face: "guilty" },
+        { at: 1.7, face: "excited" },
+        { at: 3.6, face: "guilty" },
+        { at: 4.5, face: "excited" },
+        { at: 5.5, face: "bored" },
+        { at: 7.4, face: "excited" },
+      ],
+      him: [arcadeHim(0, ARCADE_HIM.claw), arcadeHim(1.79, ARCADE_HIM.claw), { ...arcadeHim(1.8, 6, [ARCADE_CLAW[0], -0.46, 0]), by: "jump" }, arcadeHim(4.3, 6, [ARCADE_CLAW[0], -0.46, 0]), arcadeHim(5, 6, [ARCADE_CLAW[0], -0.35, 0]), arcadeHim(5.3, 6, [ARCADE_CLAW[0], -0.35, 0]), { ...arcadeHim(5.45, 6, [ARCADE_CLAW[0], -0.47, 0]), by: "down" }, arcadeHim(5.6, 6, [ARCADE_CLAW[0], -0.44, 0]), arcadeHim(5.75, 6, [ARCADE_CLAW[0], -0.46, 0]), arcadeHim(6.79, 6, [ARCADE_CLAW[0], -0.46, 0]), { ...arcadeHim(6.8, ARCADE_HIM.claw), by: "jump" }],
+      things: {
+        ...ARCADE_STILL,
+        cover: [...cover(1.4), ...cover(6.4)].map((key): CloudKey => ({ ...key, to: [-0.32, 0.8, 1.7] })),
+        claw: [arcadeClaw(0, 0, 1), arcadeClaw(1.79, 0, 1), arcadeClaw(1.8, 0.2, 1.1, 1.6, "jump"), arcadeClaw(2.6, 0.2, 1.1, 1.6), arcadeClaw(3.1, -0.16, 1.1, 1.6), arcadeClaw(3.5, 0, 1.1, 1.6), arcadeClaw(3.7, 0, 1.1, 1.6), arcadeClaw(4.1, 0, 0.75, 1.6), arcadeClaw(4.3, 0, 0.75, 1), arcadeClaw(5, 0, 1.15, 1), arcadeClaw(5.3, 0, 1.15, 1.6), arcadeClaw(6.79, 0, 1.1, 1.6), arcadeClaw(6.8, 0, 1, 1, "jump")],
+        stick: [arcadeStick(0, 0), arcadeStick(2.4, 0), arcadeStick(2.65, -26), arcadeStick(3, -26), arcadeStick(3.2, 24), arcadeStick(3.5, 0)],
+        bunny: [
+          { at: 0, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] },
+          { at: 1.79, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] },
+          ...([[1.8, 0], [2.4, 0], [2.65, 14], [3, 14], [3.2, -14], [3.5, 0], [4.3, 0], [4.5, -5], [4.7, 5], [4.9, -5], [5.1, 5], [5.3, 0], [5.5, 0]] as const).map(([at, over], index): CloudKey => ({ at, on: "set", to: [-0.2, 0.63, 0.1], turn: [0, -38, over], size: [1.75, 1.75, 1.75], ...(index === 0 && { by: "jump" as const }) })),
+          { at: 5.8, on: "set", to: [-0.2, 0.63, 0.1], turn: [0, 20, 0], size: [1.75, 1.75, 1.75] },
+          { at: 6.79, on: "set", to: [-0.2, 0.63, 0.1], turn: [0, 20, 0], size: [1.75, 1.75, 1.75] },
+          { at: 6.8, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0], by: "jump" },
+        ],
+      },
+    },
+  },
+};
+
 /** What's in the cloud while he's out, by what he's out for. Nothing here: no cloud. */
-const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET, shoppingSpree: SPREE_SHOP };
+const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET, shoppingSpree: SPREE_SHOP, arcadeTrip: ARCADE };
 
 /**
  * The cloud he's in while he's out (scene/cloud.ts): a little stage of its
@@ -11675,6 +12051,12 @@ const CHARACTERS = {
         lateReflection: "stand",
         lostInCoat: "stand",
         coolShades: "stand",
+        // In the cloud while he's at the arcade (blender/gag_clips_out_arcade.py).
+        playClaw: "stand",
+        dancesTooSoon: "stand",
+        stickComesOff: "stand",
+        moleHitsBack: "stand",
+        swapsPlaces: "stand",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "stand",
         rugSweep: "stand",
@@ -11838,6 +12220,12 @@ const CHARACTERS = {
         lateReflection: "lateReflection",
         lostInCoat: "lostInCoat",
         coolShades: "coolShades",
+        // In the cloud while he's at the arcade (blender/gag_clips_out_arcade.py).
+        playClaw: "playClaw",
+        dancesTooSoon: "dancesTooSoon",
+        stickComesOff: "stickComesOff",
+        moleHitsBack: "moleHitsBack",
+        swapsPlaces: "swapsPlaces",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "mopDance",
         rugSweep: "rugSweep",

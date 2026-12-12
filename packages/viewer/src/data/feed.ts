@@ -40,9 +40,10 @@ export interface WorldUpdate {
    */
   readonly backlog?: readonly LogEntry[];
   /**
-   * Only on the first update, when the source knows it: how his needs went
-   * over the day before, oldest first, for their graphs. The mock does; the
-   * server doesn't send it, so there they fill in as the page is watched.
+   * Only on the first update after connecting, when the source knows it: how
+   * his needs went over the day before, oldest first, for their graphs. A
+   * world server that has only just started keeping them knows less of the
+   * day, or nothing; then the graphs fill in as the page is watched.
    */
   readonly needsBefore?: readonly NeedSample[];
   /**

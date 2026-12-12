@@ -53,7 +53,7 @@
 A slider to go back over the last 24 game hours; the page opens on now. Design: `plans/2026-12-12-look-back-design.md`. Three parts:
 
 - [x] **1. The server remembers the day** (waiting for review): it keeps the world at every step, sends it to each viewer who connects, and keeps it through a restart. The page doesn't use it yet, so nothing looks different. It only goes back to when this server first runs.
-- [ ] **2. The viewer can show any moment.** Waits for `viewer-need-graphs` to be merged: both change the same files. The server's `past` can also fill the need graphs of a live page, which start empty today.
+- [ ] **2. The viewer can show any moment.** The server's `past` already fills the need graphs of a live page (branch `live-need-graphs`).
 - [ ] **3. The slider.**
 
 ## Current step
@@ -238,7 +238,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Review: no problems; added tests for falling back to the placeholder (no file, no answer, a file missing a piece) and that each piece hangs from her body.
 
 - The display along the top (2026-12-12), in place of the first stats panel:
-  - Top left, how Mando is: food, energy, cleanliness and fun, each a little picture with a bar. A full bar is always good. Click one, or point at it, for its number, how he feels about it, and a graph of the last 24 game hours (the made-up day opens with the day before; with a live world it starts empty and fills in).
+  - Top left, how Mando is: food, energy, cleanliness and fun, each a little picture with a bar. A full bar is always good. Click one, or point at it, for its number, how he feels about it, and a graph of the last 24 game hours (already there as the page opens, as far back as the server has kept it).
   - Top right, his followers and coins. A change floats off them ("+15").
   - The bars turn yellow when he starts to feel a need and coral when it's bad, at the design's thresholds, and the picture of a bad one rocks.
   - With `?stats` in the address, one slim line at the bottom left for the author: what he's doing and until when, belief, unposted videos, mess, shifts today, Kimi's points, fortune, weeks survived, evictions, and fridge meals. Visitors don't see it.

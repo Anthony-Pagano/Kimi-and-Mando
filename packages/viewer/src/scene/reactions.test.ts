@@ -57,6 +57,15 @@ describe("the furniture's reactions", () => {
     }
   });
 
+  it("leave his pillow on the bed, and put it back if a gag had it out of sight", () => {
+    const pillow = piece("bed.pillow");
+    reactions.show({});
+    expect(pillow.visible).toBe(true);
+    pillow.visible = false;
+    reactions.show({});
+    expect(pillow.visible).toBe(true);
+  });
+
   it("light a glowing piece by their amount, and let it go dark again", () => {
     settleOn({ ringLight: 1 });
     const full = glowOf("ringLight.ring");

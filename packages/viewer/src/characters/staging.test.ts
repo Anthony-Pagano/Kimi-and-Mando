@@ -166,8 +166,10 @@ describe("where Kimi works", () => {
   it("is in plain sight of the audience at every spot, with nothing in front of her", () => {
     for (const [name, spot] of Object.entries(VISUALS.characters.kimiSpots)) {
       const up = spot.up ?? VISUALS.characters.kimi.flyHeight;
+      // She's by his pillow only while he's out, and his blanket is only there while he sleeps.
+      const fine = name === "byPillow" ? [undefined, "blanket"] : [undefined];
       // Her belly and her head.
-      for (const height of [0.13, 0.3]) expect(hiddenBy(spot.at[0], up + height, spot.at[1]), name).toBeUndefined();
+      for (const height of [0.13, 0.3]) expect(fine, name).toContain(hiddenBy(spot.at[0], up + height, spot.at[1]));
     }
   });
 
@@ -212,9 +214,9 @@ describe("the doors", () => {
     /** Walks him to what he's doing next, and checks every door all the way there. */
     const walk = (location: WorldState["mando"]["location"], action: NonNullable<WorldState["mando"]["activity"]>["action"] | null): void => {
       director.apply(going(location, action));
-      // Till he's out, or has been in one place for longer than his stop at the fridge.
+      // Till he's out, or has been in one place for longer than his stop at the fridge, with a gag of his there.
       const last = new Vector3();
-      for (let still = 0; still < 2; still = director.mando.root.position.distanceTo(last) < 1e-6 ? still + FRAME : 0) {
+      for (let still = 0; still < 12; still = director.mando.root.position.distanceTo(last) < 1e-6 ? still + FRAME : 0) {
         last.copy(director.mando.root.position);
         director.tick(FRAME);
         const { x, z } = director.mando.root.position;

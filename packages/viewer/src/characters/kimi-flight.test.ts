@@ -38,11 +38,13 @@ function run(director: Director, seconds: number, each?: () => void): void {
     each?.();
   }
 }
+/** The real config without the gags at home: this is about her actions themselves, and a gag changes what she does for a moment. */
+const PLAIN = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {}, kimiHome: {} } };
 // One home for every page, as building one takes a while. Each page starts with everything in it off.
 const apartment = createApartment(VISUALS);
 /** A page opened on this, a moment later. */
 function opened(ask: Ask): Director {
-  const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+  const director = createDirector(apartment, PLAIN, { random: () => 0.5 });
   show(director, ask);
   run(director, 2);
   return director;
@@ -102,10 +104,10 @@ describe("the four ways Kimi talks to him", () => {
         show(director, { mando, kimi });
         run(director, 1);
         const beside = director.kimi.root.position.clone().sub(headOf(director));
-        // Low down beside his camera, its light keeps her a little further out.
+        // Beside his camera, its light keeps her a little further out.
         const further = beside.x * direction[0] + beside.z * direction[2] - distance;
         expect(further, `${kimi}, ${mando[1]}`).toBeGreaterThan(-0.05);
-        expect(further, `${kimi}, ${mando[1]}`).toBeLessThan(kimi === "bringUpPastFailures" ? 0.2 : 0.05);
+        expect(further, `${kimi}, ${mando[1]}`).toBeLessThan(mando[1] === "filmContent" ? 0.2 : 0.05);
         expect(Math.abs(beside.x * direction[2] - beside.z * direction[0]), `${kimi}, ${mando[1]}`).toBeLessThan(0.05);
       }
     }
@@ -219,13 +221,13 @@ describe("the four ways Kimi talks to him", () => {
             hidden += 1;
             return;
           }
-          director.group.updateMatrixWorld(true);
+          const head = headOf(director);
           // A net of points over the sheet, as far as it's unrolled.
           for (const across of [-0.13, 0, 0.13]) {
             for (let down = 0.02; down < 0.65; down += 0.07) {
               const point = list.localToWorld(new Vector3(across, -down, 0));
               for (const [name, box] of solid) if (box.containsPoint(point)) through.add(`${mando.join(" ")}: ${name}`);
-              if (point.distanceTo(headOf(director)) < 0.27) through.add(`${mando.join(" ")}: his head`);
+              if (point.distanceTo(head) < 0.27) through.add(`${mando.join(" ")}: his head`);
             }
           }
         });
@@ -235,7 +237,7 @@ describe("the four ways Kimi talks to him", () => {
       }
       expect([...through], `after ${before}`).toEqual([]);
     }
-  }, 60_000);
+  }, 180_000);
 
   it("never has the list in front of the ring light while he films", () => {
     const director = opened({ mando: ["bedroom", "filmContent"], kimi: "bringUpPastFailures" });

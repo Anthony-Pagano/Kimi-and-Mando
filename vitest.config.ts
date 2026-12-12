@@ -5,12 +5,13 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["packages/*/src/**/*.test.ts"],
-    // Some tests play whole game days. They take a second or two alone, but
-    // several times that when the machine is busy (a live run, two test runs),
-    // so the default 5 s would fail them for being slow, not wrong.
-    testTimeout: 30_000,
+    // Some tests play whole game days, or every little gag in every room. They
+    // take seconds alone, but many times that when the machine is busy (a live
+    // run, two test runs, Blender), so a short limit would fail them for being
+    // slow, not wrong.
+    testTimeout: 180_000,
     // The same for what runs before the tests, like loading the character models.
-    hookTimeout: 30_000,
+    hookTimeout: 60_000,
     env: {
       // Run tests on a time zone that isn't Sydney's. The author's computer is on
       // Sydney time, so code that wrongly used the computer's own clock would

@@ -36,13 +36,14 @@ export function addWhoCard(container: HTMLElement, { visuals, storage, covered }
   card.className = "who-card";
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-labelledby", "who-title");
-  card.setAttribute("aria-describedby", "who-words");
+  card.setAttribute("aria-describedby", "who-words who-both");
   const people = (["mando", "kimi"] as const).map((who) => `<li class="${who}">${FACES[who]}<div><h3>${NAMES[who]}</h3><p>${WHO[who]}</p></div></li>`);
-  card.innerHTML = `<h2 id="who-title">${TITLE}</h2><div id="who-words"><p class="goal"><strong>Goal:</strong> ${visuals.stats.rent.coins} coins of rent by Monday, or eviction.</p><ul>${people.join("")}</ul><p class="both">${BOTH}</p></div>`;
+  card.innerHTML = `<h2 id="who-title">${TITLE}</h2><div id="who-words"><p class="goal"><strong>Goal:</strong> ${visuals.stats.rent.coins} coins of rent by Monday, or eviction.</p><ul>${people.join("")}</ul></div><footer><p id="who-both">${BOTH}</p></footer>`;
   const close = page.createElement("button");
   close.type = "button";
   close.textContent = "Got it";
-  card.append(close);
+  // Outside the words, so it's always in sight, even where those have to scroll.
+  card.querySelector("footer")!.append(close);
 
   const reopen = page.createElement("button");
   reopen.type = "button";

@@ -20,6 +20,8 @@ function setUp() {
   /** In how many seconds they'll be out of the home. */
   const leavesIn = { mando: Infinity, kimi: Infinity };
   const heard: string[] = [];
+  /** Whether the stage has been told there's something to read. */
+  const words = { up: false };
   /** The same lines, each with how long it shows and the action it was said with. */
   const lines: { readonly seconds: number; readonly action: string }[] = [];
   const characters = {
@@ -31,6 +33,7 @@ function setUp() {
       heard.push(who);
       lines.push({ seconds, action });
     },
+    wordsUp: (up: boolean) => void (words.up = up),
   };
   characters.kimi.root.position.set(0.5, 1.2, 0);
   const clicks: string[] = [];
@@ -42,7 +45,7 @@ function setUp() {
   const part = (who: "mando" | "kimi", kind: string): HTMLElement => element(who).querySelector(`.bubble.${kind}`)!;
   /** Everything open over someone's head, as text. */
   const open = (who: "mando" | "kimi"): string[] => [...element(who).querySelectorAll<HTMLElement>(".bubble")].filter((each) => !each.hidden).map((each) => each.textContent!);
-  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leavesIn, heard, lines };
+  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leavesIn, heard, lines, words };
 }
 /** How long each stays up. */
 const reading = (text: string): number => readingSeconds(text.length, VISUALS);
@@ -58,6 +61,22 @@ describe("the bubbles", () => {
     expect(part("mando", "speech").textContent).toBe("<script>alert(1)</script>");
     expect(part("mando", "speech").querySelector("script")).toBeNull();
     expect(part("mando", "speech").hidden).toBe(false);
+  });
+
+  it("tell the stage while there's something to read, from the moment it comes", () => {
+    const { bubbles, words, characters } = setUp();
+    bubbles.tick(1);
+    expect(words.up).toBe(false);
+    bubbles.show([kimiTurn(1, "hers", "Rent!", "aloud")]);
+    expect(words.up).toBe(true);
+    bubbles.tick(reading("hers"));
+    expect(words.up).toBe(true);
+    bubbles.tick(reading("Rent!"));
+    expect(words.up).toBe(false);
+    // Nobody sees what he thinks while he's out.
+    characters.mando.root.visible = false;
+    bubbles.show([mandoTurn(2, "Nap time.")]);
+    expect(words.up).toBe(false);
   });
 
   it("only shows each character's latest turn, in their own bubbles", () => {
@@ -388,16 +407,56 @@ describe("the bubbles", () => {
     };
     const shifts = (): number[][] => stacks.map((stack) => stack.style.transform.match(/-?[\d.]+/g)!.map(Number));
     size(100);
-    bubbles.fit(camera, { width: 600, height: 600 });
+    bubbles.fit(camera, { width: 1000, height: 600 });
     expect(shifts()[0]).toEqual([0, 0]);
     // Taller than the half of the window above their heads.
     size(380);
-    bubbles.fit(camera, { width: 600, height: 600 });
+    // They slide there.
+    bubbles.tick(1 / 60);
+    bubbles.fit(camera, { width: 1000, height: 600 });
+    expect(shifts()[0]![1]).toBeGreaterThan(1);
+    expect(shifts()[0]![1]).toBeLessThan(30);
+    bubbles.tick(1.5);
+    bubbles.fit(camera, { width: 1000, height: 600 });
     const [his, hers] = shifts();
     expect(his![0]).toBeLessThan(-10);
     expect(his![1]).toBeCloseTo(88, 0);
     expect(hers![0]).toBeGreaterThan(10);
     expect(hers![1]).toBeGreaterThan(50);
+    expect(stacks[0]!.style.pointerEvents).toBe("");
+    // So low and narrow a window that his can only be over the needs: those get the pointer.
+    bubbles.fit(camera, { width: 320, height: 420 });
+    expect(stacks[0]!.style.pointerEvents).toBe("none");
+  });
+
+  it("has hers grow away from the cloud he's in, if she's beside it, and back to her own side the next time", () => {
+    const { bubbles, characters, element, anchor } = setUp();
+    const stack = element("kimi").querySelector<HTMLElement>(".bubble-stack")!;
+    Object.defineProperty(stack, "offsetWidth", { value: 240, configurable: true });
+    Object.defineProperty(stack, "offsetHeight", { value: 60, configurable: true });
+    const window = { width: 1440, height: 810 };
+    const sides: (string | undefined)[] = [];
+    bubbles.show([kimiTurn(1, "Off to work.")]);
+    bubbles.tick(0);
+    // She's right in the middle of the window, just left of the cloud.
+    const camera = new PerspectiveCamera(40, window.width / window.height, 0.1, 100);
+    const { x, y } = anchor("kimi").position;
+    camera.position.set(x, y, 5);
+    camera.lookAt(x, y, 0);
+    const fit = (out: boolean): void => {
+      characters.mando.root.visible = !out;
+      bubbles.fit(camera, window);
+      sides.push(element("kimi").dataset.grows);
+    };
+    fit(true);
+    // He's home while it's still up: it stays where it is.
+    fit(false);
+    bubbles.tick(60);
+    bubbles.show([kimiTurn(2, "There you are.")]);
+    bubbles.tick(0);
+    fit(false);
+    expect(sides).toEqual(["left", "left", "right"]);
+    expect(element("mando").dataset.grows).toBe("left");
   });
 });
 

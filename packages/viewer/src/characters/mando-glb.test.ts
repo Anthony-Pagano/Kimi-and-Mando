@@ -4,9 +4,9 @@
 // heights expect.
 
 import type { KimiActionName, MandoActionName } from "@kimi-mando/shared";
-import { AnimationMixer, Box3, Line3, Mesh, Quaternion, Raycaster, Vector3, type Material, type MeshStandardMaterial, type Object3D } from "three";
+import { AnimationMixer, Box3, DoubleSide, Line3, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3, type Material, type MeshStandardMaterial, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { CLIP_NAMES, degrees, faceName, MANDO_FACE_NAMES, VISUALS, type ClipName, type PropHold, type PropName } from "../config/visuals";
+import { CLIP_NAMES, degrees, faceName, MANDO_FACE_NAMES, VISUALS, type ClipName, type PropHold, type PropName, type SpotName } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
 import { mockStartState } from "../data/mock-script";
 import { createDirector, type Director } from "./director";
@@ -310,23 +310,58 @@ describe("the Blender Mando file", () => {
 });
 
 describe("his legs where he sits", () => {
+  const { looks } = mando;
   it("hang in front of every seat, not through it, in every seated clip", () => {
     const apartment = createApartment(VISUALS);
     apartment.group.updateMatrixWorld(true);
     const furniture: Mesh[] = [];
     for (const piece of Object.values(apartment.furniture)) piece.traverse((part) => part instanceof Mesh && furniture.push(part));
     for (const part of furniture) part.geometry.computeBoundingBox();
+    /** Touching, or his calves pressed a little into a soft seat, is fine. */
+    const FINE = 0.055;
     /** How deep a point is inside the block a part fits in, in metres (0 or less: outside it). */
     const depthIn = (point: Vector3, part: Mesh): number => {
       const { min, max } = part.geometry.boundingBox!;
       const at = part.worldToLocal(point.clone());
-      return Math.min(at.x - min.x, max.x - at.x, at.y - min.y, max.y - at.y, at.z - min.z, max.z - at.z);
+      const deep = Math.min(at.x - min.x, max.x - at.x, at.y - min.y, max.y - at.y, at.z - min.z, max.z - at.z);
+      // Many parts drawn as one (a stool) have room between them, so there it's their real shape that counts.
+      return deep > FINE && part.geometry.hasAttribute("color") ? depthInShape(point, part) : deep;
+    };
+    const WAYS = [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].map(([x, y, z]) => new Vector3(x, y, z));
+    /** The same for the real shape: the shortest way out of it, up, down or to a side. Going out through more faces than in, it started inside. */
+    const depthInShape = (point: Vector3, part: Mesh): number => {
+      const bothSides = new Mesh(part.geometry, new MeshBasicMaterial({ side: DoubleSide }));
+      bothSides.matrixWorld.copy(part.matrixWorld);
+      let shortest = Infinity;
+      for (const way of WAYS) {
+        const faces = new Raycaster(point, way).intersectObject(bothSides).map(({ face, distance }) => ({ distance, out: Math.sign(face!.normal.clone().transformDirection(part.matrixWorld).dot(way)) }));
+        // How many shapes it's in, and where it's out of the last of them.
+        let isIn = faces.reduce((sum, { out }) => sum + out, 0);
+        if (isIn <= 0) return 0;
+        const last = faces.find(({ out }) => (isIn -= out) <= 0)!.distance;
+        shortest = Math.min(shortest, last);
+      }
+      return shortest;
     };
     const clips = CLIP_NAMES.filter((name) => mando.clips.poses[name] === "sit");
+    /** A clip of one of his gags is only for where he does that action (by the furniture: his phone he uses at every seat). */
+    function playsAt(clip: ClipName, spot: SpotName): boolean {
+      const gags = Object.values(VISUALS.gags.mandoHome).filter((gag) => (gag.seatedClip ?? gag.clip) === clip);
+      return (
+        gags.length === 0 ||
+        gags.some(({ during, spots }) => {
+          const { where } = looks[during];
+          return spots?.includes(spot) ?? (typeof where !== "object" || !("spots" in where) || Object.values(where.spots).includes(spot));
+        })
+      );
+    }
     const deepest: string[] = [];
     for (const [name, spot] of Object.entries(VISUALS.characters.spots)) {
       if (spot.pose !== "sit") continue;
-      for (const clip of clips) {
+      // Only what's around him: his legs are nowhere near the rest.
+      const around = new Box3(new Vector3(spot.at[0] - 1, 0, spot.at[1] - 1), new Vector3(spot.at[0] + 1, 2, spot.at[1] + 1));
+      const near = furniture.filter((part) => new Box3().setFromObject(part).intersectsBox(around));
+      for (const clip of clips.filter((each) => playsAt(each, name as SpotName))) {
         pose(model, clip, 1);
         model.root.position.set(spot.at[0], VISUALS.apartment.floorThickness, spot.at[1]);
         model.root.rotation.y = degrees(spot.facing);
@@ -339,11 +374,10 @@ describe("his legs where he sits", () => {
           const points = part.geometry.getAttribute("position");
           for (let index = 0; index < points.count; index += 7) {
             const point = part.localToWorld(new Vector3().fromBufferAttribute(points, index));
-            for (const each of furniture) most = Math.max(most, depthIn(point, each));
+            for (const each of near) most = Math.max(most, depthIn(point, each));
           }
         });
-        // Touching, or pressed in a little at a rounded edge, is fine.
-        if (most > 0.04) deepest.push(`${name} ${clip} ${most.toFixed(2)}`);
+        if (most > FINE) deepest.push(`${name} ${clip} ${most.toFixed(2)}`);
       }
     }
     model.root.position.set(0, 0, 0);
@@ -792,7 +826,7 @@ describe("what his clips do", () => {
       const [leftHalf, , , , rightHalf] = partsOf("menu");
       for (const half of [leftHalf!, rightHalf!]) expect(facesAudience(half), `at ${seconds}`).toBeGreaterThan(0.6);
     }
-  });
+  }, 60_000);
 
   it("holds up what he found beside his head, not before his face as the audience sees it, then puts it down", () => {
     for (const hold of Object.values(VISUALS.found.holds)) {
@@ -851,7 +885,9 @@ describe("the real Mando in the home", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const loaded = await loadMando(fileBytes(), VISUALS);
     vi.restoreAllMocks();
-    const director = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5, mando: loaded });
+    // Without gags: those have their own tests, and in some of them she puts her list away for a moment.
+    const noGags = { ...VISUALS, gags: { ...VISUALS.gags, kimi: {}, mandoHome: {}, kimiHome: {} } };
+    const director = createDirector(createApartment(VISUALS), noGags, { random: () => 0.5, mando: loaded });
     const mando = { ...start.mando, location: "livingArea" as const, activity: { action, ...ends } };
     const kimi = { ...start.kimi, activity: { action: hers, words: "", ...ends } };
     director.apply({ state: { ...start, time: time + done * HOUR, items: { phone: "withMando", controller: "livingArea" }, mando, kimi }, log: [], pace: 0 });

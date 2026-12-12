@@ -10,6 +10,11 @@
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
 //   help=note,plan,contentIdea,cameraSetUp,workStuffLaidOut
 //   think=…&say=…    his bubbles, kimiThink=…&kimiSay=… hers
+//   gag=spinningDough  one gag, over and over, with a little of the action between: the
+//                    page puts him or her into the action (the room, the moment) it's
+//                    for. A wrong name lists them all
+//   before=livingArea  he comes to it from this room, so he's seen on his way, and at his stop
+//   seated           with mando=talkToKimi: he talks from the couch
 //   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost):
 //                    each time the action ends, or with still, on `studio.pop()`
 //   found=phone      the same for what he finds (or controller; with caught, he
@@ -32,6 +37,7 @@ import { findMando } from "../characters/load-mando";
 import { VISUALS } from "../config/visuals";
 import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { createBeach } from "../scene/beach";
 import { createNeonSign } from "../scene/neon-sign";
 import { createStage } from "../scene/create-stage";
 import { createDaylight } from "../scene/daylight";
@@ -42,16 +48,22 @@ import { warmUp } from "../scene/warm-up";
 import { createBubbles } from "../ui/bubbles";
 import { applyTheme } from "../ui/theme";
 import "../ui/ui.css";
-import { studioLog, studioPop, studioState } from "./studio-state";
+import { studioLog, studioPop, studioState, withGagsAction } from "./studio-state";
 
 declare global {
   interface Window {
-    /** For the screenshot script: moves everything on by game-free real seconds, then draws; and lets his phone burst out with the `pop` asked for. */
-    studio?: { advance(seconds: number): void; pop(): void; view(cam: readonly number[], look: readonly number[]): void };
+    /**
+     * For the screenshot script: moves everything on by game-free real seconds,
+     * then draws; the same until the gag asked for has been on for `into`
+     * seconds, the next time round if it's further than that already (false:
+     * it never came); says how long the one that's on lasts (0: none is); and lets his phone burst out with the
+     * `pop` asked for.
+     */
+    studio?: { advance(seconds: number): void; toGag(into?: number): boolean; gagSeconds(): number; pop(): void; view(cam: readonly number[], look: readonly number[]): void };
   }
 }
 
-const address = new URLSearchParams(location.search);
+const address = withGagsAction(new URLSearchParams(location.search));
 const still = address.has("still");
 const signOn = address.has("sign");
 
@@ -75,6 +87,7 @@ const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)])
 const director = createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
+const beach = createBeach(stage, VISUALS);
 const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
 /** The world as the sign shows it: none unless the address asks for it. */
@@ -93,10 +106,14 @@ function fit(): void {
 fit();
 window.addEventListener("resize", fit);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
+director.cloud.warmUp(renderer);
+const gag = address.get("gag");
+if (gag !== null) director.playGag(gag);
 
 function draw(): void {
   orbit.update();
   renderer.render(stage.scene, stage.camera);
+  director.cloud.draw(renderer, window.innerWidth, window.innerHeight);
   // Twice: bubbles have no size to fit by until they've been put on the page once.
   for (let pass = 0; pass < 2; pass++) {
     bubbles.fit(stage.camera, bubbleLayer.getSize());
@@ -107,6 +124,7 @@ function draw(): void {
 function tick(seconds: number): void {
   director.tick(seconds);
   daylight.show(director.time);
+  beach.show(daylight.at, seconds, { width: window.innerWidth, height: window.innerHeight }, director.cloud.there);
   sign.follow(signWorld, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
 }
@@ -114,6 +132,17 @@ function advance(seconds: number): void {
   const step = VISUALS.studio.stepSeconds;
   for (let done = 0; done < seconds; done += step) tick(step);
   draw();
+}
+function toGag(into = 0): boolean {
+  const { stepSeconds: step, gagWait } = VISUALS.studio;
+  let waited = 0;
+  const waitFor = (ready: () => boolean): void => {
+    for (; !ready() && waited < gagWait; waited += step) tick(step);
+  };
+  if (director.gag && director.gag.seconds > into + step) waitFor(() => !director.gag);
+  waitFor(() => director.gag !== null && director.gag.seconds >= into);
+  draw();
+  return waited < gagWait;
 }
 function view(cam: readonly number[], look: readonly number[]): void {
   stage.camera.position.set(cam[0]!, cam[1]!, cam[2]!);
@@ -124,26 +153,45 @@ function view(cam: readonly number[], look: readonly number[]): void {
 const numbers = (name: string): number[] | null => address.get(name)?.split(",").map(Number) ?? null;
 view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? orbit.target.toArray());
 
+/** Has him in the room he comes from first, if the address asks for that. */
+function comeFrom(): void {
+  if (!address.has("before")) return;
+  const before = new URLSearchParams(address);
+  before.delete("mando");
+  before.set("room", address.get("before")!);
+  director.apply({ state: studioState(before), log: [] });
+}
+// On the couch already as he starts talking.
+if (address.has("seated")) {
+  const before = new URLSearchParams(address);
+  before.set("mando", "watchTv");
+  director.apply({ state: studioState(before), log: [] });
+}
 if (still) {
   const log = studioLog(address);
   const over = Number(address.get("over") ?? 0);
   const update = { state: studioState(address), log, pace: over > 0 ? (VISUALS.studio.actionMinutes * MINUTE_MS) / (over * 1000) : 0 };
+  comeFrom();
   director.apply(update);
   bubbles.show(update);
   if (signOn) signWorld = update.state;
   const pop = (): void => director.apply({ state: studioState(address), log: studioPop(address) });
-  window.studio = { advance, pop, view };
+  window.studio = { advance, toGag, gagSeconds: () => director.gagLasts, pop, view };
 } else {
   // From its start to its end over a few seconds, then again.
   const { actionMinutes, actionSeconds } = VISUALS.studio;
-  const pace = (actionMinutes * MINUTE_MS) / (actionSeconds * 1000);
+  // For a gag time stands still, or he'd be back from work before it's over.
+  const pace = gag === null ? (actionMinutes * MINUTE_MS) / (actionSeconds * 1000) : 0;
   const fromStart = new URLSearchParams(address);
-  fromStart.set("at", "0");
-  fromStart.set("kimiAt", "0");
+  if (gag === null) {
+    fromStart.set("at", "0");
+    fromStart.set("kimiAt", "0");
+  }
   const log = studioLog(address);
   const play = (): void => {
     // As the action ends and starts again, its news comes in (the page's first start has none).
     const update = { state: studioState(fromStart), log: [...log, ...studioPop(address)], pace };
+    comeFrom();
     director.apply(update);
     bubbles.show(update);
     if (signOn) signWorld = update.state;

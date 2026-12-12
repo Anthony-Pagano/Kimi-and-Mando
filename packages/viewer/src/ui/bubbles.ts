@@ -17,6 +17,7 @@ import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import type { Visuals } from "../config/visuals";
 import type { Mind, WorldUpdate } from "../data/feed";
 import { refusalWords, turnWords, unheardWords, WORDS_TAG } from "./describe";
+import { cloudPlace, topCorners } from "../scene/cloud";
 import { keepInside } from "./keep-inside";
 
 type Who = "mando" | "kimi";
@@ -35,6 +36,8 @@ export interface BubbleStage extends Readonly<Record<Who, BubbleTarget>> {
   leavesIn(who: Who): number;
   /** Told when a line said aloud shows, for how long, and the action it was said with (whoever said it may have gone on to the next): that's when the other one hears it. */
   hear(who: Who, seconds: number, action: MandoActionName | KimiActionName): void;
+  /** Told all the time whether there are any words up to read, a thought or a line. */
+  wordsUp(up: boolean): void;
 }
 
 export interface Bubbles {
@@ -44,7 +47,7 @@ export interface Bubbles {
   show(update: WorldUpdate): void;
   /** Follows the heads, and moves on from bubbles that have been up long enough (call every frame). */
   tick(seconds: number): void;
-  /** Slides each character's bubbles inside the window, as `camera` sees them (call it once the camera has moved). */
+  /** Slides each character's bubbles inside the window and off what's written in its top corners, as `camera` sees them (call it once the camera has moved). */
   fit(camera: PerspectiveCamera, window: { readonly width: number; readonly height: number }): void;
 }
 
@@ -59,6 +62,10 @@ interface CharacterBubbles {
   readonly puff: HTMLElement;
   /** From the head to just above the top of the character, measured once at the start. */
   readonly above: number;
+  /** Which way they grow from the head. */
+  grows: "left" | "right";
+  /** How far they've slid to keep clear of the window's edges and corners, and when that was (seconds on this page's clock). */
+  slid: { x: number; y: number; at: number } | null;
   /** When (seconds on this page's clock) what's open has been up long enough. */
   closesAt: number;
   /** The line still to come after the thought, if there's one. */
@@ -147,6 +154,9 @@ export function createBubbles(
     const puff = make("puff");
     puff.textContent = "…";
     stack.addEventListener("click", () => onClick(who));
+    // Away from each other, for they're often side by side.
+    const grows = who === "mando" ? "left" : "right";
+    element.dataset.grows = grows;
     element.append(stack);
     const anchor = new CSS2DObject(element);
     anchor.name = `${who}Bubbles`;
@@ -157,7 +167,7 @@ export function createBubbles(
     target.root.updateMatrixWorld(true);
     const top = new Box3().setFromObject(target.root).max.y;
     const above = top - target.pieces.head!.getWorldPosition(head).y + visuals.bubbles.headroom;
-    return { who, target, anchor, stack, thought, speech, puff, above, closesAt: 0, next: null, waiting: null };
+    return { who, target, anchor, stack, thought, speech, puff, above, grows, slid: null, closesAt: 0, next: null, waiting: null };
   }
 
   const all: Record<Who, CharacterBubbles> = { mando: build("mando"), kimi: build("kimi") };
@@ -179,6 +189,8 @@ export function createBubbles(
 
   function showTurn(bubbles: CharacterBubbles, { mind, update, came }: Turn): void {
     bubbles.waiting = null;
+    // New words are in their place at once.
+    bubbles.slid = null;
     const words = turnWords(mind);
     if (!words || !mind.response) return;
     const { action } = mind.response;
@@ -259,6 +271,8 @@ export function createBubbles(
       const { thought, speech, puff } = bubbles;
       thought.hidden = speech.hidden = puff.hidden = true;
       bubbles.next = bubbles.waiting = null;
+      // Wherever the next ones belong, they don't slide there from here.
+      bubbles.slid = null;
     }
     const turn = update.jump?.to === "past" ? update.jump.turn : null;
     if (!turn) return;
@@ -268,6 +282,22 @@ export function createBubbles(
     if (bubbles.next) bubbles.speech.hidden = false;
     bubbles.next = null;
     bubbles.closesAt = Infinity;
+  }
+
+  /** Lets the stage know whether there's something to read (over someone who's in sight). */
+  function tellWords(): void {
+    stage.wordsUp(Object.values(all).some(({ target, thought, speech }) => target.root.visible && !(thought.hidden && speech.hidden)));
+  }
+
+  /** With him out, turns hers to the side where they cover less of the cloud he's in, and of the sign under it: there's nobody on her left. */
+  function turnFromCloud(bubbles: CharacterBubbles, headX: number, window: { readonly width: number; readonly height: number }): void {
+    if (bubbles.who !== "kimi") return;
+    const { x, width } = cloudPlace(window.width, window.height, visuals);
+    /** How many pixels of it are under a stack that begins this far from the left. */
+    const under = (left: number): number => Math.min(left + bubbles.stack.offsetWidth, x + width / 2) - Math.max(left, x - width / 2);
+    const out = !all.mando.target.root.visible;
+    bubbles.grows = out && under(headX) > Math.max(0, under(headX - bubbles.stack.offsetWidth)) ? "left" : "right";
+    bubbles.anchor.element.dataset.grows = bubbles.grows;
   }
 
   return {
@@ -281,6 +311,7 @@ export function createBubbles(
         const mind = latest[who];
         if (mind) take(all[who], { mind, update, came: now });
       }
+      tellWords();
     },
     tick(seconds) {
       now += seconds;
@@ -298,28 +329,50 @@ export function createBubbles(
         headPiece.getWorldPosition(anchor.position);
         anchor.position.y += bubbles.above;
       }
+      tellWords();
     },
     fit(camera, window) {
-      const { margin, headHalf } = visuals.bubbles;
+      const { headHalf } = visuals.bubbles;
+      const { needs, counts } = topCorners(window.width, visuals);
+      const corners = [
+        { left: 0, right: needs.width, foot: needs.foot },
+        { left: window.width - counts.width, right: window.width, foot: counts.foot },
+      ];
       camera.updateMatrixWorld();
-      for (const { who, anchor, stack } of Object.values(all)) {
-        if (!anchor.visible) continue;
+      for (const bubbles of Object.values(all)) {
+        const { who, anchor, stack, slid } = bubbles;
+        if (!anchor.visible) {
+          bubbles.slid = null;
+          continue;
+        }
+        // It stays out of the page until it's drawn, and has no size till then: in it goes, to be measured.
+        anchor.element.style.display = "";
         // How far in front of the camera the head is, and so how many pixels a metre there takes.
         const depth = -seen.copy(anchor.position).applyMatrix4(camera.matrixWorldInverse).z;
         const pixelsPerMetre = window.height / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2) * depth);
         // Where the point above the head is on screen: the camera gives −1 to 1 each way, up being positive.
         seen.copy(anchor.position).project(camera);
-        const { x, y } = keepInside(
+        const point = { x: ((seen.x + 1) / 2) * window.width, y: ((1 - seen.y) / 2) * window.height };
+        // Only as a turn comes up: they never change sides while someone's reading.
+        if (!slid) turnFromCloud(bubbles, point.x, window);
+        const { x, y, covers } = keepInside(
           {
-            point: { x: ((seen.x + 1) / 2) * window.width, y: ((1 - seen.y) / 2) * window.height },
-            grows: who === "mando" ? "left" : "right",
+            point,
+            grows: bubbles.grows,
             size: { width: stack.offsetWidth, height: stack.offsetHeight },
             headHalf: headHalf[who] * pixelsPerMetre,
           },
           window,
-          margin,
+          visuals.bubbles,
+          corners,
         );
-        stack.style.transform = `translate(${x}px, ${y}px)`;
+        // Newly up, they're there at once.
+        const share = slid ? 1 - Math.exp(-visuals.bubbles.slideRate * (now - slid.at)) : 1;
+        const [right, down] = [MathUtils.lerp(slid?.x ?? x, x, share), MathUtils.lerp(slid?.y ?? y, y, share)];
+        if (stack.offsetWidth > 0) bubbles.slid = { x: right, y: down, at: now };
+        stack.style.transform = `translate(${right}px, ${down}px)`;
+        // With no room beside them, his needs and the rent can still be pointed at through it.
+        stack.style.pointerEvents = covers ? "none" : "";
       }
     },
   };

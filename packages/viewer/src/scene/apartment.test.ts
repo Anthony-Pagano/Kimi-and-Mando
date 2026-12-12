@@ -71,7 +71,7 @@ describe("createApartment", () => {
   it("hangs what's on a wall right on one, or stands it on top", () => {
     const stretches = apartment.walls.children.flatMap((wall) => wall.children).map(boundsOf);
     const onWalls = VISUALS.apartment.furniture.filter((each) => each.onWall);
-    expect(onWalls.map(({ name }) => name)).toEqual(["couchLamp", "neonSign", "window"]);
+    expect(onWalls.map(({ name }) => name)).toEqual(["couchLamp", "neonSign", "window", "bedroomPictures", "shelf", "towelRail"]);
     for (const spec of onWalls) {
       const [part] = apartment.furniture[spec.name]!.children;
       expect(stretches.some((wall) => wall.expandByScalar(0.001).intersectsBox(boundsOf(part!))), spec.name).toBe(true);
@@ -100,6 +100,25 @@ describe("createApartment", () => {
     expect(bright(spec.color, spec.intensity)).toBeGreaterThanOrEqual(bright("#FFD9A0", 1.8));
     expect(spec.reach).toBeGreaterThanOrEqual(4.5);
     expect(light.getWorldPosition(new Vector3()).distanceTo(new Vector3(0.95, 1.62, -3.45))).toBeLessThan(0.5);
+  });
+
+  it("runs the kitchen tap's water from its mouth down into the tub, with the foam inside the rim", () => {
+    const { sink } = apartment.furniture;
+    const tub = boundsOf(sink!.children[specOf("sink").parts.findIndex(({ shape }) => shape === "bowl")]!);
+    const tap = boundsOf(sink!.children[specOf("sink").parts.findIndex(({ shape }) => shape === "pipe")]!);
+    const [water, stream, ...foam] = apartment.pieces["sink.water"]!.children.map(boundsOf);
+    const middle = stream!.getCenter(new Vector3());
+    // It starts inside the tap's neck, over the tub, and ends in the water.
+    expect(stream!.max.y).toBeGreaterThan(tap.max.y - 0.15);
+    expect(tap.containsPoint(new Vector3(middle.x, stream!.max.y, middle.z))).toBe(true);
+    expect(stream!.min.y).toBeLessThan(water!.max.y);
+    expect(water!.max.y).toBeLessThan(tub.max.y);
+    for (const each of [water!, stream!, ...foam]) {
+      expect(each.min.x).toBeGreaterThan(tub.min.x);
+      expect(each.max.x).toBeLessThan(tub.max.x);
+      expect(each.min.z).toBeGreaterThan(tub.min.z);
+      expect(each.max.z).toBeLessThan(tub.max.z);
+    }
   });
 
   it("puts each piece of furniture in its room's group", () => {

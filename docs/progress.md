@@ -1,6 +1,23 @@
 # Progress
 
-## The 3D viewer's actions (2026-12-12, the afternoon and evening): start here
+## The night of 12 to 13 December, in the viewer: start here
+
+- **What's new, and how to see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173 (reload the page if it was open).
+  - **Little gags:** 160 short funny moments, about 4 to 7 for each thing Mando does, and more for Kimi, 20 to 40 seconds apart. The list is in `visuals.ts` under `gags`; `/studio.html?gag=NAME` plays one, for example `?gag=giantZ`.
+  - **Where he is when he's out:** a cloud behind the house, with him at the pizza shop (7 gags) or in the supermarket (6).
+  - **The beach** behind the home, with sunset, night, stars and a little boat.
+  - **Softer furniture:** the couch, fridge, window, TV, lamps, table, stools, sink, stove, toilet and shower. New: two pictures, a shelf, a plant, a bath mat and a towel.
+  - From before: the needs, coins, followers and rent along the top, the neon sign, the who's-who card, and no clothes in the shower.
+- **Checked:** one review of the code and one of the page by eye, with what they found fixed. All gags' clips are tested: they start and end where the action does, and his arms and claws stay out of the furniture and of Kimi.
+- **Yours to decide** (provisional, in `decisions.md`):
+  - Yellow taps and shower, or grey? A wooden toilet seat, or a white one?
+  - The words on the who's-who card ("Both are AIs, living out their own day") and on the sign ("off to work", "doing nothing").
+  - Whether visitors should see his needs, coins and followers at all.
+  - How often gags come: now 20 to 40 seconds apart at home, and none in an action shorter than 30 seconds.
+- **Known, left alone:** `mando.glb` is 7.7 MB (about 3.5 MB zipped), as every gag is a clip of its own. Most gags were looked at in strips of still pictures, not watched in motion. It hasn't been tried on a real phone.
+- **Waiting for you, not merged:** the branch `outings`, with three things Mando can do outside for fun: the beach, shopping for fun, and the arcade. It changes the game's rules, so look first: `docs/plans/2026-12-13-outings.md`.
+
+## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 
 - **Done and merged into `main`** (fast-forward only, nothing pushed, each batch reviewed first). Each round: find what doesn't read, write the spec, build it, review it. The details are in the Frontend section, rounds 4 to 6.
   - Every action has its own movement and things in hand, and the room answers: night and day, mess, the TV, steam, what Kimi prepped.
@@ -354,6 +371,13 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - The sign hangs over the kitchen's island, where the wall lamp was: the time and what he's doing, or where he is and when he's back. Its words are in `src/ui/sign-words.ts`, its looks in `neonSign` in the config.
   - The studio page keeps the sign dark; add `sign` to its address to see it.
   - The card shows on a first visit, with a small "Who's who" button to bring it back. To see it as new again, clear the site's data in the browser.
+
+- The little gags, first part (2026-12-12, waiting for review; `plans/2026-12-12-viewer-gags.md` has the whole list).
+  - While he's out on a shift, he's in a soft cloud in the sky (`src/scene/cloud.ts`): waist up behind a pizza counter, in a red cap and an apron, tossing dough without looking. It has its own place in the window, so it stays put as the camera turns: right of the neon sign's place, or over the home on a phone. After dark it's lit from inside.
+  - It puffs in after he has gone out of the door, and puffs away before he comes back in. Tests check every frame that he's never in both places.
+  - His three starred gags at work: the dough spins on one claw and lands on his head; he throws it up and it never comes down; a slice for the box, a slice for him.
+  - `src/characters/gag-turns.ts` picks whose turn it is and which one, for both of them: shuffled, one at a time, never during a line.
+  - Kimi, home alone with nothing to do: a proud loop under the cloud, his spot on the couch (too big for her), and playing him in a shirt like his. She drops it at once when she gets something to do or he's on his way back.
 
 **Next:** your call, from the ideas at the top of this file. All the milestones in `plans/2026-12-12-viewer-actions-design.md` are built. Mixamo isn't needed: both characters were made and animated without it.
 

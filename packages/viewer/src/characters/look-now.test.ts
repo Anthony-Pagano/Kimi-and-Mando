@@ -47,6 +47,14 @@ const spotFor = (state: MandoState, current: Target | null): Target => mandoNow(
 /** The actions whose look takes him round the home, outside the room the world names. */
 const ROUTES = new Set<MandoActionName>(["deepClean", "searchForItem", "movingOut"]);
 
+describe("how long he goes on looking the same", () => {
+  it("is until the next part of the action, his next stop, or its end", () => {
+    const until = (action: MandoActionName, share: number): number => mandoNow(mando("livingArea", action), ITEMS, share * HOUR, null, VISUALS).until;
+    expect([until("watchTv", 0.3), until("orderTakeout", 0.3), until("orderTakeout", 0.7)]).toEqual([1, 2 / 3, 1]);
+    expect([until("deepClean", 0), until("deepClean", 0.3), until("deepClean", 0.99)]).toEqual([0.25, 0.5, 1]);
+  });
+});
+
 describe("where he goes for an action", () => {
   it("covers every action in the design", () => {
     expect(Object.keys(WHERE).sort()).toEqual([...MANDO_ACTIONS].sort());

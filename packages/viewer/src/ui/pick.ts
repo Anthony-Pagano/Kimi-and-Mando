@@ -2,9 +2,12 @@
 // any movement in between is a click; anything more is a drag that turns the
 // camera, and is left alone. A click is cast as a ray from the camera through
 // the pointer into the scene; the nearest character it hits is the one picked.
+// The cloud Mando is in while he's out is behind all of that, so it's asked
+// last, and only where nothing of the home is in front of it.
 
 import { Raycaster, Vector2, type Camera, type Object3D } from "three";
 import type { Visuals } from "../config/visuals";
+import type { Cloud } from "../scene/cloud";
 
 type Who = "mando" | "kimi";
 
@@ -25,7 +28,8 @@ export function pickAt(point: Vector2, camera: Camera, characters: Readonly<Reco
   for (const who of ["mando", "kimi"] as const) {
     const root = characters[who];
     if (!showing(root)) continue;
-    const hit = ray.intersectObject(root, true)[0];
+    // Not what's hidden, like a thing he could be holding: that may be anywhere.
+    const hit = ray.intersectObject(root, true).find(({ object }) => showing(object));
     if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { who, distance: hit.distance };
   }
   return nearest?.who ?? null;
@@ -39,6 +43,8 @@ export function isClick(moved: number, seconds: number, visuals: Visuals): boole
 /**
  * Listens for clicks on `canvas` and calls `onPick` with the character
  * clicked. Over a character the pointer shows there's something to click.
+ * `cloud` is the one Mando is in while he's out, and `home` what may be in
+ * front of it.
  */
 export function listenForPicks(
   canvas: HTMLElement,
@@ -46,13 +52,20 @@ export function listenForPicks(
   characters: Readonly<Record<Who, Object3D>>,
   visuals: Visuals,
   onPick: (who: Who) => void,
+  cloud?: Pick<Cloud, "shows">,
+  home?: Object3D,
 ): void {
   /** Who is under the pointer. */
   function under(event: PointerEvent): Who | null {
     const box = canvas.getBoundingClientRect();
     const x = ((event.clientX - box.left) / box.width) * 2 - 1;
     const y = -((event.clientY - box.top) / box.height) * 2 + 1;
-    return pickAt(new Vector2(x, y), camera, characters);
+    const point = new Vector2(x, y);
+    const who = pickAt(point, camera, characters);
+    if (who !== null || !cloud?.shows(event.clientX - box.left, event.clientY - box.top, box.width, box.height)) return who;
+    const ray = new Raycaster();
+    ray.setFromCamera(point, camera);
+    return home && ray.intersectObject(home, true).some(({ object }) => showing(object)) ? null : "mando";
   }
 
   let press: { x: number; y: number; time: number } | null = null;

@@ -120,8 +120,12 @@ describe("the who's-who card", () => {
     const { card, reopen, close, stop } = visit();
     expect(card.getAttribute("role")).toBe("dialog");
     expect(document.getElementById(card.getAttribute("aria-labelledby")!)!.textContent).toBe("Who's who");
-    expect(document.getElementById(card.getAttribute("aria-describedby")!)!.textContent).toContain(WHO.kimi);
+    const words = card.getAttribute("aria-describedby")!.split(" ").map((id) => document.getElementById(id)!.textContent);
+    expect(words.join(" ")).toContain(WHO.kimi);
+    expect(words.join(" ")).toContain("Both are AIs");
     expect(close.textContent).toBe("Got it");
+    // The words may have to scroll; the way out never does.
+    expect(document.getElementById("who-words")!.contains(close)).toBe(false);
     expect(reopen.textContent).toBe("Who's who");
     expect(reopen.getAttribute("aria-haspopup")).toBe("dialog");
     stop();

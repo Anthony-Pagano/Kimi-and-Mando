@@ -3,15 +3,13 @@
 // them on screen is main.ts's job.
 
 import {
-  Color,
   DirectionalLight,
-  Fog,
   HemisphereLight,
   Mesh,
-  MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
+  ShadowMaterial,
   Vector3,
 } from "three";
 import type { Visuals } from "../config/visuals";
@@ -23,17 +21,12 @@ export interface Stage {
   readonly cameraTarget: Vector3;
   readonly hemisphere: HemisphereLight;
   readonly key: DirectionalLight;
-  readonly floor: Mesh;
+  /** The ground the home stands on. */
+  readonly floor: Mesh<PlaneGeometry, ShadowMaterial>;
 }
 
 export function createStage(visuals: Visuals): Stage {
-  /** A matte material, like soft vinyl or felt (docs/design/art-style.md). */
-  const matte = (color: string): MeshStandardMaterial =>
-    new MeshStandardMaterial({ color, ...visuals.matte });
-
   const scene = new Scene();
-  scene.background = new Color(visuals.background);
-  scene.fog = new Fog(visuals.background, visuals.fog.near, visuals.fog.far);
 
   const { hemisphere: hemi, key: keyConfig } = visuals.lights;
   const hemisphere = new HemisphereLight(hemi.sky, hemi.ground, hemi.intensity);
@@ -55,12 +48,15 @@ export function createStage(visuals: Visuals): Stage {
   scene.add(key);
 
   // A plane starts standing up, facing the viewer; tip it back to lie flat.
-  const floor = new Mesh(
-    new PlaneGeometry(visuals.floor.size, visuals.floor.size),
-    matte(visuals.floor.color),
-  );
+  // Only the shadows on it are drawn: the sand they fall on is in the picture
+  // behind everything (scene/beach.ts). It leaves no trace of how far off it
+  // is, so the cloud he's in while he's out goes over it, behind the home
+  // (scene/cloud.ts).
+  const floor = new Mesh(new PlaneGeometry(visuals.floor.size, visuals.floor.size), new ShadowMaterial({ depthWrite: false, toneMapped: false }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
+  // The first of the see-through things: the sign's glow and the steam go over it.
+  floor.renderOrder = -1;
   scene.add(floor);
 
   const { camera: cameraConfig } = visuals;

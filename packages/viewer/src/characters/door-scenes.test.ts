@@ -156,7 +156,7 @@ describe("Kimi at the front door", () => {
       if (away > 0.1) late.push(`${seed}: ${away.toFixed(1)} m`);
     }
     expect(late).toEqual([]);
-  });
+  }, 300_000);
 
   it("goes on waiting while time stands still", () => {
     const director = opened(world("away", "workShift", { seconds: 10, gone: 4 }));
@@ -217,6 +217,15 @@ describe("Kimi at the front door", () => {
       const up = (): number => director.kimi.pieces.body!.getWorldPosition(new Vector3()).y;
       const waiting = up();
       director.apply(world("livingArea", null));
+      // The cloud he was in goes first: nobody's there to say hello to yet, so she waits on.
+      let early = 0;
+      for (let t = 0; t < 2 && !director.mando.root.visible; t += FRAME) {
+        director.tick(FRAME);
+        if (!director.mando.root.visible) early = Math.max(early, Math.abs(up() - waiting));
+      }
+      expect(director.mando.root.visible).toBe(true);
+      // No more than she bobs as she waits.
+      expect(early, mood).toBeLessThan(0.1);
       const heights: number[] = [];
       let turned = 0;
       run(director, door.hello.seconds - 0.1, () => {

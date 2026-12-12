@@ -55,7 +55,7 @@ interface Emitter {
  * The picture on a soft puff: white, solid in the middle and melting away to
  * nothing at the edge. The particle's own colour and opacity go on top.
  */
-function softPicture(pixels: number): DataTexture {
+export function softPicture(pixels: number): DataTexture {
   const data = new Uint8Array(pixels * pixels * 4).fill(255);
   for (let row = 0; row < pixels; row++) {
     for (let column = 0; column < pixels; column++) {

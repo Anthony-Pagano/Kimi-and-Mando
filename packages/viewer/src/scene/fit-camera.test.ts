@@ -31,4 +31,15 @@ describe("fitting the camera to the window", () => {
     fitCamera(camera, 1920, 1080, VISUALS);
     expect(camera.fov).toBeCloseTo(VISUALS.camera.fov);
   });
+
+  it("leaves some sky over the home in a wide window, and doesn't lower it in a tall one", () => {
+    const middle = (width: number, height: number): number => {
+      const { camera } = createStage(VISUALS);
+      fitCamera(camera, width, height, VISUALS);
+      camera.updateMatrixWorld();
+      return new Vector3(...VISUALS.camera.target).project(camera).y;
+    };
+    expect(middle(1440, 810)).toBeCloseTo(-2 * VISUALS.camera.lower);
+    expect(middle(390, 844)).toBeCloseTo(0);
+  });
 });

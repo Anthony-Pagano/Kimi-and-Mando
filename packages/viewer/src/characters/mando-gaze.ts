@@ -70,7 +70,6 @@ export function createMandoGaze(mando: CharacterModel, visuals: Visuals): MandoG
     takeOff,
     putOn(seconds, at) {
       answeringFor += seconds;
-      mando.root.updateMatrixWorld(true);
       face.set(0, 0, 1).applyQuaternion(head.getWorldQuaternion(frame));
       const want = at ? wanted(at) : { turn: 0, tilt: 0 };
       turn = ease(turn, want.turn, rate, seconds);

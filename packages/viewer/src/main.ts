@@ -16,6 +16,7 @@ import { createLiveSource } from "./data/live-source";
 import { createLookBack } from "./data/look-back";
 import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
+import { createBeach } from "./scene/beach";
 import { createCloserView } from "./scene/closer-view";
 import { createOrbit } from "./scene/orbit";
 import { createNeonSign } from "./scene/neon-sign";
@@ -23,6 +24,7 @@ import { createStage } from "./scene/create-stage";
 import { createDaylight } from "./scene/daylight";
 import { fitCamera } from "./scene/fit-camera";
 import { frameSeconds } from "./scene/frame-seconds";
+import { placeShown } from "./scene/place-shown";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { createCloserButton } from "./ui/closer-button";
@@ -66,9 +68,13 @@ stage.scene.add(apartment.group);
 // The real Mando and Kimi if their model files are there, else the
 // placeholders (the console says which). Everything that moves waits for them.
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
-const director = createDirector(apartment, VISUALS, { mando, kimi });
+// Someone who asked their browser for less motion gets a beach and a cloud that stand still, and no gags.
+const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const calm = (): boolean => lessMotion.matches;
+const director = createDirector(apartment, VISUALS, { mando, kimi, calm });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
+const beach = createBeach(stage, VISUALS, calm);
 const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
 /** The latest world, for the sign. */
@@ -80,9 +86,7 @@ const panel = createHistoryPanel(history, VISUALS);
 container.appendChild(panel.element);
 const bubbles = createBubbles(director, VISUALS, (who) => panel.open(who));
 stage.scene.add(bubbles.group);
-listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) =>
-  panel.open(who),
-);
+listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) => panel.open(who), director.cloud, apartment.group);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
 const closerView = createCloserView(controls, stage.camera, VISUALS);
@@ -101,6 +105,9 @@ function fitToWindow(): void {
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
+director.cloud.warmUp(renderer);
+// From now on `placeShown` says where everything is, once a frame.
+stage.scene.matrixWorldAutoUpdate = false;
 
 const timer = new Timer();
 renderer.setAnimationLoop((now) => {
@@ -108,12 +115,15 @@ renderer.setAnimationLoop((now) => {
   const seconds = frameSeconds(timer.getDelta(), VISUALS);
   director.tick(seconds);
   daylight.show(director.time, seconds);
+  beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight }, director.cloud.there);
   sign.follow(world, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);
   bubbles.fit(stage.camera, bubbleLayer.getSize());
+  placeShown(stage.scene);
   renderer.render(stage.scene, stage.camera);
+  director.cloud.draw(renderer, container.clientWidth, container.clientHeight);
   bubbleLayer.render(stage.scene, stage.camera);
 });
 

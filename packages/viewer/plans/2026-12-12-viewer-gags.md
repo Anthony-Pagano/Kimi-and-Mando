@@ -1,6 +1,8 @@
-# Viewer: little gags for everything Mando and Kimi do (draft)
+# Viewer: little gags for everything Mando and Kimi do
 
-Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone. A draft to pick from: cross out, change, or add. ★ marks the ones to build first.
+**Built on 2026-12-13:** 160 gags. Mando has 91 at home and 13 in the cloud; Kimi has 49 beside him and 7 while she's home alone. A few jokes here were swapped or dropped because they didn't read from the audience's camera. What was built is in `src/config/visuals.ts` (`gags` and `cloud.scenes`), each with a line saying what happens; `/studio.html?gag=NAME` plays one. The ✓ marks below are from the first round only.
+
+Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone. ★ marks the ones that were built first.
 
 ## How they work
 
@@ -22,9 +24,9 @@ Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone.
 ## Out of the house: in the cloud
 
 ### Work a shift (the pizza shop)
-1. ★ He spins the dough perfectly on one claw, looks at us, smug. It lands on his head.
-2. ★ He throws it up. It doesn't come down. He waits, looks up, shrugs, takes the next one.
-3. ★ One slice for the box, one for him. He checks nobody saw, chewing very slowly.
+1. ★ ✓ He spins the dough perfectly on one claw, looks at us, smug. It lands on his head.
+2. ★ ✓ He throws it up. It doesn't come down. He waits, looks up, shrugs, takes the next one.
+3. ★ ✓ One slice for the box, one for him. He checks nobody saw, chewing very slowly.
 4. The dough gets wider with every spin until it's wearing him like a poncho.
 5. He falls asleep standing up, still tossing. The pizza keeps perfect time with his snoring.
 6. He stacks the boxes, proud. The pile is taller than he is. It leans. So does he.
@@ -225,9 +227,9 @@ Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone.
 She's tiny on the screen, so hers are big, clear moves of her whole body: up, down, round, a puff of smoke, a spin. A face alone won't show.
 
 ### Home alone (he's out, and she has nothing to do)
-1. ★ She looks up at the cloud, sees him at work, and does a slow, proud loop.
-2. ★ She sits down in his spot on the couch. It's far too big. She tries to slouch like him.
-3. ★ She plays him: shuffles along the floor with her belly out, then shakes it off, embarrassed.
+1. ★ ✓ She looks up at the cloud, sees him at work, and does a slow, proud loop.
+2. ★ ✓ She sits down in his spot on the couch. It's far too big. She tries to slouch like him.
+3. ★ ✓ She plays him: shuffles along the floor with her belly out, then shakes it off, embarrassed.
 4. She flies to the door, listens, and goes back. A moment later, again.
 5. She pushes a cushion straight, one centimetre. Looks at it. One centimetre back.
 6. She races her own tail round the lamp, and stops dead, as if someone had walked in.
@@ -366,4 +368,4 @@ She's tiny on the screen, so hers are big, clear moves of her whole body: up, do
 - **The cloud:** the cloud itself, a small stage in it, his cap and apron, the pizza, the trolley, and about six new movements.
 - **At home:** most need one short new movement each. About a third only use what he has: a look, a head turn, something he holds.
 - **Kimi's** are the cheapest: she has no skeleton, so her moves are a list of small steps in the config, and only a few need something new to hold.
-- **The order:** the cloud with the starred shift gags, together with Kimi home alone (they're on screen at the same time); then the starred shopping ones; then the starred home ones, for both. Then the rest, if they're still funny after a few days.
+- **The order:** the cloud with the starred shift gags, together with Kimi home alone (they're on screen at the same time) (built, 2026-12-12: each one plays on the studio page, `/studio.html?gag=spinningDough`; a wrong name lists them all); then the starred shopping ones; then the starred home ones, for both. Then the rest, if they're still funny after a few days.

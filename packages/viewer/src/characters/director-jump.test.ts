@@ -70,6 +70,13 @@ function showing({ apartment, director }: Stage): string[] {
   return [...seen].sort();
 }
 
+/** Everything named that shows in his cloud. */
+function inCloud({ cloud }: Director): string[] {
+  const seen: string[] = [];
+  if (cloud.there) cloud.scene.traverse((each) => void (each.name && shows(each) && seen.push(each.name)));
+  return seen.sort();
+}
+
 /** What an audience could tell apart: where they are and face, what he plays, and everything that shows. */
 function look(stage: Stage) {
   const { director, apartment } = stage;
@@ -83,6 +90,8 @@ function look(stage: Stage) {
     door: turned(director.frontDoor),
     lights: Object.entries(apartment.lights).map(([name, light]) => [name, round(light.intensity)]),
     showing: showing(stage),
+    gag: director.gag,
+    cloud: { there: director.cloud.there, gags: director.cloud.there ? director.cloud.gags : [], things: inCloud(director) },
   };
 }
 /** The particles out right now that only come out once. */
@@ -102,6 +111,13 @@ const showering: Doing = { room: "bathroom", action: "shower", into: 5 };
 const asleep: Doing = { room: "bedroom", action: "sleep", kimi: "tidyApartment", minutes: 480, into: 100 };
 const away: Doing = { room: "away", action: "workShift", minutes: 240, into: 60 };
 const searching: Doing = { room: "livingArea", action: "searchForItem", into: 10 };
+
+const shopping: Doing = { room: "away", action: "groceryRun", minutes: 120, into: 30 };
+/** Waits until one of his (or hers) comes round, and plays a second of it. */
+function inGag(director: Director, who: "mando" | "kimi"): void {
+  for (let t = 0; t < 90 && !(director.gag?.who === who && director.gag.seconds > 1); t += 1 / 30) director.tick(1 / 30);
+  expect(director.gag?.who).toBe(who);
+}
 
 /** Ways to have got somewhere before the jump, each with something still going on. */
 const BEFORE: Record<string, (director: Director) => void> = {
@@ -124,6 +140,18 @@ const BEFORE: Record<string, (director: Director) => void> = {
   "away, with Kimi home alone": (director) => {
     director.apply(live(worldAt(0, away)));
     run(director, 6);
+  },
+  "a gag of his at the stove": (director) => {
+    director.apply(live(worldAt(0, { ...cooking, kimi: undefined })));
+    inGag(director, "mando");
+  },
+  "a gag of hers while he's out": (director) => {
+    director.apply(live(worldAt(0, away)));
+    inGag(director, "kimi");
+  },
+  "his cloud at the supermarket": (director) => {
+    director.apply(live(worldAt(0, shopping)));
+    run(director, 4);
   },
   "coming in at the door": (director) => {
     director.apply(live(worldAt(0, away)));

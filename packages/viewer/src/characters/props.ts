@@ -46,8 +46,8 @@ function showSending(phone: Object3D, { away, fills, back, screen, card: half }:
 const AT_GRIP: Vec3 = [0, 0, 0];
 
 export interface HeldProps {
-  /** Shows exactly these props, each in its hand; the rest go. They grow and shrink as they come and go, all but the first ones he's ever given. */
-  show(holds: readonly PropHold[]): void;
+  /** Shows exactly these props, each in its hand; the rest go. They grow and shrink as they come and go, all but the first ones he's ever given, and those swapped `atOnce`. */
+  show(holds: readonly PropHold[], atOnce?: boolean): void;
   /** Empties his hands at once. What he's given next is there at once too, like the first ones. */
   startOver(): void;
   /**
@@ -128,10 +128,10 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
         prop.quaternion.multiply(turn);
       }
     },
-    show(holds) {
+    show(holds, atOnce = false) {
       // Asked every frame, mostly for the same things.
       if (shown?.length === holds.length && holds.every((hold, index) => hold === shown![index])) return;
-      const first = shown === null;
+      const whole = shown === null || atOnce;
       shown = holds;
       for (const each of showing.values()) each.leaving = true;
       for (const hold of holds) {
@@ -142,7 +142,13 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
         const [x, y, z] = hold.turn ?? AT_GRIP;
         const turn = new Quaternion().setFromEuler(new Euler(degrees(x), degrees(y), degrees(z)));
         // Still there, only held another way: it keeps its size.
-        showing.set(prop, { hold, turn, size: showing.get(prop)?.size ?? (first ? 1 : 0), leaving: false });
+        showing.set(prop, { hold, turn, size: showing.get(prop)?.size ?? (whole ? 1 : 0), leaving: false });
+      }
+      if (!atOnce) return;
+      for (const [prop, each] of showing) {
+        each.size = each.leaving ? 0 : 1;
+        prop.visible = !each.leaving;
+        if (each.leaving) showing.delete(prop);
       }
     },
   };

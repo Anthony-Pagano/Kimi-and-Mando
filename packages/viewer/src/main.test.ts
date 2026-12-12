@@ -16,6 +16,12 @@ vi.mock("three", async (original) => ({
     readonly shadowMap = {};
     setPixelRatio(): void {}
     setSize(): void {}
+    // What the cloud needs, to be drawn in a piece of the window of its own.
+    getViewport<Place>(place: Place): Place {
+      return place;
+    }
+    setViewport(): void {}
+    compile(): void {}
     setAnimationLoop(frame: (now: number) => void): void {
       drawn.frame = frame;
     }

@@ -2374,6 +2374,10 @@ export const CLIP_NAMES = [
   "sniffPlate",
   "warmClaws",
   "steamFluff",
+  "thisMany",
+  "goldenBox",
+  "cupStuck",
+  "blowHard",
   "tossDough",
   "spinDough",
   "throwDough",
@@ -2576,6 +2580,10 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   sniffPlate: DRAWN_STAND_INS.eat,
   warmClaws: DRAWN_STAND_INS.talk,
   steamFluff: DRAWN_STAND_INS.talk,
+  thisMany: DRAWN_STAND_INS.eat,
+  goldenBox: DRAWN_STAND_INS.eat,
+  cupStuck: DRAWN_STAND_INS.eat,
+  blowHard: DRAWN_STAND_INS.eat,
   tossDough: DRAWN_STAND_INS.talk,
   spinDough: DRAWN_STAND_INS.talk,
   throwDough: DRAWN_STAND_INS.talk,
@@ -7847,6 +7855,63 @@ const STEAM_PUFF: readonly Part[] = ([[0, 0, 0, 0.12], [0.11, 0.05, 0.02, 0.09],
   ([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF", glow: "#8A8480" }),
 );
 
+/** On the phone: at his ear, and held out with its screen to his other claws; the menu in his left claws, and on his knees (from the floor: every seat he rings from but the toilet's is about as high). */
+const CALL_AT_EAR = { on: "right", to: vec3(0.014, 0.052, -0.017), turn: vec3(-13, -81, 23) } as const;
+const CALL_HELD_OUT = { on: "right", to: vec3(0.02, 0.06, 0.02), turn: vec3(0, -70, 12) } as const;
+const MENU_HELD = { on: "left", to: vec3(-0.07, 0.08, 0.03), turn: vec3(-74, -25, -56) } as const;
+const MENU_ON_KNEES = { on: "set", to: vec3(0.07, 0.83, 0.3), turn: vec3(-80, 0, 0) } as const;
+
+/** The lid of his takeaway, from its hinge on the far side, and the light that's in there: rays in a fan, long and short in turn, from the middle of the box up. */
+const BOX_LID: readonly Part[] = [{ shape: "box", size: [0.17, 0.016, 0.17], round: 0.007, at: [0, 0, -0.085], color: "#FFFFFF" }];
+const LID_HINGE: Vec3 = [0, 0.13, 0.16];
+const LIGHT = "#FFD45C";
+const GOLDEN_LIGHT: readonly Part[] = [
+  { shape: "sphere", radius: 0.085, stretch: [1, 0.45, 1], at: [0, 0.02, 0], color: "#FFF1B8", glow: "#FFF1B8" },
+  ...Array.from({ length: 9 }, (_, index): Part => {
+    const lean = (index - 4) * 19;
+    const long = index % 2 ? 0.15 : 0.26;
+    const out = 0.12 + long / 2;
+    return { shape: "capsule", radius: 0.014, length: long, at: [Math.sin(degrees(lean)) * out, Math.cos(degrees(lean)) * out, 0], turn: [0, 0, -lean], color: LIGHT, glow: LIGHT };
+  }),
+];
+const lightAt = (at: number, size: number, turn: number, by?: CloudKey["by"]): CloudKey => ({ at, on: "left", to: [0, 0.13, 0.075], turn: [0, -45, turn], size: [size, size, size], ...(by ? { by } : {}) });
+const TEAR: readonly Part[] = [
+  { shape: "sphere", radius: 0.026, at: [0, 0, 0], color: "#7CC4F0", glow: "#2E5A78" },
+  { shape: "sphere", radius: 0.014, at: [0, 0.027, 0], color: "#7CC4F0", glow: "#2E5A78" },
+];
+
+/** The cup over his snout, from his neck: its open end against his face. */
+const cupOnSnout = (at: number, forward = 0, long = 1, by?: CloudKey["by"]): CloudKey => ({ at, on: "head", to: [0, 0.105, 0.395 + forward], turn: [-90, 0, 0], size: [1, long, 1], ...(by ? { by } : {}) });
+const CHOPSTICKS_ASIDE = { on: "right", to: vec3(0, 0, 0), turn: vec3(0, -30, 62) } as const;
+/** Pop: short lines out from the middle, as a comic draws it. */
+const POP: readonly Part[] = [0, 60, 120, 180, 240, 300].map((turn): Part => ({ shape: "capsule", radius: 0.012, length: 0.07, at: [-Math.sin(degrees(turn)) * 0.15, Math.cos(degrees(turn)) * 0.15, 0], turn: [0, 0, turn], color: "#FFFFFF", glow: "#FFFFFF" }));
+
+/** A good lot of noodles: hanging from his chopsticks, and lying over his head like a fringe, from the middle of his head. */
+const NOODLES_HANGING: readonly Part[] = [-0.03, -0.01, 0.012, 0.034].map(
+  (x, index): Part => ({ shape: "pipe", radius: 0.013, path: Array.from({ length: 6 }, (_, bend): Vec3 => [x + (bend % 2 ? 0.014 : -0.014), -bend * (0.032 + (index % 2) * 0.008), (index - 1.5) * 0.012]), at: [0, 0, 0], color: NOODLES.noodle, glow: "#5A4410" }),
+);
+const NOODLE_FRINGE: readonly Part[] = [-74, -50, -28, -8, 12, 32, 54, 78].map((side, index): Part => {
+  const longest = index % 2 ? 74 : 62;
+  return {
+    shape: "pipe",
+    radius: 0.019,
+    // From behind the top of his head down over it, in waves.
+    path: Array.from({ length: 8 }, (_, bend): Vec3 => {
+      const down = degrees(-14 + ((longest + 14) * bend) / 7);
+      const round = degrees(side + (bend % 2 ? 7 : -7));
+      return [0.268 * Math.sin(down) * Math.sin(round), 0.268 * Math.cos(down), 0.268 * Math.sin(down) * Math.cos(round)];
+    }),
+    at: [0, 0, 0],
+    color: NOODLES.noodle,
+    glow: "#5A4410",
+  };
+});
+const CHOPSTICKS_IN_CUP: Vec3 = [0, 0, -115];
+const CHOPSTICKS_UP: Vec3 = [0, 0, -80];
+const CHOPSTICK_TIPS: Vec3 = [0.167, 0.03, 0];
+/** The wind he makes: three lines from his mouth. */
+const WIND: readonly Part[] = [0.05, 0, -0.05].map((y, index): Part => ({ shape: "capsule", radius: 0.011, length: index === 1 ? 0.16 : 0.1, at: [0, y, index === 1 ? 0.02 : 0], turn: [90, 0, 0], color: "#FFFFFF", glow: "#B8C4CC" }));
+
 const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
   // --- Eating from the fridge (at the table) ---
   // The fork stands on the end of his nose. Arms out! It stays up, it stays up… it doesn't. He just catches it, and shows us: ta-da.
@@ -7987,6 +8052,230 @@ const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
           },
         ]),
       ),
+    },
+  },
+
+  // --- Ordering takeout ---
+  // How many? This many: he holds up his claws. To the phone. They still don't get it? He holds the phone out, so they can see, and shows it his claws, closer and closer. There.
+  showsHowMany: {
+    during: "orderTakeout",
+    within: "phoneCall",
+    // Where his knees are that high, for the menu.
+    spots: ["couch", "kitchenStool", "bedEdge"],
+    seconds: 8.6,
+    clip: "thisMany",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.05, face: "smug" },
+      { at: 2.25, face: "guilty" },
+      { at: 3.2, face: "bored" },
+      { at: 4.05, face: "excited" },
+      { at: 5.9, face: "smug" },
+      { at: 7.4, face: "bored" },
+    ],
+    holds: [],
+    things: {
+      phone: {
+        parts: PROPS.phone.parts,
+        keys: [
+          { at: 0, ...CALL_AT_EAR },
+          { at: 2.85, ...CALL_AT_EAR },
+          { at: 3.3, ...CALL_HELD_OUT },
+          { at: 5.5, ...CALL_HELD_OUT },
+          { at: 5.9, ...CALL_AT_EAR },
+        ],
+      },
+      menu: {
+        parts: PROPS.menu.parts,
+        keys: [
+          { at: 0, ...MENU_HELD },
+          { at: 0.3, ...MENU_HELD },
+          { at: 0.7, ...MENU_ON_KNEES },
+          { at: 7.5, ...MENU_ON_KNEES },
+          { at: 8.1, ...MENU_HELD },
+        ],
+      },
+    },
+  },
+  // He lifts the lid. A golden light! He leans back from it. A tear runs down his cheek. He wipes it off, and takes the first bite.
+  goldenTakeout: {
+    during: "orderTakeout",
+    within: "eat",
+    seconds: 8.6,
+    clip: "goldenBox",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.15, face: "excited" },
+      { at: 4.2, face: "guilty" },
+      { at: 5.6, face: "excited" },
+      { at: 6.85, face: "asleep" },
+      { at: 7.9, face: "smug" },
+      { at: 8.4, face: "bored" },
+    ],
+    things: {
+      lid: {
+        parts: BOX_LID,
+        keys: [
+          { at: 0, on: "left", to: LID_HINGE },
+          { at: 0.85, on: "left", to: LID_HINGE },
+          { at: 1.25, on: "left", to: LID_HINGE, turn: [115, 0, 0] },
+          { at: 7.6, on: "left", to: LID_HINGE, turn: [115, 0, 0] },
+          { at: 8.1, on: "left", to: LID_HINGE },
+        ],
+      },
+      light: {
+        parts: GOLDEN_LIGHT,
+        keys: [
+          lightAt(0.9, 0.2, 0),
+          lightAt(1.3, 1.25, 8, "up"),
+          ...Array.from({ length: 10 }, (_, index) => lightAt(1.7 + index * 0.45, index % 2 ? 1.2 : 0.95, index % 2 ? 8 : -8)),
+          lightAt(6.3, 0.9, 0),
+          lightAt(7.6, 0.6, 0),
+          lightAt(8, 0, 0),
+        ],
+      },
+      tear: {
+        parts: TEAR,
+        keys: [
+          { at: 2.9, on: "head", to: [-0.1, 0.2, 0.245], size: [0, 0, 0] },
+          { at: 3.15, on: "head", to: [-0.1, 0.19, 0.25], size: [1.2, 1.2, 1.2] },
+          { at: 3.4, on: "head", to: [-0.1, 0.19, 0.25], size: [1.3, 1.3, 1.3] },
+          { at: 4.1, on: "head", to: [-0.12, 0.1, 0.225], size: [1.3, 1.3, 1.3], by: "down" },
+          { at: 4.35, on: "head", to: [-0.12, 0.1, 0.225], size: [0, 0, 0] },
+        ],
+      },
+      fork: {
+        parts: PROPS.fork.parts,
+        keys: [
+          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.7, on: "right", to: [0, 0, 0], turn: [0, 0, 70] },
+          { at: 5.5, on: "right", to: [0, 0, 0], turn: [0, 0, 60] },
+          { at: 6.1, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+        ],
+      },
+    },
+  },
+
+  // --- Instant noodles (at the table) ---
+  // To the last drop: he pats the bottom of the cup. His claws come down. The cup doesn't. He looks at us over it. He pulls, he pulls… pop!
+  cupOnHisSnout: {
+    during: "eatInstantNoodles",
+    within: "eat",
+    seconds: 8.4,
+    clip: "cupStuck",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1, face: "asleep" },
+      { at: 2.7, face: "bored" },
+      { at: 3.15, face: "guilty" },
+      { at: 4, face: "asleep" },
+      { at: 5.8, face: "excited" },
+      { at: 6.6, face: "smug" },
+      { at: 7.6, face: "bored" },
+    ],
+    things: {
+      noodleCup: {
+        parts: PROPS.noodleCup.parts,
+        keys: [
+          { at: 0, on: "left", to: [0, 0, 0] },
+          { at: 0.4, on: "left", to: [0, 0, 0] },
+          cupOnSnout(0.85),
+          cupOnSnout(3.95),
+          // It gives a little with each pull, and goes back.
+          ...[4.15, 4.6, 5.1].flatMap((at) => [cupOnSnout(at, 0.02, 1.14), cupOnSnout(at + 0.2)]),
+          cupOnSnout(5.5),
+          cupOnSnout(5.78, 0.03, 1.25),
+          { at: 5.9, on: "left", to: [-0.12, 0, 0.02], turn: [-70, 0, 0], by: "evenly" },
+          { at: 6.2, on: "left", to: [-0.1, 0, 0.02], turn: [-30, 0, 0] },
+          { at: 6.7, on: "left", to: [0, 0, 0] },
+        ],
+      },
+      chopsticks: {
+        parts: PROPS.chopsticks.parts,
+        keys: [
+          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.75, ...CHOPSTICKS_ASIDE },
+          { at: 7.1, ...CHOPSTICKS_ASIDE },
+          { at: 7.8, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+        ],
+      },
+      pop: {
+        parts: POP,
+        keys: [
+          { at: 5.8, on: "head", to: [0, 0.165, 0.32], size: [0.5, 0.5, 0.5], by: "jump" },
+          { at: 6.0, on: "head", to: [0, 0.165, 0.34], size: [1.5, 1.5, 1.5], by: "up" },
+          { at: 6.15, on: "head", to: [0, 0.165, 0.34], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // Too hot: a deep breath, and he blows. They're gone. Not on the chopsticks, not in the cup… He looks at us with a fringe of noodles, and eats it.
+  blowsTooHard: {
+    during: "eatInstantNoodles",
+    within: "eat",
+    seconds: 9,
+    clip: "blowHard",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.4, face: "asleep" },
+      { at: 2.3, face: "excited" },
+      { at: 3.2, face: "bored" },
+      { at: 5.05, face: "guilty" },
+      { at: 5.6, face: "bored" },
+      { at: 6.7, face: "smug" },
+      { at: 8.4, face: "bored" },
+    ],
+    things: {
+      chopsticks: {
+        parts: PROPS.chopsticks.parts,
+        keys: [
+          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.35, on: "right", to: [0, 0, 0], turn: CHOPSTICKS_IN_CUP },
+          { at: 0.55, on: "right", to: [0, 0, 0], turn: CHOPSTICKS_IN_CUP },
+          { at: 0.85, on: "right", to: [0, 0, 0], turn: CHOPSTICKS_UP },
+          { at: 3.4, on: "right", to: [0, 0, 0], turn: CHOPSTICKS_UP },
+          { at: 4, on: "right", to: [0, 0, 0], turn: [0, 0, 10] },
+          { at: 5.9, on: "right", to: [0, 0, 0], turn: [0, 0, 10] },
+          { at: 6.25, on: "right", to: [0, 0, 0], turn: CHOPSTICKS_UP },
+          { at: 7.4, on: "right", to: [0, 0, 0], turn: CHOPSTICKS_UP },
+          { at: 8.4, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+        ],
+      },
+      hanging: {
+        parts: NOODLES_HANGING,
+        keys: [
+          { at: 0.6, on: "right", to: CHOPSTICK_TIPS, size: [1.3, 0.5, 1.3] },
+          { at: 0.95, on: "right", to: CHOPSTICK_TIPS, size: [1.3, 1.2, 1.3] },
+          { at: 1.85, on: "right", to: CHOPSTICK_TIPS, size: [1.3, 1.2, 1.3] },
+          { at: 2.02, on: "right", to: CHOPSTICK_TIPS, turn: [-70, 0, 0], size: [1.3, 1.2, 1.3], by: "evenly" },
+          // Off they go, up in the air and over.
+          { at: 2.1, on: "set", to: [0.02, 1.5, 0.75], turn: [-160, 0, 0], size: [1.4, 1, 1.4], by: "evenly" },
+          { at: 2.35, on: "set", to: [0, 1.98, 0.5], turn: [-330, 60, 0], size: [1.6, 0.8, 1.6], by: "up" },
+          { at: 2.62, on: "head", to: [0, 0.5, 0.04], turn: [-560, 120, 0], size: [1.8, 0.7, 1.8], by: "down" },
+          { at: 2.64, on: "head", to: [0, 0.5, 0.04], size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      fringe: {
+        parts: NOODLE_FRINGE,
+        keys: [
+          { at: 2.62, on: "head", to: [0, 0.24, 0.005], size: [1.05, 1.15, 1.05], by: "jump" },
+          { at: 2.76, on: "head", to: [0, 0.23, 0.005], size: [1.06, 0.96, 1.08], by: "down" },
+          { at: 2.95, on: "head", to: [0, 0.24, 0.005] },
+          { at: 6.42, on: "head", to: [0, 0.24, 0.005] },
+          { at: 6.7, on: "head", to: [0, 0.16, 0.2], size: [0.5, 0.5, 0.5] },
+          { at: 6.95, on: "head", to: [0, 0.11, 0.24], size: [0, 0, 0] },
+        ],
+      },
+      wind: {
+        parts: WIND,
+        keys: [
+          { at: 1.98, on: "head", to: [0, 0.11, 0.3], size: [0.5, 0.5, 0.3], by: "jump" },
+          { at: 2.2, on: "head", to: [0, 0.13, 0.5], size: [1.2, 1.2, 1.5], by: "up" },
+          { at: 2.4, on: "head", to: [0, 0.15, 0.62], size: [0, 0, 0] },
+        ],
+      },
     },
   },
 };
@@ -8973,6 +9262,10 @@ const CHARACTERS = {
         sniffPlate: "sit",
         warmClaws: "stand",
         steamFluff: "stand",
+        thisMany: "sit",
+        goldenBox: "sit",
+        cupStuck: "sit",
+        blowHard: "sit",
         tossDough: "stand",
         spinDough: "stand",
         throwDough: "stand",
@@ -9092,6 +9385,10 @@ const CHARACTERS = {
         sniffPlate: "sniffPlate",
         warmClaws: "warmClaws",
         steamFluff: "steamFluff",
+        thisMany: "thisMany",
+        goldenBox: "goldenBox",
+        cupStuck: "cupStuck",
+        blowHard: "blowHard",
         tossDough: "tossDough",
         spinDough: "spinDough",
         throwDough: "throwDough",

@@ -14,8 +14,21 @@ import type { Stage } from "./create-stage";
 /** Reads the clock in Sydney. Kept: making one is slow, and it's used every frame. */
 const clocks = new Map<string, Intl.DateTimeFormat>();
 
+const QUARTER_MS = 900_000;
+/** What the clock said at the start of each quarter of an hour asked for lately. Clocks only ever jump (to summer time and back) between two of those, so the rest of one is counted on from there: asking the clock takes a while, and it's done a few times a frame. */
+const quarters = new Map<string, number>();
+
 /** The hours since midnight on the clock in a time zone: 18.5 = 18:30. */
 export function hourOf(time: EpochMs, timeZone: string): number {
+  const start = Math.floor(time / QUARTER_MS) * QUARTER_MS;
+  const key = `${timeZone} ${start}`;
+  const known = quarters.get(key) ?? askClock(start, timeZone);
+  if (quarters.size > 100) quarters.clear();
+  quarters.set(key, known);
+  return known + Math.floor((time - start) / 1000) / 3600;
+}
+
+function askClock(time: EpochMs, timeZone: string): number {
   const clock = clocks.get(timeZone) ?? new Intl.DateTimeFormat("en-AU", { timeZone, hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" });
   clocks.set(timeZone, clock);
   const [hour, minute, second] = clock.format(time).split(":").map(Number);

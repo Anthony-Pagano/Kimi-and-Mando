@@ -2051,6 +2051,12 @@ export const CLIP_NAMES = [
   "spinDough",
   "throwDough",
   "stealSlice",
+  // His gags in the kitchen, and while he talks or searches.
+  "flipPan",
+  "allTheSalt",
+  "plateMirror",
+  "lastBubble",
+  "forkPlane",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2182,6 +2188,12 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   spinDough: DRAWN_STAND_INS.talk,
   throwDough: DRAWN_STAND_INS.talk,
   stealSlice: DRAWN_STAND_INS.talk,
+  // His gags in the kitchen, and while he talks or searches.
+  flipPan: DRAWN_STAND_INS.talk,
+  allTheSalt: DRAWN_STAND_INS.talk,
+  plateMirror: DRAWN_STAND_INS.talk,
+  lastBubble: DRAWN_STAND_INS.talk,
+  forkPlane: DRAWN_STAND_INS.eat,
 };
 
 /**
@@ -3864,8 +3876,378 @@ export interface MandoGag {
 
 /** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */
 const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {};
-/** His gags in the kitchen, and while he talks or searches. */
-const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {};
+// --- His gags in the kitchen, and while he talks or searches ---
+// The clips are in blender/gag_clips_kitchen.py. Every `at` below is a moment
+// of the gag's own clip, so change the two together.
+
+/** What's on the stove: the pan his cooking is in, its parts turned the way he sees them and measured from its handle, where he holds it; and the food on its own. */
+const PAN_PARTS = FURNITURE.find(({ name }) => name === "stove")!.pieces!.find(({ name }) => name === "pan")!.parts;
+/** From his claws on the handle to the middle of the pan. */
+const PAN_FROM_HANDLE: Vec3 = [0.27, -0.06, 0.08];
+const turnedRound = (parts: readonly Part[], [x, y, z]: Vec3): Part[] => parts.map((part): Part => ({ ...part, at: [x - part.at[0], y + part.at[1], z - part.at[2]] }));
+const isFood = (part: Part): boolean => part.shape === "sphere";
+const PAN_IN_HAND = turnedRound(PAN_PARTS.filter((part) => !isFood(part)), PAN_FROM_HANDLE);
+const FOOD_IN_PAN = turnedRound(PAN_PARTS.filter(isFood), [0, -0.06, 0]);
+/** The middle of the food and the handle while the pan is on the stove, from the floor between his feet. */
+const FOOD_ON_STOVE: Vec3 = [-0.2, 0.815, 0.42];
+const HANDLE_ON_STOVE: Vec3 = [-0.47, 0.815, 0.34];
+/** The spatula as he stirs with it. */
+const STIRRING = { on: "right", to: vec3(0, 0, 0), turn: vec3(-12, 0, 0) } as const;
+
+/** Salt: a few grains, far too big for life, coming out in one shake; and a whole column of them, for when the lid is off. */
+const SALT = "#FFFFFF";
+const SALT_GLOW = "#6E6A64";
+const saltGrain = (x: number, y: number, z: number): Part => ({ shape: "sphere", radius: 0.02, at: [x, y, z], color: SALT, glow: SALT_GLOW });
+/** How far apart the grains in the column are, and how long each takes to fall to where the next one was. */
+const POUR = { apart: 0.05, seconds: 0.1, from: 4.95, to: 6.15 };
+/** Where the salt leaves the shaker, over the middle of the pan. */
+const SHAKER_MOUTH: Vec3 = [-0.19, 1, 0.42];
+
+/** The plate and the sponge as he washes up, where the sponge lies in the foam, and the plate held up in his right claws like a mirror. */
+const PLATE_WASHED = { on: "left", to: vec3(-0.16, 0.01, 0.04), turn: vec3(20, 0, 0) } as const;
+const SPONGE_IN_HAND = { on: "right", to: vec3(0, 0, 0), turn: vec3(20, 0, 0) } as const;
+const SPONGE_IN_FOAM: Vec3 = [0.04, 0.75, 0.5];
+const PLATE_AS_MIRROR = { on: "right", to: vec3(0.03, 0.13, 0.03), turn: vec3(78, 0, 14) } as const;
+/** A star of light on the plate's edge. */
+const GLINT_ON_PLATE: Vec3 = [0.11, 0.23, 0.07];
+const GLINT: readonly Part[] = [
+  ...[0, 90].map((turn): Part => ({ shape: "capsule", radius: 0.014, length: 0.2, at: [0, 0, 0], turn: [0, 0, turn], color: "#FFFFFF", glow: "#FFFFFF" })),
+  { shape: "sphere", radius: 0.035, at: [0, 0, 0], color: "#FFFFFF", glow: "#FFFFFF" },
+];
+/** One big soap bubble with the light on it, and where it's popped. */
+const BUBBLE_BLUE = "#BFE3F2";
+const BUBBLE_GLOW = "#3A4E58";
+const BUBBLE: readonly Part[] = [
+  { shape: "sphere", radius: 0.1, at: [0, 0, 0], color: BUBBLE_BLUE, glow: BUBBLE_GLOW },
+  { shape: "sphere", radius: 0.03, stretch: [1.2, 0.9, 1], at: [0.045, 0.065, 0.05], color: "#FFFFFF", glow: "#FFFFFF" },
+  { shape: "sphere", radius: 0.028, stretch: [1.3, 0.8, 1], at: [-0.02, -0.055, 0.065], color: "#F7C6D9", glow: "#5A3C48" },
+];
+const BUBBLE_POPS_AT: Vec3 = [-0.22, 1.4, 0.48];
+
+/** The fork's turn as he eats with it (TO_MOUTH's), turned in the order the things in a gag are. */
+const FORK_AT_PLATE: Vec3 = [-51, 59, -49];
+
+const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
+  // --- Cooking ---
+  // He flips what's in the pan, waits for it with the pan held out, sees it go over his head, and catches it behind his back.
+  flipsThePan: {
+    during: "cookMeal",
+    seconds: 7.4,
+    clip: "flipPan",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.9, face: "smug" },
+      { at: 2.65, face: "excited" },
+      { at: 4.1, face: "smug" },
+      { at: 6.6, face: "bored" },
+    ],
+    holds: [],
+    hides: ["stove.pan"],
+    things: {
+      // Over to his left claws, and up in the air like a conductor's stick.
+      spatula: {
+        parts: PROPS.spatula.parts,
+        keys: [
+          { at: 0, ...STIRRING },
+          { at: 0.42, ...STIRRING },
+          { at: 0.5, on: "left", to: [0, 0, 0], turn: [-12, 0, 0] },
+          { at: 0.95, on: "left", to: [0, 0.02, 0], turn: [0, 0, -165] },
+          { at: 3, on: "left", to: [0, 0.02, 0], turn: [0, 0, -165] },
+          { at: 4.6, on: "left", to: [0, 0.02, 0], turn: [0, 0, -190] },
+          { at: 5.5, on: "left", to: [0, 0.02, 0], turn: [0, 0, -190] },
+          { at: 6.5, on: "left", to: [0, 0, 0], turn: [-12, 0, 0] },
+          { at: 6.6, on: "left", to: [0, 0, 0], turn: [-12, 0, 0] },
+          { at: 6.7, ...STIRRING },
+        ],
+      },
+      pan: {
+        parts: PAN_IN_HAND,
+        keys: [
+          { at: 0, on: "set", to: HANDLE_ON_STOVE },
+          { at: 0.85, on: "set", to: HANDLE_ON_STOVE },
+          { at: 0.95, on: "right", to: [0, -0.015, 0] },
+          { at: 1.6, on: "right", to: [0, 0, 0] },
+          { at: 1.78, on: "right", to: [0, 0, 0], turn: [0, 0, -10] },
+          { at: 1.96, on: "right", to: [0, 0, 0], turn: [0, 0, 28], by: "evenly" },
+          { at: 2.2, on: "right", to: [0, 0, 0] },
+          { at: 2.85, on: "right", to: [0, 0, 0] },
+          { at: 3.1, on: "right", to: [0, 0, 0], turn: [0, 30, 0] },
+          { at: 4.1, on: "right", to: [0, 0, 0], turn: [0, 30, 0] },
+          { at: 4.6, on: "right", to: [0, 0, 0] },
+          { at: 6.05, on: "right", to: [0, -0.015, 0] },
+          { at: 6.15, on: "set", to: HANDLE_ON_STOVE },
+        ],
+      },
+      food: {
+        parts: FOOD_IN_PAN,
+        keys: [
+          { at: 0, on: "set", to: FOOD_ON_STOVE },
+          { at: 0.85, on: "set", to: FOOD_ON_STOVE },
+          { at: 0.95, on: "right", to: [0.27, -0.015, 0.08] },
+          // Two small tosses to get the feel of it.
+          { at: 1.08, on: "right", to: [0.27, 0, 0.08] },
+          { at: 1.2, on: "right", to: [0.27, 0.07, 0.08], by: "up" },
+          { at: 1.32, on: "right", to: [0.27, 0, 0.08], by: "down" },
+          { at: 1.44, on: "right", to: [0.27, 0.07, 0.08], by: "up" },
+          { at: 1.56, on: "right", to: [0.27, 0, 0.08], by: "down" },
+          { at: 1.78, on: "right", to: [0.27, -0.045, 0.08] },
+          { at: 1.96, on: "right", to: [0.24, 0.13, 0.08], by: "evenly" },
+          // Up, and over his head.
+          { at: 2.5, on: "set", to: [-0.04, 2.2, 0.2], turn: [-300, 0, 0], by: "up" },
+          { at: 3.12, on: "right", to: [0.27, 0.02, -0.07], turn: [-720, 0, 0], by: "down" },
+          { at: 3.2, on: "right", to: [0.27, -0.01, -0.07], turn: [-720, 0, 0], size: [1.2, 0.55, 1.2], by: "evenly" },
+          { at: 3.4, on: "right", to: [0.27, 0, -0.07], turn: [-720, 0, 0] },
+          { at: 4.1, on: "right", to: [0.27, 0, -0.07], turn: [-720, 0, 0] },
+          { at: 4.6, on: "right", to: [0.27, 0, 0.08], turn: [-720, 0, 0] },
+          // One small toss more, because he can.
+          { at: 4.85, on: "right", to: [0.27, 0, 0.08], turn: [-720, 0, 0] },
+          { at: 5.05, on: "right", to: [0.27, 0.16, 0.08], turn: [-900, 0, 0], by: "up" },
+          { at: 5.25, on: "right", to: [0.27, 0, 0.08], turn: [-1080, 0, 0], by: "down" },
+          { at: 6.05, on: "right", to: [0.27, -0.015, 0.08], turn: [-1080, 0, 0] },
+          { at: 6.15, on: "set", to: FOOD_ON_STOVE, turn: [-1080, 0, 0] },
+        ],
+      },
+    },
+  },
+  // He tastes it, and adds a dainty pinch of salt. He tastes it again, looks at us, and adds all the salt.
+  allTheSalt: {
+    during: "cookMeal",
+    seconds: 8.8,
+    clip: "allTheSalt",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 7.3, face: "smug" },
+      { at: 8.3, face: "bored" },
+    ],
+    holds: [],
+    things: {
+      spatula: {
+        parts: PROPS.spatula.parts,
+        keys: [
+          { at: 0, ...STIRRING },
+          { at: 0.3, ...STIRRING },
+          // Its blade to his mouth.
+          { at: 0.75, on: "right", to: [0, 0, 0], turn: [118, 0, 46] },
+          { at: 1.35, on: "right", to: [0, 0, 0], turn: [118, 0, 46] },
+          { at: 1.8, on: "right", to: [0, 0, 0], turn: [170, 0, 20] },
+          { at: 2.9, on: "right", to: [0, 0, 0], turn: [170, 0, 20] },
+          { at: 3.25, on: "right", to: [0, 0, 0], turn: [118, 0, 46] },
+          { at: 3.8, on: "right", to: [0, 0, 0], turn: [118, 0, 46] },
+          { at: 4.2, on: "right", to: [0, 0, 0], turn: [170, 0, 20] },
+          { at: 7.5, on: "right", to: [0, 0, 0], turn: [170, 0, 20] },
+          { at: 8.1, ...STIRRING },
+        ],
+      },
+      shaker: {
+        parts: [
+          { shape: "cylinder", radius: 0.058, height: 0.14, at: [0, 0.02, 0], color: "#F4F8FA" },
+          { shape: "cylinder", radius: 0.061, height: 0.045, at: [0, 0.015, 0], color: "#5AA9C9" },
+          { shape: "sphere", radius: 0.06, stretch: [1, 0.8, 1], at: [0, 0.095, 0], color: "#8F9AA3" },
+        ],
+        // He gets it from under the counter, and puts it back there.
+        keys: [
+          { at: 1.95, on: "left", to: [0, 0, 0], by: "jump" },
+          { at: 2.3, on: "left", to: [0, 0, 0], turn: [0, 0, 20] },
+          { at: 2.5, on: "left", to: [0, 0, 0], turn: [0, 0, 118] },
+          { at: 2.98, on: "left", to: [0, 0, 0], turn: [0, 0, 118] },
+          { at: 3.2, on: "left", to: [0, 0, 0] },
+          { at: 4.5, on: "left", to: [0, 0, 0] },
+          { at: 4.78, on: "left", to: [0, 0, 0], turn: [0, 0, 142] },
+          { at: 6.15, on: "left", to: [0, 0, 0], turn: [0, 0, 142] },
+          // Nothing left? He looks in.
+          { at: 6.4, on: "left", to: [0, 0, 0], turn: [-55, 0, 0] },
+          { at: 6.7, on: "left", to: [0, 0, 0], turn: [-55, 0, 0] },
+          { at: 7, on: "left", to: [0, 0, 0] },
+          { at: 7.1, on: "left", to: [0, 0, 0], size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      pinch: {
+        parts: [saltGrain(0, 0, 0), saltGrain(0.04, 0.03, 0.01), saltGrain(-0.03, 0.05, -0.01), saltGrain(0.01, 0.09, 0.02)],
+        keys: [2.6, 2.87].flatMap((at): CloudKey[] => [
+          { at, on: "set", to: SHAKER_MOUTH, size: [0, 0, 0], by: "jump" },
+          { at: at + 0.01, on: "set", to: SHAKER_MOUTH, by: "jump" },
+          { at: at + 0.24, on: "set", to: FOOD_ON_STOVE, by: "down" },
+          { at: at + 0.25, on: "set", to: FOOD_ON_STOVE, size: [0, 0, 0], by: "jump" },
+        ]),
+      },
+      pour: {
+        parts: Array.from({ length: 5 }, (_, row) => [saltGrain(0.012, -row * POUR.apart, 0.008), saltGrain(-0.014, -(row + 0.5) * POUR.apart, -0.008)]).flat(),
+        // Down by one grain and back, over and over: they seem to fall for as long as it lasts.
+        keys: [
+          ...Array.from({ length: Math.round((POUR.to - POUR.from) / POUR.seconds) }, (_, turn): CloudKey[] => {
+            const [at, [x, y, z]] = [POUR.from + turn * POUR.seconds, SHAKER_MOUTH];
+            return [
+              { at, on: "set", to: [x, y, z], by: "jump" },
+              { at: at + POUR.seconds - 0.001, on: "set", to: [x, y - POUR.apart, z], by: "evenly" },
+            ];
+          }).flat(),
+          { at: POUR.to, on: "set", to: SHAKER_MOUTH, size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      heap: {
+        parts: [
+          { shape: "sphere", radius: 0.1, stretch: [1, 1.1, 1], at: [0, 0, 0], color: SALT, glow: SALT_GLOW },
+          { shape: "sphere", radius: 0.055, at: [0.01, 0.09, 0], color: SALT, glow: SALT_GLOW },
+        ],
+        keys: [
+          { at: 5.05, on: "set", to: FOOD_ON_STOVE, size: [0.3, 0.1, 0.3], by: "jump" },
+          { at: 6.2, on: "set", to: FOOD_ON_STOVE, by: "evenly" },
+          // He stirs it in.
+          { at: 7.9, on: "set", to: FOOD_ON_STOVE },
+          { at: 8.45, on: "set", to: FOOD_ON_STOVE, size: [1.05, 0.2, 1.05] },
+          { at: 8.7, on: "set", to: FOOD_ON_STOVE, size: [0.8, 0, 0.8] },
+        ],
+      },
+    },
+  },
+
+  // --- The dishes ---
+  // He sees himself in the plate he's washing: a look from each side, his hair combed back with his claws, a point at that handsome sloth, and a kiss. Then he washes it some more. (It doesn't go on the pile: how many are done is for the world to say.)
+  plateMirror: {
+    during: "doDishes",
+    seconds: 8,
+    clip: "plateMirror",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.95, face: "excited" },
+      { at: 1.7, face: "bored" },
+      { at: 3.6, face: "smug" },
+      { at: 7.2, face: "bored" },
+    ],
+    holds: [],
+    things: {
+      plate: {
+        parts: PROPS.plate.parts,
+        keys: [
+          { at: 0, ...PLATE_WASHED },
+          { at: 0.45, ...PLATE_WASHED },
+          // Up in his right claws, its face to his.
+          { at: 0.95, ...PLATE_AS_MIRROR },
+          { at: 5, ...PLATE_AS_MIRROR },
+          { at: 5.35, on: "right", to: [0.07, 0.1, -0.03], turn: [68, 0, 8] },
+          { at: 5.75, on: "right", to: [0.07, 0.1, -0.03], turn: [68, 0, 8] },
+          { at: 6.2, ...PLATE_AS_MIRROR },
+          { at: 6.85, ...PLATE_WASHED },
+        ],
+      },
+      sponge: {
+        parts: PROPS.sponge.parts,
+        // Dropped into the foam, and picked up again.
+        keys: [
+          { at: 0, ...SPONGE_IN_HAND },
+          { at: 0.3, ...SPONGE_IN_HAND },
+          { at: 0.5, on: "set", to: SPONGE_IN_FOAM, turn: [10, 30, 0], by: "down" },
+          { at: 7.4, on: "set", to: SPONGE_IN_FOAM, turn: [10, 30, 0] },
+          { at: 7.55, ...SPONGE_IN_HAND },
+        ],
+      },
+      // It shines.
+      glint: {
+        parts: GLINT,
+        keys: [0.95, 3.75].flatMap((at): CloudKey[] => [
+          { at, on: "right", to: GLINT_ON_PLATE, size: [0, 0, 0], by: "jump" },
+          { at: at + 0.18, on: "right", to: GLINT_ON_PLATE, turn: [0, 30, 40] },
+          { at: at + 0.5, on: "right", to: GLINT_ON_PLATE, turn: [0, 30, 110], size: [0, 0, 0] },
+        ]),
+      },
+    },
+  },
+  // One bubble comes up. He watches it, up and up, reaches out for it with one claw, and it's gone.
+  lastBubble: {
+    during: "doDishes",
+    seconds: 8.4,
+    clip: "lastBubble",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.5, face: "excited" },
+      { at: 4.95, face: "guilty" },
+      { at: 7.7, face: "bored" },
+    ],
+    holds: [{ prop: "plate", hand: "left", at: PLATE_WASHED.to, turn: PLATE_WASHED.turn }],
+    things: {
+      sponge: {
+        parts: PROPS.sponge.parts,
+        keys: [
+          { at: 0, ...SPONGE_IN_HAND },
+          { at: 0.75, ...SPONGE_IN_HAND },
+          { at: 0.95, on: "set", to: SPONGE_IN_FOAM, turn: [10, 30, 0], by: "down" },
+          { at: 7.8, on: "set", to: SPONGE_IN_FOAM, turn: [10, 30, 0] },
+          { at: 7.95, ...SPONGE_IN_HAND },
+        ],
+      },
+      bubble: {
+        parts: BUBBLE,
+        keys: [
+          { at: 0.5, on: "set", to: [-0.14, 0.78, 0.5], size: [0.15, 0.15, 0.15], by: "jump" },
+          { at: 1.1, on: "set", to: [-0.14, 0.86, 0.5], size: [1.08, 0.92, 1.08] },
+          // It wobbles on its way up.
+          { at: 1.6, on: "set", to: [-0.2, 1, 0.5], size: [0.94, 1.08, 0.94], by: "evenly" },
+          { at: 2.1, on: "set", to: [-0.15, 1.12, 0.52], size: [1.06, 0.94, 1.06], by: "evenly" },
+          { at: 2.6, on: "set", to: [-0.24, 1.25, 0.5], size: [0.95, 1.06, 0.95], by: "evenly" },
+          { at: 3.1, on: "set", to: [-0.2, 1.36, 0.51], size: [1.05, 0.95, 1.05], by: "evenly" },
+          { at: 3.7, on: "set", to: BUBBLE_POPS_AT, size: [0.97, 1.03, 0.97] },
+          { at: 4.3, on: "set", to: BUBBLE_POPS_AT },
+          { at: 4.36, on: "set", to: BUBBLE_POPS_AT, size: [1.25, 0.9, 1.25], by: "evenly" },
+          { at: 4.37, on: "set", to: BUBBLE_POPS_AT, size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      // What's left of it: a ring of drops.
+      drops: {
+        parts: [0, 1, 2, 3, 4, 5, 6, 7].map((index): Part => {
+          const angle = degrees(index * 45 + 10);
+          return { shape: "sphere", radius: 0.022, at: [0.1 * Math.cos(angle), 0.1 * Math.sin(angle), 0.02 * (index % 3)], color: BUBBLE_BLUE, glow: BUBBLE_GLOW };
+        }),
+        keys: [
+          { at: 4.36, on: "set", to: BUBBLE_POPS_AT, turn: [0, 36, 0], size: [0.8, 0.8, 0.8], by: "jump" },
+          { at: 4.52, on: "set", to: BUBBLE_POPS_AT, turn: [0, 36, 0], size: [2, 2, 2], by: "up" },
+          { at: 4.85, on: "set", to: [BUBBLE_POPS_AT[0], BUBBLE_POPS_AT[1] - 0.25, BUBBLE_POPS_AT[2]], turn: [0, 36, 0], size: [0, 0, 0], by: "down" },
+        ],
+      },
+    },
+  },
+
+  // --- Eating from the fridge ---
+  // The fork is an aeroplane: it takes off from the plate, loops the loop, and comes in to land.
+  forkPlane: {
+    during: "eatFromFridge",
+    seconds: 7.6,
+    clip: "forkPlane",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.9, face: "smug" },
+      { at: 3.4, face: "excited" },
+      { at: 4.75, face: "smug" },
+      { at: 6.8, face: "bored" },
+    ],
+    holds: [{ prop: "foodPlate", hand: "left" }],
+    things: {
+      fork: {
+        parts: [...PROPS.fork.parts, { shape: "sphere", radius: 0.035, stretch: [1.1, 0.9, 1], at: [0, 0.165, 0], color: "#E9A93A" }],
+        // It points the way it flies.
+        keys: [
+          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.35, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.75, on: "right", to: [0, 0, 0], turn: [30, 0, 60] },
+          { at: 1.45, on: "right", to: [0, 0, 0], turn: [-10, 0, 35] },
+          { at: 1.8, on: "right", to: [0, 0, 0], turn: [-90, 0, 0] },
+          { at: 2.05, on: "right", to: [0, 0, 0], turn: [-230, 0, 0], by: "evenly" },
+          { at: 2.3, on: "right", to: [0, 0, 0], turn: [-300, 0, 0], by: "evenly" },
+          { at: 2.55, on: "right", to: [0, 0, 0], turn: [-370, 0, 0], by: "evenly" },
+          { at: 2.8, on: "right", to: [0, 0, 0], turn: [-450, 0, 0], by: "evenly" },
+          { at: 3.05, on: "right", to: [0, 0, 0], turn: [-590, 0, 0], by: "evenly" },
+          { at: 3.4, on: "right", to: [0, 0, 0], turn: [-640, 0, -20] },
+          { at: 3.7, on: "right", to: [0, 0, 0], turn: [-725, 0, -60] },
+          { at: 4.2, on: "right", to: [0, 0, 0], turn: [-775, 0, -50] },
+          { at: 4.65, on: "right", to: [0, 0, 0], turn: [-789, 0, -34] },
+          { at: 4.95, on: "right", to: [0, 0, 0], turn: [-789, 0, -34] },
+          { at: 5.4, on: "right", to: [0, 0, 0], turn: [-720, 0, 20] },
+          { at: 6.6, on: "right", to: [0, 0, 0], turn: [-720, 0, 20] },
+          { at: 7.2, on: "right", to: [0, 0, 0], turn: [FORK_AT_PLATE[0] - 720, FORK_AT_PLATE[1], FORK_AT_PLATE[2]] },
+        ],
+      },
+    },
+  },
+};
 /** His gags at his desk, filming, cleaning, in the shower, and packing. */
 const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {};
 
@@ -4089,6 +4471,12 @@ const CHARACTERS = {
         spinDough: "stand",
         throwDough: "stand",
         stealSlice: "stand",
+        // His gags in the kitchen, and while he talks or searches.
+        flipPan: "stand",
+        allTheSalt: "stand",
+        plateMirror: "stand",
+        lastBubble: "stand",
+        forkPlane: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -4138,6 +4526,12 @@ const CHARACTERS = {
         spinDough: "spinDough",
         throwDough: "throwDough",
         stealSlice: "stealSlice",
+        // His gags in the kitchen, and while he talks or searches.
+        flipPan: "flipPan",
+        allTheSalt: "allTheSalt",
+        plateMirror: "plateMirror",
+        lastBubble: "lastBubble",
+        forkPlane: "forkPlane",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

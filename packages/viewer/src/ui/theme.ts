@@ -5,7 +5,7 @@ import type { Visuals } from "../config/visuals";
 
 /** The CSS variables for the bubbles, the history panel and the display along the top, by name. */
 export function themeVariables(visuals: Visuals): Record<string, string> {
-  const { bubbles, history, stats, whoCard } = visuals;
+  const { bubbles, history, stats, whoCard, lookBack: { bar } } = visuals;
   const px = (value: number): string => `${value}px`;
   const variables: Record<string, string> = {
     "--bubble-font-size": px(bubbles.fontSize),
@@ -31,6 +31,17 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--who-tallest-beside": px(whoCard.tallest.beside),
     "--who-tallest-below": px(whoCard.tallest.below),
     "--who-face": px(whoCard.face),
+    "--look-back-height": px(bar.height),
+    "--look-back-most": px(bar.most),
+    "--look-back-left": px(bar.corners.left),
+    "--look-back-right": px(bar.corners.right),
+    "--look-back-button": px(bar.button),
+    "--look-back-thumb": px(bar.thumb),
+    "--look-back-line": px(bar.line),
+    "--look-back-mark-width": px(bar.mark.width),
+    "--look-back-mark-height": px(bar.mark.height),
+    "--look-back-row": px(bar.row.wide),
+    "--look-back-row-tall": px(bar.row.tall),
     "--stats-inset": px(stats.inset),
     "--stats-font-size": px(stats.fontSize),
     "--stats-picture": px(stats.picture.wide),

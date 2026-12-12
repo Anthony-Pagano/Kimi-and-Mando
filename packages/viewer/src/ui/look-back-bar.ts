@@ -47,8 +47,9 @@ export function createLookBackBar(lookBack: LookBack, visuals: Visuals): LookBac
   caption.setAttribute("role", "status");
   const toLive = button("to-live", "Back to live");
   row.append(caption, toLive);
-  const earlier = button("earlier", "◀", "The thing they did before this");
-  const later = button("later", "▶", "The next thing they did");
+  // The mark after each arrow asks for a plain one: some phones would draw an emoji.
+  const earlier = button("earlier", "◀\uFE0E", "The thing they did before this");
+  const later = button("later", "▶\uFE0E", "The next thing they did");
   const track = el("div", "track");
   const marks = el("div", "marks");
   marks.setAttribute("aria-hidden", "true");

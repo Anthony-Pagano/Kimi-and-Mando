@@ -12080,6 +12080,16 @@ export const VISUALS = {
     hours: 24,
     /** After a jump to another moment, everything is moved on by this many seconds at once, in this many steps, before it's shown: lights, doors and steam are then as if it had been going on for a while. */
     settles: { seconds: 3, steps: 30 },
+    /**
+     * The slider (ui/look-back-bar.ts), along the bottom. Its paper and text
+     * are the history panel's, and its marks the colours of the bubbles and
+     * the needs. Sizes in CSS pixels. `corners` is the room it leaves for the
+     * buttons left and right of it, on a window wider than it's tall; on one
+     * taller than wide it has a row of its own, and they go over that. It
+     * gets no longer than `most`. `row` is how tall the part over it is, with
+     * the moment that's shown: one line, or two on a window taller than wide.
+     */
+    bar: { height: 44, most: 680, corners: { left: 214, right: 134 }, button: 34, thumb: 20, line: 6, mark: { width: 4, height: 16 }, row: { wide: 40, tall: 54 } },
   },
 
   /** Playback of the mock day (src/data/mock-script.ts), shown when the page isn't watching the world server. */

@@ -30,6 +30,7 @@ import { createBubbles } from "./ui/bubbles";
 import { createCloserButton } from "./ui/closer-button";
 import { followWorld } from "./ui/follow-world";
 import { createHistoryPanel } from "./ui/history-panel";
+import { createLookBackBar } from "./ui/look-back-bar";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
 import { listenForPicks } from "./ui/pick";
@@ -163,4 +164,6 @@ source.subscribe(({ jump }) => {
 // either source; and with `?stats`, what's behind the scenes, for the author.
 addTopDisplay(bubbleLayer.domElement, source, VISUALS);
 addBehindScenes(container, source, address, VISUALS);
+// The slider back through that day. It comes last: the style sheet goes by what's open before it.
+container.appendChild(createLookBackBar(source, VISUALS).element);
 source.start();

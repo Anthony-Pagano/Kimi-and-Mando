@@ -11,7 +11,7 @@
 import type { Clock, EpochMs, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import { MOCK_NEEDS, needsAt, type DayOfNeeds } from "./mock-needs";
-import type { LogEntry, UpdateListener, WorldSource, WorldUpdate } from "./feed";
+import type { LogEntry, Moment, UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import {
   applyPatch,
   checkScript,
@@ -46,6 +46,8 @@ export interface MockSourceOptions {
    * and it's the history so far. The loop then goes on round the whole day.
    */
   readonly startAt?: ClockTime;
+  /** Whether the whole day before has happened too, so there's a game day to look back at. The script ends as it began, so it opens on the same world. Left out: no. */
+  readonly dayBefore?: boolean;
   /**
    * The first rent deadline; the next ones are a week apart. The mock only
    * counts down to it: no rent is taken. Left out: its updates have no clock.
@@ -78,7 +80,7 @@ function stamp(event: TimelessEvent, at: EpochMs): WorldEvent {
 const event = (worldEvent: WorldEvent): LogEntry => ({ kind: "event", event: worldEvent });
 
 export function createMockSource(options: MockSourceOptions): WorldSource {
-  const { script, firstMidnight, beatIntervalMs, startAt, firstRentDue, needs, firstBeatMs = beatIntervalMs } = options;
+  const { script, firstMidnight, beatIntervalMs, startAt, dayBefore = false, firstRentDue, needs, firstBeatMs = beatIntervalMs } = options;
   const problems = checkScript(script);
   if (problems.length > 0) throw new Error(`The mock script can't be played: ${problems.join("; ")}`);
 
@@ -95,22 +97,22 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
   }
 
   /** How his needs went over the day before now, oldest first, for the first update. */
-  function dayBefore(): { needsBefore?: NonNullable<WorldUpdate["needsBefore"]> } {
+  function needsDayBefore(): { needsBefore?: NonNullable<WorldUpdate["needsBefore"]> } {
     if (!needs) return {};
     const steps = Math.floor(DAY_MINUTES / needs.everyMinutes);
     const times = Array.from({ length: steps }, (_, step) => state.time - (steps - step) * needs.everyMinutes * MINUTE_MS);
     return { needsBefore: times.map((at) => ({ at, needs: needsAt(needs.day, (at - firstMidnight) / MINUTE_MS) })) };
   }
 
-  const start = mockStartState(firstMidnight, script);
+  // Which beat plays next, and on which day of the loop (−1: the day before the first).
+  let beatIndex = 0;
+  let day = dayBefore ? -1 : 0;
+  const start = mockStartState(firstMidnight + day * DAY_MINUTES * MINUTE_MS, script);
   let state = atTime(start, start.time);
   // The start state's sleep has nothing to do when it ends.
   let mandoFinish: PendingFinish = { onFinish: [] };
   /** What the world changes to when Kimi's current action ends. */
   let kimiFinishPatch: StatePatch | undefined;
-  // Which beat plays next, and on which day of the loop.
-  let beatIndex = 0;
-  let day = 0;
 
   /** The world's clock now, for the rent countdown. At a deadline, the next one is a week later, as in the world. */
   function clockNow(): { clock?: Clock } {
@@ -309,11 +311,15 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
   }
 
   // What has happened before it opens.
-  const backlog: LogEntry[] = [];
-  if (startAt !== undefined) {
-    if (!script.some((beat) => beat.at === startAt)) throw new Error(`The mock can't open at ${startAt}: no beat plays then`);
-    while (script[beatIndex]!.at !== startAt) backlog.push(...nextBeat());
+  const past: Moment[] = [];
+  const opensAt = startAt ?? script[0]!.at;
+  if (!script.some((beat) => beat.at === opensAt)) throw new Error(`The mock can't open at ${opensAt}: no beat plays then`);
+  while (day < 0 || script[beatIndex]!.at !== opensAt) {
+    const log = nextBeat();
+    past.push({ state, ...clockNow(), log });
   }
+  /** It, for the first update: the history, and the world at every beat. */
+  const before = startAt === undefined && !dayBefore ? {} : { backlog: past.flatMap(({ log }) => log), past };
 
   return {
     subscribe(listener) {
@@ -326,7 +332,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     start() {
       if (timer !== null) return;
       const opening = latest === null;
-      if (opening) send({ state, log: [], ...(startAt === undefined ? {} : { backlog }), ...dayBefore(), pace, until: beatTime(beatIndex, day) });
+      if (opening) send({ state, log: [], ...before, ...needsDayBefore(), pace, until: beatTime(beatIndex, day) });
       timer = setTimeout(playNextBeat, opening ? firstBeatMs : beatIntervalMs);
     },
     stop() {
@@ -343,6 +349,7 @@ export function createMadeUpDay({ mock }: Visuals): WorldSource {
     firstMidnight: Date.parse(mock.firstMidnight),
     beatIntervalMs: mock.secondsPerBeat * 1000,
     startAt: mock.opens.at,
+    dayBefore: true,
     firstRentDue: Date.parse(mock.firstRentDue),
     needs: { day: MOCK_NEEDS, everyMinutes: mock.needsEveryMinutes },
     firstBeatMs: mock.opens.firstBeatAfter * 1000,

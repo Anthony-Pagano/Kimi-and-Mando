@@ -60,7 +60,8 @@ export function studioPop(address: URLSearchParams): LogEntry[] {
 }
 
 export function studioState(address: URLSearchParams): WorldState {
-  const mandoAction = actionNamed(address.get("mando"), MANDO_ACTIONS);
+  // A gag is for while he's at work, unless the address says otherwise.
+  const mandoAction = actionNamed(address.get("mando") ?? (address.has("gag") ? "workShift" : null), MANDO_ACTIONS);
   const kimiAction = actionNamed<KimiActionName>(address.get("kimi"), KIMI_ACTIONS);
   const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
   // Noon unless told otherwise, so a look is judged in plain daylight.

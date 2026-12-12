@@ -347,6 +347,12 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - The studio page keeps the sign dark; add `sign` to its address to see it.
   - The card shows on a first visit, with a small "Who's who" button to bring it back. To see it as new again, clear the site's data in the browser.
 
+- The little gags, first part (2026-12-12, waiting for review; `plans/2026-12-12-viewer-gags.md` has the whole list).
+  - While he's out on a shift, he's in a soft cloud in the sky (`src/scene/cloud.ts`): waist up behind a pizza counter, in a red cap and an apron, tossing dough without looking. It has its own place in the window, so it stays put as the camera turns: right of the neon sign's place, or over the home on a phone. After dark it's lit from inside.
+  - It puffs in after he has gone out of the door, and puffs away before he comes back in. Tests check every frame that he's never in both places.
+  - His three starred gags at work: the dough spins on one claw and lands on his head; he throws it up and it never comes down; a slice for the box, a slice for him.
+  - `src/characters/gag-turns.ts` picks whose turn it is and which one, for both of them: shuffled, one at a time, never during a line.
+
 **Next:** your call, from the ideas at the top of this file. All the milestones in `plans/2026-12-12-viewer-actions-design.md` are built. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**

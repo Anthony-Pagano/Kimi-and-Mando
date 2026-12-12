@@ -100,6 +100,7 @@ function fitToWindow(): void {
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
+director.cloud.warmUp(renderer);
 
 const timer = new Timer();
 renderer.setAnimationLoop((now) => {
@@ -113,6 +114,7 @@ renderer.setAnimationLoop((now) => {
   closerView.update(seconds, director.mandoAt);
   bubbles.fit(stage.camera, bubbleLayer.getSize());
   renderer.render(stage.scene, stage.camera);
+  director.cloud.draw(renderer, container.clientWidth, container.clientHeight);
   bubbleLayer.render(stage.scene, stage.camera);
 });
 

@@ -115,4 +115,16 @@ describe("makePart", () => {
     }
     expect(widestAtTop).toBeLessThan(0.5 * (1 - VISUALS.rounding.cylinderRim) + 1e-6);
   });
+
+  it("makes a slice that goes all the way from its point to its round edge, as thick as asked", () => {
+    const mesh = makePart({ shape: "slice", radius: 0.24, height: 0.03, angle: 56, round: 0.01, at: [0, 0, 0], color: "#FFFFFF" }, VISUALS);
+    const { min, max } = new Box3().setFromObject(mesh);
+    expect(min.x).toBeGreaterThanOrEqual(0);
+    expect(min.x).toBeLessThan(0.03);
+    expect(max.x).toBeCloseTo(0.24, 2);
+    expect(max.y - min.y).toBeCloseTo(0.03, 3);
+    // As wide at its edge as an opening of 56 degrees makes it.
+    expect(max.z - min.z).toBeGreaterThan(0.19);
+    expect(max.z - min.z).toBeLessThan(0.24);
+  });
 });

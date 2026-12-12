@@ -1,6 +1,6 @@
 # Viewer: little gags for everything Mando and Kimi do (draft)
 
-Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone. A draft to pick from: cross out, change, or add. ★ marks the ones to build first.
+Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone. A draft to pick from: cross out, change, or add. ★ marks the ones to build first, and ✓ the ones that are built.
 
 ## How they work
 
@@ -22,9 +22,9 @@ Seven ideas for each of his 21 actions, each of her 14, and for Kimi home alone.
 ## Out of the house: in the cloud
 
 ### Work a shift (the pizza shop)
-1. ★ He spins the dough perfectly on one claw, looks at us, smug. It lands on his head.
-2. ★ He throws it up. It doesn't come down. He waits, looks up, shrugs, takes the next one.
-3. ★ One slice for the box, one for him. He checks nobody saw, chewing very slowly.
+1. ★ ✓ He spins the dough perfectly on one claw, looks at us, smug. It lands on his head.
+2. ★ ✓ He throws it up. It doesn't come down. He waits, looks up, shrugs, takes the next one.
+3. ★ ✓ One slice for the box, one for him. He checks nobody saw, chewing very slowly.
 4. The dough gets wider with every spin until it's wearing him like a poncho.
 5. He falls asleep standing up, still tossing. The pizza keeps perfect time with his snoring.
 6. He stacks the boxes, proud. The pile is taller than he is. It leans. So does he.
@@ -366,4 +366,4 @@ She's tiny on the screen, so hers are big, clear moves of her whole body: up, do
 - **The cloud:** the cloud itself, a small stage in it, his cap and apron, the pizza, the trolley, and about six new movements.
 - **At home:** most need one short new movement each. About a third only use what he has: a look, a head turn, something he holds.
 - **Kimi's** are the cheapest: she has no skeleton, so her moves are a list of small steps in the config, and only a few need something new to hold.
-- **The order:** the cloud with the starred shift gags, together with Kimi home alone (they're on screen at the same time); then the starred shopping ones; then the starred home ones, for both. Then the rest, if they're still funny after a few days.
+- **The order:** the cloud with the starred shift gags, together with Kimi home alone (they're on screen at the same time) (built, 2026-12-12: each one plays on the studio page, `/studio.html?gag=spinningDough`; a wrong name lists them all); then the starred shopping ones; then the starred home ones, for both. Then the rest, if they're still funny after a few days.

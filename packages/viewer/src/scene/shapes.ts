@@ -5,10 +5,12 @@
 
 import {
   CapsuleGeometry,
+  ExtrudeGeometry,
   Group,
   LatheGeometry,
   Mesh,
   MeshStandardMaterial,
+  Shape,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -45,6 +47,22 @@ function roundedCylinder(radius: number, height: number, visuals: Visuals): Buff
   return new LatheGeometry(outline, curveSegments);
 }
 
+/**
+ * A slice lying flat, its point at the middle of everything: drawn from above
+ * as a point and an arc, then given its thickness and its rounded edges. The
+ * rounding adds to it on all sides, so the drawing starts that much smaller.
+ */
+function slice({ radius, height, angle, round }: Extract<Part, { shape: "slice" }>, visuals: Visuals): BufferGeometry {
+  const { boxSegments, rimSegments } = visuals.rounding;
+  const half = degrees(angle) / 2;
+  const reach = radius - round;
+  const side = half - Math.asin(round / reach);
+  const outline = new Shape().moveTo(round / Math.sin(half), 0).lineTo(reach * Math.cos(side), -reach * Math.sin(side)).absarc(0, 0, reach, -side, side, false).closePath();
+  const thick = Math.max(0, height - 2 * round);
+  const geometry = new ExtrudeGeometry(outline, { depth: thick, bevelThickness: Math.min(round, height / 2), bevelSize: round, bevelSegments: boxSegments, curveSegments: rimSegments });
+  return geometry.translate(0, 0, -thick / 2).rotateX(-Math.PI / 2);
+}
+
 function makeGeometry(part: Part, visuals: Visuals): BufferGeometry {
   const { rounding } = visuals;
   switch (part.shape) {
@@ -64,6 +82,8 @@ function makeGeometry(part: Part, visuals: Visuals): BufferGeometry {
     case "torus":
       // The tube is a full circle, so twice the points of a quarter-circle rim.
       return new TorusGeometry(part.radius, part.tube, rounding.rimSegments * 2, rounding.curveSegments);
+    case "slice":
+      return slice(part, visuals);
     case "cloth":
       return clothGeometry(part, visuals);
   }

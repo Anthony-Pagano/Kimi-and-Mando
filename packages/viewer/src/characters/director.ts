@@ -10,9 +10,11 @@ import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import type { MandoPlace } from "../scene/closer-view";
+import { createCloud, type Cloud, type CloudSceneName } from "../scene/cloud";
 import { createParticles } from "../scene/particles";
 import { createReactions } from "../scene/reactions";
 import { foundIn, popsFor } from "./event-pops";
+import { createGagTurns, type Chance, type GagTurns } from "./gag-turns";
 import { createKimiFlight } from "./kimi-flight";
 import { thingsLeft } from "./kimi-now";
 import { createKimiProps } from "./kimi-props";
@@ -42,6 +44,12 @@ export interface Director {
   readonly mandoAt: MandoPlace;
   /** How each of them feels, from their latest turn with a mood. */
   readonly moods: Moods;
+  /** The cloud he's in while he's out at work: draw it after the home. */
+  readonly cloud: Cloud;
+  /** The gag that's on, his in the cloud or hers home alone, or null. */
+  readonly gag: GagTurns["on"];
+  /** For the studio page: plays only this one from now on, over and over. */
+  playGag(name: string): void;
   /** The game time to show right now (the light goes by it), or null before the first update. */
   readonly time: EpochMs | null;
   /**
@@ -89,6 +97,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const floor = visuals.apartment.floorThickness;
   const random = options.random ?? Math.random;
   const mando = options.mando ?? placeholderMando(visuals);
+  // Copied from him before he's given anything to hold.
+  const cloud = createCloud(mando, visuals);
   const mandoAnimator = createMandoAnimator(mando.root, mando.clips, visuals);
   const kimi = options.kimi ?? createKimi(visuals);
   const group = new Group();
@@ -196,6 +206,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
    */
   function refresh(): void {
     if (world === null || (elapsed < watchingUntil && !(elapsed >= reactsSince + visuals.newsGets && shortOfTime()))) return;
+    // He's still in the cloud: he comes in once it has gone.
+    if (cloud.there && !moves.visible && world.mando.location !== "away") return;
     // On his way to news that's kept for him, he goes on, whatever the world has him at by now: in fast-forward the next thing has always begun.
     if (kept !== null && elapsed < kept.until) return;
     kept = null;
@@ -380,6 +392,31 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     particles.show(room.effects);
   }
 
+  // --- The cloud, and whose turn it is for a gag ----------------------------------
+  const turns = createGagTurns({ ...visuals.gags, gags: Object.assign({}, visuals.gags.kimi, ...Object.values(visuals.cloud.scenes).map((scene) => scene.gags)) }, random);
+  /** Seconds since he went out of the door. A page opened with him out: he's been gone a while. */
+  let outFor = Infinity;
+
+  /** What he should be seen at in the cloud, or null for no cloud: not before he's well out of the door, and gone again before he's back. */
+  function inCloud(): CloudSceneName | null {
+    const { comesAfter, goesBefore, shortest, scenes } = visuals.cloud;
+    const action = world?.mando.activity?.action;
+    if (!action || !scenes[action] || world!.mando.location !== "away" || moves.visible || outFor < comesAfter) return null;
+    return secondsTillBack() > goesBefore + (cloud.there ? 0 : shortest) ? action : null;
+  }
+
+  /** Moves on whoever's gag it is, and the cloud with it. Comes after Kimi has moved. */
+  function moveCloud(seconds: number): void {
+    // Opened in the middle of a shift, the page has it there already.
+    const atOnce = outFor === Infinity;
+    outFor = moves.visible ? 0 : outFor + seconds;
+    const wanted = inCloud();
+    const back = secondsTillBack();
+    const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back - visuals.cloud.goesBefore, mayStart: cloud.atStart, ready: true } : null;
+    turns.update(seconds, { speaking: elapsed < attentionUntil, mando: his, kimi: null });
+    cloud.update(seconds, { wanted, atOnce, gag: turns.on?.who === "mando" ? turns.on.name : null, time: clock.now(elapsed * 1000) });
+  }
+
   function swingDoor(seconds: number): void {
     const { openAngle, openDistance, swingSpeed } = config.frontDoor;
     const near =
@@ -493,6 +530,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     get moods() {
       return moods;
     },
+    cloud,
+    get gag() {
+      return turns.on;
+    },
+    playGag: turns.only,
     get time() {
       return clock.now(elapsed * 1000);
     },
@@ -542,6 +584,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       showFace();
       swingDoor(seconds);
       moveKimi(seconds);
+      if (world !== null) moveCloud(seconds);
       showLying();
       showRoom();
       reactions.update(seconds);

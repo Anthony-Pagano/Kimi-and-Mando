@@ -27,6 +27,9 @@ describe("the studio's world", () => {
     expect(ask("mando=cookMeal").mando.location).toBe("kitchen");
     expect(ask("mando=watchTv").mando.location).toBe("livingArea");
     expect(ask("mando=filmContent&room=livingArea").mando.location).toBe("livingArea");
+    // A gag needs him out at work, unless told otherwise.
+    expect(ask("gag=proudLoop").mando).toMatchObject({ location: "away", activity: { action: "workShift" } });
+    expect(ask("gag=hisSpot&mando=groceryRun").mando.activity?.action).toBe("groceryRun");
   });
 
   it("has them think and say what's asked, aloud, and nothing otherwise", () => {

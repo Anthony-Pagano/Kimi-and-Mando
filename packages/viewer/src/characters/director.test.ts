@@ -166,7 +166,8 @@ describe("the director", () => {
     director.tick(0);
     expect(director.mando.root.visible).toBe(false);
     director.apply(update("livingArea", null));
-    director.tick(1 / 30);
+    // Once the cloud he was in has gone.
+    run(director, VISUALS.cloud.goes + 0.1);
     expect(director.mando.root.visible).toBe(true);
     expect(floorPointOf(director)[0]).toBeGreaterThan(5.5); // starting outside
     run(director, 20);

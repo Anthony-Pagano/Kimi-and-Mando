@@ -10,6 +10,8 @@
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
 //   help=note,plan,contentIdea,cameraSetUp,workStuffLaidOut
 //   think=…&say=…    his bubbles, kimiThink=…&kimiSay=… hers
+//   gag=spinningDough  one gag, over and over: his in the cloud while he's at work, or
+//                    hers home alone. A wrong name lists them all
 //   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost):
 //                    each time the action ends, or with still, on `studio.pop()`
 //   found=phone      the same for what he finds (or controller; with caught, he
@@ -93,10 +95,14 @@ function fit(): void {
 fit();
 window.addEventListener("resize", fit);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
+director.cloud.warmUp(renderer);
+const gag = address.get("gag");
+if (gag !== null) director.playGag(gag);
 
 function draw(): void {
   orbit.update();
   renderer.render(stage.scene, stage.camera);
+  director.cloud.draw(renderer, window.innerWidth, window.innerHeight);
   // Twice: bubbles have no size to fit by until they've been put on the page once.
   for (let pass = 0; pass < 2; pass++) {
     bubbles.fit(stage.camera, bubbleLayer.getSize());
@@ -136,7 +142,8 @@ if (still) {
 } else {
   // From its start to its end over a few seconds, then again.
   const { actionMinutes, actionSeconds } = VISUALS.studio;
-  const pace = (actionMinutes * MINUTE_MS) / (actionSeconds * 1000);
+  // For a gag time stands still, or he'd be back from work before it's over.
+  const pace = gag === null ? (actionMinutes * MINUTE_MS) / (actionSeconds * 1000) : 0;
   const fromStart = new URLSearchParams(address);
   fromStart.set("at", "0");
   fromStart.set("kimiAt", "0");

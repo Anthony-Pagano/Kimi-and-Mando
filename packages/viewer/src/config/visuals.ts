@@ -105,6 +105,19 @@ export type Part =
       readonly turn?: Vec3;
       readonly glow?: string;
     }
+  | {
+      /** A slice of something round, lying flat: its point is at `at`, and it widens towards +x unless turned. Its edges are rounded by `round`. */
+      readonly shape: "slice";
+      readonly radius: number;
+      readonly height: number;
+      /** How wide it opens, in degrees. */
+      readonly angle: number;
+      readonly round: number;
+      readonly at: Vec3;
+      readonly color: string;
+      readonly turn?: Vec3;
+      readonly glow?: string;
+    }
   | ClothPart;
 
 /** A point on the floor plan: [x, z]. */
@@ -1928,6 +1941,10 @@ export const CLIP_NAMES = [
   "found",
   "watch",
   "turnStep",
+  "tossDough",
+  "spinDough",
+  "throwDough",
+  "stealSlice",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2055,6 +2072,10 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   found: DRAWN_STAND_INS.talk,
   watch: DRAWN_STAND_INS.sit,
   turnStep: DRAWN_STAND_INS.walk,
+  tossDough: DRAWN_STAND_INS.talk,
+  spinDough: DRAWN_STAND_INS.talk,
+  throwDough: DRAWN_STAND_INS.talk,
+  stealSlice: DRAWN_STAND_INS.talk,
 };
 
 /**
@@ -3184,6 +3205,426 @@ const KIMI_LOOKS = {
   },
 } satisfies Record<KimiActionName, KimiLook>;
 
+// --- Gags: the cloud, and Kimi home alone ---------------------------------------
+// Little jokes, only for show (plans/2026-12-12-viewer-gags.md has them all).
+// Whose turn it is for one: characters/gag-turns.ts, by the numbers in `GAGS`.
+
+/**
+ * Where a thing in the cloud is at one moment of an act, `at` seconds in.
+ * `to` is measured from the cloud's floor between his feet ("set"), from the
+ * claws of one hand, or from his neck ("head": then it tips with his head
+ * too). `turn` is in degrees, the turn about its own upright axis first, so
+ * a tilted dough still spins. `size` is its size each way ([1, 1, 1] is as
+ * made, the default). `by` is how it gets there from the moment before:
+ * gently (left out), slowing down as it goes "up", faster and faster as it
+ * comes "down", "evenly", or at once ("jump").
+ */
+export interface CloudKey {
+  readonly at: number;
+  readonly on: "set" | "right" | "left" | "head";
+  readonly to: Vec3;
+  readonly turn?: Vec3;
+  readonly size?: Vec3;
+  readonly by?: "up" | "down" | "evenly" | "jump";
+}
+
+/** One thing he does in the cloud: his clip (it lasts `seconds`, as in build_mando.py), which face he has from when on, and where each thing is meanwhile. A thing left out isn't there. */
+export interface CloudAct {
+  readonly clip: ClipName;
+  readonly seconds: number;
+  readonly faces: readonly { readonly at: number; readonly face: MandoFaceName }[];
+  readonly things: Readonly<Record<string, readonly CloudKey[]>>;
+}
+
+/**
+ * What's in the cloud during one of his actions away from home. For another
+ * one (shopping), add it to `CLOUD_SCENES`, and its clips to
+ * blender/build_mando.py.
+ */
+export interface CloudScene {
+  /** What stands there throughout, measured from the cloud's floor between his feet. */
+  readonly set: PartGroup;
+  /** What he wears for it, each on one of his bones (the names in his file), measured from where that bone begins. */
+  readonly wears: readonly { readonly on: string; readonly group: PartGroup }[];
+  /** The things that move: their shapes. */
+  readonly things: Readonly<Record<string, readonly Part[]>>;
+  /** What he does between gags, over and over. Every gag starts and ends in its first pose. */
+  readonly plain: CloudAct;
+  readonly gags: Readonly<Record<string, CloudAct>>;
+}
+
+const PIZZA = { dough: "#F6DFB4", flour: "#FFF6E3", crust: "#E0A860", sauce: "#E2553A", cheese: "#FFD56B", pepperoni: "#B93A28", card: "#F1E0C4", cardLine: "#E0603A", brick: "#C9785A", brickDark: "#8F4B3A", fire: "#FFB23E", counter: "#E3B583", counterTop: "#F5E3C8", hat: "#D93F36", hatDark: "#B8322B" };
+
+/** One slice of pizza, its point towards -x, its middle at [x, z], and turned about the upright axis. `out` is how far its middle is from its point. */
+function pizzaSlice(turn = 0, [x, z]: readonly [number, number] = [0, 0]): Part[] {
+  const along = (far: number, aside = 0): [number, number] => {
+    const angle = degrees(turn);
+    return [x + far * Math.cos(angle) + aside * Math.sin(angle), z - far * Math.sin(angle) + aside * Math.cos(angle)];
+  };
+  const [tipX, tipZ] = along(-0.12);
+  const [sauceX, sauceZ] = along(-0.1);
+  const [crustX, crustZ] = along(0.115);
+  return [
+    { shape: "slice", radius: 0.24, height: 0.03, angle: 56, round: 0.012, at: [tipX, 0, tipZ], turn: [0, turn, 0], color: PIZZA.dough },
+    { shape: "slice", radius: 0.2, height: 0.03, angle: 50, round: 0.012, at: [sauceX, 0.014, sauceZ], turn: [0, turn, 0], color: PIZZA.cheese },
+    { shape: "capsule", radius: 0.026, length: 0.18, at: [crustX, 0.012, crustZ], turn: [90, turn, 0], color: PIZZA.crust },
+    ...([[0.045, 0.045], [0.04, -0.05], [-0.03, 0]] as const).map(([far, aside]): Part => {
+      const [px, pz] = along(far, aside);
+      return { shape: "cylinder", radius: 0.026, height: 0.014, at: [px, 0.034, pz], color: PIZZA.pepperoni };
+    }),
+  ];
+}
+/** The middle of the slice that points `turn` degrees round, from the middle of the pizza. */
+const sliceMiddle = (turn: number): [number, number] => [0.125 * Math.cos(degrees(turn)), -0.125 * Math.sin(degrees(turn))];
+/** The two slices he takes: the two nearest us. */
+const TAKEN = { first: -60, second: -120 };
+
+/** A dough's floury side, so it's plain to see it spin. */
+const DOUGH: readonly Part[] = [
+  { shape: "cylinder", radius: 0.25, height: 0.05, at: [0, 0, 0], color: PIZZA.dough },
+  { shape: "torus", radius: 0.215, tube: 0.032, at: [0, 0.008, 0], turn: [90, 0, 0], color: PIZZA.dough },
+  ...([[0.1, 0.05, 0.055], [-0.06, 0.1, 0.04], [-0.07, -0.09, 0.05], [0.07, -0.1, 0.03]] as const).map(([x, z, radius]): Part => ({ shape: "sphere", radius, stretch: [1, 0.25, 1], at: [x, 0.024, z], color: PIZZA.flour })),
+];
+/** The same dough, hanging over his head: down over his eyes, but not his mouth. */
+const DOUGH_ON_HEAD: readonly Part[] = [
+  { shape: "sphere", radius: 0.34, stretch: [1, 0.58, 1.18], at: [0, 0.45, 0.05], color: PIZZA.dough },
+  ...([[90, 0.37, 0.085], [52, 0.33, 0.1], [128, 0.31, 0.105], [12, 0.24, 0.11], [168, 0.31, 0.11], [215, 0.27, 0.1], [270, 0.24, 0.1], [325, 0.27, 0.1]] as const).map(([angle, up, radius]): Part => ({
+    shape: "sphere",
+    radius,
+    stretch: [1.15, 1.25, 0.8],
+    at: [0.26 * Math.cos(degrees(angle)), up, 0.05 + 0.31 * Math.sin(degrees(angle))],
+    color: PIZZA.dough,
+  })),
+  ...([[0.1, 0.632, 0.12, 0.055], [-0.14, 0.6, 0.18, 0.045], [0.02, 0.575, 0.3, 0.04]] as const).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, stretch: [1, 0.4, 1], at: [x, y, z], color: PIZZA.flour })),
+];
+
+/** The pizza box, open towards us. */
+const PIZZA_BOX: readonly Part[] = [
+  { shape: "box", size: [0.46, 0.04, 0.4], round: 0.015, at: [0, 0, 0], color: PIZZA.card },
+  ...[1, -1].map((side): Part => ({ shape: "box", size: [0.03, 0.07, 0.4], round: 0.012, at: [side * 0.225, 0.03, 0], color: PIZZA.card })),
+  { shape: "box", size: [0.46, 0.07, 0.03], round: 0.012, at: [0, 0.03, 0.195], color: PIZZA.card },
+  { shape: "box", size: [0.46, 0.36, 0.03], round: 0.012, at: [0, 0.19, -0.24], turn: [-16, 0, 0], color: PIZZA.card },
+  { shape: "cylinder", radius: 0.1, height: 0.012, at: [0, 0.2, -0.222], turn: [74, 0, 0], color: PIZZA.cardLine },
+];
+
+/** The dough in his right claws, and how it goes up and comes down again in his plain toss. */
+const IN_HAND: Vec3 = [0.01, 0.07, 0.02];
+const HELD = { on: "right", to: IN_HAND, turn: vec3(16, 0, 0) } as const;
+/** The dough spinning on one raised claw, tipped to us. */
+const ON_CLAW = { on: "right", to: vec3(0, 0.08, 0.02) } as const;
+/** The dough in both claws. */
+const IN_BOTH = { on: "right", to: vec3(0.16, 0.07, 0.04), turn: vec3(16, 0, 0) } as const;
+/** Under the counter, out of sight. */
+const NONE: Vec3 = [0, 0, 0];
+const PIZZA_AT: Vec3 = [-0.36, 0.71, 0.48];
+const BOX_AT: Vec3 = [0.42, 0.71, 0.5];
+const [firstX, firstZ] = sliceMiddle(TAKEN.first);
+const [secondX, secondZ] = sliceMiddle(TAKEN.second);
+/** From under the counter up onto it, and down again at the end. */
+const onCounter = ([x, y, z]: Vec3): { readonly up: readonly CloudKey[]; readonly away: readonly CloudKey[] } => ({
+  up: [
+    { at: 0.55, on: "set", to: [x, y - 0.3, z - 0.15], size: NONE },
+    { at: 0.6, on: "set", to: [x, y - 0.3, z - 0.15], by: "jump" },
+    { at: 1, on: "set", to: [x, y, z] },
+  ],
+  away: [
+    { at: 9.5, on: "set", to: [x, y, z] },
+    { at: 10, on: "set", to: [x, y - 0.3, z - 0.15] },
+    { at: 10.05, on: "set", to: [x, y - 0.3, z - 0.15], size: NONE, by: "jump" },
+  ],
+});
+const [pizza, box] = [onCounter(PIZZA_AT), onCounter(BOX_AT)];
+const firstSlice = onCounter([PIZZA_AT[0] + firstX, PIZZA_AT[1], PIZZA_AT[2] + firstZ]);
+const secondSlice = onCounter([PIZZA_AT[0] + secondX, PIZZA_AT[1], PIZZA_AT[2] + secondZ]);
+/** His cheeks, full. */
+const CHEEKS = { on: "head", to: vec3(0, 0.125, 0.15) } as const;
+/** A slice hanging out of his mouth, its crust down. */
+const IN_MOUTH = { on: "head", turn: vec3(72, -90, 0) } as const;
+
+const PIZZA_SHOP: CloudScene = {
+  set: {
+    name: "pizzaShop",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [1.5, 0.3, 0.46], round: 0.05, at: [0, 0.5, 0.49], color: PIZZA.counter },
+      { shape: "box", size: [1.58, 0.06, 0.54], round: 0.028, at: [0, 0.655, 0.49], color: PIZZA.counterTop },
+      // The oven, its fire glowing behind him.
+      { shape: "sphere", radius: 0.44, stretch: [1, 0.98, 0.6], at: [-0.56, 0.78, -0.36], color: PIZZA.brick },
+      { shape: "cylinder", radius: 0.06, height: 0.34, at: [-0.66, 1.26, -0.4], color: PIZZA.brick },
+      { shape: "sphere", radius: 0.27, stretch: [1, 0.9, 0.3], at: [-0.56, 0.84, -0.13], color: PIZZA.brickDark },
+      { shape: "sphere", radius: 0.22, stretch: [1, 0.85, 0.3], at: [-0.56, 0.81, -0.1], color: PIZZA.fire, glow: "#FF8A2A" },
+      // Boxes ready to go.
+      ...[0, 1, 2].map((index): Part => ({ shape: "box", size: [0.42, 0.075, 0.36], round: 0.02, at: [0.6 + (index % 2) * 0.03, 0.72 + index * 0.085, -0.3], turn: [0, index * 7 - 6, 0], color: index === 1 ? "#F8ECD6" : PIZZA.card })),
+    ],
+  },
+  wears: [
+    {
+      on: "mixamorigHead",
+      group: {
+        name: "cap",
+        pivot: [0, 0, 0],
+        parts: [
+          { shape: "sphere", radius: 0.245, stretch: [1, 0.72, 1], at: [0, 0.4, -0.015], color: PIZZA.hat },
+          { shape: "torus", radius: 0.232, tube: 0.022, at: [0, 0.385, -0.012], turn: [84, 0, 0], color: PIZZA.hatDark },
+          { shape: "sphere", radius: 0.18, stretch: [1, 0.14, 0.95], at: [0, 0.385, 0.2], color: PIZZA.hatDark },
+          { shape: "sphere", radius: 0.07, stretch: [1, 1, 0.35], at: [0, 0.475, 0.205], color: "#F2C14E" },
+        ],
+      },
+    },
+    {
+      // A cream bib that comes up out of his shirt, and its two straps.
+      on: "mixamorigSpine1",
+      group: {
+        name: "apron",
+        pivot: [0, 0, 0],
+        parts: [
+          { shape: "sphere", radius: 0.25, stretch: [0.86, 1.04, 0.86], at: [0, -0.02, 0.045], color: "#FFF6E6" },
+          ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.02, length: 0.17, at: [side * 0.125, 0.185, 0.115], turn: [-38, 0, side * -8], color: "#FFF6E6" })),
+          { shape: "sphere", radius: 0.06, stretch: [1, 1, 0.3], at: [0, 0.06, 0.252], color: PIZZA.hat },
+        ],
+      },
+    },
+  ],
+  things: {
+    dough: DOUGH,
+    doughOnHead: DOUGH_ON_HEAD,
+    pizza: [0, 60, 120, 180].flatMap((turn) => pizzaSlice(turn, sliceMiddle(turn))),
+    firstSlice: pizzaSlice(),
+    secondSlice: pizzaSlice(),
+    box: PIZZA_BOX,
+    cheeks: [1, -1].map((side): Part => ({ shape: "sphere", radius: 0.085, at: [side * 0.125, 0, 0.02], color: MANDO_COLORS.face })),
+  },
+  // Chin in his claws, he tosses it without looking, and sighs.
+  plain: {
+    clip: "tossDough",
+    seconds: 3.4,
+    faces: [{ at: 0, face: "bored" }],
+    things: {
+      dough: [
+        { at: 0, ...HELD },
+        { at: 0.52, ...HELD },
+        { at: 0.93, on: "set", to: [-0.4, 1.5, 0.38], turn: [30, 180, 0], by: "up" },
+        { at: 1.34, ...HELD, turn: [16, 360, 0], by: "down" },
+        { at: 3.4, ...HELD, turn: [16, 360, 0] },
+      ],
+    },
+  },
+  gags: {
+    // The dough spins perfectly on one claw. He looks at us, smug. It lands on his head.
+    spinningDough: {
+      clip: "spinDough",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "bored" },
+        { at: 2.5, face: "smug" },
+        { at: 5.5, face: "bored" },
+      ],
+      things: {
+        dough: [
+          { at: 0, ...HELD },
+          { at: 0.45, ...HELD },
+          { at: 0.95, ...ON_CLAW, turn: [34, 360, 0] },
+          { at: 3.5, ...ON_CLAW, turn: [34, 3240, 0], by: "evenly" },
+          // It slows, wobbles and creeps towards his head, while he looks at us.
+          { at: 3.75, on: "right", to: [0.05, 0.1, 0.02], turn: [30, 3440, 16], by: "evenly" },
+          { at: 4, on: "right", to: [0.11, 0.13, 0.02], turn: [38, 3580, -14], by: "evenly" },
+          { at: 4.25, on: "right", to: [0.2, 0.2, 0], turn: [24, 3680, -22], by: "evenly" },
+          { at: 4.42, on: "head", to: [-0.08, 0.86, 0], turn: [8, 3720, -10], by: "up" },
+          { at: 4.65, on: "head", to: [0, 0.6, 0.02], turn: [0, 3740, 0], by: "down" },
+          { at: 4.66, on: "head", to: [0, 0.6, 0.02], size: NONE, by: "jump" },
+          // Off his head, and back into his claws.
+          { at: 6.7, on: "right", to: IN_HAND, turn: [60, 0, 0], size: NONE, by: "jump" },
+          { at: 6.95, on: "right", to: IN_HAND, turn: [60, 0, 0], size: [0.9, 1, 0.9] },
+          { at: 7.4, ...HELD },
+          { at: 8, ...HELD },
+        ],
+        doughOnHead: [
+          { at: 4.65, on: "head", to: [0, 0, 0], size: [1.15, 0.8, 1.15], by: "jump" },
+          { at: 4.82, on: "head", to: [0, 0, 0], size: [0.97, 1.06, 0.97] },
+          { at: 5, on: "head", to: [0, 0, 0] },
+          { at: 6.5, on: "head", to: [0, -0.02, 0] },
+          { at: 6.85, on: "head", to: [-0.14, 0.12, 0.16], size: [0.7, 0.7, 0.7] },
+          { at: 6.95, on: "head", to: [-0.18, 0.1, 0.2], size: NONE, by: "evenly" },
+        ],
+      },
+    },
+    // Up it goes. It doesn't come down.
+    doughNeverLands: {
+      clip: "throwDough",
+      seconds: 8.4,
+      faces: [{ at: 0, face: "bored" }],
+      things: {
+        dough: [
+          { at: 0, ...HELD },
+          { at: 0.45, ...IN_BOTH },
+          { at: 1, ...IN_BOTH },
+          { at: 1.45, on: "set", to: [0, 4, 0.2], turn: [30, 300, 0], by: "evenly" },
+          { at: 1.46, on: "set", to: [0, 4, 0.2], size: NONE, by: "jump" },
+          // The next one.
+          { at: 7.1, on: "right", to: IN_HAND, size: NONE, by: "jump" },
+          { at: 7.15, ...HELD, by: "jump" },
+          { at: 8.4, ...HELD },
+        ],
+      },
+    },
+    // One slice for the box, one for him. Nobody saw.
+    oneForMe: {
+      clip: "stealSlice",
+      seconds: 10.8,
+      faces: [
+        { at: 0, face: "bored" },
+        { at: 2.4, face: "smug" },
+        { at: 3.6, face: "guilty" },
+        { at: 5.5, face: "smug" },
+        { at: 7.5, face: "guilty" },
+        { at: 9.45, face: "smug" },
+        { at: 10.4, face: "bored" },
+      ],
+      things: {
+        dough: [
+          { at: 0, ...HELD },
+          { at: 0.5, ...HELD },
+          { at: 0.55, ...HELD, size: NONE, by: "jump" },
+          { at: 10.05, ...HELD, by: "jump" },
+          { at: 10.8, ...HELD },
+        ],
+        pizza: [...pizza.up, ...pizza.away],
+        box: [...box.up, ...box.away],
+        firstSlice: [
+          ...firstSlice.up.map((key) => ({ ...key, turn: vec3(0, TAKEN.first, 0) })),
+          { at: 1.4, on: "set", to: [PIZZA_AT[0] + firstX, PIZZA_AT[1], PIZZA_AT[2] + firstZ], turn: [0, TAKEN.first, 0] },
+          { at: 1.65, on: "right", to: [0.03, 0, 0.1], turn: [58, -90, 0] },
+          { at: 2.1, on: "right", to: [0.03, 0, 0.1], turn: [58, -90, 0] },
+          { at: 2.35, on: "set", to: [BOX_AT[0] - 0.02, BOX_AT[1] + 0.045, BOX_AT[2]], turn: [0, -90, 0], by: "down" },
+          { at: 9.5, on: "set", to: [BOX_AT[0] - 0.02, BOX_AT[1] + 0.045, BOX_AT[2]], turn: [0, -90, 0] },
+          { at: 10, on: "set", to: [BOX_AT[0] - 0.02, BOX_AT[1] - 0.25, BOX_AT[2]], turn: [0, -90, 0] },
+          { at: 10.05, on: "set", to: [BOX_AT[0] - 0.02, BOX_AT[1] - 0.25, BOX_AT[2]], size: NONE, by: "jump" },
+        ],
+        secondSlice: [
+          ...secondSlice.up.map((key) => ({ ...key, turn: vec3(0, TAKEN.second, 0) })),
+          { at: 3.1, on: "set", to: [PIZZA_AT[0] + secondX, PIZZA_AT[1], PIZZA_AT[2] + secondZ], turn: [0, TAKEN.second, 0] },
+          { at: 3.35, on: "right", to: [0.03, 0, 0.1], turn: [62, -90, 0] },
+          { at: 5.28, on: "right", to: [0.03, 0, 0.1], turn: [62, -90, 0] },
+          { at: 5.48, ...IN_MOUTH, to: [0, 0.01, 0.31], by: "evenly" },
+          { at: 5.7, ...IN_MOUTH, to: [0, 0.01, 0.31] },
+          { at: 6, ...IN_MOUTH, to: [0, 0.04, 0.29], size: [0.85, 0.9, 0.9] },
+          { at: 6.4, ...IN_MOUTH, to: [0, 0.04, 0.29], size: [0.85, 0.9, 0.9] },
+          { at: 6.7, ...IN_MOUTH, to: [0, 0.06, 0.28], size: [0.7, 0.9, 0.8] },
+          { at: 8.6, ...IN_MOUTH, to: [0, 0.06, 0.28], size: [0.7, 0.9, 0.8] },
+          { at: 8.95, ...IN_MOUTH, to: [0, 0.12, 0.24], size: [0.1, 0.4, 0.3] },
+          { at: 9, ...IN_MOUTH, to: [0, 0.12, 0.2], size: NONE, by: "jump" },
+        ],
+        cheeks: [
+          { at: 5.4, ...CHEEKS, size: NONE },
+          { at: 5.6, ...CHEEKS },
+          ...[5.8, 6.45].flatMap((at): CloudKey[] => [
+            { at, ...CHEEKS, size: [1.05, 0.8, 1] },
+            { at: at + 0.3, ...CHEEKS, size: [1.1, 1.1, 1.1] },
+          ]),
+          { at: 7.1, ...CHEEKS, size: [1.08, 1.05, 1.05] },
+          { at: 8.6, ...CHEEKS, size: [1.08, 1.05, 1.05] },
+          { at: 8.9, ...CHEEKS, size: [1, 0.75, 1] },
+          { at: 9.2, ...CHEEKS, size: [1.1, 1.1, 1.1] },
+          { at: 9.45, ...CHEEKS, size: NONE },
+        ],
+      },
+    },
+  },
+};
+
+/** What's in the cloud while he's out, by what he's out for. Nothing here: no cloud. */
+const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP };
+
+/**
+ * The cloud he's in while he's out (scene/cloud.ts): a little stage of its
+ * own, drawn over the picture of the home. It keeps its place in the window
+ * however the camera turns. It has its own two lights, which the home's
+ * things know nothing of. Its sizes are in metres on its own stage: he's as
+ * big there as at home, `width` is how wide the cloud is there, and the
+ * window decides how big that gets to be.
+ */
+const CLOUD = {
+  scenes: CLOUD_SCENES,
+  width: 2.26,
+  /** Where its middle is on its stage. */
+  middle: vec3(0, 1.12, 0),
+  /** Each ball it's made of: where its middle is, measured from the cloud's, and how big. Those behind him go round; those in front hide the foot of the counter. */
+  puffs: [
+    [-0.86, -0.06, -0.5, 0.24], [-0.76, 0.26, -0.55, 0.3], [-0.42, 0.5, -0.6, 0.27], [-0.02, 0.5, -0.62, 0.38], [0.4, 0.5, -0.6, 0.28], [0.75, 0.28, -0.55, 0.31], [0.88, -0.04, -0.5, 0.23],
+    [-0.84, -0.42, 0.3, 0.27], [-0.5, -0.72, 0.62, 0.27], [-0.16, -0.76, 0.7, 0.2], [0.2, -0.75, 0.66, 0.28], [0.55, -0.74, 0.64, 0.21], [0.84, -0.44, 0.3, 0.28],
+  ] as readonly (readonly [x: number, y: number, z: number, radius: number])[],
+  /** The two little ones under it, as under a thought. */
+  trail: [[0.84, -0.86, 0.3, 0.085], [1, -1, 0.3, 0.05]] as readonly (readonly [x: number, y: number, z: number, radius: number])[],
+  /** The wall behind him: how wide and tall half of it is, and how far back. It hides behind the puffs round it. */
+  wall: { half: [0.9, 0.62] as const, back: -0.62, up: -0.04 },
+  /** How far it drifts up and down, in metres, and once in how many seconds. */
+  drift: { height: 0.012, seconds: 6 },
+  /** Which way he faces: a little to the home, in degrees. */
+  turned: -4,
+  /** What of him the counter hides anyway, so it needn't be drawn (the bones in his file). */
+  hides: ["mixamorigLeftUpLeg", "mixamorigRightUpLeg"] as readonly string[],
+
+  /** Its own camera: how far off, how far it looks down, in degrees, and how tall a piece of the stage it sees. All of it that he may throw something through. */
+  camera: { distance: 7, down: 7, sees: 5.4 },
+  /**
+   * Where it goes in the window. The home is as big as the window lets it
+   * be, and so is the cloud. Usually it's `beside` the home's back wall,
+   * between the neon sign and the corner with his followers and coins: `size`
+   * is its width, and `at` is how far right of the window's middle it is,
+   * and how far up, all as shares of the home's height in the window. On a
+   * phone held upright there's a lot of sky `above` the home: there it's
+   * halfway between the display along the top (its foot is `under` CSS
+   * pixels down) and the home, `size` of the window's width wide, or as wide
+   * as the sky is tall times `fits`, and `across` of the window's width to
+   * the right of its middle.
+   */
+  place: {
+    beside: { size: 0.335, at: [0.552, 0.328] as const },
+    above: { size: 0.72, across: 0.04, under: 88, fits: 1.28 },
+    /** The corner with his followers and coins, in CSS pixels: how wide, and how far down it goes. `shoulder`: how high the cloud's right side is over its middle, as a share of its width. */
+    counts: { width: 196, foot: 60, shoulder: 0.27 },
+  },
+
+  /** Seconds after he's out of the door that it comes, and the seconds it takes. */
+  comesAfter: 0.7,
+  comes: 0.8,
+  /** It starts to go this many seconds before he's back, and takes so long. */
+  goesBefore: 1.6,
+  goes: 0.4,
+  /** It doesn't come at all for a shift with fewer real seconds than this left. */
+  shortest: 4,
+  /** How much of the time it comes in is gone before the last puff starts to grow, and how far each grows past its size before it settles. He and the shop follow the first puffs: they start to grow once `insideFrom` of the time is gone. */
+  puffing: { spread: 0.55, over: 1.6, insideFrom: 0.35 },
+
+  /** Its light: the same by day and at night, so he's as well lit as ever. */
+  light: { sky: "#FFF6EA", ground: "#F0C9A0", soft: 1.75, main: "#FFEBD2", strength: 1.5, from: vec3(-3, 4, 6) },
+  /** What changes after dark (the lamps at home say when): the puffs, the wall behind him, and the glow round the whole cloud, with how strong it is. */
+  day: { puffs: "#FFFFFF", puffsGlow: "#7C8090", wall: "#FFE3C2", glow: 0 },
+  night: { puffs: "#B9AEDB", puffsGlow: "#3A2E55", wall: "#FFC98A", glow: 0.75 },
+  glow: { color: "#FFB870", size: [3.1, 2.2] as const, back: -0.95 },
+};
+
+/** One of Kimi's gags: how long it lasts once she's in her place for it, what she does there, and whether it needs him to be in the cloud. */
+export interface KimiGag {
+  readonly seconds: number;
+  readonly stage: Omit<KimiStage, "from">;
+  readonly needsCloud?: boolean;
+}
+
+/** Kimi home alone, with nothing to do (her moves are in `KIMI_GESTURES`). */
+const KIMI_GAGS: Readonly<Record<string, KimiGag>> = {};
+
+/** Taking turns with the gags (characters/gag-turns.ts), in real seconds: how soon the first one comes, how long between two of the same one's, the pause after any of them, and how long Kimi may take to get to hers. */
+const GAGS = {
+  kimi: KIMI_GAGS,
+  first: { mando: [3, 5], kimi: [7, 12] } as const,
+  gap: { mando: [9, 18], kimi: [20, 40] } as const,
+  between: 2,
+  getsThere: 7,
+  /** One of his starts in the first moments of his plain toss, with the dough in his claws. */
+  startsWithin: 0.15,
+};
+
 const CHARACTERS = {
   /** The longest step of time one frame may take, in seconds, so a paused tab doesn't make them jump. */
   maxFrameSeconds: 0.1,
@@ -3297,6 +3738,10 @@ const CHARACTERS = {
         found: "stand",
         watch: "sit",
         turnStep: "stand",
+        tossDough: "stand",
+        spinDough: "stand",
+        throwDough: "stand",
+        stealSlice: "stand",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -3342,6 +3787,10 @@ const CHARACTERS = {
         found: "found",
         watch: "watch",
         turnStep: "turnStep",
+        tossDough: "tossDough",
+        spinDough: "spinDough",
+        throwDough: "throwDough",
+        stealSlice: "stealSlice",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {
@@ -3883,6 +4332,9 @@ export const VISUALS = {
     /** The glow on the wall round it: how far it reaches, its colour and strength (1: solid), how far it stands out from the panel's middle (just off the wall), how far under the wall's top it stops, and the small grid it's painted on. */
     glow: { spread: 0.45, color: "#FF8FB8", strength: 0.4, out: -0.015, underTop: 0.03, columns: 48, rows: 24 },
   },
+  /** The cloud he's in while he's out, and the gags: his there, and Kimi's home alone. */
+  cloud: CLOUD,
+  gags: GAGS,
 
   characters: CHARACTERS,
   /** The things Mando holds while he does something (spatula, controller, box…). */

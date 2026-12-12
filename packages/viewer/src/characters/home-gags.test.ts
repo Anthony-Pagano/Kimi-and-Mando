@@ -449,3 +449,11 @@ describe("gags at home", () => {
     all.slice(1).forEach(({ from }, index) => expect(from - all[index]!.to).toBeGreaterThanOrEqual(VISUALS.gags.between - 0.1));
   }, 300_000);
 });
+
+describe("editing a video", () => {
+  it("has the same gags as his other work at the desk", () => {
+    const editing = fitting(VISUALS, "bedroom", "editVideo", 0.5);
+    expect(editing).toEqual(fitting(VISUALS, "bedroom", "lateNightGrind", 0.5));
+    expect(editing.length).toBeGreaterThan(0);
+  });
+});

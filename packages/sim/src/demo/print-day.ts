@@ -66,6 +66,14 @@ function describe(event: WorldEvent): string {
       return "the footage was no good";
     case "videoRefused":
       return `"${event.video.title}" was refused: ${event.reason}`;
+    case "uploadFailed":
+      return `"${event.video.title}" didn't go up`;
+    case "videoEdited":
+      return `"${event.was}" is now "${event.video.title}"`;
+    case "videoLeftAlone":
+      return `"${event.video.title}" stays as it was`;
+    case "videoBinned":
+      return `"${event.video.title}" is in the bin`;
     case "contentPosted":
       return `post was a ${event.outcome}: +${event.coins} coins, +${event.followers} followers`;
     case "kimiActionStarted":

@@ -45,7 +45,7 @@ export interface LoopDeps {
   save(game: SavedGame): void;
   /** At least this long (real milliseconds) between steps, so a fast-forward can be watched. 0 or missing: no wait. */
   stepMs?: number;
-  /** After a step where an AI turn failed: why, how long the loop now waits, and how many failed steps in a row. */
+  /** After a step where an AI call failed (a turn, or one for his videos): why, how long the loop now waits, and how many failed steps in a row. */
   onAiFailure?(reason: string, waitMs: number, streak: number): void;
 }
 
@@ -63,7 +63,7 @@ function failureIn(update: Update): string | null | undefined {
 /** Steps the game at its speed until stopped, saving after every step. */
 export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
   const { first, max } = SERVER_SETTINGS.aiFailureBackoffMs;
-  let streak = 0; // steps in a row with a failed AI turn
+  let streak = 0; // steps in a row with a failed AI call
   while (!deps.stopped()) {
     const saved = game.saved();
     const delay = nextStepDelay({ worldTime: saved.run.world.time, begun: saved.run.begun }, game.speed(), deps.now());
@@ -77,7 +77,8 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
     // A failing AI (rate limit, provider down) would otherwise be retried every
     // tick, as fast as fast-forward goes: back off, and start again from the
     // shortest wait once a turn succeeds.
-    const failure = failureIn(update);
+    // His videos count too: they're tried again every tick, and each try costs money.
+    const failure = game.videoTrouble() ?? failureIn(update);
     if (failure === null) streak = 0;
     if (typeof failure === "string") {
       streak++;

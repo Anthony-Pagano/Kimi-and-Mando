@@ -1,19 +1,21 @@
-// What's left to do once Mando has filmed or posted: he writes the video he
-// filmed, and the video he posted is checked (docs/design/instagram.md). The
-// world holds both until it has an answer, so while the AI is down the next tick
-// tries again, for up to a day: then the video is lost, or he could never film
-// or post again. Nothing is posted that wasn't checked.
+// What's left to do once Mando has filmed, edited or posted: he writes the video
+// he filmed, changes or bins the draft he had open, and the video he posted is
+// checked (docs/design/instagram.md). The world holds each until it has an
+// answer, so while the AI is down the next tick tries again, for up to a day.
+// Then he's let go, or he could never film, edit or post again: the footage is
+// lost, and a draft stays as it was. Nothing is posted that wasn't checked.
 
 import type { Draft, EpochMs } from "@kimi-mando/shared";
-import { DIALS, makeDraft, publishVideo, refuseVideo, toPost, type StepResult } from "@kimi-mando/sim";
+import { DIALS, finishEdit, makeDraft, publishVideo, refuseVideo, toEdit, toPost, uploadFailed, type StepResult } from "@kimi-mando/sim";
 import { checkVideo } from "../content/check-video";
+import { editVideo } from "../content/edit-video";
 import { writeVideo, type VideoTools } from "../content/write-video";
 import type { MandoMind } from "./mando-turn";
 
 export interface VideoWork extends StepResult {
   /** The video that has just been posted, or null. */
   readonly posted: Draft | null;
-  /** Why something couldn't be written or checked just now, or null. */
+  /** Why something couldn't be written, edited or checked just now, or null. */
   readonly trouble: string | null;
 }
 
@@ -41,6 +43,16 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
     }
   }
 
+  const open = toEdit(now);
+  if (open !== null) {
+    const edited = await editVideo(client, prompts.edit, { list: open.list, refused: open.refused ?? null }, mind);
+    if (edited.ok) then(finishEdit(now, edited.response));
+    else {
+      trouble = `Couldn't edit his video: ${edited.reason}`;
+      if (!edited.unreachable || waitedTooLong(world.content.editing?.since ?? world.time)) then(finishEdit(now, { decision: "keep" }));
+    }
+  }
+
   let posted: Draft | null = null;
   const video = toPost(now);
   if (video !== null) {
@@ -48,7 +60,7 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
     if (answer.verdict === "refused") then(refuseVideo(now, answer.reason));
     if (answer.verdict === "notChecked") {
       trouble = `Couldn't check his video: ${answer.reason}`;
-      if (waitedTooLong(video.postedAt ?? world.time)) then(refuseVideo(now, "the upload failed"));
+      if (waitedTooLong(video.postedAt ?? world.time)) then(uploadFailed(now));
     }
     if (answer.verdict === "fine") {
       posted = video;

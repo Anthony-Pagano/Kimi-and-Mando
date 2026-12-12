@@ -58,7 +58,8 @@ describe("planVideo", () => {
   });
 
   test("refuses a video that's too long or too short", () => {
-    expect(() => planVideo(list({}, {}), [talk(30), talk(29.9)], scene)).toThrow("The video would be 61 seconds long; the most is 60.");
-    expect(() => planVideo(list({}), [talk(2)], scene)).toThrow("The video would be 2 seconds long; the least is 5.");
+    expect(() => planVideo(list({}, {}), [talk(45), talk(44.9)], scene)).toThrow("The video would be 91 seconds long; the most is 90.");
+    expect(() => planVideo(list({}), [talk(2)], scene)).toThrow("The video would be 2 seconds long; the least is 3.");
+    expect(() => planVideo(list({}, {}), [talk(33), talk(33)], scene)).not.toThrow(); // he talks a bit slower than guessed
   });
 });

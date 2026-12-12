@@ -13,5 +13,7 @@ export const MODEL_SETTINGS = {
   apiKeyEnv: "OPENROUTER_API_KEY",
   /** Start low; reasoning is billed as output (brain-loop.md). */
   reasoningEffort: "low",
+  /** The longest a reply may take, in milliseconds. A video takes up to about a minute; a call that hangs would stop the world. */
+  longestReplyMs: 180_000,
   provider: { zdr: true, data_collection: "deny", ignore: ["deepseek"], require_parameters: true },
 } as const;

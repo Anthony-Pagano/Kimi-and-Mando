@@ -49,6 +49,16 @@ describe("mandoTurn", () => {
     expect((await post({ video: 3 })).mind.lastRejection).toContain("There's no video 3");
   });
 
+  it("edits the video he picks", async () => {
+    const video = (filmedAt: number, title: string): Draft => ({ filmedAt, mess: 20, fromKimisIdea: false, list: { title, shots: [], caption: "" } });
+    const w = createWorld(START);
+    const two = { ...w, content: { ...w.content, drafts: [video(1, "Fridge"), video(2, "Couch")] } };
+    const text = JSON.stringify({ thought: "The ending's weak.", speech: "", action: "editVideo", minutes: 30, video: 2 });
+    const { world, record } = await mandoTurn(two, NEW_MIND, fakeClient(text), PROMPT, "heartbeat");
+    expect(world.content.editing).toEqual({ filmedAt: 2, since: START });
+    expect(record.action).toEqual({ action: "editVideo", minutes: 30, video: 2 });
+  });
+
   it("doesn't mind a video number on something that isn't a post", async () => {
     const text = JSON.stringify({ thought: "Shower.", speech: "", action: "shower", video: 1 });
     const { record } = await mandoTurn(createWorld(START), NEW_MIND, fakeClient(text), PROMPT, "heartbeat");

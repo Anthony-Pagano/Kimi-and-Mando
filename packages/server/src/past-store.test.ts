@@ -151,6 +151,7 @@ describe("saveAll, and opening it all again", () => {
 const SHAPES: Record<number, string> = {
   1: "f22d54623915e6b7",
   2: "70dac57d50b5e100",
+  3: "599421c361814a7e",
 };
 
 describe("the past's shape", () => {

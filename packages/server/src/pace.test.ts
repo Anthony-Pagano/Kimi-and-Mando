@@ -159,6 +159,31 @@ describe("runGame: when the AI keeps failing", () => {
     expect(told[0]?.reason).toContain("429");
   });
 
+  it("backs off when only his videos fail, even though everyone's turns work", async () => {
+    const world = createWorld(T);
+    const filmed = { ...world, content: { ...world.content, footage: { filmedAt: T, mess: 20, kimisIdea: null } } };
+    const game = openGame(newGame(filmed, 1, "fastForward"), {
+      ...loadPromptSet(),
+      mandoClient: fakeClient(ok),
+      kimiClient: fakeClient(kimiOk),
+      videos: loadVideoTools(fakeClient(new Error("503 no hosts"))),
+    });
+    const waits: number[] = [];
+    const told: string[] = [];
+    await runGame(game, {
+      now: () => T,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+      stopped: () => waits.length >= 3,
+      onUpdate: () => {},
+      save: () => {},
+      onAiFailure: (reason) => told.push(reason),
+    });
+    expect(waits).toEqual([5_000, 10_000, 20_000]);
+    expect(told[0]).toContain("503 no hosts");
+  });
+
   it("starts again from 5 s once a turn succeeds, and never waits less than stepMs", async () => {
     const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
       ...loadPromptSet(),

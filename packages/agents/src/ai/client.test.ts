@@ -49,6 +49,12 @@ describe("OpenRouter client", () => {
     expect(String(error)).not.toContain(KEY);
   });
 
+  it("gives up on a reply that never ends, so one call can't stop the world", async () => {
+    const dripping = (async (_: unknown, init?: RequestInit) =>
+      new Response(new ReadableStream({ start: (stream) => init?.signal?.addEventListener("abort", () => stream.error(init.signal?.reason)) }), { status: 200 })) as typeof fetch;
+    await expect(createOpenRouterClient(KEY, dripping, 20).complete(PROMPT)).rejects.toThrow(/^AI request failed: .*(timeout|timed out)/i);
+  });
+
   it("throws when there's no reply text", async () => {
     const { fn } = fakeFetch(200, { choices: [] });
     await expect(createOpenRouterClient(KEY, fn).complete(PROMPT)).rejects.toThrow("AI request failed");

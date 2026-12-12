@@ -19,6 +19,12 @@ export const VIDEO_SETTINGS = {
   /** How fast he talks and moves at each speed. */
   pace: { slow: 0.85, normal: 1, fast: 1.2 } satisfies Record<ShotSpeed, number>,
 
+  /**
+   * The shortest and longest video worth making, in seconds. Wider than what he
+   * may write (DIALS.video.seconds), which is a guess: he may talk slower than that.
+   */
+  seconds: { min: 3, max: 90 },
+
   /** How long the title shows from the start, in seconds. */
   titleShows: 2.5,
   /** The most that shows in one caption. */

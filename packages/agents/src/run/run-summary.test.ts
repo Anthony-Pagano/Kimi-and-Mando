@@ -39,7 +39,7 @@ describe("summaryLines", () => {
     stats = countTurn(stats, "kimi", turn("", "failed"));
     const text = summaryLines(stats, start, end, 372).join("\n");
     expect(text).toContain("Coins: 30 → 61. Followers: 100 → 113. Kimi's points: 50 → 39.");
-    expect(text).toContain("Mando worked 1 shift and 0 late-night grinds, filmed 2 videos and posted 1.");
+    expect(text).toContain("Mando worked 1 shift and 0 late-night grinds, filmed 2 videos, edited 0 and posted 1.");
     expect(text).toContain("AI calls: 7 (Mando 5, Kimi 2). Rejected actions: 0. Invalid replies: 1. Failed calls: 1.");
     expect(text).toContain("Kimi did: talkToMando 1");
     expect(text).toContain("Rules broken: none.");

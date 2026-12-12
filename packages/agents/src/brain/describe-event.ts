@@ -44,6 +44,14 @@ function mandoOwn(event: WorldEvent): string | null {
       return `filmed a video: "${event.video.title}"`;
     case "videoRefused":
       return `filmed "${event.video.title}", but Instagram wouldn't take it: ${event.reason}`;
+    case "uploadFailed":
+      return `tried to post "${event.video.title}", but the upload failed`;
+    case "videoEdited":
+      return event.was === event.video.title ? `edited "${event.was}"` : `edited "${event.was}": it's called "${event.video.title}" now`;
+    case "videoLeftAlone":
+      return `went through "${event.video.title}" and left it as it was`;
+    case "videoBinned":
+      return `filmed "${event.video.title}", then binned it`;
     case "contentPosted":
       return `posted "${event.video.title}": ${event.outcome}, +${event.coins} coins, +${event.followers} followers`;
     case "statsChecked":
@@ -99,6 +107,14 @@ export function eventForKimi(event: WorldEvent): string | null {
       return "Mando filmed a video";
     case "videoRefused":
       return "Mando tried to post a video, but Instagram wouldn't take it";
+    case "uploadFailed":
+      return "Mando tried to post a video, but the upload failed";
+    case "videoBinned":
+      return "Mando filmed a video, then binned it";
+    // She sees him at his desk, but not what he changed.
+    case "videoEdited":
+    case "videoLeftAlone":
+      return null;
     case "filmingFailed":
       return "Mando's footage was no good, so there's no video";
     case "itemFound":

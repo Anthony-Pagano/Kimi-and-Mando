@@ -30,6 +30,7 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   // "Bedroom or couch" in the design; the couch is in the living area.
   nap: ["bedroom", "livingArea"],
   postContent: "anywhere",
+  editVideo: ["bedroom"],
   checkFollowerStats: "anywhere",
   doDishes: ["kitchen"],
   talkToKimi: "anywhere",
@@ -37,6 +38,9 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   // The boxes pile up in the living area.
   movingOut: ["livingArea"],
 };
+
+/** Actions done to one of his videos, where he says which. */
+export const VIDEO_ACTIONS: readonly MandoActionName[] = ["postContent", "editVideo"];
 
 /** Actions that happen to Mando, never chosen by him (moving out after an eviction). */
 export const FORCED_ACTIONS: readonly MandoActionName[] = ["movingOut"];

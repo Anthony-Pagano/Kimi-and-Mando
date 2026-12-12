@@ -13,9 +13,9 @@ const list = (change: object = {}): ShotList =>
     title: "Hi",
     caption: "",
     shots: [
-      { pose: "vlog", angle: "medium", line: "One." },
+      { pose: "vlog", angle: "medium", line: "One, and a few more words." },
       { pose: "deskTalk", angle: "wide", line: "" },
-      { pose: "vlog", angle: "medium", line: "Two." },
+      { pose: "vlog", angle: "medium", line: "Two, and that is the end." },
     ],
     ...change,
   });
@@ -98,7 +98,7 @@ describe("makeVideo", () => {
 
   test("refuses lines that turn out too long before drawing anything", async () => {
     const { filmer, filmed } = fakeFilmer();
-    await expect(makeVideo(list(), scene, out, { voice: fakeVoice(40).voice, filmer, encoder: fakeEncoder })).rejects.toThrow("the most is 60");
+    await expect(makeVideo(list(), scene, out, { voice: fakeVoice(50).voice, filmer, encoder: fakeEncoder })).rejects.toThrow("the most is 90");
     expect(filmed).toEqual([]);
   });
 });

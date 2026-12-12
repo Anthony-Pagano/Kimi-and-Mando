@@ -39,6 +39,11 @@ describe("plain words", () => {
       { type: "videoFilmed", at: 0, video: { filmedAt: 0, title: "Me and my fridge" } },
       { type: "filmingFailed", at: 0 },
       { type: "videoRefused", at: 0, video: { filmedAt: 0, title: "Me and my fridge" }, reason: "it has a link in it" },
+      { type: "uploadFailed", at: 0, video: { filmedAt: 0, title: "Me and my fridge" } },
+      { type: "videoEdited", at: 0, video: { filmedAt: 0, title: "My fridge, reviewed" }, was: "Me and my fridge" },
+      { type: "videoEdited", at: 0, video: { filmedAt: 0, title: "Me and my fridge" }, was: "Me and my fridge" },
+      { type: "videoLeftAlone", at: 0, video: { filmedAt: 0, title: "Me and my fridge" } },
+      { type: "videoBinned", at: 0, video: { filmedAt: 0, title: "Me and my fridge" } },
     ];
     expect(events.map(eventWords)).toEqual([
       "Mando started to scroll phone (30 min)",
@@ -52,6 +57,11 @@ describe("plain words", () => {
       "Mando made a video: “Me and my fridge”",
       "The footage was no good, so there's no video",
       "Instagram wouldn't take “Me and my fridge”: it has a link in it",
+      "“Me and my fridge” didn't go up: the upload failed",
+      "Mando changed “Me and my fridge”. Now it's “My fridge, reviewed”",
+      "Mando changed “Me and my fridge”",
+      "Mando went through “Me and my fridge” and left it as it was",
+      "Mando binned “Me and my fridge”",
     ]);
   });
 
@@ -109,6 +119,7 @@ describe("why his turn didn't work, for the audience", () => {
       expect(refusalWords(reason)).toBe("It can't be done in that time.");
     }
     expect(refusalWords("Not enough coins: groceryRun costs 30, he has 12.")).toBe("Not enough coins: it costs 30, he has 12.");
+    expect(refusalWords("Say which video to edit: 1 to 3.")).toBe("He didn't say which video.");
     expect(refusalWords("You've been talking a while: do something instead.")).toBe("They've talked enough for now.");
     expect(refusalWords("You chose to talk to Kimi but didn't say anything.")).toBe("He didn't say anything.");
   });

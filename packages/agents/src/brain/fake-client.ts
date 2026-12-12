@@ -48,7 +48,7 @@ export function scriptedClient(replyFor: (call: number) => string): FakeClient {
 
 /** A reply that does for all of his video work: the idea, the shot list and the check. */
 export function videoReply(title: string, change: object = {}): string {
-  return JSON.stringify({ idea: `A video called ${title}.`, lessons: [], title, caption: "", shots: [{ pose: "cooking", angle: "closeUp", line: `The whole story of ${title}.` }], ok: true, reason: "", ...change });
+  return JSON.stringify({ idea: `A video called ${title}.`, lessons: [], title, caption: "", shots: [{ pose: "cooking", angle: "closeUp", line: `The whole story of ${title}, from the very start to the sad and sorry end.` }], ok: true, reason: "", ...change });
 }
 
 /** What his videos need, with the real prompts, no lessons, and these replies. */

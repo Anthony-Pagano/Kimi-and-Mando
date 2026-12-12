@@ -32,7 +32,7 @@ async function play(state: RunState | WorldState, minutes: number, does: string[
   for (let i = 0; i < minutes / 5; i++) run = await stepRun(run, options);
   return { run, events, posted };
 }
-const kinds = (events: readonly WorldEvent[]) => events.map(({ type }) => type).filter((type) => /video|content|filming/i.test(type));
+const kinds = (events: readonly WorldEvent[]) => events.map(({ type }) => type).filter((type) => /video|content|filming|upload/i.test(type));
 const lasting = ({ run }: Seen) => ({ his: run.mando.longTerm.events.map((e) => e.text), hers: run.kimi.longTerm.events.map((e) => e.text) });
 
 describe("from filming to posted", () => {
@@ -64,6 +64,69 @@ describe("from filming to posted", () => {
     const seen = await play({ ...rest, world: second }, 5, [], videos);
     expect(lasting(seen).his).toEqual(['filmed a video: "First"', expect.stringMatching(/^filmed and posted "Second"/)]);
     expect(lasting(seen).hers).toEqual(["Mando filmed a video", expect.stringMatching(/^Mando filmed and posted "Second"/)]);
+  });
+});
+
+describe("editing a draft", () => {
+  const changed = (title: string) => videoReply(title, { decision: "change" });
+  const filmThen = (...does: string[]) => [reply("filmContent"), ...does];
+
+  it("filmed, edited and posted: the changed one goes up, and both memories follow it", async () => {
+    const videos = fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), changed("Fridge, the sequel"));
+    const edited = await play(createWorld(START), 155, filmThen(reply("editVideo", 30)), videos);
+    expect(kinds(edited.events)).toEqual(["videoFilmed", "videoEdited"]);
+    expect(videos.client.prompts[2]!.user).toContain("The whole story of Fridge,");
+    expect(lasting(edited)).toEqual({ his: ['filmed and edited a video: "Fridge, the sequel"'], hers: ["Mando filmed a video"] });
+    expect(edited.run.mando.memory.actions.map((a) => a.text)).toContain('edited "Fridge": it\'s called "Fridge, the sequel" now');
+
+    const free = { ...edited.run, world: { ...edited.run.world, mando: { ...edited.run.world.mando, activity: null } }, mandoHeard: "Post it!" };
+    const posted = await play(free, 15, [reply("postContent")], videos);
+    expect(posted.posted.map(({ list }) => list.title)).toEqual(["Fridge, the sequel"]);
+    expect(lasting(posted).his).toEqual([expect.stringMatching(/^filmed and posted "Fridge, the sequel"/)]);
+    expect(lasting(posted).hers).toEqual([expect.stringMatching(/^Mando filmed and posted "Fridge, the sequel"/)]);
+  });
+
+  it("binned: neither goes on thinking there's a video to post, and she never hears what it was", async () => {
+    const kimiClient = fakeClient(kimiReply("wait"));
+    const seen = await play(createWorld(START), 165, filmThen(reply("editVideo", 30)), fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), '{"decision":"bin"}'), kimiClient);
+    expect(kinds(seen.events)).toEqual(["videoFilmed", "videoBinned"]);
+    expect(seen.run.world.content).toMatchObject({ drafts: [], editing: null });
+    expect(lasting(seen)).toEqual({ his: ['filmed "Fridge", then binned it'], hers: ["Mando filmed a video, then binned it"] });
+    for (const { user } of kimiClient.prompts) expect(user).not.toMatch(/whole story|"Fridge"/);
+  });
+
+  it("left as it was: he remembers looking, and nothing else changes", async () => {
+    const seen = await play(createWorld(START), 155, filmThen(reply("editVideo", 30)), fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), '{"decision":"keep"}'));
+    expect(kinds(seen.events)).toEqual(["videoFilmed", "videoLeftAlone"]);
+    expect(lasting(seen).his).toEqual(['filmed a video: "Fridge"']);
+    expect(seen.run.mando.memory.actions.map((a) => a.text)).toContain('went through "Fridge" and left it as it was');
+  });
+
+  it("with the AI down the edit waits, through a save, and is settled once it's back", async () => {
+    const down = await play(createWorld(START), 165, filmThen(reply("editVideo", 30)), fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), new Error("503")));
+    expect(kinds(down.events)).toEqual(["videoFilmed"]);
+    expect(down.run.world.content.editing).not.toBeNull();
+    const back = await play(JSON.parse(JSON.stringify(down.run)) as RunState, 5, [], fakeVideoTools(changed("Better")));
+    expect(kinds(back.events)).toEqual(["videoEdited"]);
+    expect(back.run.world.content.drafts.map(({ list }) => list.title)).toEqual(["Better"]);
+  });
+
+  it("an edit nobody can make sense of, or that waited a day, leaves the draft as it was", async () => {
+    const nonsense = await play(createWorld(START), 155, filmThen(reply("editVideo", 30)), fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), "Nah it's good"));
+    expect(kinds(nonsense.events)).toEqual(["videoFilmed", "videoLeftAlone"]);
+    const gone = await play(createWorld(START), 125 + DIALS.video.waitsHours * 60, filmThen(reply("editVideo", 30)), fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), new Error("503")));
+    expect(kinds(gone.events)).toEqual(["videoFilmed", "videoLeftAlone"]);
+    expect(gone.run.world.content).toMatchObject({ editing: null, drafts: [{ list: { title: "Fridge" } }] });
+  });
+
+  it("a refused one comes back, he's told why as he edits it, and then it goes up", async () => {
+    const rude = videoReply("Fridge", { ok: false, reason: "it gives medical advice" });
+    const videos = fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), rude, changed("Nicer fridge"), videoReply("checked"));
+    const seen = await play(createWorld(START), 180, filmThen(reply("postContent"), reply("editVideo", 30), reply("postContent")), videos);
+    expect(kinds(seen.events)).toEqual(["videoFilmed", "videoRefused", "videoEdited", "contentPosted"]);
+    expect(videos.client.prompts[3]!.user).toContain("Instagram wouldn't take it: it gives medical advice");
+    expect(seen.posted.map(({ list }) => list.title)).toEqual(["Nicer fridge"]);
+    expect(lasting(seen).his).toEqual([expect.stringMatching(/^filmed and posted "Nicer fridge"/)]);
   });
 });
 
@@ -100,9 +163,11 @@ describe("when it goes wrong", () => {
   it("gives up on a post nobody could check for a day, and on footage he couldn't write up, so he's never stuck", async () => {
     const day = DIALS.video.waitsHours * 60;
     const stuck = await play(createWorld(START), 125 + day + 10, [reply("filmContent"), reply("postContent")], fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), new Error("no reply text")));
-    expect(kinds(stuck.events)).toEqual(["videoFilmed", "videoRefused"]);
+    expect(kinds(stuck.events)).toEqual(["videoFilmed", "uploadFailed"]);
     expect(stuck.posted).toEqual([]);
-    expect(stuck.run.world.content.posting).toBeNull();
+    expect(stuck.run.world.content).toMatchObject({ posting: null, drafts: [{ list: { title: "Fridge" } }] }); // he can try again
+    expect(lasting(stuck)).toEqual({ his: ['filmed a video: "Fridge"'], hers: ["Mando filmed a video"] });
+    expect(stuck.run.mando.memory.actions.map((a) => a.text)).toContain('tried to post "Fridge", but the upload failed');
     const unwritten = await play(createWorld(START), 125 + day, [reply("filmContent")], fakeVideoTools(new Error("no reply text")));
     expect(kinds(unwritten.events)).toEqual(["filmingFailed"]);
     expect(unwritten.run.world.content.footage).toBeNull();
@@ -120,6 +185,7 @@ describe("when it goes wrong", () => {
     expect(kinds(seen.events)).toEqual(["videoFilmed", "videoRefused"]);
     expect(seen.posted).toEqual([]);
     expect(seen.run.world.coins).toBe(createWorld(START).coins);
+    expect(seen.run.world.content.drafts).toMatchObject([{ list: { title: "Fridge" }, refused: "it gives medical advice" }]);
     expect(lasting(seen).his).toEqual(['filmed "Fridge", but Instagram wouldn\'t take it: it gives medical advice']);
     expect(lasting(seen).hers).toEqual(["Mando tried to post a video, but Instagram wouldn't take it"]); // what was in it stays his
   });

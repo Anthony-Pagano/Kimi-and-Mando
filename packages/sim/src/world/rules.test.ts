@@ -48,6 +48,13 @@ describe("ruleBreaks", () => {
     expect(ruleBreaks(withDrafts(fresh(), ...drafts.slice(1)))).toEqual([]);
   });
 
+  it("the video he's editing is one of his drafts", () => {
+    const one = withDrafts(fresh(), aDraft(1));
+    const editing = (filmedAt: number) => ({ ...one, content: { ...one.content, editing: { filmedAt, since: START } } });
+    expect(ruleBreaks(editing(1))).toEqual([]);
+    expect(ruleBreaks(editing(2))).toEqual(["Mando is editing a video he doesn't have."]);
+  });
+
   it("no gaming without the controller, no phone actions without the phone", () => {
     const hidden = { ...fresh(), items: { controller: "hidden" as const, phone: "hidden" as const } };
     expect(ruleBreaks(doing(hidden, "gamingMarathon"))).toEqual(["Mando is gaming but the controller is hidden."]);

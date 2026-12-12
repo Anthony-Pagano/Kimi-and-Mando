@@ -104,7 +104,7 @@ export function summaryLines(stats: RunStats, start: WorldState, end: WorldState
 
   return [
     `Coins: ${start.coins} → ${end.coins}. Followers: ${start.content.followers} → ${end.content.followers}. Kimi's points: ${start.kimi.points} → ${end.kimi.points}.`,
-    `Mando worked ${plural(count("workShift"), "shift")} and ${plural(count("lateNightGrind"), "late-night grind")}, filmed ${plural(count("filmContent"), "video")} and posted ${count("postContent")}.`,
+    `Mando worked ${plural(count("workShift"), "shift")} and ${plural(count("lateNightGrind"), "late-night grind")}, filmed ${plural(count("filmContent"), "video")}, edited ${count("editVideo")} and posted ${count("postContent")}.`,
     `AI calls: ${total(mando) + total(kimi)} (Mando ${total(mando)}, Kimi ${total(kimi)}). Rejected actions: ${sum("rejected")}. Invalid replies: ${sum("invalid")}. Failed calls: ${sum("failed")}.`,
     `Kimi did: ${kimiDid === "" ? "nothing" : kimiDid}.`,
     stats.rentDays.paid + stats.rentDays.evicted === 0

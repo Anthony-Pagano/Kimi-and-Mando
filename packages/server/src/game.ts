@@ -40,6 +40,8 @@ export interface Agents extends PromptSet {
 export interface Game {
   /** One step: the opening turns at first, then one tick and the turns it leads to. */
   step(): Promise<Update>;
+  /** Why a video couldn't be written, edited or checked in the last step, or null. */
+  videoTrouble(): string | null;
   /** What a viewer gets on connecting. */
   hello(): Hello;
   speed(): Speed;
@@ -66,6 +68,7 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
   const dice = diceFromStates(saved.dice);
   const feed = createFeed(saved.speed, saved.history, past);
   let speed = saved.speed;
+  let videoTrouble: string | null = null;
   const options = {
     ...agents,
     ...diceOptions(dice),
@@ -74,15 +77,21 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
     onTurn: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => feed.turn(who, record, spoken, world),
     onReflection: feed.reflection,
     ...videoNews,
+    onVideoTrouble: (reason: string) => {
+      videoTrouble = reason;
+      videoNews.onVideoTrouble?.(reason);
+    },
   };
 
   return {
     async step() {
+      videoTrouble = null;
       run = await stepRun(run, options);
       const update = feed.flush();
       // A step always makes a tick or turns, so there's an update; this is only a safe default.
       return update ?? { type: "update", state: forViewers(run.world), clock: feed.hello(run.world).clock, log: [] };
     },
+    videoTrouble: () => videoTrouble,
     hello: () => feed.hello(run.world),
     speed: () => speed,
     setSpeed(next) {

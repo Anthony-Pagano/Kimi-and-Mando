@@ -5,8 +5,8 @@
 // taken now and noted on the activity as boosts; laid-out work clothes are used
 // up when a shift starts.
 
-import type { ActionRequest, Boosts, KimiHelp, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
-import { ACTION_PLACES, effect } from "./catalogue";
+import type { ActionRequest, Boosts, ContentStats, Draft, KimiHelp, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
+import { ACTION_PLACES, effect, VIDEO_ACTIONS } from "./catalogue";
 import { sydneyDate } from "../clock/sydney-time";
 import { actionMinutes, checkAction } from "./check-action";
 import { shiftsToday } from "./shifts";
@@ -43,9 +43,8 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
     workStuffLaidOut: action === "workShift" || action === "lateNightGrind" ? false : help.workStuffLaidOut,
   };
 
-  const { content } = world;
-  // The one he posts leaves his drafts at once; with just one, he needn't say which.
-  const chosen = action === "postContent" ? content.drafts[(request.video ?? 1) - 1] : undefined;
+  // With just one video, he needn't say which.
+  const chosen = VIDEO_ACTIONS.includes(action) ? world.content.drafts[(request.video ?? 1) - 1] : undefined;
 
   const next: WorldState = {
     ...world,
@@ -63,8 +62,7 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
       },
     },
     help: helpLeft,
-    content:
-      chosen === undefined ? content : { ...content, posting: { ...chosen, postedAt: world.time }, drafts: content.drafts.filter((draft) => draft !== chosen) },
+    content: chosen === undefined ? world.content : withVideoInHand(world, action, chosen),
     apartment: {
       ...world.apartment,
       fridge: {
@@ -77,6 +75,12 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
   };
 
   return { ok: true, world: next, event: { type: "actionStarted", at: world.time, action, minutes } };
+}
+
+/** The video he posts leaves his drafts at once; the one he edits stays among them. */
+function withVideoInHand({ content, time }: WorldState, action: ActionRequest["action"], chosen: Draft): ContentStats {
+  if (action === "editVideo") return { ...content, editing: { filmedAt: chosen.filmedAt, since: time } };
+  return { ...content, posting: { ...chosen, postedAt: time }, drafts: content.drafts.filter((draft) => draft !== chosen) };
 }
 
 /** Where Mando does the action, given where he is now. */

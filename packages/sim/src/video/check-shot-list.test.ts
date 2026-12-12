@@ -1,9 +1,11 @@
 import { shotListSchema, type ShotList } from "@kimi-mando/shared";
 import { describe, expect, test } from "vitest";
-import { checkShotList } from "./check-shot-list";
+import { DIALS } from "../config/dials";
+import { checkShotList, guessSeconds } from "./check-shot-list";
 
-const shot = { pose: "vlog", angle: "medium", line: "Hi." };
-const list = (change: object = {}): ShotList => shotListSchema.parse({ title: "Hi", shots: [shot], caption: "hello #sydney", ...change });
+const says = (words: number): string => Array(words).fill("word").join(" ");
+const shot = { pose: "vlog", angle: "medium", line: says(5) };
+const list = (change: object = {}): ShotList => shotListSchema.parse({ title: "Hi", shots: [shot, shot, shot], caption: "hello #sydney", ...change });
 
 describe("checkShotList", () => {
   test("nothing is wrong with a short list", () => {
@@ -14,6 +16,15 @@ describe("checkShotList", () => {
     expect(checkShotList(list({ shots: [] }))).toBe("The video has 0 shots; it needs 1 to 12.");
     expect(checkShotList(list({ shots: Array(12).fill(shot) }))).toBeNull();
     expect(checkShotList(list({ shots: Array(13).fill(shot) }))).toBe("The video has 13 shots; it needs 1 to 12.");
+  });
+
+  test("has to fit in 5 to 60 seconds, going by how much he says", () => {
+    const { wordsPerSecond, pauseSeconds, silentShotSeconds } = DIALS.video.guess;
+    const lasts = list({ shots: [{ ...shot, line: says(10) }, { ...shot, line: "" }] });
+    expect(guessSeconds(lasts)).toBeCloseTo(10 / wordsPerSecond + pauseSeconds + silentShotSeconds);
+    expect(checkShotList(list({ shots: Array(12).fill({ ...shot, line: says(11) }) }))).toBeNull(); // 59 seconds
+    expect(checkShotList(list({ shots: Array(12).fill({ ...shot, line: says(12) }) }))).toBe("The video would be about 64 seconds long; the most is 60.");
+    expect(checkShotList(list({ shots: [shot] }))).toBe("The video would be about 3 seconds long; the least is 5.");
   });
 
   test("the title and the words on screen have to fit", () => {

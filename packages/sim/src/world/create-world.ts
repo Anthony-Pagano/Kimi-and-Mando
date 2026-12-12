@@ -41,6 +41,7 @@ export function createWorld(startTime: EpochMs): WorldState {
       footage: null,
       drafts: [],
       posting: null,
+      editing: null,
       followers: start.followers,
       followersAtLastCheck: start.followers,
     },

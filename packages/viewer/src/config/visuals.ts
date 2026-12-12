@@ -4546,6 +4546,7 @@ export interface RouteStop {
  * - `usesFridge`: the fridge opens for him while he's near it.
  * - `asleep`: once he's there his eyes are closed, whatever his mood.
  * - `undressedAt`: the spot where he has his clothes off, while he's at it there.
+ * - `gagsOf`: another action that looks the same, whose gags it has too.
  */
 export interface MandoLook extends LookChange {
   readonly where:
@@ -4563,6 +4564,7 @@ export interface MandoLook extends LookChange {
   readonly usesFridge?: boolean;
   readonly asleep?: boolean;
   readonly undressedAt?: SpotName;
+  readonly gagsOf?: MandoActionName;
 }
 
 /**
@@ -5126,6 +5128,7 @@ const MANDO_LOOKS = {
   workShift: { where: { spots: {} }, via: "workClothes", viaFor: "workClothes", viaClip: "search", fromStop: [front("workPile", { at: vec3(0, -0.13, 0) })] },
   groceryRun: { where: { spots: {} } },
   lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"] },
+  editVideo: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"], gagsOf: "lateNightGrind" },
   filmContent: {
     where: { spots: { bedroom: "deskStool", livingArea: "livingFilm" } },
     // At the desk the ring light and the camera are on; in the living area he films himself, his phone held out and turned to his face.

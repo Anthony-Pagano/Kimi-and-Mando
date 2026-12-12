@@ -24,6 +24,7 @@ const WHERE: Record<MandoActionName, readonly Room[] | "away"> = {
   watchTv: ["livingArea"],
   nap: ["bedroom", "livingArea"],
   postContent: ROOMS,
+  editVideo: ["bedroom"],
   checkFollowerStats: ROOMS,
   doDishes: ["kitchen"],
   talkToKimi: ROOMS,

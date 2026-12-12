@@ -4,7 +4,8 @@
 import type { ActionRequest, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
-import { effect, isForced, lengthRange } from "./catalogue";
+import { videosWaiting } from "../content/videos";
+import { effect, isForced, lengthRange, VIDEO_ACTIONS } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
 /** How long a request will take: the chosen minutes, or the fixed length. */
@@ -57,19 +58,27 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
     const groceries = -effect("groceryRun", "coins");
     if (world.coins >= groceries) return `He can afford a grocery run (${groceries} coins): noodles are for when he's broke.`;
   }
-  const { drafts, footage, posting } = world.content;
   if (action === "filmContent") {
     const { maxDrafts } = DIALS.video;
-    if (footage !== null) return "He's still putting the last one together.";
-    if (drafts.length >= maxDrafts) return `He already has ${maxDrafts} videos to post: he has to post one first.`;
-  }
-  if (action === "postContent") {
-    if (posting !== null) return "His last video is still going up.";
-    if (drafts.length === 0) return "There's no filmed video to post.";
-    if (request.video === undefined && drafts.length > 1) return `Say which video to post: 1 to ${drafts.length}.`;
-    if (request.video !== undefined && drafts[request.video - 1] === undefined) return `There's no video ${request.video}: he has ${drafts.length}.`;
+    if (world.content.footage !== null) return "He's still putting the last one together.";
+    if (videosWaiting(world) >= maxDrafts) return `He already has ${maxDrafts} videos waiting: he has to post or bin one first.`;
   }
   if (action === "searchForItem" && hiddenItems(world).length === 0) return "Nothing's missing.";
 
+  return VIDEO_ACTIONS.includes(action) ? checkVideoAction(world, request) : null;
+}
+
+/** Posting and editing: does he have the video he means, and can he do that to it now? */
+function checkVideoAction({ content: { drafts, posting, editing } }: WorldState, { action, video }: ActionRequest): string | null {
+  const verb = action === "postContent" ? "post" : "edit";
+  if (verb === "post" && posting !== null) return "His last video is still going up.";
+  if (verb === "edit" && editing !== null) return "He's still editing the last one.";
+  if (drafts.length === 0) return verb === "post" ? "There's no filmed video to post." : "There's no video to edit.";
+  if (video === undefined && drafts.length > 1) return `Say which video to ${verb}: 1 to ${drafts.length}.`;
+  const chosen = drafts[(video ?? 1) - 1];
+  if (chosen === undefined) return `There's no video ${video}: he has ${drafts.length}.`;
+  if (verb === "edit") return null;
+  if (chosen.filmedAt === editing?.filmedAt) return "He's still editing that one.";
+  if (chosen.refused !== undefined) return `Instagram wouldn't take that one, because ${chosen.refused}: he has to change it first.`;
   return null;
 }

@@ -3,7 +3,6 @@
 // the whole soundtrack. Nothing is drawn yet.
 
 import type { EpochMs, FilmJob, ShotList } from "@kimi-mando/shared";
-import { DIALS } from "@kimi-mando/sim";
 import { captionsFor } from "./captions";
 import { VIDEO_SETTINGS } from "./config/settings";
 import { makeEffect } from "./sound/effects";
@@ -58,7 +57,7 @@ export function planVideo(list: ShotList, voices: readonly (Sound | null)[], sce
   });
 
   const seconds = framesBefore / fps;
-  const { min, max } = DIALS.video.seconds;
+  const { min, max } = VIDEO_SETTINGS.seconds;
   if (seconds > max) throw new Error(`The video would be ${Math.ceil(seconds)} seconds long; the most is ${max}.`);
   if (seconds < min) throw new Error(`The video would be ${Math.floor(seconds)} seconds long; the least is ${min}.`);
 

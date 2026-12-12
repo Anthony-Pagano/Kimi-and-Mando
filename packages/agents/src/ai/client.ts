@@ -19,16 +19,18 @@ interface ErrorResponse {
   readonly error?: { readonly message?: string };
 }
 
-export function createOpenRouterClient(apiKey: string, fetchFn: typeof fetch = fetch): ChatClient {
+export function createOpenRouterClient(apiKey: string, fetchFn: typeof fetch = fetch, longestReplyMs: number = MODEL_SETTINGS.longestReplyMs): ChatClient {
   /** Every failure goes through here: one prefix, and the key replaced if it ever appears. */
   const failure = (detail: string) => new Error(`AI request failed: ${detail.split(apiKey).join("[key]")}`);
 
   return {
     async complete(prompt: Prompt): Promise<string> {
       let response: Response;
+      let text: string;
       try {
         response = await fetchFn(`${MODEL_SETTINGS.baseUrl}/chat/completions`, {
           method: "POST",
+          signal: AbortSignal.timeout(longestReplyMs), // covers reading the reply too
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
             model: MODEL_SETTINGS.model,
@@ -41,12 +43,12 @@ export function createOpenRouterClient(apiKey: string, fetchFn: typeof fetch = f
             provider: MODEL_SETTINGS.provider,
           }),
         });
+        text = await response.text();
       } catch (error) {
-        // Network errors, or a key with a stray newline (fetch's error then quotes the key).
+        // Network errors, a reply that took too long, or a key with a stray newline (fetch's error then quotes the key).
         throw failure(error instanceof Error ? error.message : String(error));
       }
 
-      const text = await response.text();
       if (!response.ok) throw failure(`${response.status} ${text.slice(0, 200)}`);
 
       let body: ChatResponse & ErrorResponse;

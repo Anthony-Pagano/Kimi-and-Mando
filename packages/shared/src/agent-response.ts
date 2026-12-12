@@ -19,7 +19,7 @@ const optionalCount = z.preprocess((count) => (count === null || count === 0 ? u
 /**
  * Mando's reply, in the shape prompts/mando.md asks for: a private thought,
  * what he says out loud ("" for nothing), one action he can do, for actions
- * whose length he chooses, how many minutes, and, for posting, which of his
+ * whose length he chooses, how many minutes, and, for posting and editing, which of his
  * videos (counting from 1).
  */
 export const mandoResponseSchema = z.object({

@@ -14,6 +14,7 @@ export const MANDO_SCRIPT: readonly string[] = [
   line({ thought: "She's hovering again.", speech: "What's up, Kimi?", action: "talkToKimi", mood: "smug", reflection: "Kimi was on me all week." }),
   line({ thought: "Fine. One shift.", speech: "Alright, alright, I'm going.", action: "workShift", mood: "guilty", reflection: "Did a shift. Felt good, weirdly." }),
   line({ thought: "Content time.", speech: "", action: "filmContent", mood: "excited", reflection: "Filmed something decent for once." }),
+  line({ thought: "That ending needs work.", speech: "", action: "editVideo", minutes: 30, mood: "smug", reflection: "Spent ages on one video. Worth it." }),
   line({ thought: "Let's see if it hits.", speech: "", action: "postContent", mood: "excited", reflection: "Posted. Nobody watched. Classic." }),
   line({ thought: "Couch.", speech: "", action: "watchTv", minutes: 60, mood: "bored", reflection: "Mostly the couch, if I'm honest." }),
   line({ thought: "Quick nap.", speech: "", action: "nap", minutes: 30, mood: "bored", reflection: "Slept a lot. No regrets." }),
@@ -27,10 +28,10 @@ export const KIMI_SCRIPT: readonly string[] = [
   line({ thought: "Ugh, again.", speech: "Rent, Mando. Rent.", action: "talkToMando", mood: "frustrated", reflection: "Sunday again, and here we are." }),
 ];
 
-/** His videos. Each reply does for all three questions: the idea, the shot list, and whether it may go up. */
+/** His videos. Each reply does for all four questions: the idea, the shot list, what to do with a draft, and whether it may go up. */
 export const VIDEO_SCRIPT: readonly string[] = [
   line({
-    idea: "He reviews his empty fridge.", lessons: [], ok: true, reason: "",
+    idea: "He reviews his empty fridge.", lessons: [], decision: "change", ok: true, reason: "",
     title: "Reviewing my empty fridge", caption: "Two stars. #fridge",
     shots: [
       { pose: "cooking", angle: "medium", line: "Welcome to my fridge. It's just the light.", move: "slowZoom" },

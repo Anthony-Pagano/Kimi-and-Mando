@@ -4,7 +4,7 @@
 // costs, and never learns an item was hidden: he only notices he can't find it.
 
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
-import { checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor } from "@kimi-mando/sim";
+import { checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor, VIDEO_ACTIONS, videosWaiting } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
@@ -17,22 +17,24 @@ import type { Situation } from "./situation";
 export interface Option {
   readonly action: MandoActionName;
   readonly minutes: { readonly min: number; readonly max: number };
+  /** For posting and editing: the videos he can do it to, counting from 1. */
+  readonly videos?: readonly number[];
 }
 
 /**
  * The actions the simulation would allow right now. Range actions are checked
- * at their shortest length, and posting with his first video. Talking to Kimi is left out once the conversation
- * has hit its cap.
+ * at their shortest length, and posting and editing with each of his videos.
+ * Talking to Kimi is left out once the conversation has hit its cap.
  */
 export function availableOptions(world: WorldState, talkAllowed = true): readonly Option[] {
   return MANDO_ACTIONS.flatMap((action) => {
     if (action === "talkToKimi" && !talkAllowed) return [];
     const minutes = lengthRange(action);
-    const request = {
-      action,
-      ...(minutes.min === minutes.max ? {} : { minutes: minutes.min }),
-      ...(action === "postContent" ? { video: 1 } : {}),
-    };
+    const request = { action, ...(minutes.min === minutes.max ? {} : { minutes: minutes.min }) };
+    if (VIDEO_ACTIONS.includes(action)) {
+      const videos = world.content.drafts.map((_, i) => i + 1).filter((video) => checkAction(world, { ...request, video }) === null);
+      return videos.length === 0 ? [] : [{ action, minutes, videos }];
+    }
     return checkAction(world, request) === null ? [{ action, minutes }] : [];
   });
 }
@@ -79,10 +81,16 @@ function kimiLines(world: WorldState, heard: string | null): string[] {
 }
 
 /** His videos that aren't up yet. */
-function videoLines({ content: { footage, drafts, posting } }: WorldState): string[] {
-  const titles = drafts.map(({ list }) => `"${list.title}"`).join(", ");
+function videoLines(world: WorldState): string[] {
+  const { footage, drafts, posting, editing } = world.content;
+  const { maxDrafts } = DIALS.video;
+  const open = drafts.find(({ filmedAt }) => filmedAt === editing?.filmedAt);
+  const ready = drafts.filter((draft) => draft !== open && draft.refused === undefined);
   return [
-    drafts.length === 0 ? "You have no videos ready to post." : `Filmed and ready to post: ${titles}.`,
+    ready.length === 0 ? "You have no videos ready to post." : `Filmed and ready to post: ${ready.map(({ list }) => `"${list.title}"`).join(", ")}.`,
+    ...(open === undefined ? [] : [`You're still editing "${open.list.title}".`]),
+    ...drafts.flatMap(({ list, refused }) => (refused === undefined ? [] : [`Instagram wouldn't take "${list.title}": ${refused}. Edit it to change that, or bin it.`])),
+    ...(videosWaiting(world) < maxDrafts ? [] : [`You have ${maxDrafts} videos waiting, the most you can keep: post or bin one before you film again.`]),
     ...(footage === null ? [] : ["You're still putting together the last video you filmed."]),
     ...(posting === null ? [] : [`Your video "${posting.list.title}" is still going up.`]),
   ];
@@ -104,13 +112,18 @@ function perceptionText(world: WorldState, situation: Situation): string {
   ].join("\n");
 }
 
-function optionLine({ action, minutes: { min, max } }: Option, { content }: WorldState): string {
-  if (action === "postContent") {
-    const choices = content.drafts.map(({ list }, i) => `${i + 1} for "${list.title}"`).join(", ");
-    return `- ${action} (${min} minutes; say which "video": ${choices})`;
-  }
-  if (min === max) return `- ${action} (${min} minutes)`;
-  return `- ${action} (choose ${min} to ${max} minutes, in steps of ${DIALS.time.tickMinutes})`;
+/** What an action is, where its name doesn't say enough. */
+const EXPLAINED: Partial<Record<MandoActionName, string>> = { editVideo: "reopen a video to rewrite, cut or bin it" };
+
+function optionLine({ action, minutes: { min, max }, videos }: Option, { content }: WorldState): string {
+  const explained = EXPLAINED[action];
+  const choices = videos?.map((video) => `${video} for "${content.drafts[video - 1]?.list.title}"`).join(", ");
+  const details = [
+    min === max ? `${min} minutes` : `choose ${min} to ${max} minutes, in steps of ${DIALS.time.tickMinutes}`,
+    ...(explained === undefined ? [] : [explained]),
+    ...(choices === undefined ? [] : [`say which "video": ${choices}`]),
+  ];
+  return `- ${action} (${details.join("; ")})`;
 }
 
 /** What goes into each {{placeholder}} of Mando's prompt right now. */

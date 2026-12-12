@@ -46,11 +46,12 @@ export function hisGagsFor({ action, look, stopping = false, items, clips }: His
   const { target } = look;
   if (target === "away") return [];
   const { pose } = places[target];
+  const likeAction = action && (mando.looks[action].gagsOf ?? action);
   return Object.entries(visuals.gags.mandoHome)
     .filter(([, gag]) => {
       const { during, spots, within } = gag;
       const clip = gagClip(gag, pose);
-      if (during !== action || !clips.has(clip) || mando.clips.poses[clip] !== pose) return false;
+      if (during !== likeAction || !clips.has(clip) || mando.clips.poses[clip] !== pose) return false;
       if ((spots ? !spots.includes(target) : stopping) || (within && within !== look.clip)) return false;
       // Lying by him, it would be there twice.
       if (shows(gag, "phone") && (items.phone !== "withMando" || look.phone === "rest")) return false;

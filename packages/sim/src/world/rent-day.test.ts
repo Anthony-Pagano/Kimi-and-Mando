@@ -84,6 +84,11 @@ describe("rent day: evicted", () => {
     expect(world.content.drafts).toHaveLength(2);
   });
 
+  it("keeps the video that's going up, and the one he has open", () => {
+    const inHand = (w: WorldState): WorldState => ({ ...broke(w), content: { ...broke(w).content, posting: aDraft(3), editing: { filmedAt: 2, since: START } } });
+    expect(tick(beforeDeadline(inHand)).world.content).toMatchObject({ posting: aDraft(3), editing: { filmedAt: 2 } });
+  });
+
   it("is a new place: mess back to the start, hidden things turn up, Kimi's help is gone", () => {
     const { world } = evicted();
     expect(world.apartment.mess).toBe(DIALS.start.apartmentMess);

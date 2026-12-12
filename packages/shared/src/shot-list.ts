@@ -50,6 +50,9 @@ export const videoIdeaSchema = z.object({
   lessons: z.array(z.string().trim()).default([]),
 });
 
+/** What he does with a draft he has reopened (prompts/video-edit.md). With "change" comes a whole new shot list. */
+export const videoDecisionSchema = z.object({ decision: z.enum(["change", "keep", "bin"]) });
+
 /** The checker's answer about a video that's about to be posted (prompts/video-check.md). */
 export const videoCheckSchema = z.object({
   ok: z.boolean(),
@@ -58,4 +61,6 @@ export const videoCheckSchema = z.object({
 
 export type Shot = z.infer<typeof shotSchema>;
 export type ShotList = z.infer<typeof shotListSchema>;
+/** What came of editing a draft. */
+export type VideoEdit = { readonly decision: "change"; readonly list: ShotList } | { readonly decision: "keep" | "bin" };
 export type VideoIdea = z.infer<typeof videoIdeaSchema>;

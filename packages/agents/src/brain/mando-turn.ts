@@ -8,7 +8,7 @@
 // says nothing, and he tries again next time.
 
 import type { ActionRequest, EpochMs, WorldState } from "@kimi-mando/shared";
-import { readNote, startAction } from "@kimi-mando/sim";
+import { readNote, startAction, VIDEO_ACTIONS } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import { EMPTY_LONG_TERM, type LongTermMemory } from "../memory/long-term";
@@ -102,7 +102,7 @@ export async function mandoTurn(
   const action: ActionRequest = {
     action: parsed.response.action,
     ...(minutes === undefined ? {} : { minutes }),
-    ...(video === undefined || parsed.response.action !== "postContent" ? {} : { video }),
+    ...(video === undefined || !VIDEO_ACTIONS.includes(parsed.response.action) ? {} : { video }),
   };
   memory = rememberThought(memory, { at, text: thought });
   const mood = parsed.response.mood;

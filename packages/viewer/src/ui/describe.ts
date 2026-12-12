@@ -61,6 +61,14 @@ export function eventWords(event: WorldEvent): string {
       return "The footage was no good, so there's no video";
     case "videoRefused":
       return `Instagram wouldn't take “${event.video.title}”: ${event.reason}`;
+    case "uploadFailed":
+      return `“${event.video.title}” didn't go up: the upload failed`;
+    case "videoEdited":
+      return `Mando changed “${event.was}”${event.was === event.video.title ? "" : `. Now it's “${event.video.title}”`}`;
+    case "videoLeftAlone":
+      return `Mando went through “${event.video.title}” and left it as it was`;
+    case "videoBinned":
+      return `Mando binned “${event.video.title}”`;
     default: {
       // Newer kinds from the world (rent paid, evicted, luck…): their name in plain words.
       const type: string = (event as { type: string }).type;
@@ -105,6 +113,7 @@ export function turnWords(mind: Mind): TurnWords | null {
 const PLAIN_REASONS: readonly (readonly [reason: RegExp, plain: string])[] = [
   [/^Mando is busy with .*$/, "He's still busy with something else."],
   [/^Choose how long to .*$/, "He didn't decide how long."],
+  [/^Say which video to .*$/, "He didn't say which video."],
   [/^(\w+ always takes|\w+ must last|Lengths must be) .*$/, "It can't be done in that time."],
   [/^(Not enough coins:) \w+/, "$1 it"],
   [/^You've been talking a while.*$/, "They've talked enough for now."],

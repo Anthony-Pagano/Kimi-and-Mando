@@ -1,4 +1,5 @@
 import { shotListSchema, type ShotList } from "@kimi-mando/shared";
+import { DIALS } from "@kimi-mando/sim";
 import { describe, expect, test } from "vitest";
 import { fakeClient } from "../brain/fake-client";
 import { againstTheRules, checkVideo } from "./check-video";
@@ -20,12 +21,12 @@ describe("the fixed rules", () => {
     expect(againstTheRules(saying("link: mandoscouch.com/best"))).toBe("it has a link in it");
     for (const link of ["linktr.ee/mando", "youtu.be/abc", "mando.xyz"]) expect(againstTheRules(saying(link))).toBe("it has a link in it");
     expect(againstTheRules(saying("thanks @some.mate"))).toBe("it tags another account");
-    for (const word of ["raped", "pornography", "shitting", "#fuck_rent"]) expect(againstTheRules(saying(word))).toBe("it has a word in it they don't allow");
+    for (const word of ["raped", "pornography", "shitting", "#fuck_rent", "motherfucking", "#shitpost", "fuckwit", "rapist", "bullshitting"]) expect(againstTheRules(saying(word))).toBe("it has a word in it they don't allow");
     expect(againstTheRules(saying("what a FUCKING day"))).toBe("it has a word in it they don't allow");
   });
 
   test("leave ordinary words alone", () => {
-    for (const words of ["I live in Scunthorpe", "Dinner @ 6", "Wait... what? No.", "Rent is $1.50 over. Again", "He said no.Then yes", "me @3am", "Rent night @11:59pm", "he wants a cocker spaniel", "and a Maine Coon"]) {
+    for (const words of ["I live in Scunthorpe", "Dinner @ 6", "Wait... what? No.", "Rent is $1.50 over. Again", "He said no.Then yes", "me @3am", "Rent night @11:59pm", "he wants a cocker spaniel", "and a Maine Coon", "I cocked my head", "a chink of light", "I mishit the ball"]) {
       expect(againstTheRules(video({ caption: words }))).toBeNull();
     }
   });
@@ -50,6 +51,12 @@ describe("checkVideo", () => {
 
   test("refused by the checker, with its reason", async () => {
     expect(await checkVideo(fakeClient(JSON.stringify({ ok: false, reason: "it gives medical advice" })), prompt, video())).toEqual({ verdict: "refused", reason: "it gives medical advice" });
+  });
+
+  test("a checker that goes on and on is cut short", async () => {
+    const answer = await checkVideo(fakeClient(JSON.stringify({ ok: false, reason: `it says ${"blah ".repeat(200)}` })), prompt, video());
+    expect(answer).toMatchObject({ verdict: "refused", reason: expect.stringMatching(/^it says blah.*…$/) });
+    expect(answer.verdict === "refused" && answer.reason.length).toBeLessThanOrEqual(DIALS.video.refusalMaxChars);
   });
 
   test("refused even if the checker forgets to say why", async () => {

@@ -30,6 +30,42 @@ describe("availableOptions", () => {
     expect(actions({ ...two, content: { ...two.content, posting: video(3, "Bed") } })).not.toContain("postContent");
   });
 
+  describe("his videos", () => {
+    const video = (filmedAt: number, title: string, change: Partial<Draft> = {}): Draft => ({ filmedAt, mess: 20, fromKimisIdea: false, list: { title, shots: [], caption: "" }, ...change });
+    const having = (content: Partial<WorldState["content"]>): WorldState => ({ ...fresh(), content: { ...fresh().content, ...content } });
+    const seen = (w: WorldState) => mandoPromptValues(w, EMPTY_MEMORY, EMPTY_LONG_TERM, { heard: null, talkAllowed: true, lastRejection: null }, "words");
+    const refused = video(1, "Fridge", { refused: "it has a link in it" });
+
+    it("can be edited, by number", () => {
+      expect(seen(having({ drafts: [video(1, "Fridge"), video(2, "Couch")] })).available_actions).toContain(
+        '- editVideo (choose 30 to 60 minutes, in steps of 5; reopen a video to rewrite, cut or bin it; say which "video": 1 for "Fridge", 2 for "Couch")',
+      );
+      expect(actions(fresh())).not.toContain("editVideo");
+    });
+
+    it("that Instagram refused can only be edited, and he's told why; the other can still go up, by its own number", () => {
+      const { available_actions, perception } = seen(having({ drafts: [refused, video(2, "Couch")] }));
+      expect(available_actions).toContain('- postContent (5 minutes; say which "video": 2 for "Couch")');
+      expect(available_actions).toContain('1 for "Fridge", 2 for "Couch"');
+      expect(perception).toContain('Filmed and ready to post: "Couch".');
+      expect(perception).toContain('Instagram wouldn\'t take "Fridge": it has a link in it. Edit it to change that, or bin it.');
+      expect(actions(having({ drafts: [refused] }))).not.toContain("postContent");
+    });
+
+    it("that he's still editing can't go up", () => {
+      const open = having({ drafts: [video(1, "Fridge")], editing: { filmedAt: 1, since: START } });
+      expect(actions(open)).not.toContain("postContent");
+      expect(seen(open).perception).toContain('You\'re still editing "Fridge".');
+    });
+
+    it("fill up his shelf, and he's told why he can't film", () => {
+      const full = having({ drafts: Array.from({ length: DIALS.video.maxDrafts }, (_, i) => video(i, `V${i}`)) });
+      expect(actions(full)).not.toContain("filmContent");
+      expect(seen(full).perception).toContain(`You have ${DIALS.video.maxDrafts} videos waiting, the most you can keep: post or bin one before you film again.`);
+      expect(seen(having({ drafts: [video(1, "Fridge")] })).perception).not.toContain("the most you can keep");
+    });
+  });
+
   it("drops gaming when the controller is missing", () => {
     const w = fresh();
     expect(actions({ ...w, items: { ...w.items, controller: "hidden" } })).not.toContain("gamingMarathon");

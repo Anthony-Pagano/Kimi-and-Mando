@@ -50,6 +50,8 @@ export const MANDO_ACTIONS = [
   "watchTv",
   "nap",
   "postContent",
+  /** Reopening one of his videos at the desk: to change it, leave it or bin it. */
+  "editVideo",
   "checkFollowerStats",
   "doDishes",
   "talkToKimi",
@@ -70,7 +72,7 @@ export type MandoActionName = (typeof MANDO_ACTIONS)[number];
 export interface ActionRequest {
   readonly action: MandoActionName;
   readonly minutes?: number;
-  /** Only for posting: which of his drafts, counting from 1. Not needed when he has just one. */
+  /** Only for posting and editing: which of his drafts, counting from 1. Not needed when he has just one. */
   readonly video?: number;
 }
 
@@ -125,6 +127,14 @@ export interface Draft {
   readonly list: ShotList;
   /** When he chose to post it; missing while it's a draft. */
   readonly postedAt?: EpochMs;
+  /** Why Instagram wouldn't take it, until he changes it. Worded to start with "it". */
+  readonly refused?: string;
+}
+
+/** Which of his drafts he's editing, and since when. */
+export interface Editing {
+  readonly filmedAt: EpochMs;
+  readonly since: EpochMs;
 }
 
 /** Which video an event is about. */
@@ -140,6 +150,8 @@ export interface ContentStats {
   readonly drafts: readonly Draft[];
   /** The one he's posting, from the moment he starts until it's up or refused. */
   readonly posting: Draft | null;
+  /** The draft he has open, from the moment he sits down until what he did with it is settled. It stays in `drafts`. */
+  readonly editing: Editing | null;
   readonly followers: number;
   /** Followers when he last checked his stats, so the next check can compare. */
   readonly followersAtLastCheck: number;
@@ -246,8 +258,15 @@ export type WorldEvent =
   | { readonly type: "videoFilmed"; readonly at: EpochMs; readonly video: VideoName }
   /** He couldn't make a video of what he filmed. */
   | { readonly type: "filmingFailed"; readonly at: EpochMs }
-  /** It didn't pass the check, so it was never posted. `reason` starts with "it". */
+  /** It didn't pass the check, so it was never posted, and he has it back. `reason` starts with "it". */
   | { readonly type: "videoRefused"; readonly at: EpochMs; readonly video: VideoName; readonly reason: string }
+  /** It couldn't go up through no fault of its own. He has it back as it was. */
+  | { readonly type: "uploadFailed"; readonly at: EpochMs; readonly video: VideoName }
+  /** He changed a draft. `was` is its title before. */
+  | { readonly type: "videoEdited"; readonly at: EpochMs; readonly video: VideoName; readonly was: string }
+  /** He went through a draft and left it as it was. */
+  | { readonly type: "videoLeftAlone"; readonly at: EpochMs; readonly video: VideoName }
+  | { readonly type: "videoBinned"; readonly at: EpochMs; readonly video: VideoName }
   | {
       readonly type: "actionStarted";
       readonly at: EpochMs;

@@ -13,7 +13,7 @@ import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import { memoryText } from "../perception/common";
 import { loadPrompt } from "../prompt/load-prompt";
-import { parsePromptFile, VIDEO_CHECK_PLACEHOLDERS, VIDEO_IDEA_PLACEHOLDERS, VIDEO_SCRIPT_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
+import { parsePromptFile, VIDEO_CHECK_PLACEHOLDERS, VIDEO_EDIT_PLACEHOLDERS, VIDEO_IDEA_PLACEHOLDERS, VIDEO_SCRIPT_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
 import { parseWith, type Parsed } from "../response/parse-response";
 import { ask, type Answer } from "./ask";
 import { lessonList, loadLessons, type Lesson } from "./lessons";
@@ -21,6 +21,8 @@ import { lessonList, loadLessons, type Lesson } from "./lessons";
 export interface VideoPrompts {
   readonly idea: PromptFile;
   readonly script: PromptFile;
+  /** Reopening a draft (edit-video.ts). */
+  readonly edit: PromptFile;
   /** The check before posting (check-video.ts). */
   readonly check: PromptFile;
 }
@@ -29,6 +31,7 @@ export function loadVideoPrompts(): VideoPrompts {
   return {
     idea: parsePromptFile(loadPrompt("video-idea"), VIDEO_IDEA_PLACEHOLDERS),
     script: parsePromptFile(loadPrompt("video-script"), VIDEO_SCRIPT_PLACEHOLDERS),
+    edit: parsePromptFile(loadPrompt("video-edit"), VIDEO_EDIT_PLACEHOLDERS),
     check: parsePromptFile(loadPrompt("video-check"), VIDEO_CHECK_PLACEHOLDERS),
   };
 }
@@ -42,10 +45,14 @@ export interface VideoTools {
 
 export const loadVideoTools = (client: ChatClient): VideoTools => ({ client, prompts: loadVideoPrompts(), lessons: loadLessons() });
 
-/** What Mando has in mind when he sits down to write. */
-export interface VideoSituation {
+/** What he remembers. */
+export interface Memories {
   readonly memory: ShortTermMemory;
   readonly longTerm: LongTermMemory;
+}
+
+/** What Mando has in mind when he sits down to write. */
+export interface VideoSituation extends Memories {
   /** The content idea Kimi gave him for this video, or null. */
   readonly kimisIdea: string | null;
 }
@@ -66,7 +73,8 @@ function checkIdea(text: string, lessons: readonly Lesson[]): Parsed<VideoIdea> 
   return parsed;
 }
 
-function checkScript(text: string): Parsed<ShotList> {
+/** A shot list he wrote, if it keeps to the menu and the limits. */
+export function checkScript(text: string): Parsed<ShotList> {
   const parsed = parseWith(shotListSchema, text);
   const problem = parsed.ok ? checkShotList(parsed.response) : null;
   return problem === null ? parsed : { ok: false, reason: problem };
@@ -99,7 +107,8 @@ export async function writeVideo(client: ChatClient, prompts: VideoPrompts, less
   return script.ok ? { ok: true, idea, lessons: picked, list: script.response } : script;
 }
 
-const memories = ({ memory, longTerm }: VideoSituation): { recent_memories: string; long_term_memories: string } => ({
+/** The two memory placeholders of his video prompts. */
+export const memories = ({ memory, longTerm }: Memories): { recent_memories: string; long_term_memories: string } => ({
   recent_memories: memoryText(memory),
   long_term_memories: longTermText(longTerm),
 });

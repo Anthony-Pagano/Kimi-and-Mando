@@ -3,8 +3,9 @@
 // a separate AI call with a checklist. Only a clear yes lets a video through.
 
 import { videoCheckSchema, type ShotList } from "@kimi-mando/shared";
+import { DIALS } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
-import { BANNED_ENDINGS, BANNED_WORDS, HARMLESS_PHRASES } from "../config/banned-words";
+import { BANNED_ANYWHERE, BANNED_ENDINGS, BANNED_WORDS, HARMLESS_PHRASES } from "../config/banned-words";
 import type { PromptFile } from "../prompt/prompt-file";
 import { parseWith } from "../response/parse-response";
 import { ask } from "./ask";
@@ -21,6 +22,7 @@ const LINK = /https?:\/\/|\bwww\.|\b[\w-]+\.(com|net|org|io|co|tv|me|gg|ly|app|s
 const TAG = /@(?!\d{1,2}(:\d\d)?\s?([ap]m)?\b)\w/i;
 /** A banned word, standing alone. An underscore doesn't make it another word: #like_this. */
 const BANNED = new RegExp(`(?<![a-z0-9])(${BANNED_WORDS.join("|")})(${BANNED_ENDINGS.join("|")})?(?![a-z0-9])`, "i");
+const ANYWHERE = new RegExp(BANNED_ANYWHERE.join("|"), "i");
 const HARMLESS = new RegExp(HARMLESS_PHRASES.join("|"), "gi");
 
 /** Every word somebody watching would read or hear, under what it is. */
@@ -34,8 +36,14 @@ export function againstTheRules(list: ShotList): string | null {
   const all = words(list);
   if (LINK.test(all)) return "it has a link in it";
   if (TAG.test(all)) return "it tags another account";
-  if (BANNED.test(all.replace(HARMLESS, ""))) return "it has a word in it they don't allow";
+  if (ANYWHERE.test(all) || BANNED.test(all.replace(HARMLESS, ""))) return "it has a word in it they don't allow";
   return null;
+}
+
+/** A reason is a few words. A checker that goes on is cut off. */
+function cutShort(reason: string): string {
+  const { refusalMaxChars } = DIALS.video;
+  return reason.length <= refusalMaxChars ? reason : `${reason.slice(0, refusalMaxChars - 1).trimEnd()}…`;
 }
 
 export async function checkVideo(client: ChatClient, file: PromptFile, list: ShotList): Promise<VideoVerdict> {
@@ -46,5 +54,5 @@ export async function checkVideo(client: ChatClient, file: PromptFile, list: Sho
   // It answered, twice, with nothing that's a clear yes. Asking for ever wouldn't help.
   if (!answer.ok) return { verdict: "refused", reason: "they couldn't make sense of it" };
   if (answer.response.ok) return { verdict: "fine" };
-  return { verdict: "refused", reason: answer.response.reason || "it's against their rules" };
+  return { verdict: "refused", reason: cutShort(answer.response.reason) || "it's against their rules" };
 }

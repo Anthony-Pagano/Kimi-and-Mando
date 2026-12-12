@@ -7,13 +7,14 @@ import { seq } from "../test-helpers/seq";
 import { aDraft, aList, withDrafts } from "../test-helpers/videos";
 import { createWorld } from "../world/create-world";
 import { runTicks } from "../world/tick";
-import { makeDraft, publishVideo, refuseVideo, toPost, videosWaiting } from "./videos";
+import { finishEdit, makeDraft, publishVideo, refuseVideo, toEdit, toPost, uploadFailed, videosWaiting } from "./videos";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const TICK = DIALS.time.tickMinutes;
 const MINUTE = 60_000;
 const fresh = () => createWorld(START);
 const film: ActionRequest = { action: "filmContent" };
+const edit = (video?: number): ActionRequest => ({ action: "editVideo", minutes: 30, ...(video === undefined ? {} : { video }) });
 const post = (video?: number): ActionRequest => (video === undefined ? { action: "postContent" } : { action: "postContent", video });
 
 function start(world: WorldState, request: ActionRequest): WorldState {
@@ -109,13 +110,93 @@ describe("posting", () => {
     expect(publishVideo(ready(false), roll()).events).toContainEqual(expect.objectContaining({ outcome: "decent" }));
   });
 
-  it("pays nothing if Instagram wouldn't take it, and the video is gone", () => {
-    const ready = runTicks(start(two(), post(2)), 5 / TICK).world;
+  it("pays nothing if Instagram wouldn't take it, and he gets it back in its old place with the reason", () => {
+    const ready = runTicks(start(two(), post(1)), 5 / TICK).world;
     const { world, events } = refuseVideo(ready, "it has a link in it");
-    expect(world.content).toEqual({ ...ready.content, posting: null });
+    expect(world.content).toEqual({ ...ready.content, posting: null, drafts: [aDraft(1, "First", { refused: "it has a link in it" }), aDraft(2, "Second")] });
     expect(world.coins).toBe(ready.coins);
-    expect(events).toEqual([{ type: "videoRefused", at: world.time, video: { filmedAt: 2, title: "Second" }, reason: "it has a link in it" }]);
+    expect(events).toEqual([{ type: "videoRefused", at: world.time, video: { filmedAt: 1, title: "First" }, reason: "it has a link in it" }]);
   });
+
+  it("can't post a refused one until he has changed it, but can post the others", () => {
+    const refused = withDrafts(fresh(), aDraft(1, "First", { refused: "it has a link in it" }), aDraft(2, "Second"));
+    expect(checkAction(refused, post(1))).toMatch(/wouldn't take.*change it first/i);
+    expect(checkAction(refused, post(2))).toBeNull();
+  });
+
+  it("can post one again as it is if only the upload failed", () => {
+    const { world, events } = uploadFailed(runTicks(start(two(), post(1)), 5 / TICK).world);
+    expect(world.content).toMatchObject({ posting: null, drafts: [aDraft(1, "First"), aDraft(2, "Second")] });
+    expect(events).toEqual([{ type: "uploadFailed", at: world.time, video: { filmedAt: 1, title: "First" } }]);
+    expect(checkAction(world, post(1))).toBeNull();
+  });
+});
+
+describe("editing", () => {
+  const refused = aDraft(2, "Second", { refused: "it has a link in it", fromKimisIdea: true, mess: 70 });
+  const two = () => withDrafts(fresh(), aDraft(1, "First"), refused);
+  const edited = (video = 2) => runTicks(start(two(), edit(video)), 30 / TICK).world;
+
+  it("needs a video, at his desk, and a choice if he has more than one", () => {
+    expect(checkAction(fresh(), edit())).toMatch(/no video to edit/i);
+    expect(checkAction(withDrafts(fresh(), aDraft(1)), edit())).toBeNull();
+    expect(checkAction(two(), edit())).toMatch(/which video.*1 to 2/i);
+    expect(checkAction(two(), edit(3))).toMatch(/no video 3/i);
+    expect(start(two(), edit(1)).mando.location).toBe("bedroom");
+  });
+
+  it("keeps the video among his others, and has something to answer for only once he's done", () => {
+    const editing = start(two(), edit(2));
+    expect(titles(editing)).toEqual(["First", "Second"]);
+    expect(toEdit(editing)).toBeNull();
+    expect(toEdit(edited())?.list.title).toBe("Second");
+  });
+
+  it("a change replaces the whole list and clears the refusal; the rest of it stays", () => {
+    const { world, events } = finishEdit(edited(), { decision: "change", list: aList("Better") });
+    expect(world.content.drafts).toEqual([aDraft(1, "First"), { filmedAt: 2, mess: 70, fromKimisIdea: true, list: aList("Better") }]);
+    expect(world.content.editing).toBeNull();
+    expect(events).toEqual([{ type: "videoEdited", at: world.time, video: { filmedAt: 2, title: "Better" }, was: "Second" }]);
+  });
+
+  it("the same list sent back is no change, so a refused video is still refused", () => {
+    for (const same of [{ decision: "change", list: aList("Second") }, { decision: "keep" }] as const) {
+      const { world, events } = finishEdit(edited(), same);
+      expect(world.content.drafts).toEqual([aDraft(1, "First"), refused]);
+      expect(world.content.editing).toBeNull();
+      expect(events).toEqual([{ type: "videoLeftAlone", at: world.time, video: { filmedAt: 2, title: "Second" } }]);
+    }
+  });
+
+  it("a binned one is gone, and the other stays", () => {
+    const { world, events } = finishEdit(edited(1), { decision: "bin" });
+    expect(titles(world)).toEqual(["Second"]);
+    expect(world.content.editing).toBeNull();
+    expect(events).toEqual([{ type: "videoBinned", at: world.time, video: { filmedAt: 1, title: "First" } }]);
+  });
+
+  it("until it's settled he can't post that one or edit another, but can post another", () => {
+    const waiting = { ...edited(1), content: { ...edited(1).content, drafts: [aDraft(1, "First"), aDraft(2, "Second")] } };
+    expect(checkAction(waiting, post(1))).toMatch(/still editing/i);
+    expect(checkAction(waiting, edit(2))).toMatch(/still editing/i);
+    expect(checkAction(waiting, post(2))).toBeNull();
+    const settled = finishEdit(start(waiting, post(2)), { decision: "bin" }).world;
+    expect(settled.content).toMatchObject({ drafts: [], posting: { filmedAt: 2 } });
+  });
+
+  it("with as many as he can keep, even all refused, he can still edit and bin", () => {
+    const { maxDrafts } = DIALS.video;
+    const full = withDrafts(fresh(), ...Array.from({ length: maxDrafts }, (_, i) => aDraft(i, `V${i}`, { refused: "it's rude" })));
+    expect(checkAction(full, film)).toMatch(/post or bin one first/i);
+    const { world } = finishEdit(runTicks(start(full, edit(1)), 30 / TICK).world, { decision: "bin" });
+    expect(checkAction(world, film)).toBeNull();
+  });
+});
+
+it("counts the one going up among the most he can have, so it always has room to come back", () => {
+  const drafts = Array.from({ length: DIALS.video.maxDrafts }, (_, i) => aDraft(i, `V${i}`));
+  const posted = runTicks(start(withDrafts(fresh(), ...drafts), post(1)), 5 / TICK).world;
+  expect(checkAction(posted, film)).toMatch(/post or bin one first/i);
 });
 
 it("counts every video that isn't up yet", () => {

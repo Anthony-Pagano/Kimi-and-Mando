@@ -17,7 +17,7 @@ const situation = {
 };
 const picks = (...names: string[]): string => JSON.stringify({ idea: "A man argues with his fridge.", lessons: names });
 const video = (change: object = {}): string =>
-  JSON.stringify({ title: "Me and my fridge", caption: "", shots: [{ pose: "cooking", angle: "closeUp", line: "We need to talk." }], ...change });
+  JSON.stringify({ title: "Me and my fridge", caption: "", shots: [{ pose: "cooking", angle: "closeUp", line: "We need to talk about the light, and why it is the only thing in there." }], ...change });
 
 describe("writeVideo", () => {
   test("shows him the list first, then only the lessons he picked", async () => {

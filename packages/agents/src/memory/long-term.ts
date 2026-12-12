@@ -53,6 +53,8 @@ function isBigMoment(event: WorldEvent): boolean {
       return isBig(event.action) && event.action !== "sleep" && event.action !== "filmContent";
     case "videoFilmed":
     case "videoRefused":
+    case "videoEdited":
+    case "videoBinned":
     case "contentPosted":
     case "rentPaid":
     case "evicted":
@@ -62,9 +64,13 @@ function isBigMoment(event: WorldEvent): boolean {
   }
 }
 
-/** A post, worded to cover the filming too, since it takes its place in memory. Other events are left as they are. */
-const coveringFilming = (event: WorldEvent, text: string | null): string | null =>
-  event.type === "contentPosted" && text !== null ? text.replace("posted", "filmed and posted") : text;
+/** A post or an edit, worded to cover the filming too, since it takes its place in memory. Other events are left as they are. */
+function coveringFilming(event: WorldEvent, text: string | null): string | null {
+  if (text === null) return null;
+  if (event.type === "contentPosted") return text.replace("posted", "filmed and posted");
+  if (event.type === "videoEdited") return `filmed and edited a video: "${event.video.title}"`;
+  return text;
+}
 
 /** The event as a big moment for Mando, or null if it isn't one. Working out that Kimi hid something is one. */
 export function bigMomentForMando(event: WorldEvent, world: WorldState): string | null {
@@ -99,15 +105,17 @@ export function fightMomentForKimi(action: string, spoken: string): string | nul
   return FIGHTS_FOR_KIMI[action]?.(spoken) ?? null;
 }
 
+/** Stored events that are routine, besides a post that didn't go viral. */
+const ROUTINE: readonly WorldEvent["type"][] = ["actionFinished", "videoFilmed", "videoRefused", "videoEdited", "videoBinned"];
+
 /** Whether a stored event is routine: a big action finishing, or a video that didn't go viral. */
-const isRoutine = (event: WorldEvent): boolean =>
-  event.type === "actionFinished" || event.type === "videoFilmed" || event.type === "videoRefused" || (event.type === "contentPosted" && event.outcome !== "viral");
+const isRoutine = (event: WorldEvent): boolean => ROUTINE.includes(event.type) || (event.type === "contentPosted" && event.outcome !== "viral");
 
 /**
  * Adds an event to a long-term memory, if it's big enough to keep. `inWords`
  * says it as this agent remembers it, or gives null if it isn't.
  *
- * What became of a video (posted or refused) takes the place of its filming.
+ * What became of a video (edited, posted, refused or binned) takes the place of its filming.
  * So "filmed a video" always means one that's still waiting to be posted, and
  * nobody remembers a video as filmed without remembering that it went up.
  */

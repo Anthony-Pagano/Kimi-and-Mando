@@ -267,6 +267,13 @@ export const DIALS = {
       minutes: 5,
       // Triggers the content payout roll (see contentPayouts).
     },
+    /** Reopening one of his videos. Work, but on something he likes: it slows boredom instead of fighting it off. */
+    editVideo: {
+      big: false,
+      minutes: { min: 30, max: 60 },
+      energy: -5,
+      boredomPerHour: -5,
+    },
     checkFollowerStats: {
       big: false,
       minutes: 5,
@@ -549,14 +556,22 @@ export const DIALS = {
   // ---------------------------------------------------------------------------
   video: {
     shots: { min: 1, max: 12 },
-    /** How long a finished video may be, in seconds. */
+    /** How long a video may be, in seconds, going by the guess below. */
     seconds: { min: 5, max: 60 },
+    /**
+     * How long a shot lasts, guessed from its words before anything is spoken:
+     * words at this speed and a short pause, or so long if he says nothing.
+     * Measured on his first two real videos. His video prompts tell him the same speed.
+     */
+    guess: { wordsPerSecond: 2.5, pauseSeconds: 0.5, silentShotSeconds: 2 },
     titleMaxChars: 60,
     onScreenMaxChars: 60,
     /** Instagram's own limits. It cut hashtags from 30 to 5 in December 2025. */
     captionMaxChars: 2200,
     maxHashtags: 5,
-    /** The most drafts he can have waiting to be posted. */
+    /** The longest reason he's given when a video is refused. */
+    refusalMaxChars: 120,
+    /** The most videos he can have waiting: drafts, what he's still putting together, and the one going up. */
     maxDrafts: 5,
     /** How many lessons (prompts/content/) he may read before writing a video. */
     maxLessons: 3,

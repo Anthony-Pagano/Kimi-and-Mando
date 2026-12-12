@@ -77,6 +77,7 @@ describe("fileStore", () => {
 const SHAPES: Record<number, string> = {
   1: "d9653fd51614cede",
   2: "e11e9365414af213",
+  3: "9ade2198544731c4",
 };
 
 describe("the save's shape", () => {

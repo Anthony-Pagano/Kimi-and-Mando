@@ -8,7 +8,7 @@ import { env } from "@huggingface/transformers";
 import { KokoroTTS, type GenerateOptions } from "kokoro-js";
 import { VIDEO_SETTINGS } from "../config/settings";
 import { PATHS } from "../paths";
-import { speakable, type Voice } from "./voice";
+import { sayInPieces, speakable, type Voice } from "./voice";
 
 let model: Promise<KokoroTTS> | null = null;
 
@@ -29,8 +29,10 @@ export async function kokoroVoice(name: string): Promise<Voice> {
     async speak(line, speed) {
       const words = speakable(line);
       if (words === "") return null;
-      const spoken = await speech.generate(words, { voice, speed });
-      return { samples: spoken.audio as Float32Array, rate: spoken.sampling_rate };
+      return sayInPieces(words, VIDEO_SETTINGS.voice.mostAtOnce, async (piece) => {
+        const spoken = await speech.generate(piece, { voice, speed });
+        return { samples: spoken.audio as Float32Array, rate: spoken.sampling_rate };
+      });
     },
   };
 }

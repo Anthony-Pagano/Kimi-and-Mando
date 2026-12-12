@@ -36,6 +36,8 @@ export const VIDEO_SETTINGS = {
     sadTrombone: "afterLine",
   } satisfies Record<Exclude<ShotSound, "none">, "first" | "afterLine">,
 
+  /** How long the film page may take to open before something must be wrong, in milliseconds. */
+  pageOpensWithin: 60_000,
   /** The finished file: ffmpeg's quality number (lower is better; 18 looks the same as the frames), and its sound. */
   file: { quality: 18, soundBitrate: "128k", soundRateOut: 48_000 },
 
@@ -45,6 +47,8 @@ export const VIDEO_SETTINGS = {
     /** The free male voices worth hearing (am: American, bm: British; there's no Australian one). */
     candidates: ["am_puck", "am_michael", "am_fenrir", "bm_george", "bm_fable", "bm_lewis"],
     model: { id: "onnx-community/Kokoro-82M-v1.0-ONNX", precision: "q8" },
+    /** The most characters to give it at once. It silently stops after about 450, and numbers take more room than they look. */
+    mostAtOnce: 200,
   },
 
   /** Below this share of his loudest moment, his mouth is shut. */

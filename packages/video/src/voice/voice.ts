@@ -27,3 +27,42 @@ export function speakable(line: string): string {
     .trim();
   return /[\p{Letter}\p{Number}]/u.test(words) ? words : "";
 }
+
+/** The words in pieces of at most `most` characters: whole sentences where they fit, then whole words. */
+function pieces(words: string, most: number): string[] {
+  const done: string[] = [];
+  let piece = "";
+  const add = (part: string): void => {
+    const longer = piece === "" ? part : `${piece} ${part}`;
+    if (longer.length <= most) {
+      piece = longer;
+      return;
+    }
+    if (piece !== "") done.push(piece);
+    piece = part;
+  };
+  for (const sentence of words.split(/(?<=[.!?]) /)) {
+    if (sentence.length <= most) {
+      add(sentence);
+      continue;
+    }
+    for (const word of sentence.split(" ")) {
+      for (let at = 0; at < word.length; at += most) add(word.slice(at, at + most));
+    }
+  }
+  if (piece !== "") done.push(piece);
+  return done;
+}
+
+/** Says words a piece at a time and joins them up, for a voice that can't say more than `most` characters at once. */
+export async function sayInPieces(words: string, most: number, say: (piece: string) => Promise<Sound>): Promise<Sound> {
+  const sounds: Sound[] = [];
+  for (const piece of pieces(words, most)) sounds.push(await say(piece));
+  const samples = new Float32Array(sounds.reduce((total, sound) => total + sound.samples.length, 0));
+  let at = 0;
+  for (const sound of sounds) {
+    samples.set(sound.samples, at);
+    at += sound.samples.length;
+  }
+  return { samples, rate: sounds[0]!.rate };
+}

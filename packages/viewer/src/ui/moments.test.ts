@@ -33,6 +33,18 @@ describe("the banner when the rent is taken", () => {
     expect(momentIn([entry({ type: "actionStarted", at, action: "movingOut", minutes: 240 })])).toBeNull();
   });
 
+  it("says it's a new apartment once he has moved out, and only for a short while, for the home is dark behind it", () => {
+    const { element, show } = createMoments(VISUALS);
+    show([entry({ type: "actionFinished", at, action: "cookMeal" })]);
+    expect(element.children).toHaveLength(0);
+    show([evicted(91, 21)]);
+    show([entry({ type: "actionFinished", at, action: "movingOut" })]);
+    expect(shown(element)).toBe("A new apartment");
+    expect(element.firstElementChild!.classList.contains("moved")).toBe(true);
+    vi.advanceTimersByTime(VISUALS.moments.dark.seconds * 1000);
+    expect(element.children).toHaveLength(0);
+  });
+
   it("stays a few seconds, and the newest takes the place of the last, with all its time", () => {
     const { element, show } = createMoments(VISUALS);
     const half = (VISUALS.moments.seconds * 1000) / 2;
@@ -53,15 +65,19 @@ describe("the banner when the rent is taken", () => {
     const listeners: UpdateListener[] = [];
     const source = { subscribe: (listener) => (listeners.push(listener), () => {}), start() {}, stop() {} } satisfies WorldSource;
     const page = document.createElement("div");
-    const bubbles = document.createElement("div");
-    page.append(bubbles);
-    const { element } = addMoments(bubbles, source, VISUALS);
+    const [picture, bubbles] = [document.createElement("canvas"), document.createElement("div")];
+    page.append(picture, bubbles);
+    const { element } = addMoments(picture, source, VISUALS);
     const state = mockStartState(at);
     expect(element.getAttribute("role")).toBe("status");
-    expect(element.nextSibling).toBe(bubbles);
+    // Over the home, and under what they say.
+    expect([element.previousSibling, element.nextSibling]).toEqual([picture, bubbles]);
     listeners[0]!({ state, log: [], backlog: [evicted(91, 21)] });
     expect(element.children).toHaveLength(0);
     listeners[0]!({ state, log: [paid] });
     expect(shown(element)).toBe("Rent paid. One more week.");
+    // Connected again, or gone to another moment: what was on goes.
+    listeners[0]!({ state, log: [], backlog: [paid] });
+    expect(element.children).toHaveLength(0);
   });
 });

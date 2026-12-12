@@ -161,11 +161,11 @@ if (liveUrl === null) {
 }
 // Every update goes through the history to the characters and bubbles.
 followWorld(source, history, { director, bubbles });
+// A banner when the rent is taken, and the dark when he has moved out: over the home, and under all the rest.
+addMoments(renderer.domElement, source, VISUALS);
 source.subscribe(({ state }) => (world = state));
 // How he is and what he has, along the top, follow every update too, from
 // either source; and with `?stats`, what's behind the scenes, for the author.
 const topDisplay = addTopDisplay(bubbleLayer.domElement, source, VISUALS);
-// A banner when the rent is taken.
-addMoments(bubbleLayer.domElement, source, VISUALS);
 addBehindScenes(container, source, address, VISUALS);
 source.start();

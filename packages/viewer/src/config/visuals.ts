@@ -12068,6 +12068,8 @@ export const VISUALS = {
     seconds: 8,
     comes: 0.4,
     goes: 0.7,
+    /** When he has moved out, the whole window goes dark in its place, as the boxes go: how long in all, the last `goes` of it getting light again. */
+    dark: { seconds: 3.2, goes: 1 },
     /** Its first words: on a wide screen, and on a narrow or low one. Then what it cost. */
     titleSize: { wide: 34, narrow: 26 },
     textSize: 16,

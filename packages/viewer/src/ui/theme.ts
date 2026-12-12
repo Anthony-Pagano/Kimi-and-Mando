@@ -6,8 +6,8 @@ import type { Visuals } from "../config/visuals";
 /** The CSS variables for the bubbles, the history panel and the display along the top, by name. */
 export function themeVariables(visuals: Visuals): Record<string, string> {
   const { bubbles, history, stats, touch, whoCard } = visuals;
-  const { moments, cloud: { place: { corners } } } = visuals;
   const px = (value: number): string => `${value}px`;
+  const { moments, cloud: { place: { corners } } } = visuals;
   const variables: Record<string, string> = {
     "--bubble-font-size": px(bubbles.fontSize),
     "--bubble-max-width": px(bubbles.maxWidth),
@@ -54,6 +54,8 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--moment-seconds": `${moments.seconds}s`,
     "--moment-comes": `${moments.comes}s`,
     "--moment-goes": `${moments.goes}s`,
+    "--moment-dark-seconds": `${moments.dark.seconds}s`,
+    "--moment-dark-goes": `${moments.dark.goes}s`,
     "--moment-title": px(moments.titleSize.wide),
     "--moment-title-narrow": px(moments.titleSize.narrow),
     "--moment-text-size": px(moments.textSize),

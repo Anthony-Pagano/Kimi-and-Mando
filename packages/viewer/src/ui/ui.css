@@ -902,9 +902,34 @@
     opacity: 0;
   }
 }
+.moment.moved .title {
+  color: var(--moment-text);
+}
 @media (prefers-reduced-motion: reduce) {
   .moment {
     animation: none;
+  }
+}
+/* He has moved out: the whole home goes dark for a moment, with the words under where he'd be saying something, and is there again. */
+@media (prefers-reduced-motion: no-preference) {
+  .moment.moved {
+    position: fixed;
+    inset: 0;
+    display: block;
+    padding-top: 62vh;
+    border-radius: 0;
+    box-shadow: none;
+    animation:
+      moment-darkens var(--moment-comes) ease-out,
+      moment-goes var(--moment-dark-goes) ease-in-out calc(var(--moment-dark-seconds) - var(--moment-dark-goes)) forwards;
+  }
+  :has(> .history:not([hidden])) > .moments > .moved {
+    right: var(--history-width);
+  }
+}
+@keyframes moment-darkens {
+  from {
+    opacity: 0;
   }
 }
 /* A window wider than it's tall has free ground in front of the home on the left: there it's over nobody. */

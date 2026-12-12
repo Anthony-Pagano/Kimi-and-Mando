@@ -1,5 +1,8 @@
 // The moments around the rent that nobody should miss: a banner for a few
-// seconds when it's paid, or when they're evicted. It says only what the
+// seconds when it's paid, or when they're evicted; and once he has moved out,
+// the window going dark for a moment, and the new apartment (the style sheet
+// does that, or shows a banner like the others to someone who asked for less
+// motion). It says only what the
 // event itself says, and only for an event that comes in while somebody is
 // watching (an update's `log`): never for the history sent on connecting,
 // nor for a moment somebody has gone back to.
@@ -10,7 +13,7 @@ import type { LogEntry, WorldSource } from "../data/feed";
 
 /** What the banner says: a word or two, big, and the rest under it. */
 export interface Moment {
-  readonly kind: "paid" | "evicted";
+  readonly kind: "paid" | "evicted" | "moved";
   readonly title: string;
   /** Empty if there's nothing to add. */
   readonly text: string;
@@ -21,6 +24,7 @@ const some = (count: number, thing: string): string[] => (count > 0 ? [`${count.
 
 function momentOf(event: WorldEvent): Moment | null {
   if (event.type === "rentPaid") return { kind: "paid", title: "Rent paid.", text: "One more week." };
+  if (event.type === "actionFinished" && event.action === "movingOut") return { kind: "moved", title: "A new apartment", text: "" };
   if (event.type !== "evicted") return null;
   const gone = [...some(event.coinsTaken, "coin"), ...some(event.followersLost, "follower")];
   return { kind: "evicted", title: "Evicted.", text: gone.length > 0 ? `${gone.join(" and ")} gone.` : "" };
@@ -36,6 +40,8 @@ export interface Moments {
   readonly element: HTMLElement;
   /** Shows the last moment among these entries. It takes the place of one that's still on, so they never pile up. */
   show(entries: readonly LogEntry[]): void;
+  /** Takes away the one that's on. */
+  clear(): void;
 }
 
 export function createMoments({ moments }: Visuals): Moments {
@@ -43,8 +49,13 @@ export function createMoments({ moments }: Visuals): Moments {
   element.className = "moments";
   element.setAttribute("role", "status");
   let over: ReturnType<typeof setTimeout> | undefined;
+  const clear = (): void => {
+    clearTimeout(over);
+    element.replaceChildren();
+  };
   return {
     element,
+    clear,
     show(entries) {
       const moment = momentIn(entries);
       if (moment === null) return;
@@ -59,15 +70,19 @@ export function createMoments({ moments }: Visuals): Moments {
       }
       element.replaceChildren(banner);
       clearTimeout(over);
-      over = setTimeout(() => element.replaceChildren(), moments.seconds * 1000);
+      over = setTimeout(clear, (moment.kind === "moved" ? moments.dark.seconds : moments.seconds) * 1000);
     },
   };
 }
 
-/** Puts them on the page, under the layer of bubbles, so what they say is never hidden. They follow every update from the source. */
-export function addMoments(bubbleLayer: HTMLElement, source: WorldSource, visuals: Visuals): Moments {
+/** Puts them on the page, right over the picture of the home and so under the bubbles and everything else. They follow every update from the source. */
+export function addMoments(picture: HTMLElement, source: WorldSource, visuals: Visuals): Moments {
   const made = createMoments(visuals);
-  bubbleLayer.before(made.element);
-  source.subscribe(({ log }) => made.show(log));
+  picture.after(made.element);
+  source.subscribe(({ log, backlog }) => {
+    // A history of its own comes with another moment, or another game: what was on isn't from there.
+    if (backlog) made.clear();
+    made.show(log);
+  });
   return made;
 }

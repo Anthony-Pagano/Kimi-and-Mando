@@ -1140,6 +1140,16 @@ export const EFFECT_NAMES = [
   "popFewHearts",
   "popPuff",
   "popArrows",
+  // Kimi's gags while she's useful or sneaky (`KIMI_HELPING_GAGS`).
+  "gagSmell",
+  "gagFlame",
+  "gagPuff",
+  "gagPoof",
+  "gagSalt",
+  "gagSneeze",
+  "gagToast",
+  "gagCheer",
+  "gagGleam",
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
@@ -1517,6 +1527,25 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   },
   // New followers: green arrows up, one after another.
   popArrows: { ...FROM_HIS_PHONE, shape: "arrow", spread: [0.02, 0.02, 0.02], colors: ["#2FA85C"], every: 0.35, burst: 4, velocity: [0.7, 0.42, 0.1], drift: 0.04, size: [0.09, 0.11] },
+  // --- Kimi's gags while she's useful or sneaky (`KIMI_HELPING_GAGS`) ---
+  // Green wisps off his sock.
+  gagSmell: { shape: "ball", from: { of: "kimi", name: "body", at: [0.2, 0.3, 0.05] }, spread: [0.06, 0.04, 0.06], colors: ["#A9C46C", "#8FB052"], every: 0.16, life: 0.9, velocity: [0, 0.3, 0], drift: 0.12, size: [0.035, 0.012], opacity: [0.9, 0.2], glow: 0.3 },
+  // A good big flame, to her left, where the sock was.
+  gagFlame: { shape: "ball", from: { of: "kimi", name: "body", at: [0.2, 0.18, 0.05] }, spread: [0.06, 0.1, 0.06], colors: ["#FF8A3D", "#FFD45C", "#FF6A2B"], every: 0.012, life: 0.35, velocity: [0, 0.45, 0], drift: 0.1, size: [0.08, 0.01], opacity: [1, 0.5], glow: 1 },
+  // The smoke it leaves.
+  gagPuff: { shape: "ball", from: { of: "kimi", name: "body", at: [0.2, 0.2, 0.05] }, spread: [0.06, 0.06, 0.06], colors: ["#8F86AD", "#B5AEC9"], every: 0.05, life: 0.9, velocity: [0, 0.4, 0], drift: 0.1, size: [0.05, 0.12], opacity: [0.95, 0.1], glow: 0.3 },
+  // Salt, from high up, over the meal.
+  gagSalt: { shape: "ball", from: { of: "kimi", name: "body", at: [-0.2, 0.2, 0.26] }, spread: [0.05, 0.02, 0.05], colors: ["#FFFFFF", "#FFF3C4"], every: 0.025, life: 0.5, velocity: [0, -1, 0], drift: 0.14, size: [0.016, 0.016], opacity: [1, 0.9], glow: 0.8 },
+  // A sneeze: a jet of flame out of her snout, down at the meal.
+  gagSneeze: { shape: "ball", from: SNOUT, spread: [0.01, 0.01, 0.01], colors: ["#FF8A3D", "#FFD45C", "#FF6A2B"], every: 0.008, life: 0.32, velocity: [-0.1, -1.5, 0.55], drift: 0.25, size: [0.03, 0.1], opacity: [1, 0.6], glow: 1 },
+  // A cloud of smoke from where she fell, high enough to be seen over the desk.
+  gagPoof: { shape: "ball", from: { of: "kimi", name: "body", at: [0, 0.5, 0.05] }, spread: [0.1, 0.06, 0.1], colors: ["#8F86AD", "#B5AEC9"], every: 0.04, life: 0.9, velocity: [0, 0.55, 0], drift: 0.2, size: [0.06, 0.14], opacity: [0.95, 0.1], glow: 0.3 },
+  // Dark smoke off the toasted meal, below her.
+  gagToast: { shape: "ball", from: { of: "kimi", name: "body", at: [-0.17, -0.3, 0.32] }, spread: [0.1, 0.02, 0.06], colors: ["#6E6780", "#8F86AD"], every: 0.1, life: 0.9, velocity: [0, 0.35, 0], drift: 0.08, size: [0.03, 0.09], opacity: [0.9, 0.1], glow: 0.2 },
+  // The crowd goes wild: stars all round her.
+  gagCheer: { shape: "star", from: { of: "kimi", name: "body", at: [0, 0.3, 0] }, spread: [0.16, 0.08, 0.16], colors: ["#FFC928", "#FFD95C", "#F2719F"], every: 0.07, life: 0.8, velocity: [0, 0.5, 0], drift: 0.45, size: [0.045, 0.02], opacity: [1, 0.7], glow: 0.6 },
+  // A gleam at her horns.
+  gagGleam: { shape: "sparkle", from: { of: "kimi", name: "head", at: [0.06, 0.2, 0.05] }, spread: [0.04, 0.03, 0.03], colors: ["#FFFFFF", "#FFF3C4"], every: 0.18, life: 0.5, velocity: [0, 0.05, 0], drift: 0.04, size: [0.1, 0.02], opacity: [1, 0.8], glow: 1 },
 };
 
 /** What can burst from his phone, and the effects it's made of. */
@@ -2338,6 +2367,25 @@ const KIMI_SPOTS = {
   hisSeat: { room: "livingArea", at: [0.25, 1.7], up: 0.68, facing: 70 },
   // Down on open floor, to play him walking about.
   hisWalk: { room: "livingArea", at: [2, 0.75], up: 0.1, facing: 80 },
+  // --- For her gags while she's useful or sneaky (`KIMI_HELPING_GAGS`) ---
+  // The open floor nearest the audience, where he never stands in front of her: she skates to both sides of it, seen side-on.
+  skatingFloor: { room: "livingArea", at: [2.2, 3.2], up: 0.15, facing: 126 },
+  // At the near end of the couch, facing it, clear of the coffee table and of his feet.
+  couchFoot: { room: "livingArea", at: [0.78, 2.82], up: 0.15, facing: 276 },
+  // Side-on and down on the floor, his work clothes just past her; and behind them, where she folds them.
+  besideClothes: { room: "livingArea", at: [3.5, 3.2], up: 0.1, facing: 126 },
+  behindClothes: { room: "livingArea", at: [3.87, 3.14], up: 0.3, facing: 30 },
+  // High over the meal, behind it as the audience sees it; and with her feet on its lid.
+  overMeal: { room: "kitchen", at: [0.86, -2.3], up: 1.15, facing: 30 },
+  onTheLid: { room: "kitchen", at: [0.86, -1.95], up: 0.86, facing: 36 },
+  // At the edge of her plan, side-on, so she can lie along it; and standing on the desk before it, her back to the desk's edge.
+  besidePlan: { room: "bedroom", at: [-1.34, -2.81], up: 0.96, facing: 126 },
+  beforePlan: { room: "bedroom", at: [-1.5, -2.88], up: 0.8, facing: 85 },
+  // Where he sits to film: straight before the camera.
+  beforeCamera: { room: "bedroom", at: [-1.97, -2.4], up: 0.88, facing: 90 },
+  // A little way off the coffee table, to creep up on it; and her back to the front of the kitchen counter.
+  creepingUp: { room: "livingArea", at: [1.8, 1.23], up: 0.75, facing: 306 },
+  counterFront: { room: "livingArea", at: [1.45, -1.28], up: 0.2, facing: 0 },
 } as const satisfies Record<string, KimiSpot>;
 
 /** The name of one of Kimi's spots. */
@@ -2348,7 +2396,10 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  * on top of her hovering (characters/kimi-gestures.ts). Angles in degrees,
  * lengths in metres.
  */
-export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt"] as const;
+export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
+  // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
+  "skatesOnCloth", "findsASock",
+] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
 /** What a gesture can move. */
@@ -2655,6 +2706,50 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "pitch", by: 12, shape: "hold", lasts: 2.4, snap: 0.4, after: 4.6 },
     ],
   },
+  // --- While she's useful or sneaky (`KIMI_HELPING_GAGS`) ---
+  // Back for a run-up, crouched; then a long glide over the floor on the cloth, a double spin, and a pose on one foot for the audience, as at the end of a show. Nobody claps. She glides home backwards, looking where she's going.
+  skatesOnCloth: {
+    wingSwing: 0.2,
+    sway: 0.2,
+    bob: 0,
+    moves: [
+      { part: "forward", by: -0.6, shape: "hold", lasts: 1.2, snap: 0.45 },
+      { part: "pitch", by: 26, shape: "hold", lasts: 1.6, snap: 0.3, after: 0.1 },
+      { part: "wingFold", by: 50, shape: "hold", lasts: 1.3, snap: 0.2, after: 0.5 },
+      { part: "forward", by: 0.65, shape: "hold", lasts: 3.35, snap: 0.75, after: 0.75 },
+      { part: "stretch", by: 0.2, shape: "hold", lasts: 0.8, after: 0.75 },
+      { part: "spin", by: 720, shape: "turn", lasts: 0.75, after: 1.45 },
+      { part: "wingLift", by: 60, shape: "hold", lasts: 1.75, snap: 0.2, after: 1.5 },
+      { part: "pitch", by: 42, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.15 },
+      { part: "nod", by: -42, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.15 },
+      { part: "headTurn", by: -70, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.15 },
+      { part: "tail", by: 35, shape: "hold", lasts: 1.1, snap: 0.15, after: 2.15 },
+      { part: "headTurn", by: 70, shape: "hold", lasts: 0.85, snap: 0.15, after: 3.2 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 0.8, snap: 0.2, after: 3.25 },
+    ],
+  },
+  // What's that, under there? Head first in after it, tail wagging. Out she comes with a sock, as far away from her as her paw goes, the rest of her leaning the other way. A long look at where he always sits. Back to the sock. One small flame, and that's that.
+  findsASock: {
+    wingSwing: 0.4,
+    sway: 0.3,
+    bob: 0.2,
+    moves: [
+      { part: "pitch", by: 60, shape: "hold", lasts: 1.2, snap: 0.25 },
+      { part: "forward", by: 0.1, shape: "hold", lasts: 1.2, snap: 0.25 },
+      { part: "tail", by: 45, shape: "swing", lasts: 0.8, times: 3, after: 0.25 },
+      { part: "side", by: 0.06, shape: "swing", lasts: 0.8, times: 2, after: 0.25 },
+      { part: "up", by: 0.4, shape: "hold", lasts: 3.15, snap: 0.2, after: 1.05 },
+      { part: "stretch", by: 0.25, shape: "loop", lasts: 0.35, after: 1.05 },
+      { part: "roll", by: 26, shape: "hold", lasts: 2.6, snap: 0.2, after: 1.2 },
+      { part: "headTilt", by: 14, shape: "hold", lasts: 2.6, snap: 0.2, after: 1.2 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 0.95, snap: 0.15, after: 1.2 },
+      { part: "headTurn", by: -70, shape: "hold", lasts: 0.95, snap: 0.22, after: 2.1 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 1.1, snap: 0.2, after: 2.1 },
+      { part: "headTurn", by: 70, shape: "hold", lasts: 0.8, snap: 0.15, after: 3 },
+      { part: "nod", by: 20, shape: "loop", lasts: 0.35, after: 3.2 },
+      { part: "nod", by: -18, shape: "hold", lasts: 0.5, after: 3.7 },
+    ],
+  },
 };
 
 /** The things Mando can hold while he does something (their shapes are in `PROPS`). */
@@ -2858,17 +2953,23 @@ export interface KimiLook {
 }
 
 /** His work clothes: trousers folded underneath, his red shirt laid over them with its sleeves out and a cream collar, and the pizza cap in front. Too big for life: it's the sleeves that say "clothes" and the cap that says "work". */
-const WORK_PILE: readonly Part[] = [
-  { shape: "box", size: [0.4, 0.08, 0.48], round: 0.035, at: [0, 0.04, 0.04], color: "#4A4F6A" },
-  { shape: "box", size: [0.36, 0.06, 0.4], round: 0.025, at: [0, 0.11, -0.04], color: "#E0603A" },
-  ...[1, -1].map((side): Part => ({ shape: "box", size: [0.26, 0.055, 0.17], round: 0.025, at: [side * 0.24, 0.095, -0.12], turn: [0, side * -32, side * -14], color: "#E0603A" })),
+const WORK_SHIRT = "#E0603A";
+const WORK_TROUSERS: Part = { shape: "box", size: [0.4, 0.08, 0.48], round: 0.035, at: [0, 0.04, 0.04], color: "#4A4F6A" };
+/** One of its sleeves (1 = its left, -1 = its right), measured from `from`. */
+const workSleeve = (side: number, from: Vec3 = [0, 0, 0]): Part => ({ shape: "box", size: [0.26, 0.055, 0.17], round: 0.025, at: [side * 0.24 - from[0], 0.095 - from[1], -0.12 - from[2]], turn: [0, side * -32, side * -14], color: WORK_SHIRT });
+/** The shirt on top without its sleeves; and the cap. */
+const WORK_TOP: readonly Part[] = [
+  { shape: "box", size: [0.36, 0.06, 0.4], round: 0.025, at: [0, 0.11, -0.04], color: WORK_SHIRT },
   // Its collar, open at the front, and buttons down from there.
   ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.022, length: 0.08, at: [side * 0.045, 0.145, -0.17], turn: [0, side * 35, 90], color: "#FFF1E0" })),
   ...[-0.09, -0.02].map((z): Part => ({ shape: "sphere", radius: 0.016, at: [0, 0.142, z], color: "#FFF1E0" })),
-  { shape: "sphere", radius: 0.125, stretch: [1, 0.85, 1], at: [0.02, 0.15, 0.14], color: "#E0603A" },
+];
+const WORK_CAP: readonly Part[] = [
+  { shape: "sphere", radius: 0.125, stretch: [1, 0.85, 1], at: [0.02, 0.15, 0.14], color: WORK_SHIRT },
   { shape: "sphere", radius: 0.12, stretch: [1, 0.16, 0.85], at: [0.02, 0.15, 0.25], color: "#C94F2C" },
   { shape: "sphere", radius: 0.05, stretch: [1, 1, 0.4], at: [0.02, 0.2, 0.245], color: "#F2C14E" },
 ];
+const WORK_PILE: readonly Part[] = [WORK_TROUSERS, ...WORK_TOP, workSleeve(1), workSleeve(-1), ...WORK_CAP];
 
 /** Paper, the blue of what Kimi writes on it, and a faint glow that keeps it bright in the shade (it's small, and has to be found at a glance). */
 const PAPER = { white: "#FFFFFF", whiteGlow: "#57534E", yellow: "#FFD84A", yellowGlow: "#6B5410", blue: KIMI_COLORS.body };
@@ -3147,6 +3248,57 @@ const KIMI_HOLDS = {
       ]),
     ],
   },
+  // --- For her gags while she's useful or sneaky (`KIMI_HELPING_GAGS`) ---
+  // His sock, held by the top in her left paw, as far off as it goes: striped, and much too long for anything to be in it but a smell.
+  sock: {
+    name: "sock",
+    pivot: [0.2, 0.3, 0.05],
+    turn: [0, 40, 10],
+    parts: [
+      ...["#F2C14E", "#E0603A", "#F2C14E", "#E0603A"].map((color, band): Part => ({ shape: "cylinder", radius: 0.055, height: 0.06, at: [0, -0.03 - band * 0.058, 0], color })),
+      { shape: "capsule", radius: 0.055, length: 0.1, at: [0, -0.25, 0.045], turn: [78, 0, 0], color: "#F2C14E" },
+      { shape: "sphere", radius: 0.052, at: [0, -0.26, 0.115], color: "#E0603A" },
+    ],
+  },
+  // A pencil twice her size, which she rides: it goes with her however she leans, its point a good way under her feet.
+  tallPencil: {
+    name: "tallPencil",
+    pivot: [0, -0.34, 0.12],
+    worn: true,
+    parts: [
+      { shape: "sphere", radius: 0.022, stretch: [1, 1.6, 1], at: [0, 0.03, 0], color: GADGET },
+      { shape: "sphere", radius: 0.042, stretch: [1, 2, 1], at: [0, 0.1, 0], color: "#F6D9A8" },
+      { shape: "cylinder", radius: 0.046, height: 0.6, at: [0, 0.43, 0], color: "#F2A93A" },
+      { shape: "cylinder", radius: 0.049, height: 0.05, at: [0, 0.74, 0], color: METAL },
+      { shape: "sphere", radius: 0.048, stretch: [1, 1.1, 1], at: [0, 0.79, 0], color: KIMI_COLORS.cheeks },
+    ],
+  },
+  // His work shirt over all of her, from her horns down: she can't see a thing. It comes down from its top.
+  overHerHead: {
+    name: "overHerHead",
+    pivot: [0, 0.48, 0],
+    worn: true,
+    unrolls: { opens: 0.15, shuts: 0.12 },
+    parts: [
+      { shape: "sphere", radius: 0.14, stretch: [1.1, 0.8, 1.1], at: [0, -0.1, 0], color: WORK_SHIRT },
+      { shape: "cylinder", radius: 0.185, height: 0.3, at: [0, -0.28, 0], color: WORK_SHIRT },
+      ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.055, length: 0.16, at: [side * 0.2, -0.24, 0.02], turn: [0, 0, side * 24], color: WORK_SHIRT })),
+      ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.026, length: 0.07, at: [side * 0.045, -0.05, 0.11], turn: [30, 0, side * 50], color: "#FFF1E0" })),
+      ...[-0.18, -0.26, -0.34].map((y): Part => ({ shape: "sphere", radius: 0.02, at: [0, y, 0.18], color: "#FFF1E0" })),
+    ],
+  },
+  // Her plan, rolled up with her inside: her head out of one end and her feet out of the other.
+  planRoll: {
+    name: "planRoll",
+    pivot: [0, 0.13, 0],
+    worn: true,
+    parts: [
+      { shape: "cylinder", radius: 0.175, height: 0.26, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+      ...[-0.08, 0, 0.08].map((y): Part => ({ shape: "cylinder", radius: 0.179, height: 0.022, at: [0, y, 0], color: PAPER.blue })),
+      // Its loose end.
+      { shape: "box", size: [0.12, 0.26, 0.012], round: 0.005, at: [0.1, 0, 0.155], turn: [0, 22, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+    ],
+  },
 } as const satisfies Record<string, KimiHold>;
 export type KimiHoldName = keyof typeof KIMI_HOLDS;
 
@@ -3182,6 +3334,10 @@ const KIMI_THINGS = {
     parts: [...MEAL_OPEN, { shape: "box", size: [0.32, 0.035, 0.22], round: 0.015, at: [0.34, 0.018, 0.02], color: KIMI_COLORS.body }],
   },
   mealShut: { at: [0.86, 0.7, -1.95], turn: [0, 15, 0], parts: MEAL_SHUT },
+  // The same without its lid, while she has that (`heavyLid`).
+  mealLidOff: { at: [0.86, 0.7, -1.95], turn: [0, 15, 0], parts: MEAL_OPEN },
+  // The pile by the door without the shirt, while that's over her head (`shirtWalks`).
+  clothesNoShirt: { at: [4.05, 0, 3.5], turn: [0, 30, 0], parts: [WORK_TROUSERS, ...WORK_CAP.map((part): Part => ({ ...part, at: [part.at[0], part.at[1] - 0.06, part.at[2]] }))] },
   // His work clothes: where she finds them, on the corner of the bed, and laid out by the front door.
   clothesOnBed: { at: [-3.66, 0.585, -1.98], turn: [0, 60, 0], parts: WORK_PILE },
   workClothes: { at: [4.05, 0, 3.5], turn: [0, 30, 0], parts: WORK_PILE },
@@ -4729,8 +4885,29 @@ export interface KimiGagStep {
 }
 /** Her gags while she works on him: waiting, talking, praising, guilt and his failures. */
 const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {};
+// --- The little things in those gags ---
+
 /** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
-const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {};
+const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
+  // --- Tidying ---
+  // She skates over the floor on the cloth.
+  skatesOnCloth: { during: "tidyApartment", seconds: 4.1, gesture: "skatesOnCloth", at: "skatingFloor", holds: "cloth" },
+  // She finds something of his under the couch.
+  findsASock: {
+    during: "tidyApartment",
+    seconds: 4.3,
+    gesture: "findsASock",
+    at: "couchFoot",
+    steps: [
+      { after: 0, effects: [] },
+      { after: 1.1, holds: "sock", effects: ["gagSmell"] },
+      { after: 3.3, holds: "sock", effects: ["gagFlame"] },
+      { after: 3.45, holds: null, effects: ["gagFlame"] },
+      { after: 3.6, holds: null, effects: ["gagPuff"] },
+      { after: 3.9, holds: null, effects: [] },
+    ],
+  },
+};
 
 /** A second helping of hers, for all she does. */
 const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {};

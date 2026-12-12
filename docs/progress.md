@@ -8,7 +8,7 @@
 - **Changed since those three:** Kimi is never in the picture, big words go on his forehead in a close-up (they covered his mouth), and `main`'s beach is his sky.
 - **Known, left alone:** Ctrl+C leaves a hidden `.making-` folder in `data/videos`; a wrong list or a missing browser is only reported once the voice has loaded; if the first voice download is interrupted, delete `data/voice-model`.
 - **For 9b:** a page that hangs while drawing must not stall the queue. **For 9d:** the server needs an emoji font, and `npm audit`'s two warnings (through `kokoro-js`) need another look.
-- **Next:** 9b, part 2: filming in the world makes a draft from what he writes, and posting checks it and makes the video without sending it anywhere. `main` is merged in, with what it changed in how he remembers videos (`design/instagram.md`).
+- **Now building** (plan: `plans/2026-12-13-step-9b-part-2-drafts.md`): 9b, part 2: filming in the world makes a draft from what he writes, and posting checks it and makes the video without sending it anywhere. `main` is merged in, with what it changed in how he remembers videos (`design/instagram.md`).
 
 ## The night of 12 to 13 December, in the viewer: start here
 

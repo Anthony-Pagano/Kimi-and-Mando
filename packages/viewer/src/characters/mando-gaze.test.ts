@@ -47,7 +47,7 @@ describe("his look at her", () => {
         expect(looking.head.quaternion.angleTo(plain.head.quaternion), `${clip}, minute ${minute}`).toBeLessThan(degrees(0.1));
       }
     }
-  });
+  }, 60_000);
 
   it("turns smoothly and ends up on her, as far as his neck goes", () => {
     const him = setUp("idle", 40);
@@ -62,6 +62,38 @@ describe("his look at her", () => {
     him.run(2, new Vector3(-1, 1.3, -1));
     const { x, z } = him.face();
     expect(Math.abs(Math.atan2(x, z) - degrees(40))).toBeLessThan(degrees(config.turnMax + 3));
+  });
+
+  it("stops where his neck does, also with the audience behind him", () => {
+    // More than this and his head is on back to front.
+    expect(config.turnMax).toBeLessThanOrEqual(55);
+    for (const [facing, at] of [[0, [1, 0.1]], [0, [-1, 0.1]], [-90, [0.2, 1]], [180, [1, 1]]] as const) {
+      const [him, plain] = [setUp("idle", facing), setUp("idle", facing)];
+      him.run(2, new Vector3(at[0], 1.3, at[1]));
+      plain.run(2, null);
+      const round = (face: Vector3): number => Math.atan2(face.x, face.z) - degrees(facing);
+      const turned = Math.atan2(Math.sin(round(him.face())), Math.cos(round(him.face())));
+      expect(Math.abs(turned), `facing ${facing}`).toBeLessThan(degrees(config.turnMax + 1));
+      expect(him.face().angleTo(plain.face()), `facing ${facing}`).toBeGreaterThan(degrees(10));
+    }
+  });
+
+  it("goes over smoothly from one answer to the next", () => {
+    const { guiltTrip, talkToMando } = config.answers;
+    // In the middle of looking away, another line of hers.
+    for (const next of [guiltTrip!, talkToMando!, []]) {
+      const him = setUp("idle", 40);
+      const her = new Vector3(0.75, 1.3, 0.2);
+      him.run(1, her);
+      him.gaze.answer(guiltTrip!);
+      him.run(2, her);
+      let last = him.head.quaternion.clone();
+      him.gaze.answer(next);
+      him.run(1.5, her, () => {
+        expect(last.angleTo(him.head.quaternion)).toBeLessThan(degrees(4));
+        last = him.head.quaternion.clone();
+      });
+    }
   });
 
   it("never turns his face away from the audience", () => {

@@ -144,9 +144,23 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** Whether he can look at her now: not on the move, asleep, or taking something in. */
   const freeToLook = (): boolean => settled() && moves.pose !== "lie" && !now?.asleep && elapsed >= watchingUntil;
 
-  /** Whether he has his head turned to her: while a line is being said, all the time he talks to her, and once he has caught her. */
+  /** Whether he was out of sight in the last frame, and until when he looks at her for being there as he came in. */
+  let wasOut = false;
+  let greetsUntil = -Infinity;
+
+  /** Sees whether he's just coming in, with her waiting by the door. */
+  function seeToGreeting(): void {
+    const [x, z] = config.kimiSpots.atFrontDoor.at;
+    const { seconds, near } = config.mando.gaze.greets;
+    if (wasOut && moves.visible && Math.hypot(kimi.root.position.x - x, kimi.root.position.z - z) < near) greetsUntil = elapsed + seconds;
+    wasOut = !moves.visible;
+  }
+
+  /** Whether he has his head turned to her: as he comes in and she's waiting (the one time he does it walking), while a line is being said, all the time he talks to her, and once he has caught her. */
   const looksAtHer = (): boolean =>
-    found ? found.caughtKimi && elapsed >= found.since + visuals.found.looksAtHer : freeToLook() && (elapsed < attentionUntil || talkingToHer());
+    found
+      ? found.caughtKimi && elapsed >= found.since + visuals.found.looksAtHer
+      : elapsed < greetsUntil || (freeToLook() && (elapsed < attentionUntil || talkingToHer()));
 
   /**
    * Works out how he should look at the shown time, and sends him there if
@@ -237,6 +251,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // takes a moment to say hello, and frames keep coming meanwhile).
     if (now === null) return;
     moves.update(seconds);
+    seeToGreeting();
     // He has it, or isn't stopping for it. (Still taking in some news, he hasn't set off yet.)
     if (actionNow() === lastAction && !moves.stopAhead) pickingUp = null;
     const { position, facing, height, visible } = moves;

@@ -678,11 +678,29 @@ describe("the director", () => {
 
     const staysFor = (entry: LogEntry): number => VISUALS.popReactions[popsFor([entry])[0]!].seconds;
 
-    it("doesn't burst while he's out of the home", () => {
+    it("doesn't burst while he's out of the home, nor once he's back", () => {
       director.apply(update("away", "workShift"));
       run(director, 0.5);
       director.apply(withLog(update("away", "workShift"), [posted("viral"), checked(4)]));
       expect(comeOut()).toEqual({});
+      director.apply(update("livingArea", "scrollPhone"));
+      run(director, 12, () => expect(director.mandoClip).not.toBe("cheer"));
+    });
+
+    it("means nothing to him without his phone, or when he has gone on to something else before it comes", () => {
+      const noPhone = { items: { ...start.items, phone: "hidden" } } as const;
+      for (const [doing, change] of [["postContent", noPhone], ["watchTv", {}]] as const) {
+        for (const before of [0.5, 8]) {
+          director = createDirector(createApartment(VISUALS), VISUALS);
+          director.apply(update("kitchen", "doDishes", change));
+          run(director, 0.5);
+          director.apply(update("livingArea", doing, change));
+          // On his way there, and there.
+          run(director, before);
+          director.apply(withLog(update("livingArea", doing, change), [posted("viral")]));
+          run(director, 8, () => expect(director.mandoClip, `${doing} after ${before} s`).not.toBe("cheer"));
+        }
+      }
     });
 
     // He used to turn round at once. In fast-forward the next thing has always begun by the time the news is there, so he never reacted.
@@ -896,6 +914,59 @@ describe("the director", () => {
       }
     });
 
+    it("he nods when she talks to him, looks away from a guilt trip, and his head sinks at his failures", () => {
+      const { mando } = VISUALS.characters;
+      const noAnswers = { ...VISUALS, characters: { ...VISUALS.characters, mando: { ...mando, gaze: { ...mando.gaze, answers: {} } } } };
+      for (const [action, least] of [["talkToMando", 8], ["guiltTrip", 20], ["bringUpPastFailures", 5]] as const) {
+        const [answers, doesnt] = [VISUALS, noAnswers].map((visuals) => {
+          const each = createDirector(createApartment(VISUALS), visuals, { random: () => 0.5 });
+          each.apply(withKimi(update("livingArea", null), action));
+          run(each, 3);
+          each.hear("kimi", 5);
+          return each;
+        }) as [Director, Director];
+        let most = 0;
+        for (let t = 0; t < 3; t += 1 / 30) {
+          for (const each of [answers, doesnt]) each.tick(1 / 30);
+          most = Math.max(most, answers.mando.pieces.head!.quaternion.angleTo(doesnt.mando.pieces.head!.quaternion));
+        }
+        expect(most, action).toBeGreaterThan(degrees(least));
+      }
+    });
+
+    it("he looks at her as he comes home, if she's there by the door, and not for long", () => {
+      /** How far his head is from where his walk has it, most over the first two seconds and over the next few: home to Kimi by the door, or at work of her own. */
+      const turnsToHer = (kimiBusy: boolean): readonly [number, number] => {
+        const { mando } = VISUALS.characters;
+        const never = { ...VISUALS, characters: { ...VISUALS.characters, mando: { ...mando, gaze: { ...mando.gaze, greets: { ...mando.gaze.greets, seconds: 0 } } } } };
+        const pair = [VISUALS, never].map((visuals) => {
+          const each = createDirector(createApartment(VISUALS), visuals, { random: () => 0.5 });
+          const shift = update("away", "workShift");
+          const { startedAt, endsAt } = shift.state.mando.activity!;
+          // Back in eight real seconds.
+          const pace = (endsAt - startedAt) / 8000;
+          const nearlyBack = { ...shift, state: { ...shift.state, time: startedAt }, pace, until: endsAt };
+          each.apply(kimiBusy ? withKimi(nearlyBack, "makePlan") : nearlyBack);
+          run(each, 7.9);
+          each.apply(kimiBusy ? withKimi(update("livingArea", null), "makePlan") : update("livingArea", null));
+          return each;
+        }) as [Director, Director];
+        return [mando.gaze.greets.seconds, 4].map((seconds, part) => {
+          let most = 0;
+          for (let t = 0; t < seconds; t += 1 / 30) {
+            for (const each of pair) each.tick(1 / 30);
+            if (part === 0 || t > 1) most = Math.max(most, pair[0].mando.pieces.head!.quaternion.angleTo(pair[1].mando.pieces.head!.quaternion));
+          }
+          return most;
+        }) as [number, number];
+      };
+      const [comingIn, after] = turnsToHer(false);
+      expect(comingIn).toBeGreaterThan(degrees(35));
+      expect(comingIn).toBeLessThan(degrees(60));
+      expect(after).toBeLessThan(degrees(3));
+      expect(Math.max(...turnsToHer(true))).toBeLessThan(degrees(0.1));
+    });
+
     it("he nods at praise, twice", () => {
       director.apply(withKimi(update("livingArea", null), "encourageOrPraise"));
       run(director, 3);
@@ -943,6 +1014,9 @@ describe("the director", () => {
         run(director, 1);
         expect(director.mandoClip, item).not.toBe("found");
         if (item === "controller") expect(onTable()).toBe(true);
+        // And it's out of his claws for good.
+        run(director, 8);
+        expect(visibleProps(director), item).toEqual([]);
       }
     });
 
@@ -963,6 +1037,47 @@ describe("the director", () => {
       expect(caught.off).toBeLessThan(degrees(20));
       expect(caught.turned).toBeGreaterThan(degrees(130));
       expect(unseen.off).toBeGreaterThan(degrees(30));
+    });
+
+    it("turns his head to her only if he has caught her, and not at once", () => {
+      /** How far his head is, at two moments, from where it'd be if he never looked at her. */
+      const turned = (caught: boolean): readonly number[] => {
+        const [him, never] = [VISUALS, { ...VISUALS, found: { ...VISUALS.found, looksAtHer: Infinity } }].map((visuals) => {
+          const each = createDirector(createApartment(VISUALS), visuals);
+          each.apply(searching("controller"));
+          run(each, 2);
+          each.apply({ ...update("livingArea", null), log: [finds("controller", caught)] });
+          return each;
+        }) as [Director, Director];
+        return [VISUALS.found.looksAtHer - 0.1, VISUALS.found.seconds.unseen - VISUALS.found.looksAtHer].map((seconds) => {
+          for (const each of [him, never]) run(each, seconds);
+          return him.mando.pieces.head!.quaternion.angleTo(never.mando.pieces.head!.quaternion);
+        });
+      };
+      // First the thing itself, for long enough to see what it is.
+      expect(VISUALS.found.looksAtHer).toBeGreaterThanOrEqual(0.5);
+      const [atOnce, later] = turned(true);
+      expect(atOnce).toBeLessThan(degrees(0.1));
+      expect(later).toBeGreaterThan(degrees(15));
+      for (const angle of turned(false)) expect(angle).toBeLessThan(degrees(0.1));
+    });
+
+    it("counts only what he finds by searching, in front of us", () => {
+      const before = finds("controller", true);
+      director.catchUp([before]);
+      director.apply({ ...searching("controller"), log: [before] });
+      run(director, 1);
+      expect(director.mandoClip).toBe("search");
+      // It turned up by itself.
+      director.apply({ ...searching("controller"), log: [{ kind: "event", event: { type: "itemFound", at: 1, item: "controller", searching: false, caughtKimi: false } }] });
+      run(director, 1);
+      expect(director.mandoClip).toBe("search");
+      // And at something else he isn't looking for anything.
+      director.apply(update("livingArea", "watchTv"));
+      run(director, 8);
+      director.apply({ ...update("livingArea", "watchTv"), log: [before] });
+      run(director, 1);
+      expect(director.mandoClip).toBe("watch");
     });
 
     it("leaves her to her own work if she has any", () => {

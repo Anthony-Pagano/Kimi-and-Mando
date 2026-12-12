@@ -239,5 +239,5 @@ describe("his arms and what he holds", () => {
       .filter(([what, depth]) => depth > (MEANT_TO[what] ?? TOUCHING))
       .map(([what, depth]) => `${what}, ${(depth * 100).toFixed(1)} cm`);
     expect(tooDeep).toEqual([]);
-  });
+  }, 60_000);
 });

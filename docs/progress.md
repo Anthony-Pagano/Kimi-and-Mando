@@ -268,6 +268,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - He keeps more room from what he walks past: an arm goes over 5 cm into something for 2% of his walking, down from 11%. The mop he carries stays just off the floor, its pole in his claws.
   - He cheers when a post did well or he has new followers, and slumps when it flopped or he has fewer, from the moment his phone bursts (`popReactions` in `visuals.ts`).
   - They look at each other: Kimi comes round to talk, he turns his head to her while a line shows, and he answers with a nod, a look away or a sinking head (`src/characters/mando-gaze.ts`).
+  - Coming home, he looks at her if she's waiting by the door.
   - He holds up what he finds, the phone or the controller, and if he has caught Kimi he looks at her and she backs down. The studio page takes `found=phone` or `found=controller&caught`, with `mando=searchForItem`.
   - He reacts to his news in fast-forward too: he sits down first, then bursts and cheers or slumps, then goes on.
   - The closer view follows him from room to room as he walks in. He talks with empty hands, and his noodle cup is big enough to see.

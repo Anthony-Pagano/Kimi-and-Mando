@@ -35,6 +35,9 @@ export function createMandoGaze(mando: CharacterModel, visuals: Visuals): MandoG
   let tilt = 0;
   let answering: readonly GazeMove[] = [];
   let answeringFor = 0;
+  /** How far his answer turns and tilts his head, in radians, and what's still there of the one before, easing away. */
+  let [moreTurn, moreTilt] = [0, 0];
+  let [leftTurn, leftTilt] = [0, 0];
 
   // Scratch values reused every frame, so looking creates no garbage.
   const face = new Vector3();
@@ -49,9 +52,9 @@ export function createMandoGaze(mando: CharacterModel, visuals: Visuals): MandoG
     head.localToWorld(middle.set(0, headMiddle, 0));
     const [dx, dy, dz] = [at.x - middle.x, at.y - middle.y, at.z - middle.z];
     const body = mando.root.rotation.y;
-    // Round from the way his body faces, then no further from the audience than `within`.
-    let way = body + clamp(shortWay(Math.atan2(dx, dz) - body), -degrees(turnMax), degrees(turnMax));
-    way = degrees(audience) + clamp(shortWay(way - degrees(audience)), -degrees(within), degrees(within));
+    const byNeck = (way: number): number => body + clamp(shortWay(way - body), -degrees(turnMax), degrees(turnMax));
+    // Round from the way his body faces, then no further from the audience than `within`. Walking away from them he can't be that near them: as near as his neck allows.
+    const way = byNeck(degrees(audience) + clamp(shortWay(byNeck(Math.atan2(dx, dz)) - degrees(audience)), -degrees(within), degrees(within)));
     const up = Math.atan2(dy, Math.hypot(dx, dz)) - Math.asin(clamp(face.y, -1, 1));
     return { turn: shortWay(way - Math.atan2(face.x, face.z)), tilt: clamp(up, -degrees(tiltMax), degrees(tiltMax)) };
   }
@@ -68,7 +71,9 @@ export function createMandoGaze(mando: CharacterModel, visuals: Visuals): MandoG
       const want = at ? wanted(at) : { turn: 0, tilt: 0 };
       turn = ease(turn, want.turn, rate, seconds);
       tilt = ease(tilt, want.tilt, rate, seconds);
-      let [moreTurn, moreTilt] = [0, 0];
+      leftTurn = ease(leftTurn, 0, rate, seconds);
+      leftTilt = ease(leftTilt, 0, rate, seconds);
+      [moreTurn, moreTilt] = [leftTurn, leftTilt];
       for (const move of answering) {
         if (move.part === "turn") moreTurn += degrees(moveAt(move, answeringFor));
         else moreTilt -= degrees(moveAt(move, answeringFor));
@@ -85,6 +90,8 @@ export function createMandoGaze(mando: CharacterModel, visuals: Visuals): MandoG
       head.quaternion.premultiply(frame).premultiply(turned).premultiply(tilted).premultiply(frame.invert());
     },
     answer(moves) {
+      // Cut short, the answer before goes on from here, or his head would jump.
+      [leftTurn, leftTilt] = [moreTurn, moreTilt];
       answering = moves;
       answeringFor = 0;
     },

@@ -2979,6 +2979,8 @@ const CHARACTERS = {
       tiltMax: 20,
       /** How quickly he turns: higher = snappier. Roughly "per second". */
       rate: 5,
+      /** Coming home to Kimi by the door (no further than `near` metres from her spot there), he looks at her for this long, walking on. */
+      greets: { seconds: 2, near: 0.5 },
       /** His small answer to a line of hers, by what she's doing: nods for praise, one for talk, a look away from a guilt trip, and his head sinking at his failures. */
       answers: {
         encourageOrPraise: [{ part: "nod", by: 12, shape: "loop", lasts: 1.2, times: 2, after: 1 }],

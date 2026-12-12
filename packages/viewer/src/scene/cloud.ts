@@ -245,13 +245,13 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
   const still = new Quaternion();
   /** Each ball one after the other, the little ones under it first, and what's inside along with them. */
   function showPuffs(): void {
-    const { spread, insideFrom } = config.puffing;
+    const { spread, from, insideFrom } = config.puffing;
     puffs.forEach(([x, y, z, radius], index) => {
       const order = ((index + config.trail.length) % puffs.length) / puffs.length;
       const own = MathUtils.clamp((there - order * spread) / (1 - spread), 0, 1);
       // From the middle outwards.
       const out = grown(own);
-      balls.setMatrixAt(index, matrix.compose(place.set(x, y, z).multiplyScalar(Math.min(1, 0.4 + 0.6 * out)).add(middle), still, size.setScalar(Math.max(1e-4, radius * out))));
+      balls.setMatrixAt(index, matrix.compose(place.set(x, y, z).multiplyScalar(Math.min(1, from + (1 - from) * out)).add(middle), still, size.setScalar(Math.max(1e-4, radius * out))));
     });
     balls.instanceMatrix.needsUpdate = true;
     inside.scale.setScalar(Math.max(1e-4, grown(MathUtils.clamp((there - insideFrom) / (1 - insideFrom), 0, 1))));

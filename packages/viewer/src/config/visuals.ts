@@ -3815,8 +3815,8 @@ const CLOUD = {
   goes: 0.4,
   /** It doesn't come at all if he's back within this many real seconds. */
   shortest: 5.6,
-  /** How much of the time it comes in is gone before the last puff starts to grow, and how far each grows past its size before it settles. He and the shop follow the first puffs: they start to grow once `insideFrom` of the time is gone. */
-  puffing: { spread: 0.55, over: 1.6, insideFrom: 0.35 },
+  /** How much of the time it comes in is gone before the last puff starts to grow, and how far each grows past its size before it settles. They also move outwards as they grow, from `from` of their way. He and the shop follow the first puffs: they start to grow once `insideFrom` of the time is gone. */
+  puffing: { spread: 0.55, over: 1.6, from: 0.4, insideFrom: 0.35 },
 
   /** Its light: the same by day and at night, so he's as well lit as ever. */
   light: { sky: "#FFF6EA", ground: "#F0C9A0", soft: 1.75, main: "#FFEBD2", strength: 1.5, from: vec3(-3, 4, 6) },

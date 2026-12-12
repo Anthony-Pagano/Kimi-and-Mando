@@ -21,7 +21,7 @@ import {
   type RunState,
   type TurnRecord,
 } from "@kimi-mando/agents";
-import type { ServerMessage, Speed, WorldState } from "@kimi-mando/shared";
+import type { PastMoment, ServerMessage, Speed, WorldState } from "@kimi-mando/shared";
 import { SAVE_VERSION, type SavedGame } from "./store";
 
 export type Update = Extract<ServerMessage, { type: "update" }>;
@@ -44,6 +44,8 @@ export interface Game {
   world(): WorldState;
   /** Everything needed to carry on later, as plain data. */
   saved(): SavedGame;
+  /** The world at every step of the last game day. It's saved apart from the game (past-store.ts): the game goes on without it. */
+  past(): readonly PastMoment[];
 }
 
 /** A new game from a world and a seed for its dice. */
@@ -51,10 +53,11 @@ export function newGame(world: WorldState, seed: number, speed: Speed): SavedGam
   return { version: SAVE_VERSION, speed, run: startRun(world), dice: diceStates(diceFromSeed(seed)), history: [] };
 }
 
-export function openGame(saved: SavedGame, agents: Agents): Game {
+/** Opens a saved game, with the last game day for its viewers if that was kept. */
+export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMoment[] = []): Game {
   let run: RunState = saved.run;
   const dice = diceFromStates(saved.dice);
-  const feed = createFeed(saved.speed, saved.history);
+  const feed = createFeed(saved.speed, saved.history, past);
   let speed = saved.speed;
   const options = {
     ...agents,
@@ -81,5 +84,6 @@ export function openGame(saved: SavedGame, agents: Agents): Game {
     },
     world: () => run.world,
     saved: () => ({ version: SAVE_VERSION, speed, run, dice: diceStates(dice), history: feed.history() }),
+    past: feed.past,
   };
 }

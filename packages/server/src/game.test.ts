@@ -45,6 +45,15 @@ describe("a game", () => {
     expect(game.setSpeed("paused")).toBeNull(); // no change, nothing to send
   });
 
+  it("gives a new viewer every step of the last game day; a speed change isn't a step", async () => {
+    const game = openGame(newGame(createWorld(SUNDAY_MORNING), 7, "fastForward"), agents());
+    const updates = [await game.step(), await game.step()];
+    game.setSpeed("paused");
+    const steps = updates.map(({ state, clock, log }) => ({ state, clock, log }));
+    expect(game.hello().past).toEqual(steps);
+    expect(game.past()).toEqual(steps);
+  });
+
   it("saved halfway and opened again, it ends exactly as if it had never stopped", async () => {
     const steps = 1 + (24 * 60) / 5; // a whole day, through the rent deadline
     const unbroken = openGame(newGame(createWorld(SUNDAY_MORNING), 42, "fastForward"), agents());
@@ -53,7 +62,7 @@ describe("a game", () => {
     const first = openGame(newGame(createWorld(SUNDAY_MORNING), 42, "fastForward"), agents());
     for (let i = 0; i < 100; i++) await first.step();
     const saved = JSON.parse(JSON.stringify(first.saved())) as SavedGame;
-    const second = openGame(saved, agents());
+    const second = openGame(saved, agents(), first.past());
     for (let i = 100; i < steps; i++) await second.step();
 
     expect(unbroken.world().record.weeksSurvived + unbroken.world().record.evictions).toBe(1);

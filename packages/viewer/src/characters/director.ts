@@ -405,7 +405,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       moods.kimi,
       visuals,
     );
-    reactions.show(room.reactions);
+    // One of them may go out for a moment of his gag.
+    const off = gagShown?.off;
+    reactions.show(off && gagInto >= off.from && gagInto < off.to ? { ...room.reactions, [off.reaction]: 0 } : room.reactions);
     particles.show(room.effects);
   }
 

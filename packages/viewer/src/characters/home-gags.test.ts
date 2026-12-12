@@ -168,6 +168,29 @@ describe("gags at home", () => {
     expect(() => createDirector(apartment, withGags({ bad: { ...CHEERS, hides: ["stove.wok"] } }))).toThrow(/stove.wok/);
   }, 60_000);
 
+  it("turns a piece of the furniture and has a light go out for it, and puts both back", () => {
+    const visuals = withGags({
+      knocks: { during: "filmContent", seconds: 3, clip: "slump", turns: { piece: "ringLight", keys: [[0.5, 0], [1, 120], [2.5, 120], [3, 0]] }, off: { reaction: "ringLight", from: 1, to: 2 } },
+    });
+    const ring = apartment.furniture.ringLight!;
+    const stands = ring.quaternion.clone();
+    const light = Object.entries(apartment.lights).find(([name]) => name.startsWith("ringLight"))![1];
+    const director = opened(visuals, world("bedroom", "filmContent"));
+    play(director, 3);
+    const full = light.intensity;
+    expect(full).toBeGreaterThan(0);
+    until(director, "knocks", 0.3);
+    expect(ring.quaternion.angleTo(stands)).toBeLessThan(0.01);
+    until(director, "knocks", 1.9);
+    expect(ring.quaternion.angleTo(stands)).toBeCloseTo(degrees(120), 1);
+    expect(light.intensity).toBe(0);
+    director.hear("kimi", 5);
+    play(director, 2);
+    expect(ring.quaternion.angleTo(stands)).toBeLessThan(0.01);
+    expect(light.intensity).toBeCloseTo(full);
+    expect(() => createDirector(apartment, withGags({ bad: { ...CHEERS, turns: { piece: "piano", keys: [] } } }))).toThrow(/piano/);
+  }, 60_000);
+
   it("has her answer his, if she's beside him", () => {
     const visuals = withGags({ waves: { during: "watchTv", seconds: 3, clip: "slump", kimi: "proudLoop" } });
     // A loop takes her right over; nothing else she does beside him comes near it.

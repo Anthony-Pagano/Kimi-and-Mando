@@ -3849,6 +3849,15 @@ export interface MandoGag {
   readonly hides?: readonly string[];
   /** What Kimi does meanwhile, if what she's at is beside him: she ducks under his arm. */
   readonly kimi?: KimiGestureName;
+  /**
+   * A piece of furniture (its name, or "furniture.piece" for a switchable
+   * piece of it) turned about its own upright axis, on top of how it stands:
+   * how many degrees (+ is to its left) at which moments, gently from one to
+   * the next. Let the last one be 0, or it springs back as the gag ends.
+   */
+  readonly turns?: { readonly piece: string; readonly keys: readonly (readonly [at: number, degrees: number])[] };
+  /** One of the action's reactions that's off from one second of it to another: the ring light that goes out. */
+  readonly off?: { readonly reaction: ReactionName; readonly from: number; readonly to: number };
 }
 
 /** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */

@@ -2280,6 +2280,20 @@ export const CLIP_NAMES = [
   "pushPile",
   "rideTrolley",
   "pushInCircles",
+  // Gags at his desk, filming, cleaning, in the shower, and packing.
+  "mopDance",
+  "rugSweep",
+  "mopGuitar",
+  "holdPose",
+  "knockRing",
+  "practiseSurprise",
+  "kissCut",
+  "headOnKeys",
+  "concertPianist",
+  "singInShower",
+  "foamStyles",
+  "bottomStays",
+  "hugPillow",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2453,6 +2467,20 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   pushPile: DRAWN_STAND_INS.talk,
   rideTrolley: DRAWN_STAND_INS.talk,
   pushInCircles: DRAWN_STAND_INS.talk,
+  // Gags at his desk, filming, cleaning, in the shower, and packing.
+  mopDance: DRAWN_STAND_INS.talk,
+  rugSweep: DRAWN_STAND_INS.talk,
+  mopGuitar: DRAWN_STAND_INS.talk,
+  holdPose: DRAWN_STAND_INS.sit,
+  knockRing: DRAWN_STAND_INS.sit,
+  practiseSurprise: DRAWN_STAND_INS.talk,
+  kissCut: DRAWN_STAND_INS.talk,
+  headOnKeys: DRAWN_STAND_INS.sit,
+  concertPianist: DRAWN_STAND_INS.sit,
+  singInShower: DRAWN_STAND_INS.talk,
+  foamStyles: DRAWN_STAND_INS.talk,
+  bottomStays: DRAWN_STAND_INS.idle,
+  hugPillow: DRAWN_STAND_INS.idle,
 };
 
 /**
@@ -6573,8 +6601,509 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
     ],
   },
 };
+/** The mop in his right claws, going wherever they go and however they turn. The numbers put it exactly where it is as he mops, at the first moment of the clip. */
+const MOP_IN_HAND: PropHold = right("mop", { at: [0.0469, -0.1921, -0.0692], turn: [-172.7, -24.9, 147.7], leans: true });
+/** The middle of the line the rug folds along as he lifts its corner, from where he stands to clean the living area. */
+const RUG_FOLD: Vec3 = [-0.365, 0.028, 0.555];
+/** The rug's colours: its edge, its middle, and a darker one for the side nobody is meant to see. */
+const RUG = { edge: "#E8A48C", middle: "#F8DDD0", under: "#DB9583" };
+/** The living area's floor, as its room has it. */
+const FLOOR = ROOMS.livingArea.floorColor;
+/** A little heap of dust, round its middle on the floor. */
+const DUST_HEAP: readonly Part[] = [
+  { shape: "sphere", radius: 0.085, stretch: [1.15, 0.75, 1], at: [0, 0.045, 0], color: "#A79C99" },
+  { shape: "sphere", radius: 0.06, stretch: [1.1, 0.85, 1], at: [0.085, 0.035, 0.03], color: "#B8ADA9" },
+  { shape: "sphere", radius: 0.055, stretch: [1, 0.85, 1.1], at: [-0.08, 0.032, 0.035], color: "#B8ADA9" },
+  { shape: "sphere", radius: 0.05, at: [0.02, 0.1, -0.005], color: "#C6BDB9" },
+  { shape: "sphere", radius: 0.028, at: [0.13, 0.02, 0.09], color: "#A79C99" },
+  { shape: "sphere", radius: 0.022, at: [-0.06, 0.018, 0.12], color: "#A79C99" },
+];
+/** How many letters he writes with his head, when the first one comes, and how long until the next. */
+const ASLEEP_AT_THE_KEYS = { letters: 9, first: 2.35, every: 0.24, out: 6.2, outEvery: 0.06 };
+/** One letter of them: a key's worth of cream with a Z on it, turned to the audience. */
+const LETTER_Z: readonly Part[] = [
+  { shape: "box", size: [0.085, 0.095, 0.024], round: 0.012, at: [0, 0, 0], color: "#FFF6E3" },
+  { shape: "box", size: [0.052, 0.013, 0.012], round: 0.004, at: [0, 0.024, 0.011], color: "#2E3A55" },
+  { shape: "box", size: [0.058, 0.013, 0.012], round: 0.004, at: [0, 0, 0.011], turn: [0, 0, 45], color: "#2E3A55" },
+  { shape: "box", size: [0.052, 0.013, 0.012], round: 0.004, at: [0, -0.024, 0.011], color: "#2E3A55" },
+];
+/** The letters in a row over his laptop: each pops up out of it as it's written, and goes again, the last one first, as he takes it out. */
+const lettersInARow = (): NonNullable<MandoGag["things"]> => {
+  const { letters, first, every, out, outEvery } = ASLEEP_AT_THE_KEYS;
+  return Object.fromEntries(
+    Array.from({ length: letters }, (_, i) => {
+      const along = (i - (letters - 1) / 2) * 0.125;
+      const to: Vec3 = [0.2 + along * 0.588, 1.78, 0.69 + along * 0.809];
+      const turn: Vec3 = [0, -54, 0];
+      const at = first + i * every;
+      const gone = out + (letters - 1 - i) * outEvery;
+      return [
+        `letter${i + 1}`,
+        {
+          parts: LETTER_Z,
+          keys: [
+            { at, on: "set", to: [to[0], 1.45, to[2]], turn, size: [0, 0, 0] },
+            { at: at + 0.12, on: "set", to, turn, size: [1.6, 1.6, 1.6], by: "up" },
+            { at: at + 0.2, on: "set", to, turn, size: [1.3, 1.3, 1.3] },
+            { at: gone, on: "set", to, turn, size: [1.3, 1.3, 1.3] },
+            { at: gone + 0.06, on: "set", to, turn, size: [0, 0, 0] },
+          ],
+        },
+      ];
+    }),
+  );
+};
+/** A hand shower that's a microphone: its handle goes up from his claws. */
+const HAND_SHOWER: readonly Part[] = [
+  { shape: "capsule", radius: 0.019, length: 0.14, at: [0, 0.03, 0], color: BRASS },
+  { shape: "cylinder", radius: 0.052, height: 0.035, at: [0, 0.125, 0], color: BRASS },
+  { shape: "cylinder", radius: 0.042, height: 0.012, at: [0, 0.146, 0], color: "#FFF6E8" },
+  { shape: "capsule", radius: 0.011, length: 0.07, at: [0, -0.08, 0.012], turn: [20, 0, 0], color: METAL },
+];
+/** A note of his song, turned to the audience. */
+const songNote = (color: string): readonly Part[] => [
+  { shape: "sphere", radius: 0.036, stretch: [1.2, 0.9, 0.6], at: [0, 0, 0], color },
+  { shape: "capsule", radius: 0.009, length: 0.12, at: [0.034, 0.07, 0], color },
+  { shape: "capsule", radius: 0.012, length: 0.04, at: [0.052, 0.12, 0], turn: [0, 0, 50], color },
+];
+/** A note that comes out by his mouth at `at` and floats up, off to one side, for `lasts` seconds. */
+const floatsUp = (at: number, side: number, lasts: number): readonly CloudKey[] => [
+  { at, on: "set", to: [-0.1 + side * 0.2, 1.3, 0.34], turn: [0, -24, 0], size: [0, 0, 0] },
+  { at: at + 0.25, on: "set", to: [-0.1 + side * 0.32, 1.46, 0.36], turn: [0, -24, 12], size: [1.2, 1.2, 1.2], by: "up" },
+  { at: at + lasts * 0.6, on: "set", to: [-0.1 + side * 0.36, 1.62, 0.36], turn: [0, -24, -12], size: [1.1, 1.1, 1.1], by: "evenly" },
+  { at: at + lasts, on: "set", to: [-0.1 + side * 0.4, 1.74, 0.36], turn: [0, -24, 8], size: [0, 0, 0], by: "evenly" },
+];
+/** Foam in a tower, from its foot up: his hair, and upside down his beard. */
+const FOAM: readonly Part[] = [
+  { shape: "sphere", radius: 0.125, stretch: [1.25, 0.75, 1.1], at: [0, 0.04, 0], color: "#FFFFFF" },
+  { shape: "sphere", radius: 0.08, at: [0.12, 0.02, 0.05], color: "#EAF6FB" },
+  { shape: "sphere", radius: 0.08, at: [-0.12, 0.02, 0.05], color: "#EAF6FB" },
+  { shape: "sphere", radius: 0.1, at: [0.02, 0.15, 0], color: "#FFFFFF" },
+  { shape: "sphere", radius: 0.055, at: [-0.07, 0.14, 0.05], color: "#EAF6FB" },
+  { shape: "sphere", radius: 0.075, at: [-0.01, 0.25, 0], color: "#FFFFFF" },
+  { shape: "sphere", radius: 0.045, at: [0.05, 0.25, 0.04], color: "#EAF6FB" },
+  { shape: "sphere", radius: 0.05, at: [0.015, 0.335, 0], color: "#FFFFFF" },
+  { shape: "sphere", radius: 0.028, at: [0.045, 0.385, 0], color: "#EAF6FB" },
+];
+/** Where the box stands when he puts it down to pack, and how he has it in his arms at the first moment of the clip. */
+const BOX_DOWN: Vec3 = [0, 0.16, 0.52];
+const BOX_UP = { on: "set", to: [0.009, 0.825, 0.419], turn: [-6, 0, -3] } as const;
+/** His box, round its own middle: shut, and open. */
+const SHUT_BOX: readonly Part[] = [
+  { shape: "box", size: [0.45, 0.32, 0.36], round: 0.03, at: [0, 0, 0], color: CARDBOARD.box },
+  { shape: "box", size: [0.06, 0.322, 0.362], round: 0.005, at: [0, 0, 0], color: CARDBOARD.tape },
+];
+const OPEN_BOX: readonly Part[] = [
+  { shape: "box", size: [0.43, 0.02, 0.34], round: 0.005, at: [0, -0.14, 0], color: CARDBOARD.tape },
+  ...[-1, 1].flatMap((side): readonly Part[] => [
+    { shape: "box", size: [0.45, 0.31, 0.022], round: 0.01, at: [0, -0.005, side * 0.169], color: CARDBOARD.box },
+    { shape: "box", size: [0.022, 0.31, 0.36], round: 0.01, at: [side * 0.214, -0.005, 0], color: CARDBOARD.box },
+    { shape: "box", size: [0.43, 0.016, 0.16], round: 0.007, at: [0, 0.107, side * 0.232], turn: [side * 48, 0, 0], color: CARDBOARD.box },
+    { shape: "box", size: [0.16, 0.016, 0.34], round: 0.007, at: [side * 0.277, 0.107, 0], turn: [0, 0, side * -48], color: CARDBOARD.box },
+  ]),
+];
+/** What stays behind on the box's bottom, in a neat pile: shirts, books, a mug, and a picture of the two of them. */
+const HIS_THINGS: readonly Part[] = [
+  { shape: "box", size: [0.43, 0.016, 0.34], round: 0.006, at: [0, 0.008, 0], color: CARDBOARD.box },
+  { shape: "box", size: [0.2, 0.05, 0.17], round: 0.022, at: [-0.09, 0.041, 0.02], color: MANDO_COLORS.shirt },
+  { shape: "box", size: [0.19, 0.045, 0.16], round: 0.02, at: [-0.088, 0.088, 0.02], turn: [0, 4, 0], color: "#4FA7A0" },
+  { shape: "box", size: [0.18, 0.04, 0.16], round: 0.018, at: [-0.092, 0.13, 0.022], turn: [0, -5, 0], color: "#F6E3B4" },
+  { shape: "cylinder", radius: 0.038, height: 0.075, at: [0.06, 0.054, 0.11], color: PORCELAIN },
+  { shape: "torus", radius: 0.022, tube: 0.007, at: [0.1, 0.056, 0.11], color: PORCELAIN },
+  { shape: "box", size: [0.15, 0.19, 0.018], round: 0.008, at: [0.1, 0.112, -0.04], turn: [-12, -12, 0], color: WOOD.mid },
+  { shape: "box", size: [0.12, 0.16, 0.012], round: 0.005, at: [0.098, 0.113, -0.034], turn: [-12, -12, 0], color: "#FFF6E8" },
+  { shape: "sphere", radius: 0.034, stretch: [1, 1, 0.3], at: [0.077, 0.105, -0.024], color: MANDO_COLORS.fur },
+  { shape: "sphere", radius: 0.022, stretch: [1, 1, 0.3], at: [0.122, 0.13, -0.034], color: "#4C74D9" },
+];
+/** The little pillow he'd rather not pack. */
+const HIS_PILLOW: readonly Part[] = [
+  { shape: "box", size: [0.34, 0.11, 0.25], round: 0.052, at: [0, 0, 0], color: "#4FA7A0" },
+  { shape: "box", size: [0.345, 0.035, 0.07], round: 0.016, at: [0, 0.045, 0], color: "#F6E3B4" },
+];
+
+/** The heart that comes off a kiss. */
+const KISS_HEART: readonly Part[] = [
+  { shape: "sphere", radius: 0.036, stretch: [1, 1, 0.6], at: [-0.024, 0.02, 0], color: "#F0708F" },
+  { shape: "sphere", radius: 0.036, stretch: [1, 1, 0.6], at: [0.024, 0.02, 0], color: "#F0708F" },
+  { shape: "box", size: [0.066, 0.066, 0.04], round: 0.016, at: [0, -0.006, 0], turn: [0, 0, 45], color: "#F0708F" },
+];
+
 /** His gags at his desk, filming, cleaning, in the shower, and packing. */
-const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {};
+const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
+  // He waltzes with the mop, dips it like a partner, and remembers that he isn't alone.
+  mopDance: {
+    during: "deepClean",
+    seconds: 6.8,
+    clip: "mopDance",
+    holds: [MOP_IN_HAND],
+    faces: [
+      { at: 0.5, face: "smug" },
+      { at: 4.45, face: "guilty" },
+      { at: 5.8, face: "bored" },
+    ],
+  },
+  // He sweeps the dust up to the rug, lifts the corner, sees us, puts it down again, and sweeps the dust up the honest way.
+  rugSweep: {
+    during: "deepClean",
+    spots: ["cleanLiving"],
+    seconds: 7.4,
+    clip: "rugSweep",
+    holds: [MOP_IN_HAND],
+    faces: [
+      { at: 0.4, face: "bored" },
+      { at: 1.8, face: "smug" },
+      { at: 4.02, face: "guilty" },
+      { at: 6.3, face: "smug" },
+    ],
+    things: {
+      dust: {
+        parts: DUST_HEAP,
+        keys: [
+          { at: 0.3, on: "set", to: [0.28, 0, 0.8], size: [0, 0, 0] },
+          { at: 0.52, on: "set", to: [0.17, 0, 0.86], size: [0.6, 0.6, 0.6], by: "up" },
+          { at: 0.8, on: "set", to: [0.17, 0, 0.86], size: [0.6, 0.6, 0.6] },
+          { at: 0.97, on: "set", to: [0.11, 0, 0.93], turn: [0, 40, 0], size: [0.85, 0.85, 0.85], by: "up" },
+          { at: 1.25, on: "set", to: [0.11, 0, 0.93], turn: [0, 40, 0], size: [0.85, 0.85, 0.85] },
+          { at: 1.45, on: "set", to: [0.02, 0, 1.07], turn: [0, 80, 0], size: [1.1, 1.1, 1.1], by: "up" },
+          { at: 6.4, on: "set", to: [0.02, 0, 1.07], turn: [0, 80, 0], size: [1.1, 1.1, 1.1] },
+          { at: 6.75, on: "set", to: [0.38, 0, 0.84], turn: [0, 20, 0], size: [0.8, 0.8, 0.8] },
+          { at: 7, on: "set", to: [0.3, 0, 0.76], size: [0, 0, 0] },
+        ],
+      },
+      // Where the corner was, the floor. It covers the corner of the real rug, and is only there while that's up.
+      floorUnderRug: {
+        // It slopes down to the floor all round, so that it has no edge to be seen.
+        parts: [
+          { shape: "box", size: [1, 0.034, 0.39], round: 0.002, at: [0, -0.011, 0.195], color: FLOOR },
+          { shape: "box", size: [1, 0.01, 0.6], round: 0.002, at: [0, -0.016, 0.688], turn: [3.4, 0, 0], color: FLOOR },
+          ...[-1, 1].map((side): Part => ({ shape: "box", size: [0.6, 0.01, 0.39], round: 0.002, at: [side * 0.798, -0.016, 0.195], turn: [0, 0, side * -3.4], color: FLOOR })),
+        ],
+        keys: [
+          { at: 3.12, on: "set", to: RUG_FOLD, turn: [0, 25, 0] },
+          { at: 5.68, on: "set", to: RUG_FOLD, turn: [0, 25, 0], size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      // The corner itself: a square that turns about the line between two of its own corners, so that its other half goes down under the floor, out of sight.
+      rugCorner: {
+        parts: [
+          { shape: "box", size: [0.7, 0.012, 0.7], round: 0.004, corner: 0.3, at: [0, -0.012, 0], turn: [0, 45, 0], color: RUG.under },
+          { shape: "box", size: [0.707, 0.012, 0.707], round: 0.005, corner: 0.3, at: [0, -0.003, 0], turn: [0, 45, 0], color: RUG.edge },
+          { shape: "box", size: [0.607, 0.012, 0.607], round: 0.005, corner: 0.22, at: [0, 0.001, -0.071], turn: [0, 45, 0], color: RUG.middle },
+        ],
+        keys: [
+          { at: 3.12, on: "set", to: RUG_FOLD, turn: [-2.7, 25, 1.3] },
+          { at: 3.28, on: "set", to: RUG_FOLD, turn: [-25.7, 22.4, 11.4] },
+          { at: 3.5, on: "set", to: RUG_FOLD, turn: [-76.8, 5.5, 24.4] },
+          { at: 3.64, on: "set", to: RUG_FOLD, turn: [-70.3, 8.2, 23.7] },
+          { at: 4.9, on: "set", to: RUG_FOLD, turn: [-70.3, 8.2, 23.7] },
+          { at: 5.1, on: "set", to: RUG_FOLD, turn: [-55.4, 13.9, 21] },
+          { at: 5.3, on: "set", to: RUG_FOLD, turn: [-33.4, 20.7, 14.4] },
+          { at: 5.5, on: "set", to: RUG_FOLD, turn: [-12.7, 24.3, 5.9] },
+          { at: 5.68, on: "set", to: RUG_FOLD, turn: [-2.7, 25, 1.3] },
+          { at: 5.7, on: "set", to: RUG_FOLD, turn: [-2.7, 25, 1.3], size: [0, 0, 0], by: "jump" },
+        ],
+      },
+    },
+  },
+  // The mop is a guitar now. One enormous chord, and he lets it ring.
+  mopGuitar: {
+    during: "deepClean",
+    seconds: 5.6,
+    clip: "mopGuitar",
+    holds: [MOP_IN_HAND],
+    faces: [
+      { at: 0.5, face: "excited" },
+      { at: 1.95, face: "smug" },
+    ],
+  },
+  // Asleep with his cheek on the keys, he writes a long row of one letter. Then he takes it all out again.
+  headOnKeys: {
+    during: "lateNightGrind",
+    seconds: 7.2,
+    clip: "headOnKeys",
+    faces: [
+      { at: 0.3, face: "asleep" },
+      { at: 0.86, face: "guilty" },
+      { at: 1.35, face: "asleep" },
+      { at: 4.6, face: "guilty" },
+    ],
+    things: lettersInARow(),
+  },
+  // Claws cracked, neck rolled, arms up like a concert pianist's: and he types with one claw.
+  concertPianist: {
+    during: "lateNightGrind",
+    seconds: 7.6,
+    clip: "concertPianist",
+    faces: [
+      { at: 0.4, face: "smug" },
+      { at: 4.35, face: "bored" },
+      { at: 6.2, face: "smug" },
+    ],
+  },
+  // The hand shower is his microphone, and he has saved his breath for the last note.
+  singInShower: {
+    during: "shower",
+    spots: ["shower"],
+    seconds: 7.2,
+    clip: "singInShower",
+    faces: [
+      { at: 0.6, face: "smug" },
+      { at: 2.9, face: "excited" },
+      { at: 4.6, face: "bored" },
+      { at: 5.2, face: "smug" },
+    ],
+    things: {
+      handShower: {
+        parts: HAND_SHOWER,
+        keys: [
+          { at: 0.38, on: "right", to: [0, 0, 0], turn: [-120, 0, 0], size: [0, 0, 0] },
+          { at: 0.5, on: "right", to: [0, 0, 0], turn: [-100, 0, 0] },
+          { at: 0.8, on: "right", to: [0, 0, 0], turn: [-18, 0, -25] },
+          { at: 2.15, on: "right", to: [0, 0, 0], turn: [-18, 0, -25] },
+          { at: 2.6, on: "right", to: [0, 0, 0], turn: [-10, 0, -25] },
+          { at: 2.8, on: "right", to: [0, 0, 0], turn: [-10, 0, -25] },
+          { at: 3.1, on: "right", to: [0, 0, 0], turn: [-45, 0, -40] },
+          { at: 4.4, on: "right", to: [0, 0, 0], turn: [-45, 0, -40] },
+          { at: 4.75, on: "right", to: [0, 0, 0], turn: [20, 0, -15] },
+          { at: 5.25, on: "right", to: [0, 0, 0], turn: [-10, 0, 10] },
+          { at: 5.7, on: "right", to: [0, 0, 0], turn: [-100, 0, 0] },
+          { at: 5.85, on: "right", to: [0, 0, 0], turn: [-120, 0, 0], size: [0, 0, 0] },
+        ],
+      },
+      note1: { parts: songNote("#F29CB7"), keys: floatsUp(1.1, -1, 1.5) },
+      note2: { parts: songNote("#4FA7A0"), keys: floatsUp(1.85, 1, 1.5) },
+      note3: { parts: songNote(BRASS), keys: floatsUp(3.1, -1.5, 1.7) },
+      note4: { parts: songNote("#F29CB7"), keys: floatsUp(3.5, 0.2, 1.6) },
+      note5: { parts: songNote("#4FA7A0"), keys: floatsUp(3.9, -0.8, 1.5) },
+    },
+  },
+  // Foam makes a very tall hairdo. And then a very wise beard.
+  foamStyles: {
+    during: "shower",
+    spots: ["shower"],
+    seconds: 8,
+    clip: "foamStyles",
+    faces: [
+      { at: 1.3, face: "smug" },
+      { at: 4.3, face: "bored" },
+      { at: 6.1, face: "guilty" },
+      { at: 7.2, face: "smug" },
+    ],
+    things: {
+      foam: {
+        parts: FOAM,
+        keys: [
+          { at: 0.1, on: "head", to: [0, 0.4, 0], size: [0, 0, 0] },
+          { at: 0.4, on: "head", to: [0, 0.43, 0], size: [0.9, 0.35, 0.9] },
+          { at: 0.8, on: "head", to: [0, 0.45, 0], size: [1.1, 0.7, 1.1] },
+          { at: 1.15, on: "head", to: [0, 0.46, 0], size: [1, 1.3, 1] },
+          { at: 1.3, on: "head", to: [0, 0.46, 0], size: [1.1, 1.1, 1.1] },
+          { at: 3.5, on: "head", to: [0, 0.46, 0], size: [1.1, 1.1, 1.1] },
+          { at: 3.82, on: "head", to: [0, 0.33, 0.36], turn: [80, 0, 0], size: [1, 0.8, 1] },
+          { at: 4.08, on: "head", to: [0, 0.04, 0.2], turn: [172, 0, 0], size: [0.95, 0.85, 0.85] },
+          { at: 5.6, on: "head", to: [0, 0.04, 0.2], turn: [172, 0, 0], size: [0.95, 0.85, 0.85] },
+          { at: 6.05, on: "head", to: [0, -0.2, 0.24], turn: [172, 0, 0], size: [0.7, 0.6, 0.6], by: "down" },
+          { at: 6.3, on: "head", to: [0, -0.42, 0.26], turn: [172, 0, 0], size: [0, 0, 0], by: "evenly" },
+        ],
+      },
+    },
+  },
+  // Up goes the box, as light as a feather. Its bottom stayed where it was, and his things with it.
+  bottomStays: {
+    during: "movingOut",
+    spots: ["packBedroom"],
+    seconds: 9,
+    clip: "bottomStays",
+    holds: [],
+    faces: [
+      { at: 1.7, face: "smug" },
+      { at: 3.15, face: "guilty" },
+      { at: 5.05, face: "bored" },
+    ],
+    things: {
+      box: {
+        parts: SHUT_BOX,
+        keys: [
+          { at: 0, ...BOX_UP },
+          { at: 0.2, on: "set", to: [0, 0.74, 0.46] },
+          { at: 0.45, on: "set", to: [0, 0.5, 0.52], by: "evenly" },
+          { at: 0.8, on: "set", to: BOX_DOWN },
+          { at: 1.05, on: "set", to: BOX_DOWN },
+          { at: 1.4, on: "set", to: [0, 0.98, 0.46] },
+          { at: 1.55, on: "set", to: [0, 1.02, 0.46] },
+          { at: 1.8, on: "set", to: [0, 0.96, 0.46] },
+          { at: 2, on: "set", to: [0, 0.94, 0.46] },
+          { at: 2.9, on: "set", to: [0, 0.94, 0.46] },
+          { at: 3.2, on: "set", to: [0, 0.92, 0.46] },
+          { at: 3.5, on: "set", to: [0, 0.95, 0.46] },
+          { at: 4.1, on: "set", to: [0, 0.95, 0.46] },
+          { at: 4.8, on: "set", to: [0, 0.94, 0.46] },
+          { at: 5.1, on: "set", to: [0, 0.98, 0.46] },
+          { at: 5.35, on: "set", to: [0, 0.88, 0.46] },
+          { at: 5.6, on: "set", to: [0, 0.86, 0.47] },
+          { at: 6.3, on: "set", to: BOX_DOWN },
+          { at: 7.4, on: "set", to: BOX_DOWN },
+          { at: 7.8, on: "set", to: [0, 0.5, 0.5] },
+          { at: 8.2, on: "set", to: [0, 0.86, 0.46] },
+          { at: 8.5, on: "set", to: [0, 0.82, 0.46] },
+          { at: 9, ...BOX_UP },
+        ],
+      },
+      leftBehind: {
+        parts: HIS_THINGS,
+        keys: [
+          { at: 1, on: "set", to: [0, 0, 0.52] },
+          { at: 7.2, on: "set", to: [0, 0, 0.52], size: [0, 0, 0], by: "jump" },
+        ],
+      },
+    },
+  },
+  // He packs his pillow. He takes it out again and holds it. Then he packs it, and closes the box.
+  hugPillow: {
+    during: "movingOut",
+    spots: ["packBedroom"],
+    seconds: 9.6,
+    clip: "hugPillow",
+    holds: [],
+    faces: [
+      { at: 2.05, face: "asleep" },
+      { at: 4.45, face: "bored" },
+      { at: 5.2, face: "asleep" },
+      { at: 6.1, face: "bored" },
+    ],
+    things: {
+      box: {
+        parts: SHUT_BOX,
+        keys: [
+          { at: 0, ...BOX_UP },
+          { at: 0.2, on: "set", to: [0, 0.74, 0.46] },
+          { at: 0.45, on: "set", to: [0, 0.5, 0.52], by: "evenly" },
+          { at: 0.8, on: "set", to: BOX_DOWN },
+          { at: 1.02, on: "set", to: BOX_DOWN, size: [0, 0, 0], by: "jump" },
+          { at: 7.6, on: "set", to: BOX_DOWN, by: "jump" },
+          { at: 7.95, on: "set", to: BOX_DOWN },
+          { at: 8.3, on: "set", to: [0, 0.5, 0.5] },
+          { at: 8.75, on: "set", to: [0, 0.86, 0.46] },
+          { at: 9.1, on: "set", to: [0, 0.82, 0.46] },
+          { at: 9.6, ...BOX_UP },
+        ],
+      },
+      openBox: {
+        parts: OPEN_BOX,
+        keys: [
+          { at: 1.02, on: "set", to: BOX_DOWN },
+          { at: 7.6, on: "set", to: BOX_DOWN, size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      pillow: {
+        parts: HIS_PILLOW,
+        keys: [
+          { at: 1.02, on: "set", to: [0, 0.2, 0.52] },
+          { at: 1.45, on: "set", to: [0, 0.2, 0.52] },
+          { at: 1.6, on: "set", to: [0, 0.34, 0.5], turn: [10, 0, 0] },
+          { at: 1.95, on: "set", to: [0, 0.82, 0.44], turn: [60, 0, 0] },
+          { at: 2.3, on: "set", to: [-0.118, 0.859, 0.281], turn: [83.9, 4.9, 10.6] },
+          { at: 2.6, on: "set", to: [-0.05, 0.855, 0.29], turn: [84.9, -1.1, 9.9] },
+          { at: 2.9, on: "set", to: [0.017, 0.848, 0.3], turn: [86, -7, 9.3] },
+          { at: 3.2, on: "set", to: [-0.05, 0.85, 0.295], turn: [85.9, -1.1, 9.9] },
+          { at: 3.5, on: "set", to: [-0.118, 0.849, 0.29], turn: [85.9, 4.9, 10.6] },
+          { at: 3.8, on: "set", to: [-0.051, 0.852, 0.293], turn: [85.5, -1.1, 10] },
+          { at: 4.1, on: "set", to: [0.017, 0.848, 0.3], turn: [86, -7, 9.3] },
+          { at: 4.4, on: "set", to: [-0.002, 0.83, 0.321], turn: [91.2, -1.2, 3.2] },
+          { at: 4.55, on: "set", to: [0, 0.78, 0.44], turn: [70, 0, 0] },
+          { at: 5, on: "set", to: [0, 0.77, 0.44], turn: [70, 0, 0] },
+          { at: 5.3, on: "set", to: [-0.081, 0.837, 0.311], turn: [90.1, 3.9, 8.1] },
+          { at: 5.6, on: "set", to: [-0.084, 0.838, 0.31], turn: [90, 4.1, 8.5] },
+          { at: 5.95, on: "set", to: [-0.083, 0.832, 0.312], turn: [90.6, 4.1, 8.3] },
+          { at: 6.2, on: "set", to: [0, 0.66, 0.5], turn: [60, 0, 0] },
+          { at: 6.6, on: "set", to: [0, 0.22, 0.52] },
+          { at: 7.6, on: "set", to: [0, 0.2, 0.52], size: [0, 0, 0], by: "jump" },
+        ],
+      },
+    },
+  },
+  // His best side, held, and held. He hadn't pressed the button.
+  holdPose: {
+    during: "filmContent",
+    spots: ["deskStool"],
+    seconds: 8.2,
+    clip: "holdPose",
+    off: { reaction: "cameraLight", from: 0, to: 5.42 },
+    faces: [
+      { at: 0.7, face: "smug" },
+      { at: 3.3, face: "bored" },
+      { at: 4.35, face: "guilty" },
+      { at: 5.9, face: "bored" },
+      { at: 6.8, face: "smug" },
+    ],
+  },
+  // A hello so big that it knocks the ring light round: now it lights us, and he has to turn it back.
+  knockRing: {
+    during: "filmContent",
+    spots: ["deskStool"],
+    seconds: 7.8,
+    clip: "knockRing",
+    turns: {
+      piece: "ringLight.ring",
+      keys: [
+        [0.86, 0],
+        [1.25, 155],
+        [1.6, 110],
+        [1.9, 126],
+        [4.2, 126],
+        [4.65, 70],
+        [4.85, 62],
+        [5.45, 0],
+      ],
+    },
+    faces: [
+      { at: 0.8, face: "excited" },
+      { at: 2.7, face: "guilty" },
+      { at: 6.4, face: "smug" },
+    ],
+  },
+  // He practises being surprised: once, again but more, and again but far too much.
+  practiseSurprise: {
+    during: "filmContent",
+    spots: ["livingFilm"],
+    seconds: 7.8,
+    clip: "practiseSurprise",
+    faces: [
+      { at: 0.5, face: "excited" },
+      { at: 1.2, face: "bored" },
+      { at: 2.05, face: "excited" },
+      { at: 3.05, face: "bored" },
+      { at: 3.95, face: "excited" },
+      { at: 4.5, face: "guilty" },
+      { at: 5.7, face: "smug" },
+    ],
+  },
+  // He blows the camera a kiss. Then he hears himself. Cut that.
+  kissCut: {
+    during: "filmContent",
+    spots: ["livingFilm"],
+    seconds: 6.8,
+    clip: "kissCut",
+    faces: [
+      { at: 0.5, face: "smug" },
+      { at: 2.35, face: "guilty" },
+    ],
+    things: {
+      heart: {
+        parts: KISS_HEART,
+        keys: [
+          { at: 0.9, on: "left", to: [0, 0.05, 0.06], size: [0, 0, 0] },
+          { at: 1.2, on: "left", to: [0, 0.12, 0.08], size: [1.3, 1.3, 1.3], by: "up" },
+          { at: 1.7, on: "set", to: [0.1, 1.58, 0.5], turn: [0, 0, 14], size: [1.5, 1.5, 1.5] },
+          { at: 2.1, on: "set", to: [0.02, 1.64, 0.5], turn: [0, 0, -10], size: [1.5, 1.5, 1.5] },
+          { at: 2.4, on: "set", to: [0.04, 1.62, 0.5], turn: [0, 0, 0], size: [1.5, 1.5, 1.5] },
+          { at: 2.9, on: "set", to: [0.16, 0.05, 0.62], turn: [0, 0, 70], size: [1.3, 1.3, 1.3], by: "down" },
+          { at: 3.3, on: "set", to: [0.16, 0.04, 0.62], turn: [0, 0, 70], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+};
 
 /**
  * Where a thing in one of her gags is at one moment, as `CloudKey` says, but
@@ -7813,6 +8342,20 @@ const CHARACTERS = {
         pushPile: "stand",
         rideTrolley: "stand",
         pushInCircles: "stand",
+        // Gags at his desk, filming, cleaning, in the shower, and packing.
+        mopDance: "stand",
+        rugSweep: "stand",
+        mopGuitar: "stand",
+        holdPose: "sit",
+        knockRing: "sit",
+        practiseSurprise: "stand",
+        kissCut: "stand",
+        headOnKeys: "sit",
+        concertPianist: "sit",
+        singInShower: "stand",
+        foamStyles: "stand",
+        bottomStays: "stand",
+        hugPillow: "stand",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -7904,6 +8447,20 @@ const CHARACTERS = {
         pushPile: "pushPile",
         rideTrolley: "rideTrolley",
         pushInCircles: "pushInCircles",
+        // Gags at his desk, filming, cleaning, in the shower, and packing.
+        mopDance: "mopDance",
+        rugSweep: "rugSweep",
+        mopGuitar: "mopGuitar",
+        holdPose: "holdPose",
+        knockRing: "knockRing",
+        practiseSurprise: "practiseSurprise",
+        kissCut: "kissCut",
+        headOnKeys: "headOnKeys",
+        concertPianist: "concertPianist",
+        singInShower: "singInShower",
+        foamStyles: "foamStyles",
+        bottomStays: "bottomStays",
+        hugPillow: "hugPillow",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

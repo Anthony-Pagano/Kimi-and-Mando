@@ -273,6 +273,9 @@ const MEANT_TO: Readonly<Record<string, number>> = {
   "stove stir: chopsticks in stove": 0.035,
   // Pressed into the rug.
   "cleanLiving mop: mop in rug": 0.02,
+  "cleanLiving mopDance: mop in rug": 0.02,
+  "cleanLiving rugSweep: mop in rug": 0.02,
+  "cleanLiving mopGuitar: mop in rug": 0.02,
   // He has fallen over on this arm, into the soft seat.
   "couch raceFall: right arm in couch": 0.07,
 };
@@ -283,5 +286,5 @@ describe("his arms and what he holds", () => {
       .filter(([what, depth]) => depth > (MEANT_TO[what] ?? TOUCHING))
       .map(([what, depth]) => `${what}, ${(depth * 100).toFixed(1)} cm`);
     expect(tooDeep).toEqual([]);
-  }, 60_000);
+  }, 300_000);
 });

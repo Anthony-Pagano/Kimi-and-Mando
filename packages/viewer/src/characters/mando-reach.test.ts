@@ -57,6 +57,13 @@ function everyScene(): Scene[] {
       }
     }
   }
+  // How he takes the news of a post, his phone still in his claws as he held it to post or to read his numbers. Nothing in the look table plays these yet.
+  for (const { spot, clip } of [...found.values()]) {
+    const { postContent, checkFollowerStats } = characters.mando.looks;
+    const phone = clip === "phoneUp" ? postContent.phone : clip === "phoneClose" ? checkFollowerStats.phone : undefined;
+    if (!phone) continue;
+    for (const news of ["cheer", "slump"] as const) found.set(`${news} ${spot} ${clip}`, { spot, clip: news, holds: [phone] });
+  }
   return [...found.values()];
 }
 

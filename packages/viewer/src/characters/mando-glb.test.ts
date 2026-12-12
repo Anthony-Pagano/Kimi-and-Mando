@@ -225,7 +225,8 @@ describe("the Blender Mando file", () => {
   it("sits with the underside of his shorts at sitBottom, so he rests on the seat", () => {
     // What rests on the seat: his hips and thighs (shins and feet hang over the edge).
     for (const clip of CLIP_NAMES.filter((name) => mando.clips.poses[name] === "sit")) {
-      pose(model, clip, 0.3);
+      // Cheering, he bounces on his seat: he's down on it at the start.
+      pose(model, clip, clip === "cheer" ? 0 : 0.3);
       const seated = boxOf(model, (bone) => bone === "Hips" || bone.endsWith("UpLeg"));
       expect(seated.min.y, clip).toBeCloseTo(mando.sitBottom, 2);
     }
@@ -655,5 +656,35 @@ describe("what his clips do", () => {
       act("phoneClose", seconds, [looks.checkFollowerStats.phone!]);
       expect(gapTo(mouth(), partsOf("phone")), `at ${seconds}`).toBeGreaterThan(0.12);
     }
+  });
+
+  it("cheers with his phone punched up and his chin high, and slumps with it in his lap and his head down, shaking it", () => {
+    const held = [looks.postContent.phone!];
+    const phone = (): Vector3 => partsOf("phone")[0]!.getWorldPosition(new Vector3());
+    // Up three times, and down between.
+    const [up, down] = [[0.42, 0.9, 1.34], [0.2, 0.68, 1.14]].map((times) =>
+      times.map((seconds) => {
+        act("cheer", seconds, held);
+        return { phone: phone(), mouth: mouth().y };
+      }),
+    );
+    for (const high of up!) {
+      for (const low of down!) expect(high.phone.y).toBeGreaterThan(low.phone.y + 0.12);
+      // Out at his right, so it isn't in front of his face.
+      expect(high.phone.x).toBeLessThan(-0.45);
+    }
+    // Low by the time the reaction's short stop is half over, and still low at the end of it.
+    for (const seconds of [0.85, 1.6, 2.5]) {
+      act("slump", seconds, held);
+      expect(phone().y, `at ${seconds}`).toBeLessThan(0.75);
+      expect(grip("Left").y, `at ${seconds}`).toBeLessThan(0.65);
+      expect(mouth().y, `at ${seconds}`).toBeLessThan(up![0]!.mouth - 0.1);
+    }
+    const turns = [1.25, 1.65, 2.05].map((seconds) => {
+      act("slump", seconds, held);
+      return mouth().x;
+    });
+    expect(turns[1]! - turns[0]!).toBeGreaterThan(0.05);
+    expect(turns[1]! - turns[2]!).toBeGreaterThan(0.05);
   });
 });

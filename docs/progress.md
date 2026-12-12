@@ -273,6 +273,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Known: a burst is small from the audience's camera: its colour and shape read, not how many there are.
   - Kimi keeps out from in front of his face as he walks and gets onto things. A test measures it from where the camera starts, for walks all over the home.
   - He keeps more room from what he walks past: an arm goes over 5 cm into something for 2% of his walking, down from 11%. The mop he carries stays just off the floor, its pole in his claws.
+  - A cheer and a slump for how a post did are in his model, tested at every place he uses his phone, but nothing plays them yet: they wait for the pops and the short stop after a post.
   - Known: on the stools his back is to the audience for about half a second. Where he steps up to the stove or the sink, or sets off from there, an arm still swings into the island for a moment.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.

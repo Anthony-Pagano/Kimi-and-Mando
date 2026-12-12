@@ -2007,8 +2007,8 @@ const BEACH = {
   ],
   /** That size: this share of the window's width, or of the sky's height if that's less. The boat is `boat` of it long. */
   islandSize: { width: 0.09, height: 0.6, boat: 0.36 },
-  /** The little boat: where it is as the page opens, as a share of the way across, the seconds it takes to cross, and how it bobs, in CSS pixels and seconds. */
-  boat: { at: 0.155, seconds: 1500, bob: 0.6, bobSeconds: 6 },
+  /** The little boat: where it is as the page opens, as a share of the way across, how far under the skyline it sails, as a share of how long it is (so far that its sail is never in front of the sun as that goes down), the seconds it takes to cross, and how it bobs, in CSS pixels and seconds. */
+  boat: { at: 0.06, under: 1.2, seconds: 1500, bob: 0.6, bobSeconds: 6 },
   /** One line of foam comes and goes on the sand: how far, as a share of the home's height, and in how many seconds. */
   foam: { far: 0.007, seconds: 14 },
   /**
@@ -2086,8 +2086,8 @@ const DAY = {
 } satisfies LightLook;
 const DAWN: LightLook = { beach: BEACH_DAWN, sky: "#FFEBE2", ground: "#D0BAC2", soft: 1.2, main: "#FFCFAE", strength: 1.7, from: [-10, 7, 5], lamps: 0, window: "#FFD3C4" };
 const EVENING: LightLook = { beach: BEACH_EVENING, sky: "#FFE2CC", ground: "#CDADA6", soft: 1.15, main: "#FFB278", strength: 1.8, from: [-10, 6, 6], lamps: 0.6, window: "#FFB78A" };
-/** Bright enough to read his face by: in a darker night, it was lost. */
-const NIGHT: LightLook = { beach: BEACH_NIGHT, sky: "#BDC8F4", ground: "#857DA6", soft: 1.22, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
+/** Bright enough to read his face by: in a darker night, it was lost. Warm from below, or his brown fur goes as black as the patches round his eyes. */
+const NIGHT: LightLook = { beach: BEACH_NIGHT, sky: "#BDC8F4", ground: "#B79FA0", soft: 1.45, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
 
 /**
  * The light through the day, from the shown game time: which look it has at
@@ -6617,12 +6617,14 @@ const CLOUD = {
     /**
      * The corners with his needs (left), and with his followers, coins and
      * rent (right, with room for big numbers): how wide each is, and how far
-     * down it goes. They're smaller in a window under `narrow` (ui/ui.css).
+     * down it goes. They're smaller in a window less wide than `narrow`, or
+     * less tall than `low` (a phone on its side), as in ui/ui.css.
      */
     corners: {
       wide: { needs: { width: 298, foot: 100 }, counts: { width: 248, foot: 134 } },
       small: { needs: { width: 164, foot: 80 }, counts: { width: 202, foot: 136 } },
       narrow: 704,
+      low: 416,
     },
     /**
      * What may not be under them: how far out it reaches to the left or
@@ -11788,12 +11790,21 @@ export const VISUALS = {
     gagWait: 60,
   },
 
+  /** On a touch screen each small button can be touched this far across and down, in CSS pixels, though it looks no bigger and takes no more room (ui/ui.css). */
+  touch: 44,
+
   orbit: {
     /** Closest and farthest zoom, from the target. */
     minDistance: 4,
     maxDistance: 35,
     /** Steepest the camera can tilt down from straight above. Under 90° keeps it above the floor. */
     maxPolarAngle: degrees(80),
+    /** How far it turns to the left and to the right, counted from straight in front of the back wall (it starts at 36°): never round behind the back or the left wall, which would hide him. */
+    turns: { from: degrees(-10), to: degrees(100) },
+    /** The point it turns round stays this near to the middle of the home, in metres, wherever someone zooms or slides to: the home never goes out of the picture. */
+    reach: 6,
+    /** In a window lower than this many CSS pixels, a drag or a swipe turns it just as far as it would in one this tall. Without it, a short swipe on a phone held sideways went half way round. */
+    steadyUnder: 810,
     /** Glide after letting go: lower = longer glide. */
     dampingFactor: 0.08,
   },
@@ -11817,8 +11828,8 @@ export const VISUALS = {
     crossing: 2.5,
     /** Seconds the camera takes to glide there, to the next room, or back. */
     glideSeconds: 1.4,
-    /** Nearer than this to what it looks at, the camera counts as close up already, in metres. */
-    closeUp: 12,
+    /** The page opens with it on in a window taller than it's wide and narrower than this many CSS pixels: a phone held upright. He's about 35 pixels tall in the whole home there. */
+    opensUnder: 600,
   },
 
   apartment: {

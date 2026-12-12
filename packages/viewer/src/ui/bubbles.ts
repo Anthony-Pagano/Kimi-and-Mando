@@ -333,7 +333,7 @@ export function createBubbles(
     },
     fit(camera, window) {
       const { headHalf } = visuals.bubbles;
-      const { needs, counts } = topCorners(window.width, visuals);
+      const { needs, counts } = topCorners(window.width, window.height, visuals);
       const corners = [
         { left: 0, right: needs.width, foot: needs.foot },
         { left: window.width - counts.width, right: window.width, foot: counts.foot },

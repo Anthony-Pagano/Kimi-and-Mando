@@ -17,8 +17,8 @@ import { createLookBack } from "./data/look-back";
 import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
 import { createBeach } from "./scene/beach";
-import { createCloserView } from "./scene/closer-view";
-import { createOrbit } from "./scene/orbit";
+import { createCloserView, opensClose } from "./scene/closer-view";
+import { createOrbit, fitOrbit } from "./scene/orbit";
 import { createNeonSign } from "./scene/neon-sign";
 import { createStage } from "./scene/create-stage";
 import { createDaylight } from "./scene/daylight";
@@ -96,6 +96,8 @@ const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
 const closerView = createCloserView(controls, stage.camera, VISUALS);
 container.appendChild(createCloserButton(closerView, document));
+// On a phone held upright it's on from the start (its button shows the whole home), but not for someone who asked for less motion: it goes from room to room with him.
+if (opensClose(container.clientWidth, container.clientHeight, VISUALS) && !calm()) closerView.toggle();
 // Who they are, for someone here for the first time. (Just asking for the browser's storage fails if it's blocked.)
 addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen, beside: [createHistoryButton(panel, document)] });
 
@@ -106,6 +108,7 @@ function fitToWindow(): void {
   renderer.setSize(container.clientWidth, container.clientHeight);
   bubbleLayer.setSize(container.clientWidth, container.clientHeight);
   fitCamera(stage.camera, container.clientWidth, container.clientHeight, VISUALS);
+  fitOrbit(controls, container.clientHeight, VISUALS);
 }
 // The furniture has been measured by all who need to.
 joinStill(apartment, VISUALS);

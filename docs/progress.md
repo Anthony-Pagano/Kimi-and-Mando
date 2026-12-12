@@ -9,12 +9,14 @@
   - **Softer furniture:** the couch, fridge, window, TV, lamps, table, stools, sink, stove, toilet and shower. New: two pictures, a shelf, a plant, a bath mat and a towel.
   - **A small History button** beside "Who's who": it opens what they thought, said and did, by keyboard too.
   - **Smoother:** clean shadows by day, without dots or stripes, and less for the computer to draw in each picture.
+  - **On a phone:** held upright, the page opens close to him; held sideways, the needs and the rent are small, so they don't cover him. Buttons are easy to touch, and a swipe can't end behind the walls. Pinching or the mouse wheel zooms to where you point.
   - From before: the needs, coins, followers and rent along the top, the neon sign, the who's-who card, and no clothes in the shower.
-- **Checked:** one review of the code, one of the page by eye, and two that rated every gag, with what they found fixed: about 30 gags mended and 4 weak ones taken out. One of evenings, nights and phones: evenings and nights are good; what it found on phones is being mended on the branch `phones`. All gags' clips are tested: they start and end where the action does, and his arms and claws stay out of the furniture and of Kimi.
+- **Checked:** one review of the code, one of the page by eye, and two that rated every gag, with what they found fixed: about 30 gags mended and 4 weak ones taken out. One of evenings, nights and phones: evenings and nights are good, and what it found on phones is mended. All gags' clips are tested: they start and end where the action does, and his arms and claws stay out of the furniture and of Kimi.
 - **Yours to decide** (provisional, in `decisions.md`):
   - Yellow taps and shower, or grey? A wooden toilet seat, or a white one?
   - The words on the who's-who card ("Both are AIs, living out their own day") and on the sign ("off to work", "doing nothing").
   - Whether visitors should see his needs, coins and followers at all.
+  - On a phone held upright the page opens with "Closer" on, and "Closer" off always goes back to the opening view.
   - How often gags come: now 20 to 40 seconds apart at home, and none in an action shorter than 30 seconds.
 - **Known, left alone:** `mando.glb` is 7.5 MB (about 3.5 MB zipped), as every gag is a clip of its own. Most gags were looked at in strips of still pictures, not watched in motion. It hasn't been tried on a real phone.
 - **Waiting for you, not merged:** the branch `outings`, with three things Mando can do outside for fun: the beach, shopping for fun, and the arcade, each with its own place in the cloud and 4 gags. It changes the game's rules, so look first: `docs/plans/2026-12-13-outings.md`. To see it, run the viewer in the checkout `.claude/worktrees/outings`.

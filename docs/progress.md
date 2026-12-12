@@ -1,5 +1,30 @@
 # Progress
 
+## The 3D viewer's actions (2026-12-12, the afternoon and evening): start here
+
+- **Done and merged into `main`** (fast-forward only, nothing pushed, each batch reviewed first). Each round: find what doesn't read, write the spec, build it, review it. The details are in the Frontend section, rounds 4 to 6.
+  - Every action has its own movement and things in hand, and the room answers: night and day, mess, the TV, steam, what Kimi prepped.
+  - The two of them look at each other, answer each other, and meet at the front door.
+- **Can people tell what they're doing?** Three blind tests, each with a new person, from strips of four pictures, with no labels. The bar was 90% for each, and every close-up of his four phone actions right.
+
+  | Test | Mando | Kimi | Phone close-ups |
+  | --- | --- | --- | --- |
+  | 1 | 34 of 37 (92%) | 23 of 27 (85%) | 3 of 4 |
+  | 2 | 35 of 37 (95%) | 26 of 27 (96%) | 3 of 4 |
+  | 3, his phone actions and a few others | 12 of 12 | not tested | 4 of 4 |
+
+  In test 3, two of the twelve were guesses: posting a video in the bedroom, and watching TV with the TV outside the picture.
+- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. `?stats` shows his numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted`, then `?live&controls`.
+- **Yours to confirm** (provisional, in `decisions.md`): the new layout and camera; his walking speed (1 m/s, up to 1.4 in a hurry); the time of day, with the lamps and the window; one bubble at a time; the work clothes and Kimi's hellos at the door.
+- **Ideas that need your say**, not built:
+  - a quiet line with the time and what he's doing ("19:10, watching TV");
+  - a sign on the door while he's out ("At work, back at 17:20"): in fast-forward he was out in 29 of 48 looks;
+  - a card saying who's who, for a first visit;
+  - a livelier first minute;
+  - whether he should shower without his clothes.
+- **Known, left alone:** an arm goes into the counter at the stove and the sink; the cheer looks much like waiting; his blanket is a stiff hump; as he calls, his phone looks stuck to his cheek; his phone is a different shape for the chart, for posting and for scrolling; he holds his screen to the audience, where he couldn't see it himself.
+- **Not checked:** a real graphics card, a real phone, or a live day with the AI. No AI money was spent on this.
+
 ## While you were away (autonomous run, brief: `plans/autonomous-run.md`)
 
 - **Done and merged into `main`** (fast-forward only, nothing pushed; each step reviewed by a fresh reviewer, its Critical and Important findings fixed test-first):
@@ -226,7 +251,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 
 - Actions, milestone 1b, after its review (2026-12-12): lights that are off no longer cost drawing time, and the first use of one no longer freezes the picture (the page starts slower instead); the TV repaints 18 times a second, not every frame; starting something else drops his trip to the fridge; the fridge is empty when there are no meals; steam is soft puffs, not see-through balls.
 
-- Looks, round 2, part one: staging (2026-12-12, waiting for review). Specs: `plans/2026-12-12-viewer-looks-mando.md` (section A) and `plans/2026-12-12-viewer-looks-kimi.md` (item 1).
+- Looks, round 2, part one: staging (2026-12-12, reviewed and merged). Specs: `plans/2026-12-12-viewer-looks-mando.md` (section A) and `plans/2026-12-12-viewer-looks-kimi.md` (item 1).
   - New furniture layout, spots and starting camera, so his face shows at everything he does but the stop at the fridge. Provisional: `decisions.md` lists every old value and where we left the spec.
   - Kimi stays to the right of his head on screen. Bubbles stay inside the window. He walks round open doors.
   - What he holds is bigger, and the steam, bubbles, "Z"s, laptop and ring light are tuned from the new camera.
@@ -236,7 +261,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 
 - After the layout's review (2026-12-12): the whole home fits a window of any shape; the page opens faster (it gets the lights ready by drawing one dot instead of whole pictures); long thoughts stay clear of their cloud's round edge.
 
-- Looks, round 2, part two: Mando's clips (2026-12-12, waiting for review). Spec: `plans/2026-12-12-viewer-looks-mando.md`, sections B and C.
+- Looks, round 2, part two: Mando's clips (2026-12-12, reviewed and merged). Spec: `plans/2026-12-12-viewer-looks-mando.md`, sections B and C.
   - New movements, so each action is told apart: he stirs, scrubs, lathers up, mops, carries boxes (on the way to the door too), eats with a fork or chopsticks, games, types, films at the desk or with his phone held out, and searches.
   - Four ways with his phone (slumped scrolling, punching it up when a post is sent, peering at the numbers, at his ear to order), its edge shining in a colour for each.
   - Asleep: eyes shut whatever his mood, slow breathing, and a blanket for a night's sleep but not for a nap.
@@ -245,7 +270,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Polish: the blanket follows his belly and feet, with its top folded over; his breathing shows, with or without it; talking while standing has three clear poses; he searches with a slow look each way, hands on hips; his nose stays clear of his phone; with nothing to do he shifts his weight and scratches his belly.
   - After the clips' review: his hands keep out of Kimi's place, the furniture and the walls, checked at every place he does each thing (`src/characters/mando-reach.test.ts`); watching TV, he taps a foot, tips his head and scratches his belly.
 
-- Looks, round 2: Kimi (2026-12-12, waiting for review). Spec: `plans/2026-12-12-viewer-looks-kimi.md`; where we left it is in `decisions.md`.
+- Looks, round 2: Kimi (2026-12-12, reviewed and merged). Spec: `plans/2026-12-12-viewer-looks-kimi.md`; where we left it is in `decisions.md`.
   - All 14 of her actions look different. The four ways she talks to him differ in height, in which way she's turned, and by hearts or a grey cloud. The rest have her at work: writing with a pencil, fussing round the ring light until it flickers on, prepping a meal between the fridge and the island, carrying his clothes to the door, tidying low over the floor with a cloth in every room, and carrying off his phone or the controller.
   - How she moves for each is a gesture in the config (`KIMI_GESTURES`: how she's held, plus moves that repeat), added to her usual hovering by `src/characters/kimi-gestures.ts`. An action is a list of parts with a place each (`KIMI_LOOKS`); the next part waits until she has got to this one's place, so nothing is skipped at a fast speed.
   - What her work leaves (note card, plan sheet, idea square, work clothes, the ring light's soft glow) shows only while the state says so. A phone or controller she hides is in one place at a time: where it lay, under her, or hidden.
@@ -256,7 +281,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - No new lights. Tests check the order of every action's parts, that nothing shows twice, and that the audience can see her at every spot.
   - Known: her face is too small to read from the audience's camera, so only her shape and place tell her talks apart. If he's in the way of the fridge's door it stays shut, and she reaches at a shut fridge.
 
-- Looks, round 4: how he gets from one thing to the next, and his moving boxes (2026-12-12, waiting for review). Spec: `plans/2026-12-12-viewer-room-and-flow.md`, part 1 and 2.2.
+- Looks, round 4: how he gets from one thing to the next, and his moving boxes (2026-12-12, reviewed and merged). Spec: `plans/2026-12-12-viewer-room-and-flow.md`, part 1 and 2.2.
   - His feet stand still on the floor as he walks: over the whole made-up day, the standing foot moves at 0.14 m/s (middle value), down from 0.53. He's on the move for 173 s of it, down from 199.
   - He hops on and off everything he sits or lies on (`src/characters/mando-moves.ts`), and finishes a hop before he goes anywhere else. Tests walk him between every two spots: he's never inside the couch or bed at floor height, and never moves in jumps.
   - He takes things with him: his food from the fridge, the mop from room to room, the controller from the table. Moving out, each box lands on a pile by the front door.
@@ -273,23 +298,23 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - He reacts to his news in fast-forward too: he sits down first, then bursts and cheers or slumps, then goes on.
   - The closer view follows him from room to room as he walks in. He talks with empty hands, and his noodle cup is big enough to see.
   - Known: on the stools his back is to the audience for about half a second. Where he steps up to the stove or the sink, or sets off from there, an arm still swings into the island for a moment.
-- Looks, round 4: the room (2026-12-12, waiting for review).
+- Looks, round 4: the room (2026-12-12, reviewed and merged).
   - The room remembers: up to eight heaps of mess, by the world's mess number and off every way he walks, and the meals Kimi prepped, in the fridge.
   - Night, dawn, day and evening, by the shown game time (`src/scene/daylight.ts`), with three lamps and a window. The studio page takes `time=22:00`.
   - His phone bursts with hearts, arrows or a grey puff when his followers answer (`src/characters/event-pops.ts`), and he stays to see it. The made-up day has him check his stats at 21:20. The studio page takes `pop=viral` (or decent, flop, gained, noGain).
   - Small fixes: half as many dish bubbles, away from his face and the plate; Kimi's cloth right under her as she cleans.
   - Known: a burst is small from the audience's camera: its colour and shape read, not how many there are.
-- Round 5, the words (2026-12-12, waiting for review).
+- Round 5, the words (2026-12-12, reviewed and merged).
   - One bubble at a time: the thought, then the line once he's where he says it, then a "…" puff that fades after 3 s (`src/ui/bubbles.ts`). A puff is on screen in 12% of the made-up day, down from 94%. Both show together only when time runs too fast for one after the other.
   - A line nobody heard says why, and a refused turn shows the world's reason under his thought.
   - The home is empty until the first update arrives. The pointer shows that a character can be clicked.
   - The change to when bubbles show is provisional: the old way is written down in `docs/decisions.md`.
-- Round 5, the goodbye and the hello at the front door (2026-12-12, waiting for review).
+- Round 5, the goodbye and the hello at the front door (2026-12-12, reviewed and merged).
   - He stops for the work clothes Kimi laid out and carries them out (`viaFor` in his looks). The made-up day gives his shift 14 s more for it.
   - Kimi sees him off, and is there when he's back, if she has nothing of her own to do (`door` in her config, `src/characters/kimi-flight.ts`).
   - In the made-up day she has done tidying at 12:30 and waits for him at the door, so the page without a live world shows the hello.
 
-- Round 6, Kimi and the room (2026-12-12, waiting for review).
+- Round 6, Kimi and the room (2026-12-12, reviewed and merged).
   - Kimi's plan is a white sheet with blue lines and her video idea a yellow square, so the two are told apart from the camera's first place. The wall lamp is a lamp on an arm.
   - A huff for the guilt trip, and calmer smoke for her frustrated mood.
   - The light goes over to a jumped time in about two seconds.
@@ -298,9 +323,9 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Her three hellos at the front door are told apart from afar, and she's there in time, also after a pause.
   - She no longer gets stuck on her way (by the bathroom basin, or the fridge's open door). If she ever makes no headway for 2 s, she goes over everything instead.
   - Her list of his failures comes out only once she's beside him, and is put away as he walks off.
-  - After the last blind test (23 of Kimi's 27 pictures named, the bar is 90%): a list of red crosses for his failures, a play sign on her video idea, and wings and lines by her snout that show her talking. She also has hold of what she hides, and her pencil is beside her. Still to do: test the changed pictures again with a fresh person.
+  - After the last blind test (23 of Kimi's 27 pictures named, the bar is 90%): a list of red crosses for his failures, a play sign on her video idea, and wings and lines by her snout that show her talking. She also has hold of what she hides, and her pencil is beside her. A fresh person then named 26 of 27.
 
-- After the last blind test (34 of Mando's 37 pictures named, 92%), its three misses (2026-12-12, waiting for the next test).
+- After the last blind test (34 of Mando's 37 pictures named, 92%), its three misses (2026-12-12, tested again since: see the top of this file).
   - His follower numbers are a bar chart on his phone that the audience can see, and he counts along it.
   - Ordering takeout is a call: the phone flat on his ear, a menu in his other claws.
   - Instant noodles have their own pot, and the open cup stands beside the ring.
@@ -308,7 +333,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - He answers the line he hears, and the closer view goes past a room he only cuts the corner of.
   - When he has lost followers, the chart on his phone turns red and falls.
 
-**Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
+**Next:** your call, from the ideas at the top of this file. All the milestones in `plans/2026-12-12-viewer-actions-design.md` are built. Mixamo isn't needed: both characters were made and animated without it.
 
 **Open (viewer):**
 

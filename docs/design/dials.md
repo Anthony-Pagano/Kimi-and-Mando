@@ -41,3 +41,5 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Instant noodles | Free, 10 minutes, +20 hunger, when the fridge is empty and he's under 8 coins | The food floor |
 | Catching Kimi | 60% when searching, 30% by chance | How risky hiding things is |
 | Starting values | See premise-and-world.md | Where a new game begins |
+| Video length | 1 to 12 shots, 5 to 60 seconds | How much he can put in one video |
+| Video words | Title and words on screen up to 60 characters each; caption up to 2,200 characters and 30 hashtags | What fits on screen, and Instagram's limits |

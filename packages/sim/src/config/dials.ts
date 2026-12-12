@@ -544,6 +544,21 @@ export const DIALS = {
   },
 
   // ---------------------------------------------------------------------------
+  // Mando's videos
+  // docs/design/instagram.md, "The shot list"
+  // ---------------------------------------------------------------------------
+  video: {
+    shots: { min: 1, max: 12 },
+    /** How long a finished video may be, in seconds. */
+    seconds: { min: 5, max: 60 },
+    titleMaxChars: 60,
+    onScreenMaxChars: 60,
+    /** Instagram's own limits. */
+    captionMaxChars: 2200,
+    maxHashtags: 30,
+  },
+
+  // ---------------------------------------------------------------------------
   // The viewer feed
   // docs/design/server-protocol.md
   // ---------------------------------------------------------------------------

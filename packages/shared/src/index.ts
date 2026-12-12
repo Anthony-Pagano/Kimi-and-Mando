@@ -2,4 +2,5 @@
 export * from "./agent-response";
 export * from "./moods";
 export * from "./protocol";
+export * from "./shot-list";
 export * from "./world";

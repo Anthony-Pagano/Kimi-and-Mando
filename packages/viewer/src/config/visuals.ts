@@ -2236,6 +2236,8 @@ export const CLIP_NAMES = [
   // His second helping of gags in the kitchen, and while he talks or searches.
   "forkOnNose",
   "sniffPlate",
+  "warmClaws",
+  "steamFluff",
   "tossDough",
   "spinDough",
   "throwDough",
@@ -2408,6 +2410,8 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   // His second helping of gags in the kitchen, and while he talks or searches.
   forkOnNose: DRAWN_STAND_INS.eat,
   sniffPlate: DRAWN_STAND_INS.eat,
+  warmClaws: DRAWN_STAND_INS.talk,
+  steamFluff: DRAWN_STAND_INS.talk,
   tossDough: DRAWN_STAND_INS.talk,
   spinDough: DRAWN_STAND_INS.talk,
   throwDough: DRAWN_STAND_INS.talk,
@@ -6592,6 +6596,56 @@ const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
 // moment of the gag's own clip, so change the two together. ("set" is the
 // floor under him, "right" and "left" his claws, "head" his neck.)
 
+/** The fire that flares up in his pan: round tongues, orange outside and yellow inside, from the middle of the pan up. */
+const FLARE: readonly Part[] = (
+  [
+    [0, 0.07, 0, 0.115, "#FF8A3D"],
+    [0.02, 0.17, 0, 0.085, "#FF8A3D"],
+    [-0.01, 0.26, 0, 0.055, "#FF8A3D"],
+    [0.005, 0.33, 0, 0.028, "#FF8A3D"],
+    [-0.09, 0.15, 0.01, 0.045, "#FF8A3D"],
+    [-0.1, 0.21, 0.01, 0.024, "#FF8A3D"],
+    [0.095, 0.13, 0.01, 0.042, "#FF8A3D"],
+    [0.11, 0.19, 0.01, 0.022, "#FF8A3D"],
+    [0.01, 0.06, 0.055, 0.08, "#FFD45C"],
+    [0.015, 0.14, 0.045, 0.055, "#FFD45C"],
+    [0.005, 0.2, 0.035, 0.03, "#FFD45C"],
+  ] as const
+).map(([x, y, z, radius, color]): Part => ({ shape: "sphere", radius, stretch: [1, 1.25, 1], at: [x, y, z], color, glow: color }));
+/** It burns from one second of the gag to another: up with a whoosh, then flickering, then out. */
+const FLARES = { from: 0.5, to: 5.9, flicker: 0.13 };
+const IN_THE_PAN: Vec3 = [-0.2, 0.83, 0.42];
+const FLARE_KEYS: readonly CloudKey[] = [
+  { at: FLARES.from, on: "set", to: IN_THE_PAN, size: [0.2, 0, 0.2] },
+  { at: FLARES.from + 0.14, on: "set", to: IN_THE_PAN, size: [1.35, 1.9, 1.35], by: "evenly" },
+  { at: FLARES.from + 0.5, on: "set", to: IN_THE_PAN, size: [1.15, 1.3, 1.15] },
+  ...Array.from({ length: Math.round((FLARES.to - FLARES.from - 0.5) / FLARES.flicker) }, (_, index): CloudKey => {
+    const high = index % 2 ? 0.14 : -0.1;
+    return { at: FLARES.from + 0.5 + (index + 1) * FLARES.flicker, on: "set", to: IN_THE_PAN, turn: [0, (index * 47) % 60, index % 4 < 2 ? 5 : -5], size: [1 - high / 2, 0.85 + high, 1 - high / 2] };
+  }),
+  { at: FLARES.to + 0.3, on: "set", to: IN_THE_PAN, size: [0.5, 0.35, 0.5] },
+  { at: FLARES.to + 0.5, on: "set", to: IN_THE_PAN, size: [0, 0, 0] },
+];
+/** The spatula left standing in the pan. */
+const SPATULA_IN_PAN = { on: "set", to: vec3(-0.27, 0.93, 0.4), turn: vec3(-12, 0, 24) } as const;
+
+/** His fur on end: balls of it all over his head but for his face, measured from the middle of his head. */
+const FLUFFED: readonly Part[] = Array.from({ length: 46 }, (_, index) => {
+  // Evenly round a ball: each a bit further down, and a good way round from the last.
+  const up = 1 - ((index + 0.5) / 46) * 2;
+  const round = index * 2.4;
+  const out = Math.sqrt(1 - up * up);
+  return [out * Math.cos(round), up, out * Math.sin(round)] as const;
+})
+  .filter(([, up, front]) => front < 0.42 || up > 0.72)
+  .map(([x, y, z], index): Part => ({ shape: "sphere", radius: index % 3 ? 0.085 : 0.1, at: [x * 0.27, y * 0.27, z * 0.27], color: index % 4 ? MANDO_COLORS.fur : MANDO_COLORS.tuft }));
+const ROUND_HIS_HEAD: Vec3 = [0, 0.24, -0.01];
+const fluffed = (at: number, size: Vec3, by?: CloudKey["by"]): CloudKey => ({ at, on: "head", to: ROUND_HIS_HEAD, size, ...(by ? { by } : {}) });
+/** One cloud of steam. */
+const STEAM_PUFF: readonly Part[] = ([[0, 0, 0, 0.12], [0.11, 0.05, 0.02, 0.09], [-0.11, 0.04, 0.03, 0.095], [0.03, 0.12, 0, 0.09], [-0.05, 0.1, 0.06, 0.08]] as const).map(
+  ([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF", glow: "#8A8480" }),
+);
+
 const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
   // --- Eating from the fridge (at the table) ---
   // The fork stands on the end of his nose. Arms out! It stays up, it stays up… it doesn't. He just catches it, and shows us: ta-da.
@@ -6660,6 +6714,79 @@ const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 6.5, face: "smug" },
       { at: 7.5, face: "bored" },
     ],
+  },
+
+  // --- Cooking ---
+  // The pan flares up! He's in the air, arms over his head. He looks at the fire, at us, and… it's rather nice and warm.
+  warmsHisClaws: {
+    during: "cookMeal",
+    seconds: 8.4,
+    clip: "warmClaws",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.58, face: "excited" },
+      { at: 1.75, face: "smug" },
+      { at: 3.2, face: "asleep" },
+      { at: 6.25, face: "bored" },
+    ],
+    holds: [],
+    things: {
+      spatula: {
+        parts: PROPS.spatula.parts,
+        keys: [
+          { at: 0, ...STIRRING },
+          { at: 0.5, ...STIRRING },
+          { at: 0.7, ...SPATULA_IN_PAN },
+          { at: 7.6, ...SPATULA_IN_PAN },
+          { at: 7.75, ...STIRRING },
+        ],
+      },
+      flare: { parts: FLARE, keys: FLARE_KEYS },
+    },
+  },
+  // He leans in to smell it. Whoomph: steam. All his fur is on end. He pats it down, it's up again. A good shake does it.
+  steamsHisFur: {
+    during: "cookMeal",
+    seconds: 8.4,
+    clip: "steamFluff",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.9, face: "asleep" },
+      { at: 2, face: "excited" },
+      { at: 3, face: "bored" },
+      { at: 5.4, face: "asleep" },
+      { at: 6.3, face: "smug" },
+      { at: 7.6, face: "bored" },
+    ],
+    things: {
+      fluff: {
+        parts: FLUFFED,
+        keys: [
+          fluffed(2.1, [0.7, 0.7, 0.7], "jump"),
+          fluffed(2.3, [1.25, 1.25, 1.2], "up"),
+          fluffed(2.5, [1.05, 1.05, 1.05]),
+          // Flat under his claws, and up again.
+          ...[4, 4.6].flatMap((at) => [fluffed(at, [1.05, 1.05, 1.05]), fluffed(at + 0.15, [1.12, 0.8, 1.08], "evenly"), fluffed(at + 0.2, [1.12, 0.8, 1.08]), fluffed(at + 0.35, [1.04, 1.2, 1.06], "up"), fluffed(at + 0.5, [1.05, 1.05, 1.05])]),
+          fluffed(5.5, [1.05, 1.05, 1.05]),
+          fluffed(6.15, [0.7, 0.7, 0.7]),
+        ],
+      },
+      // Three clouds, one after the other, up past his face.
+      ...Object.fromEntries(
+        ([[1.9, -0.12, 1], [1.98, -0.26, 0.8], [2.08, -0.02, 0.85]] as const).map(([at, x, size], index) => [
+          `steam${index}`,
+          {
+            parts: STEAM_PUFF,
+            keys: [
+              { at, on: "set", to: IN_THE_PAN, size: [0.3, 0.3, 0.3] },
+              { at: at + 0.2, on: "set", to: [x, 1.2, 0.4], turn: [0, 40, 0], size: [size * 1.3, size * 1.3, size * 1.3], by: "up" },
+              { at: at + 0.55, on: "set", to: [x * 1.1, 1.5, 0.34], turn: [0, 90, 0], size: [size * 1.4, size * 1.4, size * 1.4], by: "evenly" },
+              { at: at + 1.3, on: "set", to: [x * 1.3, 2, 0.2], turn: [0, 160, 0], size: [0, 0, 0], by: "evenly" },
+            ] satisfies CloudKey[],
+          },
+        ]),
+      ),
+    },
   },
 };
 
@@ -7643,6 +7770,8 @@ const CHARACTERS = {
         // His second helping of gags in the kitchen, and while he talks or searches.
         forkOnNose: "sit",
         sniffPlate: "sit",
+        warmClaws: "stand",
+        steamFluff: "stand",
         tossDough: "stand",
         spinDough: "stand",
         throwDough: "stand",
@@ -7732,6 +7861,8 @@ const CHARACTERS = {
         // His second helping of gags in the kitchen, and while he talks or searches.
         forkOnNose: "forkOnNose",
         sniffPlate: "sniffPlate",
+        warmClaws: "warmClaws",
+        steamFluff: "steamFluff",
         tossDough: "tossDough",
         spinDough: "spinDough",
         throwDough: "throwDough",

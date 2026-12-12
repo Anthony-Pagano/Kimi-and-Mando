@@ -4,9 +4,9 @@
 // (art-style.md: "no sharp edges anywhere").
 
 import {
+  BufferAttribute,
   CapsuleGeometry,
   ExtrudeGeometry,
-  Float32BufferAttribute,
   Group,
   LatheGeometry,
   Mesh,
@@ -213,9 +213,12 @@ export function asOne<Holder extends Object3D>(group: Holder, visuals: Visuals, 
     for (const name of Object.keys(shape.attributes)) if (name !== "position" && name !== "normal" && name !== "color") shape.deleteAttribute(name);
     shape.applyMatrix4(toGroup.clone().multiply(part.matrixWorld));
     const { r, g, b } = (part.material as MeshStandardMaterial).color;
-    const count = shape.getAttribute("position").count;
-    // What was joined before has its colours already.
-    if (!shape.hasAttribute("color")) shape.setAttribute("color", new Float32BufferAttribute(Array.from({ length: count }, () => [r, g, b]).flat(), 3));
+    // What was joined before has its colours already. The rest gets its one colour in every corner.
+    if (!shape.hasAttribute("color")) {
+      const colours = new Float32Array(shape.getAttribute("position").count * 3);
+      for (let at = 0; at < colours.length; at += 3) [colours[at], colours[at + 1], colours[at + 2]] = [r, g, b];
+      shape.setAttribute("color", new BufferAttribute(colours, 3));
+    }
     pieces.push(shape);
     part.removeFromParent();
   }

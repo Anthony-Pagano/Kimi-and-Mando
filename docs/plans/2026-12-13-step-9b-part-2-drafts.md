@@ -95,15 +95,15 @@ Events: `videoFilmed { at, filmedAt, title }`, `filmingFailed { at }`, `videoRef
 
 ### Task 5: Making the files
 
-**Files:** create `packages/server/src/video-queue.ts`, `packages/server/src/make-video.ts` and tests; modify `args.ts`, `game.ts`, `main.ts`, `settings.ts`, `.gitignore` if needed.
+**Files:** create `packages/server/src/video-queue.ts`, `packages/server/src/run-video-maker.ts` and tests; modify `args.ts`, `game.ts`, `main.ts`, `settings.ts`, `.gitignore` if needed.
 
 **Produces:** `openVideoQueue({ folder, make, tries, say }): { add(video: Draft): void; stop(): Promise<void>; idle(): Promise<void> }`, `type Make = (job: { list: string; out: string; time: string; mess: number }, stop: AbortSignal) => Promise<void>`, `runVideoMaker(longestMs): Make`.
 
 - The folder is the queue: `<date>-<time>-<title>.json` is a video to make, and it's done once the `.mp4` is beside it. After its last try it's renamed to `.failed.json`.
 - `runVideoMaker` starts `packages/video/src/main.ts` as a program of its own at low priority, and stops it and its browser after `longestMs`.
 
-- [ ] Tests: one at a time, in order; a failure is tried again, then set aside, and the next one is made; what was waiting is made after a restart; stopping stops the one being made and leaves it waiting; odd titles get safe names; the maker is stopped when it takes too long, children too (with a small stand-in program).
-- [ ] Watch them fail, build it, commit.
+- [x] Tests: one at a time, in order; a failure is tried again, then set aside, and the next one is made; what was waiting is made after a restart; stopping stops the one being made and leaves it waiting; odd titles get safe names; the maker is stopped when it takes too long, children too (with a small stand-in program).
+- [x] Watch them fail, build it, commit.
 
 ### Task 6: Check it for real, and hand over
 

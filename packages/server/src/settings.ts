@@ -16,4 +16,17 @@ export const SERVER_SETTINGS = {
   maxViewerMessageBytes: 1024,
   /** After a step where an AI request failed, wait this long before the next, doubling up to `max` while it keeps failing. */
   aiFailureBackoffMs: { first: 5_000, max: 300_000 },
+  /** Making the videos he posts into real ones. */
+  video: {
+    /** Where they go, from the repo root. Git-ignored. */
+    folder: "data/videos/mando",
+    /** A video can fail for a passing reason, like a full memory, so each gets this many goes. */
+    tries: 2,
+    /** Give up on one after 4 hours. A 25-second one takes 10 to 60 minutes here. */
+    longestMs: 4 * 60 * 60_000,
+    /** How long it gets to close its browser when it's stopped. */
+    graceMs: 10_000,
+    /** The most of a title that goes in the file's name. */
+    nameMaxChars: 40,
+  },
 } as const;

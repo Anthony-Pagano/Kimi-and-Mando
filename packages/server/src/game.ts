@@ -23,7 +23,7 @@ import {
   type TurnRecord,
   type VideoTools,
 } from "@kimi-mando/agents";
-import type { PastMoment, ServerMessage, Speed, WorldState } from "@kimi-mando/shared";
+import type { Draft, PastMoment, ServerMessage, Speed, WorldState } from "@kimi-mando/shared";
 import { SAVE_VERSION, type SavedGame } from "./store";
 
 export type Update = Extract<ServerMessage, { type: "update" }>;
@@ -56,8 +56,8 @@ export function newGame(world: WorldState, seed: number, speed: Speed): SavedGam
   return { version: SAVE_VERSION, speed, run: startRun(world), dice: diceStates(diceFromSeed(seed)), history: [] };
 }
 
-/** Opens a saved game, with the last game day for its viewers if that was kept. */
-export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMoment[] = []): Game {
+/** Opens a saved game, with the last game day for its viewers if that was kept. `onPosted` gets each video as it goes up. */
+export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMoment[] = [], onPosted: (video: Draft) => void = () => {}): Game {
   let run: RunState = saved.run;
   const dice = diceFromStates(saved.dice);
   const feed = createFeed(saved.speed, saved.history, past);
@@ -69,6 +69,7 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
     onEvent: feed.event,
     onTurn: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => feed.turn(who, record, spoken, world),
     onReflection: feed.reflection,
+    onPosted,
   };
 
   return {

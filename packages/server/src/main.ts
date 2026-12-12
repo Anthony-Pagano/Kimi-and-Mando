@@ -1,9 +1,10 @@
-// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--step-ms N]`.
+// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--videos] [--step-ms N]`.
 //
 // It carries on the saved game (data/game.json), or starts a new one at the
 // current time. It steps the world at its speed, saves after every step, and
 // streams everything to the viewers (docs/design/server-protocol.md). Ctrl+C
-// saves and stops; starting again carries on where it stopped.
+// saves and stops; starting again carries on where it stopped. Meanwhile the
+// videos he posts are made into real ones, in a folder on this computer.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -15,13 +16,17 @@ import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
 import { howFarFromRealTime, runGame } from "./pace";
 import { pastFile, saveAll } from "./past-store";
+import { runVideoMaker } from "./run-video-maker";
 import { scriptedAgents } from "./scripted";
 import { SERVER_SETTINGS } from "./settings";
 import { fileStore } from "./store";
+import { openVideoQueue } from "./video-queue";
 import { startViewerServer } from "./viewers";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const ENV_FILE = join(REPO_ROOT, ".env");
+/** The video program, run by Node through tsx, as `npm run video` does. */
+const VIDEO_PROGRAM = ["--import", import.meta.resolve("tsx"), join(REPO_ROOT, "packages/video/src/main.ts")];
 const TICK_MS = DIALS.time.tickMinutes * 60_000;
 
 /** Stops with a message. Never includes the API key: no message here is built from it. */
@@ -79,7 +84,9 @@ async function main() {
 
   // The last game day for viewers. A new game has none: the old one's is another world.
   const pastStore = pastFile(join(REPO_ROOT, SERVER_SETTINGS.pastPath), console.log);
-  const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world));
+  const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world), (video) => {
+    if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);
+  });
   if (args.speed !== null) game.setSpeed(args.speed);
   // The port is taken before a new game is saved, so a failed start (port in use) never replaces the old save.
   let viewers: Awaited<ReturnType<typeof startViewerServer>>;
@@ -107,6 +114,12 @@ async function main() {
   if (gap !== null) console.log(gap);
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
   console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
+
+  // Opened only now, with the port taken, so two servers never make the same videos.
+  const { folder, tries, longestMs, graceMs } = SERVER_SETTINGS.video;
+  const makesVideos = args.videos || !args.scripted;
+  const make = runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
+  const videos = makesVideos ? openVideoQueue({ folder: join(REPO_ROOT, folder), make, tries, say: console.log }) : null;
 
   let stopping = false;
   let wake = () => {};
@@ -143,6 +156,7 @@ async function main() {
   });
 
   saveAll(game, pastStore, store);
+  await videos?.stop();
   await viewers.close();
   console.log(`Saved at ${toSydneyTime(game.world().time).label}. Start again to carry on.`);
 }

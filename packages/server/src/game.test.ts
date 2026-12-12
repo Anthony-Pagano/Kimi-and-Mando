@@ -4,6 +4,7 @@ import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { newGame, openGame, type Agents } from "./game";
 import type { SavedGame } from "./store";
+import { DRAFT, worldWithDraft } from "./test-helpers/with-draft";
 
 const SUNDAY_MORNING = Date.parse("2026-12-19T21:00:00Z"); // Sun 20 Dec 08:00 Sydney
 const agents = (): Agents => ({
@@ -79,5 +80,14 @@ describe("a game", () => {
     expect(sent).toContain("Fridge");
     expect(sent).not.toContain("SECRET");
     expect(JSON.stringify(game.saved())).toContain("SECRET");
+  });
+
+  it("hands over a video once it's posted, script and all", async () => {
+    const posted: Draft[] = [];
+    const world = worldWithDraft(SUNDAY_MORNING);
+    const game = openGame(newGame({ ...world, content: { ...world.content, drafts: [], posting: DRAFT } }, 7, "fastForward"), { ...agents(), videos: loadVideoTools(fakeClient('{"ok":true}')) }, [], (video) => posted.push(video));
+    await game.step();
+    await game.step();
+    expect(posted).toEqual([DRAFT]);
   });
 });

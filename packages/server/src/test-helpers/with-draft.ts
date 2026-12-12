@@ -4,7 +4,7 @@
 import type { Draft, WorldState } from "@kimi-mando/shared";
 import { createWorld } from "@kimi-mando/sim";
 
-const DRAFT: Draft = {
+export const DRAFT: Draft = {
   filmedAt: 0,
   mess: 20,
   fromKimisIdea: false,

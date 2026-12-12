@@ -2086,8 +2086,8 @@ const DAY = {
 } satisfies LightLook;
 const DAWN: LightLook = { beach: BEACH_DAWN, sky: "#FFEBE2", ground: "#D0BAC2", soft: 1.2, main: "#FFCFAE", strength: 1.7, from: [-10, 7, 5], lamps: 0, window: "#FFD3C4" };
 const EVENING: LightLook = { beach: BEACH_EVENING, sky: "#FFE2CC", ground: "#CDADA6", soft: 1.15, main: "#FFB278", strength: 1.8, from: [-10, 6, 6], lamps: 0.6, window: "#FFB78A" };
-/** Bright enough to read his face by: in a darker night, it was lost. */
-const NIGHT: LightLook = { beach: BEACH_NIGHT, sky: "#BDC8F4", ground: "#857DA6", soft: 1.22, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
+/** Bright enough to read his face by: in a darker night, it was lost. Warm from below, or his brown fur goes as black as the patches round his eyes. */
+const NIGHT: LightLook = { beach: BEACH_NIGHT, sky: "#BDC8F4", ground: "#B79FA0", soft: 1.45, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
 
 /**
  * The light through the day, from the shown game time: which look it has at

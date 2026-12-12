@@ -9,6 +9,7 @@ import {
   mandoResponseSchema,
   PROTOCOL_VERSION,
   type Clock,
+  type Draft,
   type LogEntry,
   type MindEntry,
   type PastMoment,
@@ -60,6 +61,17 @@ function entryTime(entry: LogEntry): number {
   return entry.reflection.at;
 }
 
+/**
+ * The world as viewers get it: his videos without their scripts, only their
+ * titles. Nobody should read a joke before it's up, and a day of updates with
+ * every script in them would be megabytes.
+ */
+export function forViewers(world: WorldState): WorldState {
+  const { drafts, posting } = world.content;
+  const brief = (draft: Draft): Draft => ({ ...draft, list: { title: draft.list.title, shots: [], caption: "" } });
+  return { ...world, content: { ...world.content, drafts: drafts.map(brief), posting: posting === null ? null : brief(posting) } };
+}
+
 /** A feed starting at `initialSpeed`, with the last game day (its history, and the world at every step) carried over from before a restart. */
 export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntry[] = [], initialPast: readonly PastMoment[] = []) {
   let speed = initialSpeed;
@@ -91,17 +103,21 @@ export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntr
   };
 
   return {
-    /** After each tick: closes the previous update and starts this tick's, with its events. */
-    tick(world: WorldState, events: readonly WorldEvent[]): void {
+    /** After each tick: closes the previous update and starts this tick's. */
+    tick(world: WorldState): void {
       const finished = close();
       if (finished !== null) done.push(finished);
-      current = { state: world, log: [] };
-      for (const event of events) add({ kind: "event", event });
+      current = { state: forViewers(world), log: [] };
+    },
+    /** After each event: adds it to this tick's update, with the world as it left it. */
+    event(event: WorldEvent, world: WorldState): void {
+      if (current !== null) current.state = forViewers(world);
+      add({ kind: "event", event });
     },
     /** After each turn: adds it to this tick's update, with the world as it left it. */
     turn(who: Agent, record: TurnRecord, spoken: string | null, world: WorldState): void {
-      if (current === null) current = { state: world, log: [] };
-      current.state = world;
+      if (current === null) current = { state: forViewers(world), log: [] };
+      current.state = forViewers(world);
       add({ kind: "mind", mind: mindEntry(who, record, spoken) });
     },
     /** After each weekly reflection: a saved one joins this tick's update; one that wasn't saved is left out. */
@@ -120,7 +136,7 @@ export function createFeed(initialSpeed: Speed, initialHistory: readonly LogEntr
     /** What a viewer gets on connect: the world now and the last game day. */
     hello(world: WorldState): Hello {
       keepRecent(world.time);
-      return { type: "hello", protocol: PROTOCOL_VERSION, state: world, clock: clockFor(world, speed), backlog: [...history], past: [...past] };
+      return { type: "hello", protocol: PROTOCOL_VERSION, state: forViewers(world), clock: clockFor(world, speed), backlog: [...history], past: [...past] };
     },
     setSpeed(next: Speed): void {
       speed = next;

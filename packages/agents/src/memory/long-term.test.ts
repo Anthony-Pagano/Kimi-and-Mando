@@ -18,7 +18,8 @@ import {
 const AT = Date.parse("2026-12-15T21:00:00Z"); // Wed 16 Dec 08:00 Sydney
 const world = createWorld(AT);
 const finished = (action: string): WorldEvent => ({ type: "actionFinished", at: AT, action } as WorldEvent);
-const posted = (outcome: "flop" | "decent" | "viral", at = AT): WorldEvent => ({ type: "contentPosted", at, outcome, coins: 1, followers: 9 });
+const filmed = (filmedAt: number, title: string): WorldEvent => ({ type: "videoFilmed", at: filmedAt, video: { filmedAt, title } });
+const posted = (outcome: "flop" | "decent" | "viral", at = AT, video = { filmedAt: AT, title: "Fridge" }): WorldEvent => ({ type: "contentPosted", at, video, outcome, coins: 1, followers: 9 });
 
 describe("big moments", () => {
   it("Mando keeps his big actions, his posts, rent day and catching Kimi; not sleep or small things", () => {
@@ -33,7 +34,9 @@ describe("big moments", () => {
   });
 
   it("Kimi keeps his big actions, his posts and rent day, but is never told he caught her", () => {
-    expect(bigMomentForKimi(finished("filmContent"))).toBe("Mando finished filmContent");
+    expect(bigMomentForKimi(finished("workShift"))).toBe("Mando finished workShift");
+    expect(bigMomentForKimi(finished("filmContent"))).toBeNull(); // the video that comes of it is kept instead
+    expect(bigMomentForKimi(filmed(AT, "Fridge"))).toBe("Mando filmed a video"); // its title is his until it's up
     expect(bigMomentForKimi(finished("sleep"))).toBeNull();
     expect(bigMomentForKimi({ type: "rentPaid", at: AT, rent: 100, coinsLeft: 5 })).toContain("rent came out");
     expect(bigMomentForKimi({ type: "evicted", at: AT, coinsTaken: 40, followersLost: 10 })).toContain("evicted");
@@ -56,14 +59,14 @@ describe("a posted video", () => {
   const hers = (events: readonly WorldEvent[]) => events.reduce(rememberEventForKimi, EMPTY_LONG_TERM);
 
   it("its post takes the place of the filming, for both of them", () => {
-    const events = [finished("filmContent"), finished("workShift"), posted("flop", AT + 1)];
-    expect(texts(his(events))).toEqual(["finished workShift", "filmed and posted a video: flop, +1 coins, +9 followers"]);
-    expect(texts(hers(events))).toEqual(["Mando finished workShift", "Mando filmed and posted a video: flop, +1 coins, +9 followers"]);
+    const events = [filmed(AT, "Fridge"), finished("workShift"), posted("flop", AT + 1)];
+    expect(texts(his(events))).toEqual(["finished workShift", 'filmed and posted "Fridge": flop, +1 coins, +9 followers']);
+    expect(texts(hers(events))).toEqual(["Mando finished workShift", 'Mando filmed and posted "Fridge": flop, +1 coins, +9 followers']);
   });
 
   it("a video still waiting to be posted is still remembered as filmed", () => {
-    const events = [finished("filmContent"), finished("filmContent"), posted("decent")];
-    expect(texts(his(events))).toEqual(["finished filmContent", "filmed and posted a video: decent, +1 coins, +9 followers"]);
+    const events = [filmed(AT, "Fridge"), filmed(AT + 1, "Couch"), posted("decent")];
+    expect(texts(his(events))).toEqual(['filmed a video: "Couch"', 'filmed and posted "Fridge": decent, +1 coins, +9 followers']);
   });
 
   it("only a viral one is a key moment; the rest are routine, like the filming was", () => {

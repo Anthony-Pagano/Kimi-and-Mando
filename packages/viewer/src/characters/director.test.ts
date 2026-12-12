@@ -640,7 +640,7 @@ describe("the director", () => {
 
   describe("when his followers answer", () => {
     const POPS = ["popHearts", "popStars", "popFewHearts", "popPuff", "popArrows"];
-    const posted = (outcome: ContentOutcome): LogEntry => ({ kind: "event", event: { type: "contentPosted", at: 1, outcome, coins: 1, followers: 2 } });
+    const posted = (outcome: ContentOutcome): LogEntry => ({ kind: "event", event: { type: "contentPosted", at: 1, video: { filmedAt: 0, title: "Me and my fridge" }, outcome, coins: 1, followers: 2 } });
     const checked = (gained: number): LogEntry => ({ kind: "event", event: { type: "statsChecked", at: 1, followers: 100, gained } });
     const withLog = (base: WorldUpdate, log: LogEntry[]): WorldUpdate => ({ ...base, log });
     const particlesOf = (name: string): Object3D[] => director.group.getObjectByName(name)!.children;
@@ -1005,7 +1005,7 @@ describe("the director", () => {
         const each = createDirector(createApartment(VISUALS), AT_HOME, { random: () => 0.5 });
         each.apply(update("livingArea", "postContent"));
         run(each, 1);
-        each.apply({ ...update("livingArea", "postContent"), log: [{ kind: "event", event: { type: "contentPosted", at: 1, outcome: "flop", coins: 1, followers: 2 } }] });
+        each.apply({ ...update("livingArea", "postContent"), log: [{ kind: "event", event: { type: "contentPosted", at: 1, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "flop", coins: 1, followers: 2 } }] });
         run(each, 0.2);
         return each;
       }) as [Director, Director];

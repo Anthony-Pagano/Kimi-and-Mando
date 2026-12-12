@@ -11,10 +11,11 @@
 // so she can react to what he just did or said. What she says reaches him on a
 // later tick, so there's never a loop within one tick.
 
-import type { WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { Draft, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS, isForced, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
+import type { VideoTools } from "../content/write-video";
 import { fightMomentForKimi, fightMomentForMando, rememberBig, rememberEventForKimi, rememberEventForMando, type LongTermMemory } from "../memory/long-term";
 import { heardMando, kimiTurnEnded, NO_WATCH, syncWatch, uncovered, type LieWatch } from "../memory/lie-watch";
 import { rememberAction, type ShortTermMemory } from "../memory/short-term";
@@ -24,6 +25,7 @@ import { reflect, type ReflectionRecord } from "./reflect";
 import { kimiTurn, NEW_KIMI_MIND, type KimiMind } from "./kimi-turn";
 import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
 import { kimiTrigger, thinkingTrigger } from "./triggers";
+import { videoWork } from "./video-work";
 
 export type Agent = "mando" | "kimi";
 
@@ -37,6 +39,8 @@ export interface StepOptions {
   /** The weekly reflection prompts (prompts/reflection-mando.md and reflection-kimi.md), already parsed. */
   readonly mandoReflectionPrompt: PromptFile;
   readonly kimiReflectionPrompt: PromptFile;
+  /** What writes and checks his videos. */
+  readonly videos: VideoTools;
   readonly display?: NeedsDisplay;
   /** Dice for posting results (and everything else, unless the two below are given). */
   readonly random?: () => number;
@@ -47,11 +51,14 @@ export interface StepOptions {
   /** Dice for the week's luck; `random` if not given. */
   readonly luckRandom?: () => number;
   readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => void;
+  /** After each event: the tick's, then what came of his filming and posting. */
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
+  /** When one of his videos goes up, with all of it. */
+  readonly onPosted?: (video: Draft) => void;
   /** After each weekly reflection call, saved or not. */
   readonly onReflection?: (record: ReflectionRecord, world: WorldState) => void;
-  /** After each tick, before anyone's turn. */
-  readonly onTick?: (world: WorldState, events: readonly WorldEvent[]) => void;
+  /** After each tick, before its events and anyone's turn. */
+  readonly onTick?: (world: WorldState) => void;
 }
 
 export interface RunOptions extends StepOptions {
@@ -184,12 +191,12 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   }
 
   const before = world;
-  const step = tick(world, random, findRandom, luckRandom);
+  const step = tick(world, findRandom, luckRandom);
   world = step.world;
-  onTick?.(world, step.events);
-  for (const event of step.events) {
+  onTick?.(world);
+  /** Each remembers what they noticed. Starts are remembered by the turn that made them. */
+  const notice = (event: WorldEvent): void => {
     onEvent?.(event, world);
-    // Each remembers what they noticed. Starts are remembered by the turn that made them.
     // His own chosen starts are remembered by his turn; a forced one (moving out) is remembered here.
     const ownStart = event.type === "actionStarted" && !isForced(event.action);
     if (!ownStart) mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
@@ -197,7 +204,14 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
     mando = { ...mando, longTerm: rememberEventForMando(mando.longTerm, event, world) };
     kimi = { ...kimi, longTerm: rememberEventForKimi(kimi.longTerm, event) };
     if (event.type === "itemFound" && event.caughtKimi) mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, uncovered(lies, event.item)) };
-  }
+  };
+  step.events.forEach(notice);
+
+  // He writes what he has filmed, and what he has posted is checked.
+  const work = await videoWork(world, mando, options.videos, random);
+  world = work.world;
+  work.events.forEach(notice);
+  if (work.posted !== null) options.onPosted?.(work.posted);
   lies = syncWatch(lies, world);
 
   // At the rent deadline each looks back on the week that just ended, before anyone's turn.

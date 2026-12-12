@@ -38,10 +38,11 @@ export function createWorld(startTime: EpochMs): WorldState {
     },
     items: { controller: "livingArea", phone: "withMando" },
     content: {
-      unpostedVideos: 0,
+      footage: null,
+      drafts: [],
+      posting: null,
       followers: start.followers,
       followersAtLastCheck: start.followers,
-      ideaVideos: 0,
     },
     record: { weeksSurvived: 0, evictions: 0 },
     // The first, partial week is a typical one; its days are rolled from the first midnight.

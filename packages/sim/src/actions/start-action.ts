@@ -33,7 +33,7 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
   const filming = action === "filmContent";
   const boosts: Boosts = {
     ...(filming && help.cameraSetUp ? { camera: true } : {}),
-    ...(filming && help.contentIdea !== null ? { idea: true } : {}),
+    ...(filming && help.contentIdea !== null ? { idea: help.contentIdea } : {}),
     ...(action === "eatFromFridge" && fridge.preppedMeals > 0 ? { preppedMeal: true } : {}),
   };
   const helpLeft: KimiHelp = {
@@ -42,6 +42,10 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
     contentIdea: boosts.idea ? null : help.contentIdea,
     workStuffLaidOut: action === "workShift" || action === "lateNightGrind" ? false : help.workStuffLaidOut,
   };
+
+  const { content } = world;
+  // The one he posts leaves his drafts at once; with just one, he needn't say which.
+  const chosen = action === "postContent" ? (request.video ?? 1) - 1 : null;
 
   const next: WorldState = {
     ...world,
@@ -59,6 +63,8 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
       },
     },
     help: helpLeft,
+    content:
+      chosen === null ? content : { ...content, posting: content.drafts[chosen] ?? null, drafts: content.drafts.filter((_, i) => i !== chosen) },
     apartment: {
       ...world.apartment,
       fridge: {

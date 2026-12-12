@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DIALS } from "../config/dials";
 import { createWorld } from "./create-world";
 import { ruleBreaks as allBreaks } from "./rules";
+import { aDraft, withDrafts } from "../test-helpers/videos";
 
 const START = Date.parse("2026-12-15T21:00:00Z");
 const fresh = () => createWorld(START);
@@ -40,8 +41,11 @@ describe("ruleBreaks", () => {
     expect(ruleBreaks(fridge(over, 0))).toEqual([`The fridge has ${over} meals, more than it holds.`]);
   });
 
-  it("idea videos are some of the unposted videos", () => {
-    expect(ruleBreaks({ ...fresh(), content: { ...fresh().content, ideaVideos: 1 } })).toEqual(["1 videos from Kimi's idea, but only 0 unposted."]);
+  it("he never has more drafts than he can keep", () => {
+    const { maxDrafts } = DIALS.video;
+    const drafts = Array.from({ length: maxDrafts + 1 }, (_, i) => aDraft(i));
+    expect(ruleBreaks(withDrafts(fresh(), ...drafts))).toEqual([`Mando has ${maxDrafts + 1} videos to post, more than ${maxDrafts}.`]);
+    expect(ruleBreaks(withDrafts(fresh(), ...drafts.slice(1)))).toEqual([]);
   });
 
   it("no gaming without the controller, no phone actions without the phone", () => {

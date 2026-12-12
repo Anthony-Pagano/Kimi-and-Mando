@@ -7,6 +7,8 @@ import { createWorld } from "../world/create-world";
 import { runTicks } from "../world/tick";
 import { checkKimiAction, startKimiAction } from "./kimi-actions";
 import { kimiCost, kimiMinutes, weeklyPoints } from "./kimi-catalogue";
+import { publishVideo } from "../content/videos";
+import { aDraft, withDrafts } from "../test-helpers/videos";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const TICK = DIALS.time.tickMinutes;
@@ -96,11 +98,12 @@ describe("talking and writing", () => {
     const idea = ask("prepareContentIdea", "It's already filmed. It just needs posting.");
     expect(checkKimiAction(mandoDoing(fresh(), "filmContent"), idea)).toMatch(/filming/i);
     const w = fresh();
-    const filmed = { ...w, content: { ...w.content, unpostedVideos: 1 } };
+    const filmed = withDrafts(w, aDraft(1));
     expect(checkKimiAction(filmed, idea)).toMatch(/post/i);
     // Once it's posted, she can think of the next one.
-    const posted = runTicks(mandoDoing(filmed, "postContent"), 1, unlucky).world;
-    expect(posted.content.unpostedVideos).toBe(0);
+    const ready = runTicks(mandoDoing(filmed, "postContent"), 1, unlucky).world;
+    expect(checkKimiAction(ready, idea)).toMatch(/post/i);
+    const posted = publishVideo(ready, unlucky).world;
     expect(checkKimiAction(posted, idea)).toBeNull();
   });
 });

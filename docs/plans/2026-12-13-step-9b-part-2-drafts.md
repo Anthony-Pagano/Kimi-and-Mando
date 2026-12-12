@@ -70,8 +70,8 @@ videosWaiting(world): number      // footage, drafts and the one being posted
 ```
 Events: `videoFilmed { at, filmedAt, title }`, `filmingFailed { at }`, `videoRefused { at, filmedAt, title, reason }`; `contentPosted` gains `filmedAt` and `title`.
 
-- [ ] Tests: filming leaves footage with the time, the mess and Kimi's words; `makeDraft` turns it into a draft, or with `null` into nothing; posting takes the chosen draft out of the list at once; with one draft no choice is needed, with two he must say; `publishVideo` pays by the dice, with her odds when it was her idea; `refuseVideo` pays nothing; filming is refused with 5 drafts or with footage waiting; posting is refused while one is being posted; Kimi's idea is refused while any video waits; an eviction keeps the drafts.
-- [ ] Watch them fail, build it, keep `main`'s Kimi tests passing, commit.
+- [x] Tests: filming leaves footage with the time, the mess and Kimi's words; `makeDraft` turns it into a draft, or with `null` into nothing; posting takes the chosen draft out of the list at once; with one draft no choice is needed, with two he must say; `publishVideo` pays by the dice, with her odds when it was her idea; `refuseVideo` pays nothing; filming is refused with 5 drafts or with footage waiting; posting is refused while one is being posted; Kimi's idea is refused while any video waits; an eviction keeps the drafts.
+- [x] Watch them fail, build it, keep `main`'s Kimi tests passing, commit.
 
 ### Task 3: The loop, the memories and the feed
 
@@ -83,8 +83,8 @@ Events: `videoFilmed { at, filmedAt, title }`, `filmingFailed { at }`, `videoRef
 - `BigMoment.video?: EpochMs`: the video a memory is about. Posting or refusing it replaces the filming of that same video, in both memories.
 - `feed.event(event, world)`.
 
-- [ ] Tests: filming to draft to post in one run, with both memories; the second of two drafts takes out the right filming; a failing AI keeps the footage and the next step writes it; a failing check posts nothing and the next step tries again; a refusal is remembered by both; Kimi's idea reaches the writing and her prompt never holds the script; the events reach the viewer's update; a save made halfway carries on.
-- [ ] Watch them fail, build it, bump both versions, write new samples, commit.
+- [x] Tests: filming to draft to post in one run, with both memories; the second of two drafts takes out the right filming; a failing AI keeps the footage and the next step writes it; a failing check posts nothing and the next step tries again; a refusal is remembered by both; Kimi's idea reaches the writing and her prompt never holds the script; the events reach the viewer's update; a save made halfway carries on.
+- [x] Watch them fail, build it, bump both versions, write new samples, commit.
 
 ### Task 4: He picks which one to post
 

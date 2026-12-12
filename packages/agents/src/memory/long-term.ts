@@ -22,6 +22,8 @@ export interface Reflection {
 /** A big moment. Routine ones (a big action finishing) are shown fewer of, so they can't push out the key ones. */
 export interface BigMoment extends MemoryEntry {
   readonly routine?: boolean;
+  /** The video it's about (when it was filmed, which is what tells it from the others). */
+  readonly video?: EpochMs;
 }
 
 /** Big moments and weekly reflections, oldest first. */
@@ -40,11 +42,17 @@ export function rememberReflection(memory: LongTermMemory, reflection: Reflectio
   return { ...memory, reflections: [...memory.reflections, reflection] };
 }
 
-/** Big events, in either agent's words: big actions (not sleep: it happens every night), posted videos and rent day. */
+/**
+ * Big events, in either agent's words: big actions, his videos and rent day.
+ * Not sleep, which happens every night, nor the filming itself: the video that
+ * comes of it is remembered instead.
+ */
 function isBigMoment(event: WorldEvent): boolean {
   switch (event.type) {
     case "actionFinished":
-      return isBig(event.action) && event.action !== "sleep";
+      return isBig(event.action) && event.action !== "sleep" && event.action !== "filmContent";
+    case "videoFilmed":
+    case "videoRefused":
     case "contentPosted":
     case "rentPaid":
     case "evicted":
@@ -91,26 +99,25 @@ export function fightMomentForKimi(action: string, spoken: string): string | nul
   return FIGHTS_FOR_KIMI[action]?.(spoken) ?? null;
 }
 
-/** Whether a stored event is routine: a big action finishing, or a post that didn't go viral. */
+/** Whether a stored event is routine: a big action finishing, or a video that didn't go viral. */
 const isRoutine = (event: WorldEvent): boolean =>
-  event.type === "actionFinished" || (event.type === "contentPosted" && event.outcome !== "viral");
+  event.type === "actionFinished" || event.type === "videoFilmed" || event.type === "videoRefused" || (event.type === "contentPosted" && event.outcome !== "viral");
 
 /**
  * Adds an event to a long-term memory, if it's big enough to keep. `inWords`
  * says it as this agent remembers it, or gives null if it isn't.
  *
- * A post takes the place of the oldest filming still in memory. So "finished
- * filmContent" always means a video that's still waiting to be posted, and
+ * What became of a video (posted or refused) takes the place of its filming.
+ * So "filmed a video" always means one that's still waiting to be posted, and
  * nobody remembers a video as filmed without remembering that it went up.
  */
 function rememberEvent(memory: LongTermMemory, event: WorldEvent, inWords: (event: WorldEvent) => string | null): LongTermMemory {
   const text = inWords(event);
   if (text === null) return memory;
-  const entry: BigMoment = isRoutine(event) ? { at: event.at, text, routine: true } : { at: event.at, text };
-  if (event.type !== "contentPosted") return rememberBig(memory, entry);
-  const filming = inWords({ type: "actionFinished", at: event.at, action: "filmContent" });
-  const filmed = memory.events.findIndex((e) => e.text === filming);
-  return rememberBig({ ...memory, events: memory.events.filter((_, i) => i !== filmed) }, entry);
+  const video = "video" in event ? event.video.filmedAt : undefined;
+  const entry: BigMoment = { at: event.at, text, ...(isRoutine(event) ? { routine: true } : {}), ...(video === undefined ? {} : { video }) };
+  const events = video === undefined ? memory.events : memory.events.filter((e) => e.video !== video);
+  return rememberBig({ ...memory, events }, entry);
 }
 
 /** Mando's long-term memory after an event. `world` is the world after it. */

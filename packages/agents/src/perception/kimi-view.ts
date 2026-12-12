@@ -4,7 +4,7 @@
 // apartment. She never sees his thoughts or feelings: only what he says and does.
 
 import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
-import { checkKimiAction, DIALS, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday } from "@kimi-mando/sim";
+import { checkKimiAction, DIALS, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday, videosWaiting } from "@kimi-mando/sim";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
@@ -47,12 +47,12 @@ function itemPlace(location: ItemLocation): string {
 }
 
 function perceptionText(world: WorldState, situation: Situation): string {
-  const { help, items, content } = world;
+  const { help, items } = world;
   const plan = planFor(world);
   return [
     ...(situation.heard === null ? [] : [`Mando just said to you: "${situation.heard}"`]),
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
-    `He has ${content.unpostedVideos} filmed videos not posted yet.`,
+    `He has ${videosWaiting(world)} filmed videos not posted yet.`,
     `Weeks he's made rent: ${world.record.weeksSurvived}. Times evicted: ${world.record.evictions}.`,
     noShiftsLeftToday(world)
       ? `He's worked ${plural(shiftsToday(world), "shift")} today; the pizza shop has no more for him until tomorrow.`

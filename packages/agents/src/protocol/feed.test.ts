@@ -56,9 +56,10 @@ describe("createFeed", () => {
     const feed = createFeed("fastForward");
     const w = createWorld(START);
     const finished: WorldEvent = { type: "actionFinished", at: START, action: "shower" };
-    feed.tick(w, [finished]);
+    feed.tick(w);
+    feed.event(finished, w);
     feed.turn("mando", record({ action: { action: "scrollPhone", minutes: 15 } }), null, w);
-    feed.tick(w, []);
+    feed.tick(w);
     const updates = feed.take();
     expect(updates).toHaveLength(1);
     expect(updates[0]?.log.map((e) => e.kind)).toEqual(["event", "mind"]);
@@ -71,8 +72,11 @@ describe("createFeed", () => {
     const w = createWorld(START);
     const old: WorldEvent = { type: "actionFinished", at: START, action: "shower" };
     const recent: WorldEvent = { type: "actionFinished", at: START + 25 * 3_600_000, action: "nap" };
-    feed.tick(w, [old]);
-    feed.tick({ ...w, time: START + 25 * 3_600_000 }, [recent]);
+    feed.tick(w);
+    feed.event(old, w);
+    const later = { ...w, time: START + 25 * 3_600_000 };
+    feed.tick(later);
+    feed.event(recent, later);
     feed.flush(); // the backlog holds only what was already sent
     const hello = feed.hello({ ...w, time: START + 25 * 3_600_000 });
     expect(hello.type).toBe("hello");
@@ -84,7 +88,7 @@ describe("createFeed: reflections", () => {
   it("adds a saved reflection to the tick's update and the history; one that wasn't saved never reaches the viewer", () => {
     const feed = createFeed("fastForward");
     const world = createWorld(START);
-    feed.tick(world, []);
+    feed.tick(world);
     feed.reflection({ who: "kimi", at: START, week: 1, text: "He tried, a bit.", outcome: "saved", reason: null });
     feed.reflection({ who: "mando", at: START, week: 1, text: null, outcome: "failed", reason: "AI request failed: 429" });
     const entry = { kind: "reflection", reflection: { who: "kimi", at: START, week: 1, text: "He tried, a bit." } };
@@ -106,7 +110,8 @@ describe("createFeed: the backlog holds only what was already sent", () => {
     const feed = createFeed("fastForward");
     const world = createWorld(START);
     const finished: WorldEvent = { type: "actionFinished", at: START, action: "scrollPhone" };
-    feed.tick(world, [finished]);
+    feed.tick(world);
+    feed.event(finished, world);
     const midStep = feed.hello(world); // during the AI calls that follow the tick
     const update = feed.flush();
     expect(update?.log).toEqual([{ kind: "event", event: finished }]);
@@ -123,8 +128,9 @@ describe("createFeed: the last game day, step by step", () => {
 
   it("gives a new viewer the world, the clock and the log of every update sent, oldest first", () => {
     const feed = createFeed("fastForward");
-    feed.tick(at(0), [finished]);
-    feed.tick(at(1), []);
+    feed.tick(at(0));
+    feed.event(finished, at(0));
+    feed.tick(at(1));
     feed.flush();
     expect(feed.hello(at(1)).past).toEqual([
       { state: at(0), clock: clockFor(at(0), "fastForward"), log: [{ kind: "event", event: finished }] },
@@ -134,7 +140,7 @@ describe("createFeed: the last game day, step by step", () => {
 
   it("lets go of moments more than a game day old, and keeps one exactly a day old", () => {
     const feed = createFeed("fastForward");
-    for (const hours of [0, 1, 25]) feed.tick(at(hours), []);
+    for (const hours of [0, 1, 25]) feed.tick(at(hours));
     feed.flush();
     expect(feed.past().map((moment) => moment.state.time)).toEqual([at(1).time, at(25).time]);
   });
@@ -147,7 +153,8 @@ describe("createFeed: the last game day, step by step", () => {
 
   it("leaves out a step that's still going: it comes in the next update", () => {
     const feed = createFeed("fastForward");
-    feed.tick(at(0), [finished]);
+    feed.tick(at(0));
+    feed.event(finished, at(0));
     expect(feed.hello(at(0)).past).toEqual([]);
     feed.flush();
     expect(feed.hello(at(0)).past).toHaveLength(1);

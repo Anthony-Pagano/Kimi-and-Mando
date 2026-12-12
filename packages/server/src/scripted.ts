@@ -4,7 +4,7 @@
 // moment, say); that's fine, and shows refusals too. Every reply also carries a
 // reflection, used when it's asked for one at the rent deadline.
 
-import { loadPromptSet, type ChatClient } from "@kimi-mando/agents";
+import { loadPromptSet, loadVideoTools, type ChatClient } from "@kimi-mando/agents";
 import type { Agents } from "./game";
 
 const line = (reply: Record<string, unknown>) => JSON.stringify(reply);
@@ -27,6 +27,18 @@ export const KIMI_SCRIPT: readonly string[] = [
   line({ thought: "Ugh, again.", speech: "Rent, Mando. Rent.", action: "talkToMando", mood: "frustrated", reflection: "Sunday again, and here we are." }),
 ];
 
+/** His videos. Each reply does for all three questions: the idea, the shot list, and whether it may go up. */
+export const VIDEO_SCRIPT: readonly string[] = [
+  line({
+    idea: "He reviews his empty fridge.", lessons: [], ok: true, reason: "",
+    title: "Reviewing my empty fridge", caption: "Two stars. #fridge",
+    shots: [
+      { pose: "cooking", angle: "medium", line: "Welcome to my fridge. It's just the light.", move: "slowZoom" },
+      { pose: "couchTalk", angle: "closeUp", face: "smug", line: "Two stars. The light was nice.", sound: "drumHit" },
+    ],
+  }),
+];
+
 /** Both agents, scripted, with the real prompts (the prompts are built as usual, just never sent). */
 export function scriptedAgents(): Agents {
   // Keeps no prompts (unlike the test helpers), so a long-running server doesn't grow.
@@ -34,5 +46,5 @@ export function scriptedAgents(): Agents {
     let call = 0;
     return { complete: async () => script[call++ % script.length] ?? "" };
   };
-  return { ...loadPromptSet(), mandoClient: round(MANDO_SCRIPT), kimiClient: round(KIMI_SCRIPT) };
+  return { ...loadPromptSet(), mandoClient: round(MANDO_SCRIPT), kimiClient: round(KIMI_SCRIPT), videos: loadVideoTools(round(VIDEO_SCRIPT)) };
 }

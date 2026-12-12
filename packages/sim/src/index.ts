@@ -16,4 +16,5 @@ export { planFor, readNote } from "./kimi/help";
 export { findItems, hiddenItems } from "./items/hidden-items";
 export { seededDice, seededRandom, type Dice } from "./util/seeded-random";
 export { ruleBreaks, type RuleBreak } from "./world/rules";
+export { makeDraft, publishVideo, refuseVideo, toPost, videosWaiting } from "./content/videos";
 export { checkShotList } from "./video/check-shot-list";

@@ -556,6 +556,8 @@ export const DIALS = {
     /** Instagram's own limits. It cut hashtags from 30 to 5 in December 2025. */
     captionMaxChars: 2200,
     maxHashtags: 5,
+    /** The most drafts he can have waiting to be posted. */
+    maxDrafts: 5,
     /** How many lessons (prompts/content/) he may read before writing a video. */
     maxLessons: 3,
     /** How many times he's asked again when a reply can't be used. */

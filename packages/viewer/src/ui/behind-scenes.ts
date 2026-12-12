@@ -30,7 +30,7 @@ const VALUES: readonly {
   read(state: WorldState, visuals: Visuals): string;
 }[] = [
   { key: "belief", label: "Belief", read: (state) => String(Math.round(state.mando.belief)) },
-  { key: "unpostedVideos", label: "Unposted", read: (state) => String(state.content.unpostedVideos) },
+  { key: "drafts", label: "Unposted", read: (state) => String(state.content.drafts.length) },
   { key: "mess", label: "Mess", read: (state) => String(Math.round(state.apartment.mess)) },
   {
     key: "shiftsToday",

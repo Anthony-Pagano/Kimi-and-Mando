@@ -57,7 +57,18 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
     const groceries = -effect("groceryRun", "coins");
     if (world.coins >= groceries) return `He can afford a grocery run (${groceries} coins): noodles are for when he's broke.`;
   }
-  if (action === "postContent" && world.content.unpostedVideos < 1) return "There's no filmed video to post.";
+  const { drafts, footage, posting } = world.content;
+  if (action === "filmContent") {
+    const { maxDrafts } = DIALS.video;
+    if (footage !== null) return "He's still putting the last one together.";
+    if (drafts.length >= maxDrafts) return `He already has ${maxDrafts} videos to post: he has to post one first.`;
+  }
+  if (action === "postContent") {
+    if (posting !== null) return "His last video is still going up.";
+    if (drafts.length === 0) return "There's no filmed video to post.";
+    if (request.video === undefined && drafts.length > 1) return `Say which video to post: 1 to ${drafts.length}.`;
+    if (request.video !== undefined && drafts[request.video - 1] === undefined) return `There's no video ${request.video}: he has ${drafts.length}.`;
+  }
   if (action === "searchForItem" && hiddenItems(world).length === 0) return "Nothing's missing.";
 
   return null;

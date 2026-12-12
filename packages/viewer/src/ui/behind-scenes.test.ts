@@ -45,17 +45,18 @@ describe("what's behind the scenes", () => {
 
   it("shows the other numbers with their labels", () => {
     const { send, value, line } = withStats();
+    const draft = { filmedAt: 0, mess: 20, fromKimisIdea: false, list: { title: "Me and my fridge", shots: [], caption: "" } };
     send({
       ...start,
       coins: 91,
       fortune: 0.4237,
-      content: { ...start.content, followers: 12, unpostedVideos: 2 },
+      content: { ...start.content, followers: 12, drafts: [draft, draft] },
       kimi: { ...start.kimi, points: 37 },
       mando: { ...start.mando, belief: 71.6, shiftsToday: { date: "2026-12-09", count: 1 } },
       record: { weeksSurvived: 7, evictions: 3 },
       apartment: { mess: 63.7, fridge: { meals: 8, preppedMeals: 2 } },
     });
-    expect(value("unpostedVideos")).toBe("2");
+    expect(value("drafts")).toBe("2");
     expect(value("belief")).toBe("72");
     expect(value("shiftsToday")).toBe("1");
     expect(value("kimiPoints")).toBe("37");

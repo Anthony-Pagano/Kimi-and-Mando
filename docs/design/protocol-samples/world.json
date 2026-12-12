@@ -42,10 +42,11 @@
     "phone": "withMando"
   },
   "content": {
-    "unpostedVideos": 0,
+    "footage": null,
+    "drafts": [],
+    "posting": null,
     "followers": 100,
-    "followersAtLastCheck": 100,
-    "ideaVideos": 0
+    "followersAtLastCheck": 100
   },
   "record": {
     "weeksSurvived": 0,

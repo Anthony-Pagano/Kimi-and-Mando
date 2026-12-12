@@ -40,8 +40,12 @@ function mandoOwn(event: WorldEvent): string | null {
       return `started ${event.action} (${event.minutes} min)`;
     case "actionFinished":
       return `finished ${event.action}`;
+    case "videoFilmed":
+      return `filmed a video: "${event.video.title}"`;
+    case "videoRefused":
+      return `filmed "${event.video.title}", but Instagram wouldn't take it: ${event.reason}`;
     case "contentPosted":
-      return `posted a video: ${event.outcome}, +${event.coins} coins, +${event.followers} followers`;
+      return `posted "${event.video.title}": ${event.outcome}, +${event.coins} coins, +${event.followers} followers`;
     case "statsChecked":
       return `checked stats: ${event.followers} followers, +${event.gained} since the last check`;
     case "itemFound":
@@ -62,6 +66,8 @@ export function eventForMando(event: WorldEvent, world: WorldState): string | nu
       return HAPPENED[event.name].you(Math.abs(event.coins));
     case "luckWeekRolled":
       return null;
+    case "filmingFailed":
+      return "the footage was no good, so there's no video";
   }
   if (event.type === "itemFound") return event.caughtKimi ? `found the ${event.item}, and worked out Kimi hid it` : `found the ${event.item}`;
   if (event.type === "kimiActionFinished") {
@@ -88,6 +94,13 @@ export function eventForKimi(event: WorldEvent): string | null {
       return `Mando ${HAPPENED[event.name].him(Math.abs(event.coins))}`;
     case "luckWeekRolled":
       return null;
+    // What it's called and what's in it are his until it's up.
+    case "videoFilmed":
+      return "Mando filmed a video";
+    case "videoRefused":
+      return "Mando tried to post a video, but Instagram wouldn't take it";
+    case "filmingFailed":
+      return "Mando's footage was no good, so there's no video";
     case "itemFound":
       return `Mando found the ${event.item}`;
     case "statsChecked":
@@ -112,6 +125,8 @@ export function eventForLog(event: WorldEvent): string {
       return `rent paid: ${event.rent} coins taken, ${event.coinsLeft} left`;
     case "evicted":
       return `EVICTED: ${event.coinsTaken} coins taken as back rent, ${event.followersLost} followers lost`;
+    case "filmingFailed":
+      return "Mando's footage was no good";
     case "luckWeekRolled":
       return `(luck) this is a ${event.week} week`;
     case "luckEvent":

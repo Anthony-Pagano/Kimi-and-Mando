@@ -1,6 +1,6 @@
 {
   "type": "hello",
-  "protocol": 1,
+  "protocol": 2,
   "state": {
     "time": 1797773400000,
     "coins": 30,
@@ -52,10 +52,11 @@
       "phone": "withMando"
     },
     "content": {
-      "unpostedVideos": 0,
+      "footage": null,
+      "drafts": [],
+      "posting": null,
       "followers": 100,
-      "followersAtLastCheck": 100,
-      "ideaVideos": 0
+      "followersAtLastCheck": 100
     },
     "record": {
       "weeksSurvived": 1,
@@ -447,10 +448,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -554,10 +556,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -678,10 +681,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -750,10 +754,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -826,10 +831,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -921,10 +927,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -997,10 +1004,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1071,10 +1079,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1171,10 +1180,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1245,10 +1255,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1319,10 +1330,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1435,10 +1447,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1509,10 +1522,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1583,10 +1597,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1674,10 +1689,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1748,10 +1764,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1822,10 +1839,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1913,10 +1931,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -1987,10 +2006,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2061,10 +2081,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2152,10 +2173,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2226,10 +2248,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2300,10 +2323,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2417,10 +2441,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2491,10 +2516,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2565,10 +2591,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2639,10 +2666,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2713,10 +2741,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2787,10 +2816,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2861,10 +2891,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -2935,10 +2966,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -3009,10 +3041,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -3083,10 +3116,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -3157,10 +3191,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -3231,10 +3266,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -3305,10 +3341,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 0,
@@ -3379,10 +3416,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 1,
@@ -3513,10 +3551,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 1,
@@ -3587,10 +3626,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 1,
@@ -3661,10 +3701,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 1,
@@ -3735,10 +3776,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 1,
@@ -3809,10 +3851,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 1,
@@ -3883,10 +3926,11 @@
           "phone": "withMando"
         },
         "content": {
-          "unpostedVideos": 0,
+          "footage": null,
+          "drafts": [],
+          "posting": null,
           "followers": 100,
-          "followersAtLastCheck": 100,
-          "ideaVideos": 0
+          "followersAtLastCheck": 100
         },
         "record": {
           "weeksSurvived": 1,

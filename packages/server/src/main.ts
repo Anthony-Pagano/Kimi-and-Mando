@@ -8,7 +8,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createOpenRouterClient, eventForLog, loadPromptSet, MODEL_SETTINGS } from "@kimi-mando/agents";
+import { createOpenRouterClient, eventForLog, loadPromptSet, loadVideoTools, MODEL_SETTINGS } from "@kimi-mando/agents";
 import type { LogEntry } from "@kimi-mando/shared";
 import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
@@ -35,7 +35,7 @@ function realAgents(): Agents {
   const apiKey = process.env[MODEL_SETTINGS.apiKeyEnv];
   if (!apiKey) fail(`No API key. Copy .env.example to .env and set ${MODEL_SETTINGS.apiKeyEnv}, or run with --scripted (no AI).`);
   const client = createOpenRouterClient(apiKey);
-  return { ...loadPromptSet(), mandoClient: client, kimiClient: client };
+  return { ...loadPromptSet(), mandoClient: client, kimiClient: client, videos: loadVideoTools(client) };
 }
 
 /** One short line for the console. */

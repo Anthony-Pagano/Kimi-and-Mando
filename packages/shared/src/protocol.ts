@@ -10,7 +10,7 @@ import type { KimiResponse, MandoResponse } from "./agent-response";
 import type { EpochMs, WorldEvent, WorldState } from "./world";
 
 /** Bumped whenever a message changes shape in a way old viewers can't read. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** How fast the world runs: stopped, one game week per real week, or as fast as the AI allows. */
 export const SPEEDS = ["paused", "realTime", "fastForward"] as const;

@@ -4,6 +4,8 @@
 // Every field is `readonly`: the simulation never changes a state in place.
 // Each update builds a new state, so old states stay intact for logs and tests.
 
+import type { ShotList } from "./shot-list";
+
 /** A moment in time: milliseconds since 1 January 1970, UTC (what Date.now() returns). */
 export type EpochMs = number;
 
@@ -68,14 +70,16 @@ export type MandoActionName = (typeof MANDO_ACTIONS)[number];
 export interface ActionRequest {
   readonly action: MandoActionName;
   readonly minutes?: number;
+  /** Only for posting: which of his drafts, counting from 1. Not needed when he has just one. */
+  readonly video?: number;
 }
 
 /** Kimi's help that an action of Mando's is using up. */
 export interface Boosts {
   /** She set up the camera: filming costs less energy and is more fun. */
   readonly camera?: boolean;
-  /** He's filming her content idea. */
-  readonly idea?: boolean;
+  /** Her content idea, which he's filming. */
+  readonly idea?: string;
   /** He's eating a meal she prepped. */
   readonly preppedMeal?: boolean;
 }
@@ -104,15 +108,39 @@ export interface MandoState {
   readonly belief: number;
 }
 
+/** What he has just filmed, until he has written the video. */
+export interface Footage {
+  readonly filmedAt: EpochMs;
+  /** How messy it was around him: the video is drawn the same way. */
+  readonly mess: number;
+  /** The idea Kimi gave him for it, in her words. */
+  readonly kimisIdea: string | null;
+}
+
+/** A video he has written and can post. `filmedAt` is also what tells it from the others. */
+export interface Draft {
+  readonly filmedAt: EpochMs;
+  readonly mess: number;
+  readonly fromKimisIdea: boolean;
+  readonly list: ShotList;
+}
+
+/** Which video an event is about. */
+export interface VideoName {
+  readonly filmedAt: EpochMs;
+  readonly title: string;
+}
+
 /** Mando's content and followers. */
 export interface ContentStats {
-  /** Videos filmed but not posted yet. */
-  readonly unpostedVideos: number;
+  readonly footage: Footage | null;
+  /** Oldest first. */
+  readonly drafts: readonly Draft[];
+  /** The one he's posting, from the moment he starts until it's up or refused. */
+  readonly posting: Draft | null;
   readonly followers: number;
   /** Followers when he last checked his stats, so the next check can compare. */
   readonly followersAtLastCheck: number;
-  /** How many of the unposted videos were filmed from Kimi's content idea. */
-  readonly ideaVideos: number;
 }
 
 /**
@@ -212,6 +240,12 @@ export interface LuckState {
 }
 
 export type WorldEvent =
+  /** He has written the video he filmed: it's a draft now. */
+  | { readonly type: "videoFilmed"; readonly at: EpochMs; readonly video: VideoName }
+  /** He couldn't make a video of what he filmed. */
+  | { readonly type: "filmingFailed"; readonly at: EpochMs }
+  /** It didn't pass the check, so it was never posted. `reason` starts with "it". */
+  | { readonly type: "videoRefused"; readonly at: EpochMs; readonly video: VideoName; readonly reason: string }
   | {
       readonly type: "actionStarted";
       readonly at: EpochMs;
@@ -260,6 +294,7 @@ export type WorldEvent =
   | {
       readonly type: "contentPosted";
       readonly at: EpochMs;
+      readonly video: VideoName;
       readonly outcome: ContentOutcome;
       readonly coins: number;
       readonly followers: number;

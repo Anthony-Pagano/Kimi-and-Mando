@@ -127,7 +127,7 @@ export function studioPop(address: URLSearchParams): LogEntry[] {
   const name = actionNamed<EventPopName>(address.get("pop"), EVENT_POP_NAMES);
   if (name === null) return [];
   if (name === "gained" || name === "noGain" || name === "lost") return [{ kind: "event", event: { type: "statsChecked", at, followers: 100, gained: { gained: 12, noGain: 0, lost: -5 }[name] } }];
-  return [{ kind: "event", event: { type: "contentPosted", at, outcome: name, coins: 1, followers: 2 } }];
+  return [{ kind: "event", event: { type: "contentPosted", at, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: name, coins: 1, followers: 2 } }];
 }
 
 export function studioState(address: URLSearchParams): WorldState {

@@ -13,6 +13,7 @@ import {
   diceFromStates,
   diceOptions,
   diceStates,
+  forViewers,
   startRun,
   stepRun,
   type Agent,
@@ -20,6 +21,7 @@ import {
   type PromptSet,
   type RunState,
   type TurnRecord,
+  type VideoTools,
 } from "@kimi-mando/agents";
 import type { PastMoment, ServerMessage, Speed, WorldState } from "@kimi-mando/shared";
 import { SAVE_VERSION, type SavedGame } from "./store";
@@ -27,10 +29,11 @@ import { SAVE_VERSION, type SavedGame } from "./store";
 export type Update = Extract<ServerMessage, { type: "update" }>;
 export type Hello = Extract<ServerMessage, { type: "hello" }>;
 
-/** The two agents: their AI clients and their prompts. */
+/** The two agents: their AI clients, their prompts, and what makes his videos. */
 export interface Agents extends PromptSet {
   readonly mandoClient: ChatClient;
   readonly kimiClient: ChatClient;
+  readonly videos: VideoTools;
 }
 
 export interface Game {
@@ -63,6 +66,7 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
     ...agents,
     ...diceOptions(dice),
     onTick: feed.tick,
+    onEvent: feed.event,
     onTurn: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => feed.turn(who, record, spoken, world),
     onReflection: feed.reflection,
   };
@@ -72,7 +76,7 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
       run = await stepRun(run, options);
       const update = feed.flush();
       // A step always makes a tick or turns, so there's an update; this is only a safe default.
-      return update ?? { type: "update", state: run.world, clock: feed.hello(run.world).clock, log: [] };
+      return update ?? { type: "update", state: forViewers(run.world), clock: feed.hello(run.world).clock, log: [] };
     },
     hello: () => feed.hello(run.world),
     speed: () => speed,
@@ -80,7 +84,7 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
       if (next === speed) return null;
       speed = next;
       feed.setSpeed(next);
-      return { type: "update", state: run.world, clock: clockFor(run.world, next), log: [] };
+      return { type: "update", state: forViewers(run.world), clock: clockFor(run.world, next), log: [] };
     },
     world: () => run.world,
     saved: () => ({ version: SAVE_VERSION, speed, run, dice: diceStates(dice), history: feed.history() }),

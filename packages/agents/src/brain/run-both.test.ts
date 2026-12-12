@@ -3,7 +3,7 @@ import { createWorld, nextRentDue, ruleBreaks, seededDice, type Dice } from "@ki
 import { describe, expect, it } from "vitest";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, REFLECTION_PLACEHOLDERS } from "../prompt/prompt-file";
-import { fakeClient, kimiReply, reply, scriptedClient } from "./fake-client";
+import { fakeClient, fakeVideoTools, kimiReply, reply, scriptedClient, videoReply } from "./fake-client";
 import type { ReflectionRecord } from "./reflect";
 import { runBoth, startRun, stepRun, type RunState } from "./run-both";
 
@@ -15,6 +15,7 @@ const prompts = {
   kimiPrompt: KIMI_PROMPT,
   mandoReflectionPrompt: parsePromptFile(loadPrompt("reflection-mando"), REFLECTION_PLACEHOLDERS),
   kimiReflectionPrompt: parsePromptFile(loadPrompt("reflection-kimi"), REFLECTION_PLACEHOLDERS),
+  videos: fakeVideoTools(videoReply("Fridge")),
   random: () => 0.5,
 };
 
@@ -222,8 +223,8 @@ describe("runBoth: a posted video", () => {
 
     for (const { prompts: seen } of [mandoClient, kimiClient]) {
       const lasting = (seen.at(-1)?.user ?? "").split("From before:")[1] ?? "";
-      expect(lasting).toContain("filmed and posted a video:");
-      expect(lasting).not.toContain("finished filmContent");
+      expect(lasting).toContain('filmed and posted "Fridge":');
+      expect(lasting).not.toMatch(/filmed a video|finished filmContent/);
     }
   });
 });

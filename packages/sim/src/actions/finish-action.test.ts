@@ -6,7 +6,6 @@ import { createWorld } from "../world/create-world";
 import { runTicks, tick } from "../world/tick";
 import { actionMinutes, checkAction } from "./check-action";
 import { startAction } from "./start-action";
-import { seq } from "../test-helpers/seq";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const TICK = DIALS.time.tickMinutes;
@@ -82,9 +81,7 @@ describe("finishing actions", () => {
     expect(after.mando.needs.energy).toBeCloseTo(55);
   });
 
-  it("filming adds an unposted video, and checking stats remembers the follower count", () => {
-    const filmed = doAction(createWorld(START), { action: "filmContent" }).world;
-    expect(filmed.content.unpostedVideos).toBe(1);
+  it("checking stats remembers the follower count", () => {
     const w = createWorld(START);
     const moreFollowers = { ...w, content: { ...w.content, followers: 150 } };
     expect(doAction(moreFollowers, { action: "checkFollowerStats" }).world.content.followersAtLastCheck).toBe(150);
@@ -97,21 +94,6 @@ describe("finishing actions", () => {
     const afterFilm = doAction(afterShift, { action: "filmContent" }).world;
     const endOfDay = runTicks(afterFilm, (10 * 60) / TICK).world;
     expect(endOfDay.mando.needs.energy).toBeCloseTo(21);
-  });
-});
-
-describe("posting content", () => {
-  it("a viral post pays out, gains followers and belief, and uses up the video", () => {
-    const w = createWorld(START);
-    const filmed = { ...w, content: { ...w.content, unpostedVideos: 1 } };
-    const started = startAction(filmed, { action: "postContent" });
-    if (!started.ok) throw new Error(started.reason);
-    const { world, events } = runTicks(started.world, 5 / TICK, seq(0.99, 0.5, 0.5));
-    expect(world.coins).toBe(w.coins + 28);
-    expect(world.content.followers).toBe(w.content.followers + 350);
-    expect(world.content.unpostedVideos).toBe(0);
-    expect(world.mando.belief).toBe(w.mando.belief + DIALS.belief.change.viralPost);
-    expect(events).toContainEqual({ type: "contentPosted", at: START + 5 * 60_000, outcome: "viral", coins: 28, followers: 350 });
   });
 });
 

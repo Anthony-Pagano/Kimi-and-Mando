@@ -34,23 +34,6 @@ describe("filming with Kimi's help", () => {
     expect(plain.mando.needs.boredom).toBeCloseTo(45 - 2 * 10);
     expect(helped.help.cameraSetUp).toBe(false);
   });
-
-  it("her idea is used up by filming, and the video carries it", () => {
-    const filmed = doAction(withHelp(fresh(), { contentIdea: "Fridge review" }), { action: "filmContent" }).world;
-    expect(filmed.help.contentIdea).toBeNull();
-    expect(filmed.content).toMatchObject({ unpostedVideos: 1, ideaVideos: 1 });
-    expect(doAction(fresh(), { action: "filmContent" }).world.content.ideaVideos).toBe(0);
-  });
-
-  it("posting a video made from her idea rolls with her idea's odds", () => {
-    const ready = (ideaVideos: number) => ({ ...fresh(), content: { ...fresh().content, unpostedVideos: 1, ideaVideos } });
-    const roll = () => seq(0.95, 0, 0); // viral with the idea (from 0.94), decent without (from 0.97)
-    const withIdea = doAction(ready(1), { action: "postContent" }, roll());
-    expect(withIdea.events).toContainEqual(expect.objectContaining({ type: "contentPosted", outcome: "viral" }));
-    expect(withIdea.world.content).toMatchObject({ unpostedVideos: 0, ideaVideos: 0 });
-    const without = doAction(ready(0), { action: "postContent" }, roll());
-    expect(without.events).toContainEqual(expect.objectContaining({ type: "contentPosted", outcome: "decent" }));
-  });
 });
 
 describe("other help", () => {
@@ -142,15 +125,12 @@ describe("finding hidden items", () => {
     expect(tick(hidden(), seq(perTick, 0)).world.items.controller).toBe("hidden");
   });
 
-  it("finding rolls its own dice, so what's hidden can't shift the posting luck", () => {
-    const noWorldDice = () => {
-      throw new Error("drew from the posting dice");
-    };
+  it("searching has its own chance, better than stumbling on it", () => {
     const perTick = (DIALS.hiddenItems.stumbleChancePerHourAtHome * TICK) / 60;
-    expect(tick(hidden(), noWorldDice, seq(perTick - 0.0001, 0.29)).world.items.controller).toBe("livingArea");
+    expect(tick(hidden(), seq(perTick - 0.0001, 0.29)).world.items.controller).toBe("livingArea");
     const searching = startAction(hidden(), { action: "searchForItem" });
     if (!searching.ok) throw new Error(searching.reason);
-    const searched = runTicks(searching.world, actionMinutes({ action: "searchForItem" }) / TICK, noWorldDice, seq(0.39, 0.59));
+    const searched = runTicks(searching.world, actionMinutes({ action: "searchForItem" }) / TICK, seq(0.39, 0.59));
     expect(searched.world.items.controller).toBe("livingArea");
   });
 

@@ -103,14 +103,14 @@ describe("luck events happening", () => {
 
 describe("luck in the tick", () => {
   it("draws no luck dice on an ordinary tick", () => {
-    expect(() => tick(createWorld(START), () => 0.5, () => 0.5, seq())).not.toThrow();
+    expect(() => tick(createWorld(START), () => 0.5, seq())).not.toThrow();
   });
 
   it("rolls the day at Sydney midnight, and on rent day the week first", () => {
     const wednesdayNight = Date.parse("2026-12-16T12:55:00Z"); // Wed 23:55
-    expect(tick(at(wednesdayNight), () => 0.5, () => 0.5, seq(0.19, 0, 0)).world.luck.scheduled).toHaveLength(1);
+    expect(tick(at(wednesdayNight), () => 0.5, seq(0.19, 0, 0)).world.luck.scheduled).toHaveLength(1);
     const sundayNight = { ...at(MONDAY - 5 * MINUTE), coins: 200 };
-    const monday = tick(sundayNight, () => 0.5, () => 0.5, seq(0.25, 0.5));
+    const monday = tick(sundayNight, () => 0.5, seq(0.25, 0.5));
     expect(monday.world.luck.week).toBe("drought");
     expect(monday.events.map((e) => e.type)).toEqual(["rentPaid", "newWeek", "luckWeekRolled"]);
   });

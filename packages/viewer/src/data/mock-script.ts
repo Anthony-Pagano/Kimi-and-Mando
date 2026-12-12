@@ -563,7 +563,7 @@ export const MOCK_DAY: readonly Beat[] = [
     thought: "This is the one. I can feel it.",
     mood: "excited",
     speech: "Posted! Go, little video, go.",
-    onFinish: [{ type: "contentPosted", outcome: "flop", coins: 1, followers: 2 }],
+    onFinish: [{ type: "contentPosted", video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "flop", coins: 1, followers: 2 }],
   },
   {
     at: "18:05",

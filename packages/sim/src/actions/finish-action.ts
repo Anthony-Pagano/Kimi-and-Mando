@@ -5,7 +5,6 @@
 import type { Needs, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
-import { rollPayout } from "../content/roll-payout";
 import { findItems } from "../items/hidden-items";
 import { effect } from "./catalogue";
 
@@ -17,10 +16,10 @@ export interface StepResult {
 
 /**
  * Applies the end-of-action results and makes Mando idle again.
- * `random` is for posting's result and `findRandom` for a search; they're passed
- * in so tests can fix the outcome, and kept apart so seeded runs stay repeatable.
+ * `findRandom` is for a search; it's passed in so tests can fix the outcome.
+ * Footage and a finished post aren't settled here: see content/videos.ts.
  */
-export function finishAction(world: WorldState, random: () => number, findRandom: () => number = random): StepResult {
+export function finishAction(world: WorldState, findRandom: () => number): StepResult {
   const activity = world.mando.activity;
   if (activity === null) throw new Error("finishAction called while Mando is idle");
   const { action } = activity;
@@ -63,8 +62,7 @@ export function finishAction(world: WorldState, random: () => number, findRandom
     },
     content: {
       ...content,
-      unpostedVideos: content.unpostedVideos + (action === "filmContent" ? 1 : 0),
-      ideaVideos: content.ideaVideos + (boosts.idea ? 1 : 0),
+      footage: action === "filmContent" ? { filmedAt: world.time, mess: world.apartment.mess, kimisIdea: boosts.idea ?? null } : content.footage,
       followersAtLastCheck: action === "checkFollowerStats" ? content.followers : content.followersAtLastCheck,
     },
   };
@@ -81,31 +79,5 @@ export function finishAction(world: WorldState, random: () => number, findRandom
     const search = findItems(next, findRandom, true);
     return { world: search.world, events: [finished, ...search.events] };
   }
-  if (action !== "postContent") return { world: next, events: [finished] };
-  return postContent(next, random, finished);
-}
-
-/**
- * Posting: roll the payout, add coins and followers, and let the result move
- * Mando's belief that it'll all work out (economy-and-luck.md, "Belief").
- * A video filmed from Kimi's idea is posted first and rolls with her idea's odds.
- */
-function postContent(world: WorldState, random: () => number, finished: WorldEvent): StepResult {
-  const withKimiIdea = world.content.ideaVideos > 0;
-  const payout = rollPayout(random, withKimiIdea);
-  const { change, min, max } = DIALS.belief;
-  const beliefChange =
-    payout.outcome === "viral" ? change.viralPost : payout.outcome === "decent" ? change.decentPost : 0;
-  const posted: WorldState = {
-    ...world,
-    coins: world.coins + payout.coins,
-    mando: { ...world.mando, belief: clamp(world.mando.belief + beliefChange, min, max) },
-    content: {
-      ...world.content,
-      unpostedVideos: world.content.unpostedVideos - 1,
-      ideaVideos: world.content.ideaVideos - (withKimiIdea ? 1 : 0),
-      followers: world.content.followers + payout.followers,
-    },
-  };
-  return { world: posted, events: [finished, { type: "contentPosted", at: world.time, ...payout }] };
+  return { world: next, events: [finished] };
 }

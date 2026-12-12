@@ -1,5 +1,5 @@
-import { fakeClient, loadPromptSet } from "@kimi-mando/agents";
-import type { ServerMessage, Speed } from "@kimi-mando/shared";
+import { fakeClient, loadPromptSet, loadVideoTools } from "@kimi-mando/agents";
+import { PROTOCOL_VERSION, type ServerMessage, type Speed } from "@kimi-mando/shared";
 import { createWorld } from "@kimi-mando/sim";
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
@@ -47,13 +47,14 @@ describe("the viewer server", () => {
       ...loadPromptSet(),
       mandoClient: fakeClient(JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 })),
       kimiClient: fakeClient(JSON.stringify({ thought: "Hm.", speech: "", action: "wait" })),
+      videos: loadVideoTools(fakeClient("")),
     });
     server = await startViewerServer({ port: 0, hello: game.hello, onSetSpeed: game.setSpeed });
     const a = await viewer(server.port);
     const b = await viewer(server.port);
     await a.until(1);
     await b.until(1);
-    expect(a.got[0]).toMatchObject({ type: "hello", protocol: 1 });
+    expect(a.got[0]).toMatchObject({ type: "hello", protocol: PROTOCOL_VERSION });
     server.broadcast(await game.step());
     await a.until(2);
     await b.until(2);
@@ -66,7 +67,7 @@ describe("the viewer server", () => {
   it("agrees with the viewer to compress messages, and a hello with a whole game day in it arrives as it was sent", async () => {
     const state = createWorld(T);
     const clock = { speed: "realTime", rentDueAt: T, week: 1 } as const;
-    const hello: ServerMessage = { type: "hello", protocol: 1, state, clock, backlog: [], past: Array.from({ length: 288 }, () => ({ state, clock, log: [] })) };
+    const hello: ServerMessage = { type: "hello", protocol: PROTOCOL_VERSION, state, clock, backlog: [], past: Array.from({ length: 288 }, () => ({ state, clock, log: [] })) };
     server = await startViewerServer({ port: 0, hello: () => hello, onSetSpeed: () => {} });
     const a = await viewer(server.port);
     await a.until(1);
@@ -100,7 +101,7 @@ describe("privacy on the wire", () => {
   it("nothing a viewer sends ever reaches an agent's prompt", async () => {
     const mandoClient = fakeClient(JSON.stringify({ thought: "Eh.", speech: "Hey.", action: "talkToKimi" }));
     const kimiClient = fakeClient(JSON.stringify({ thought: "Hm.", speech: "Hi.", action: "talkToMando" }));
-    const game = openGame(newGame(createWorld(T), 1, "fastForward"), { ...loadPromptSet(), mandoClient, kimiClient });
+    const game = openGame(newGame(createWorld(T), 1, "fastForward"), { ...loadPromptSet(), mandoClient, kimiClient, videos: loadVideoTools(fakeClient("")) });
     server = await startViewerServer({ port: 0, hello: game.hello, onSetSpeed: game.setSpeed });
     const a = await viewer(server.port);
     a.socket.send(JSON.stringify({ type: "say", to: "mando", words: "VIEWER-MARKER" }));

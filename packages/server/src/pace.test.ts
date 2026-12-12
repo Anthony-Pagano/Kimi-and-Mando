@@ -1,4 +1,4 @@
-import { fakeClient, loadPromptSet } from "@kimi-mando/agents";
+import { fakeClient, loadPromptSet, loadVideoTools } from "@kimi-mando/agents";
 import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { newGame, openGame, type Update } from "./game";
@@ -38,6 +38,7 @@ describe("runGame", () => {
     ...loadPromptSet(),
     mandoClient: fakeClient(JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 })),
     kimiClient: fakeClient(JSON.stringify({ thought: "Hm.", speech: "", action: "wait" })),
+    videos: loadVideoTools(fakeClient("")),
   });
 
   it("in real time, a game 12 minutes behind catches up (opening turns and two ticks), then waits, saving after every step", async () => {
@@ -85,6 +86,7 @@ describe("runGame: fast-forward with instant agents", () => {
       ...loadPromptSet(),
       mandoClient: { complete: async () => JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 }) },
       kimiClient: { complete: async () => JSON.stringify({ thought: "Hm.", speech: "", action: "wait" }) },
+      videos: loadVideoTools(fakeClient("")),
     });
     let stopAsked = false;
     setTimeout(() => {
@@ -108,6 +110,7 @@ describe("runGame: a slower fast-forward for watching", () => {
       ...loadPromptSet(),
       mandoClient: { complete: async () => JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 }) },
       kimiClient: { complete: async () => JSON.stringify({ thought: "Hm.", speech: "", action: "wait" }) },
+      videos: loadVideoTools(fakeClient("")),
     });
     const waits: number[] = [];
     let updates = 0;
@@ -134,6 +137,7 @@ describe("runGame: when the AI keeps failing", () => {
       ...loadPromptSet(),
       mandoClient: fakeClient(new Error("429 rate limited")),
       kimiClient: fakeClient(new Error("429 rate limited")),
+      videos: loadVideoTools(fakeClient("")),
     });
     const waits: number[] = [];
     const told: { reason: string; waitMs: number }[] = [];
@@ -160,6 +164,7 @@ describe("runGame: when the AI keeps failing", () => {
       ...loadPromptSet(),
       mandoClient: fakeClient(new Error("down"), new Error("down"), ok, new Error("down"), ok),
       kimiClient: fakeClient(kimiOk),
+      videos: loadVideoTools(fakeClient("")),
     });
     const waits: number[] = [];
     let updates = 0;

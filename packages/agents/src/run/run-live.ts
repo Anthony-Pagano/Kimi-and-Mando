@@ -22,6 +22,7 @@ import type { ReflectionRecord } from "../brain/reflect";
 import { runBoth, type Agent } from "../brain/run-both";
 import { MODEL_SETTINGS } from "../config/model";
 import { AGENT_SETTINGS } from "../config/settings";
+import { loadVideoTools } from "../content/write-video";
 import { EMPTY_LONG_TERM } from "../memory/long-term";
 import { EMPTY_MEMORY } from "../memory/short-term";
 import { kimiPromptValues } from "../perception/kimi-view";
@@ -192,6 +193,7 @@ async function main(): Promise<void> {
     kimiPrompt,
     mandoReflectionPrompt,
     kimiReflectionPrompt,
+    videos: loadVideoTools(client),
     ...diceOptions(diceFromSeed(seed)),
     onTick: (w) => checkRules(w),
     onTurn: (who, record, w) => {
@@ -202,6 +204,10 @@ async function main(): Promise<void> {
     onEvent: (event, w) => {
       say(`${time(w)}  · ${eventForLog(event)}`);
       stats = countEvent(stats, event);
+    },
+    onPosted: ({ list }) => {
+      for (const { line } of list.shots) say(`      "${line}"`);
+      say(`      ${list.caption}`);
     },
     onReflection: (record, w) => {
       say(reflectionLine(record, w));

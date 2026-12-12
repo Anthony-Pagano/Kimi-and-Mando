@@ -10,6 +10,7 @@ import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
 import { isAsleep } from "../world/status";
 import { isTalking, isWriting, kimiCost, kimiMinutes } from "./kimi-catalogue";
+import { videosWaiting } from "../content/videos";
 
 const MS_PER_MINUTE = 60 * 1000;
 
@@ -52,7 +53,7 @@ export function checkKimiAction(world: WorldState, request: KimiRequest): string
       // Her idea stays in front of him until he next films. Written about a video that's already
       // filmed ("it just needs posting"), it would outlive the post and send him after a video that's gone.
       if (world.mando.activity?.action === "filmContent") return "He's filming right now; your idea is for his next video.";
-      return world.content.unpostedVideos > 0 ? "He has a filmed video to post first; your idea is for the next one." : null;
+      return videosWaiting(world) > 0 ? "He has a filmed video to post first; your idea is for the next one." : null;
     case "setUpCamera":
       return help.cameraSetUp ? "The camera's already set up." : null;
     case "layOutWorkStuff":

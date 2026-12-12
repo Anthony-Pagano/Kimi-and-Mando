@@ -1,5 +1,5 @@
-import { fakeClient, loadPromptSet } from "@kimi-mando/agents";
-import { PROTOCOL_VERSION } from "@kimi-mando/shared";
+import { fakeClient, loadPromptSet, loadVideoTools } from "@kimi-mando/agents";
+import { PROTOCOL_VERSION, type Draft } from "@kimi-mando/shared";
 import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { newGame, openGame, type Agents } from "./game";
@@ -10,6 +10,7 @@ const agents = (): Agents => ({
   ...loadPromptSet(),
   mandoClient: fakeClient(JSON.stringify({ thought: "Eh.", speech: "Later.", action: "scrollPhone", minutes: 30, reflection: "A week." })),
   kimiClient: fakeClient(JSON.stringify({ thought: "Hm.", speech: "One shift?", action: "talkToMando", reflection: "He drifts." })),
+  videos: loadVideoTools(fakeClient("")),
 });
 
 describe("a game", () => {
@@ -68,5 +69,15 @@ describe("a game", () => {
     expect(unbroken.world().record.weeksSurvived + unbroken.world().record.evictions).toBe(1);
     expect(second.saved()).toEqual(unbroken.saved());
     expect(second.hello()).toEqual(unbroken.hello());
+  });
+
+  it("never sends the viewers a script, only the titles", async () => {
+    const draft: Draft = { filmedAt: 1, mess: 20, fromKimisIdea: false, list: { title: "Fridge", caption: "SECRET", shots: [{ pose: "cooking", angle: "wide", face: "bored", line: "SECRET", onScreen: "", move: "still", sound: "none", speed: "normal" }] } };
+    const world = createWorld(SUNDAY_MORNING);
+    const game = openGame(newGame({ ...world, content: { ...world.content, drafts: [draft] } }, 7, "fastForward"), agents());
+    const sent = JSON.stringify([await game.step(), await game.step(), game.setSpeed("paused"), game.hello()]);
+    expect(sent).toContain("Fridge");
+    expect(sent).not.toContain("SECRET");
+    expect(JSON.stringify(game.saved())).toContain("SECRET");
   });
 });

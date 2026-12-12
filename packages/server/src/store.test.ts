@@ -8,6 +8,7 @@ import { newGame, openGame } from "./game";
 import { scriptedAgents } from "./scripted";
 import { fileStore, SAVE_VERSION, type SavedGame } from "./store";
 import { fingerprint } from "./test-helpers/fingerprint";
+import { worldWithDraft } from "./test-helpers/with-draft";
 
 const folder = () => mkdtempSync(join(tmpdir(), "kimi-mando-store-"));
 const game: SavedGame = {
@@ -75,11 +76,12 @@ describe("fileStore", () => {
 // of misread) and add the new fingerprint under the new version.
 const SHAPES: Record<number, string> = {
   1: "d9653fd51614cede",
+  2: "e11e9365414af213",
 };
 
 describe("the save's shape", () => {
   it("matches the fingerprint for this SAVE_VERSION (if not: bump SAVE_VERSION in store.ts)", async () => {
-    const g = openGame(newGame(createWorld(Date.parse("2026-12-15T21:00:00Z")), 7, "fastForward"), scriptedAgents());
+    const g = openGame(newGame(worldWithDraft(Date.parse("2026-12-15T21:00:00Z")), 7, "fastForward"), scriptedAgents());
     for (let i = 0; i < 40; i++) await g.step();
     expect(fingerprint(g.saved()), "The save's shape changed: bump SAVE_VERSION in store.ts and add the new fingerprint").toBe(SHAPES[SAVE_VERSION]);
   });

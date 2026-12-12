@@ -35,7 +35,10 @@ describe("plain words", () => {
       { type: "itemFound", at: 0, item: "controller", searching: true, caughtKimi: true },
       { type: "newWeek", at: 0, points: 100 },
       { type: "statsChecked", at: 0, followers: 120, gained: 4 },
-      { type: "contentPosted", at: 0, outcome: "viral", coins: 300, followers: 900 },
+      { type: "contentPosted", at: 0, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "viral", coins: 300, followers: 900 },
+      { type: "videoFilmed", at: 0, video: { filmedAt: 0, title: "Me and my fridge" } },
+      { type: "filmingFailed", at: 0 },
+      { type: "videoRefused", at: 0, video: { filmedAt: 0, title: "Me and my fridge" }, reason: "it has a link in it" },
     ];
     expect(events.map(eventWords)).toEqual([
       "Mando started to scroll phone (30 min)",
@@ -45,7 +48,10 @@ describe("plain words", () => {
       "Mando found the controller, and worked out Kimi hid it",
       "A new week: Kimi's points are back to 100",
       "Followers: 120 (+4)",
-      "Video posted: viral, 300 coins, 900 followers",
+      "Video posted, “Me and my fridge”: viral, 300 coins, 900 followers",
+      "Mando made a video: “Me and my fridge”",
+      "The footage was no good, so there's no video",
+      "Instagram wouldn't take “Me and my fridge”: it has a link in it",
     ]);
   });
 

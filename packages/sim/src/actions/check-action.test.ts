@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createWorld } from "../world/create-world";
 import { effect, lengthRange } from "./catalogue";
 import { checkAction } from "./check-action";
+import { aDraft, withDrafts } from "../test-helpers/videos";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const fresh = () => createWorld(START);
@@ -66,7 +67,7 @@ describe("checkAction", () => {
 
   it("posting needs a filmed video", () => {
     expect(checkAction(fresh(), { action: "postContent" })).toEqual(expect.any(String));
-    const filmed = withWorld((w) => ({ ...w, content: { ...w.content, unpostedVideos: 1 } }));
+    const filmed = withWorld((w) => withDrafts(w, aDraft(1)));
     expect(checkAction(filmed, { action: "postContent" })).toBeNull();
   });
 });

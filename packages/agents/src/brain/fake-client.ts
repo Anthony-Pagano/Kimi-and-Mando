@@ -2,6 +2,7 @@
 // Nothing here calls the network.
 
 import type { ChatClient } from "../ai/client";
+import { loadVideoPrompts, type VideoTools } from "../content/write-video";
 import type { Prompt } from "../prompt/build-prompt";
 
 export interface FakeClient extends ChatClient {
@@ -43,4 +44,14 @@ export function scriptedClient(replyFor: (call: number) => string): FakeClient {
       return replyFor(prompts.length - 1);
     },
   };
+}
+
+/** A reply that does for all of his video work: the idea, the shot list and the check. */
+export function videoReply(title: string, change: object = {}): string {
+  return JSON.stringify({ idea: `A video called ${title}.`, lessons: [], title, caption: "", shots: [{ pose: "cooking", angle: "closeUp", line: `The whole story of ${title}.` }], ok: true, reason: "", ...change });
+}
+
+/** What his videos need, with the real prompts, no lessons, and these replies. */
+export function fakeVideoTools(...replies: (string | Error)[]): VideoTools & { readonly client: FakeClient } {
+  return { client: fakeClient(...replies), prompts: loadVideoPrompts(), lessons: [] };
 }

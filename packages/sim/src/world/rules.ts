@@ -56,9 +56,8 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
   const { meals, preppedMeals } = apartment.fridge;
   if (preppedMeals > meals) broken("prepped meals are meals", `The fridge has ${preppedMeals} prepped meals but only ${meals} meals.`);
   if (meals > DIALS.apartment.fridge.capacityMeals) broken("fridge capacity", `The fridge has ${meals} meals, more than it holds.`);
-  if (content.ideaVideos > content.unpostedVideos) {
-    broken("idea videos are unposted", `${content.ideaVideos} videos from Kimi's idea, but only ${content.unpostedVideos} unposted.`);
-  }
+  const { maxDrafts } = DIALS.video;
+  if (content.drafts.length > maxDrafts) broken("drafts within the limit", `Mando has ${content.drafts.length} videos to post, more than ${maxDrafts}.`);
 
   if (activity === "gamingMarathon" && items.controller === "hidden") broken("gaming needs the controller", "Mando is gaming but the controller is hidden.");
   if (activity !== undefined && PHONE_ACTIONS.includes(activity) && items.phone !== "withMando") {

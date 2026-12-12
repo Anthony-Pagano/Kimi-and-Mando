@@ -3,12 +3,14 @@
 //
 // The script stands in for the AI, which arrives in step 3: it's a fixed list
 // of requests, each at a Sydney time. Nothing here is simulation logic; the
-// simulation decides whether each request is possible and what it does.
+// simulation decides whether each request is possible and what it does. The
+// video he'd write is a fixed one too, and nothing checks it.
 
-import type { ActionRequest, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { ActionRequest, ShotList, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { startAction } from "../actions/start-action";
 import { toSydneyTime } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
+import { makeDraft, publishVideo, toPost } from "../content/videos";
 import { createWorld } from "../world/create-world";
 import { tick } from "../world/tick";
 
@@ -37,6 +39,13 @@ const SCRIPT: readonly (ActionRequest & { readonly at: string })[] = [
   { at: "23:00", action: "sleep", minutes: 480 },
 ];
 
+/** The video he makes of what he films. */
+const VIDEO: ShotList = {
+  title: "Me and my fridge",
+  shots: [{ pose: "cooking", angle: "closeUp", face: "bored", line: "We need to talk.", onScreen: "", move: "still", sound: "none", speed: "normal" }],
+  caption: "",
+};
+
 /** "HH:MM" as minutes after the demo's start (times before 07:00 are the next morning). */
 function minutesAfterStart(at: string): number {
   const [hours = 0, minutes = 0] = at.split(":").map(Number);
@@ -51,6 +60,12 @@ function describe(event: WorldEvent): string {
       return `finishes ${event.action}`;
     case "statsChecked":
       return `checks stats: ${event.followers} followers (+${event.gained} since last check)`;
+    case "videoFilmed":
+      return `"${event.video.title}" is ready to post`;
+    case "filmingFailed":
+      return "the footage was no good";
+    case "videoRefused":
+      return `"${event.video.title}" was refused: ${event.reason}`;
     case "contentPosted":
       return `post was a ${event.outcome}: +${event.coins} coins, +${event.followers} followers`;
     case "kimiActionStarted":
@@ -107,6 +122,10 @@ for (let elapsed = 0; elapsed <= DEMO_MINUTES; elapsed += DIALS.time.tickMinutes
   const step = tick(world);
   world = step.world;
   for (const event of step.events) log(world, describe(event));
+  const video = world.content.footage !== null ? makeDraft(world, VIDEO) : toPost(world) !== null ? publishVideo(world, Math.random) : null;
+  if (video === null) continue;
+  world = video.world;
+  for (const event of video.events) log(world, describe(event));
 }
 
 log(world, "the day ends");

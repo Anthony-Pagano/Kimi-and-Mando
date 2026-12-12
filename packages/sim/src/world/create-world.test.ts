@@ -31,10 +31,11 @@ describe("createWorld", () => {
     expect(w.items).toEqual({ controller: "livingArea", phone: "withMando" });
     expect(w.record).toEqual({ weeksSurvived: 0, evictions: 0 });
     expect(w.content).toEqual({
-      unpostedVideos: 0,
+      footage: null,
+      drafts: [],
+      posting: null,
       followers: DIALS.start.followers,
       followersAtLastCheck: DIALS.start.followers,
-      ideaVideos: 0,
     });
   });
 

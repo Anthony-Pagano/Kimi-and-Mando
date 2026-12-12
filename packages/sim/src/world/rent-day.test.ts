@@ -9,6 +9,7 @@ import { weeklyPoints } from "../kimi/kimi-catalogue";
 import { createWorld } from "./create-world";
 import { ruleBreaks } from "./rules";
 import { runTicks, tick } from "./tick";
+import { aDraft } from "../test-helpers/videos";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const MINUTE = 60_000;
@@ -65,7 +66,7 @@ describe("rent day: evicted", () => {
     mando: { ...w.mando, belief: 20 },
     apartment: { mess: 80, fridge: { meals: 5, preppedMeals: 2 } },
     items: { controller: "hidden", phone: "withMando" },
-    content: { ...w.content, followers: 105, unpostedVideos: 2 },
+    content: { ...w.content, followers: 105, drafts: [aDraft(1), aDraft(2)] },
     help: { ...w.help, note: "Shift tomorrow?", cameraSetUp: true, workStuffLaidOut: true },
   });
   const evicted = () => tick(beforeDeadline(broke));
@@ -80,7 +81,7 @@ describe("rent day: evicted", () => {
     const { world } = evicted();
     expect(world.apartment.fridge).toEqual({ meals: 0, preppedMeals: 0 });
     expect(world.content.followers).toBe(84);
-    expect(world.content.unpostedVideos).toBe(2);
+    expect(world.content.drafts).toHaveLength(2);
   });
 
   it("is a new place: mess back to the start, hidden things turn up, Kimi's help is gone", () => {

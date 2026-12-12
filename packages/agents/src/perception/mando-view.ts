@@ -74,6 +74,16 @@ function kimiLines(world: WorldState, heard: string | null): string[] {
   ];
 }
 
+/** His videos that aren't up yet. */
+function videoLines({ content: { footage, drafts, posting } }: WorldState): string[] {
+  const titles = drafts.map(({ list }) => `"${list.title}"`).join(", ");
+  return [
+    drafts.length === 0 ? "You have no videos ready to post." : `Filmed and ready to post: ${titles}.`,
+    ...(footage === null ? [] : ["You're still putting together the last video you filmed."]),
+    ...(posting === null ? [] : [`Your video "${posting.list.title}" is still going up.`]),
+  ];
+}
+
 function perceptionText(world: WorldState, situation: Situation): string {
   const { apartment, items, content } = world;
   const { meals, preppedMeals } = apartment.fridge;
@@ -82,7 +92,8 @@ function perceptionText(world: WorldState, situation: Situation): string {
     ...kimiLines(world, situation.heard),
     `The apartment is ${describeMess(apartment.mess)}. The fridge has ${meals} meals${prepped}.`,
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
-    `You have ${content.followers} followers and ${content.unpostedVideos} filmed videos not posted yet.`,
+    `You have ${content.followers} followers.`,
+    ...videoLines(world),
     ...(noShiftsLeftToday(world) ? ["The pizza shop has no more shifts for you today."] : []),
     `Weeks you've made rent: ${world.record.weeksSurvived}. Times evicted: ${world.record.evictions}.`,
     ...(situation.lastRejection === null ? [] : [`Your last choice didn't work: ${situation.lastRejection}`]),

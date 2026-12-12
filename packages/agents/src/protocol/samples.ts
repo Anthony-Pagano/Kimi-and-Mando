@@ -4,7 +4,7 @@
 
 import type { ServerMessage } from "@kimi-mando/shared";
 import { createWorld, seededRandom } from "@kimi-mando/sim";
-import { scriptedClient } from "../brain/fake-client";
+import { fakeVideoTools, scriptedClient, videoReply } from "../brain/fake-client";
 import { runBoth } from "../brain/run-both";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, REFLECTION_PLACEHOLDERS } from "../prompt/prompt-file";
@@ -63,8 +63,10 @@ export async function sampleRun(): Promise<{ hello: Hello; updates: Update[] }> 
     kimiPrompt: parsePromptFile(loadPrompt("kimi"), KIMI_PLACEHOLDERS),
     mandoReflectionPrompt: parsePromptFile(loadPrompt("reflection-mando"), REFLECTION_PLACEHOLDERS),
     kimiReflectionPrompt: parsePromptFile(loadPrompt("reflection-kimi"), REFLECTION_PLACEHOLDERS),
+    videos: fakeVideoTools(videoReply("Night five of noodles")),
     random: seededRandom(SAMPLE_SEED),
-    onTick: (w, events) => feed.tick(w, events),
+    onTick: feed.tick,
+    onEvent: feed.event,
     onTurn: (who, record, w, spoken) => feed.turn(who, record, spoken, w),
     onReflection: (record) => feed.reflection(record),
   });

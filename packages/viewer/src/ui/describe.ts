@@ -54,7 +54,13 @@ export function eventWords(event: WorldEvent): string {
     case "statsChecked":
       return `Followers: ${event.followers} (${event.gained >= 0 ? "+" : ""}${event.gained})`;
     case "contentPosted":
-      return `Video posted: ${event.outcome}, ${event.coins} coins, ${event.followers} followers`;
+      return `Video posted, “${event.video.title}”: ${event.outcome}, ${event.coins} coins, ${event.followers} followers`;
+    case "videoFilmed":
+      return `Mando made a video: “${event.video.title}”`;
+    case "filmingFailed":
+      return "The footage was no good, so there's no video";
+    case "videoRefused":
+      return `Instagram wouldn't take “${event.video.title}”: ${event.reason}`;
     default: {
       // Newer kinds from the world (rent paid, evicted, luck…): their name in plain words.
       const type: string = (event as { type: string }).type;

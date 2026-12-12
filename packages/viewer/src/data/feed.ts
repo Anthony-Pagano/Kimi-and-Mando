@@ -28,6 +28,27 @@ export interface NeedSample {
   readonly needs: Needs;
 }
 
+/** When an entry happened. */
+export function timeOf(entry: LogEntry): EpochMs {
+  if (entry.kind === "event") return entry.event.at;
+  if (entry.kind === "mind") return entry.mind.at;
+  return entry.reflection.at;
+}
+
+/** The whole world at one moment of the past, and what had just happened. */
+export interface Moment {
+  readonly state: WorldState;
+  readonly clock?: Clock;
+  readonly log: readonly LogEntry[];
+}
+
+/**
+ * Where the visitor has gone: to a moment of the past, with the turn whose
+ * words stay up there (null: nobody had said or thought anything yet), or
+ * back to now.
+ */
+export type Jump = { readonly to: "past"; readonly turn: Mind | null } | { readonly to: "now" };
+
 /** One step of the world: the new state and what happened to get there. */
 export interface WorldUpdate {
   /** The whole world as it is now. The latest update is always the truth. */
@@ -47,6 +68,18 @@ export interface WorldUpdate {
    */
   readonly needsBefore?: readonly NeedSample[];
   /**
+   * Only with `backlog`, when the source knows it: the world at every step
+   * of the last game day, oldest first, for looking back. The last one can be
+   * this very world.
+   */
+  readonly past?: readonly Moment[];
+  /**
+   * Set when this isn't what came next, but where the visitor has gone
+   * (src/data/look-back.ts): everything on the page starts afresh, as if it
+   * had just been opened at this moment.
+   */
+  readonly jump?: Jump;
+  /**
    * What happened since the previous update, in the order it happened. A
    * turn comes just before the event its action caused (the thought, then
    * the action starting), so the history can be shown exactly in this order.
@@ -61,6 +94,8 @@ export interface WorldUpdate {
   readonly pace?: number;
   /** The game time not to run past before the next update. Left out: no limit. */
   readonly until?: EpochMs;
+  /** How many real milliseconds ago the world was like this, if it's told late: the shown time has run on since. */
+  readonly ago?: number;
 }
 
 /** Called with every update a source sends. */

@@ -1,9 +1,8 @@
 import type { WorldEvent } from "@kimi-mando/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LogEntry, Mind, WorldUpdate } from "./feed";
+import { timeOf, type LogEntry, type Mind, type WorldUpdate } from "./feed";
 import { createMockSource } from "./mock-source";
 import type { Beat } from "./mock-script";
-import { timeOf } from "../ui/history-store";
 
 // A tiny script, so each test can say exactly what should happen. The real
 // day (MOCK_DAY) has its own tests in mock-script.test.ts.

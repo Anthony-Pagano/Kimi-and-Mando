@@ -175,7 +175,7 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
       greeted = true;
       setConnection("live");
       arrivals = [];
-      send({ state: message.state, clock: message.clock, log: [], backlog: message.backlog, ...needsBefore(message.past), ...timing(message.state, message.clock.speed) });
+      send({ state: message.state, clock: message.clock, log: [], backlog: message.backlog, ...needsBefore(message.past), ...(message.past ? { past: message.past } : {}), ...timing(message.state, message.clock.speed) });
       return;
     }
     if (!greeted) return;

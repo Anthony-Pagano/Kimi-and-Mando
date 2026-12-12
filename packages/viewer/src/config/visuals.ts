@@ -4087,6 +4087,12 @@ export const VISUALS = {
     paceSamples: 4,
   },
 
+  /** Looking back over the last game day (src/data/look-back.ts). */
+  lookBack: {
+    /** How far back it goes, in game hours: as far as the world server keeps (`viewer.backlogHours` in the sim's dials.ts; a test keeps them the same). */
+    hours: 24,
+  },
+
   /** Playback of the mock day (src/data/mock-script.ts), shown when the page isn't watching the world server. */
   mock: {
     /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */

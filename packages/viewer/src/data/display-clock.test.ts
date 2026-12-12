@@ -81,4 +81,20 @@ describe("the display clock", () => {
     clock.receive(cleaning(start.time + 30 * MINUTE, start.time, { pace: 0 }), 1_000);
     expect(clock.now(2_000)).toBe(start.time + 30 * MINUTE);
   });
+
+  it("counts the time since the world was like this, if it's told some while after", () => {
+    const clock = createDisplayClock();
+    clock.receive({ ...at(start.time, { pace: 1, until: start.time + 10 * MINUTE }), ago: 3 * MINUTE }, 5_000);
+    expect(clock.now(5_000)).toBe(start.time + 3 * MINUTE);
+    expect(clock.now(5_000 + 20 * MINUTE)).toBe(start.time + 10 * MINUTE);
+  });
+
+  it("goes exactly where a jump says, also back or on within one action", () => {
+    const clock = createDisplayClock();
+    clock.receive(at(start.time, { pace: 1 }), 0);
+    const there = start.time + 5 * MINUTE;
+    // The shown time has run past that moment by now.
+    clock.receive({ ...at(there, { pace: 0 }), jump: { to: "past", turn: null } }, 8 * MINUTE);
+    expect(clock.now(20 * MINUTE)).toBe(there);
+  });
 });

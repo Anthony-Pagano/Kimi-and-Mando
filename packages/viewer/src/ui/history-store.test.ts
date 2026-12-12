@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createHistoryStore, inTab, timeOf } from "./history-store";
+import { timeOf } from "../data/feed";
+import { createHistoryStore, inTab } from "./history-store";
 import { event, kimiTurn, mandoTurn, reflection } from "./test-entries";
 
 describe("the history store", () => {

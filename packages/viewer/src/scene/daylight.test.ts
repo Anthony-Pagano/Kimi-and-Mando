@@ -1,6 +1,6 @@
 // The light goes by the shown game time and nothing else.
 
-import { Color, Fog, Vector3, type Mesh, type MeshStandardMaterial } from "three";
+import { Color, Vector3, type Mesh, type MeshStandardMaterial } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { createApartment } from "./apartment";
@@ -20,8 +20,6 @@ beforeEach(() => {
 });
 /** Everything about the light, as plain numbers. */
 const light = (of: Stage = stage): number[] => [
-  ...(of.scene.background as Color).toArray(),
-  ...(of.scene.fog as Fog).color.toArray(),
   ...of.hemisphere.color.toArray(),
   ...of.hemisphere.groundColor.toArray(),
   of.hemisphere.intensity,
@@ -89,7 +87,7 @@ describe("the light of the time of day", () => {
 
   it("goes over to a new time in about two seconds, rather than in one frame", () => {
     const FRAME = 1 / 30;
-    const strength = (hour: number): number => lightAt(hour)[12]!;
+    const strength = (hour: number): number => lightAt(hour)[6]!;
     const [afternoon, evening] = [strength(16.5), strength(18.5)];
     // The first time it's shown at once; then time jumps, as on the made-up day.
     const { daylight: fresh, stage: home } = (() => {

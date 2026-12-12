@@ -37,6 +37,7 @@ import { findMando } from "../characters/load-mando";
 import { VISUALS } from "../config/visuals";
 import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { createBeach } from "../scene/beach";
 import { createNeonSign } from "../scene/neon-sign";
 import { createStage } from "../scene/create-stage";
 import { createDaylight } from "../scene/daylight";
@@ -86,6 +87,7 @@ const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)])
 const director = createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
+const beach = createBeach(stage, VISUALS);
 const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
 /** The world as the sign shows it: none unless the address asks for it. */
@@ -122,6 +124,7 @@ function draw(): void {
 function tick(seconds: number): void {
   director.tick(seconds);
   daylight.show(director.time);
+  beach.show(daylight.at, seconds, { width: window.innerWidth, height: window.innerHeight, ratio: renderer.getPixelRatio() }, director.cloud.there);
   sign.follow(signWorld, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
 }

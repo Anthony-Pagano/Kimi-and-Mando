@@ -1,6 +1,7 @@
 // The light of the time of day: the sun or moon, the soft light from
-// everywhere, the colour behind the home and the window's glass, all from the
-// shown game time and nothing else, so the same time always looks the same.
+// everywhere and the window's glass, all from the shown game time and nothing
+// else, so the same time always looks the same. The beach behind the home
+// (beach.ts) goes by the time the light is at, so the two always agree.
 // The looks and their hours are in the config (`DAYLIGHT`). The lamps are
 // furniture, switched with the rest of it (characters/room-now.ts).
 
@@ -21,10 +22,8 @@ export function hourOf(time: EpochMs, timeZone: string): number {
   return hour! + minute! / 60 + second! / 3600;
 }
 
-/** The two looks a time is between, and how far it is from the first to the second (0 to 1). */
-export function lookAt(time: EpochMs, visuals: Visuals): { readonly from: LightLook; readonly to: LightLook; readonly share: number } {
-  const { daylight, history } = visuals;
-  const hour = hourOf(time, history.timeZone);
+/** The two looks an hour of the clock is between, and how far it is from the first to the second (0 to 1). */
+export function lookAtHour(hour: number, { daylight }: Visuals): { readonly from: LightLook; readonly to: LightLook; readonly share: number } {
   const next = daylight.findIndex((each) => each.hour > hour);
   // Before the first hour, or after the last, it's on its way from the last to the first, over midnight.
   const to = daylight[next === -1 ? 0 : next]!;
@@ -33,8 +32,11 @@ export function lookAt(time: EpochMs, visuals: Visuals): { readonly from: LightL
   return { from: from.look, to: to.look, share: ((hour - from.hour + 24) % 24) / length };
 }
 
+/** The same for a time. */
+export const lookAt = (time: EpochMs, visuals: Visuals): ReturnType<typeof lookAtHour> => lookAtHour(hourOf(time, visuals.history.timeZone), visuals);
+
 /** A number part of the way from one to another. */
-const between = (from: number, to: number, share: number): number => from + (to - from) * share;
+export const between = (from: number, to: number, share: number): number => from + (to - from) * share;
 
 /** How far the lamps are on at a time, from 0 (off) to 1. */
 export function lampsAt(time: EpochMs, visuals: Visuals): number {
@@ -43,6 +45,8 @@ export function lampsAt(time: EpochMs, visuals: Visuals): number {
 }
 
 export interface Daylight {
+  /** The time the light is at: the shown time, or a moment on its way there. Null before there is one. */
+  readonly at: EpochMs | null;
   /**
    * Lights the home for this time (call every frame, with the seconds since
    * the last): if time has jumped ahead, it goes over to it gently. Left out,
@@ -52,13 +56,12 @@ export interface Daylight {
   show(time: EpochMs | null, seconds?: number): void;
 }
 
-export function createDaylight({ scene, hemisphere, key }: Stage, apartment: Apartment, visuals: Visuals): Daylight {
+export function createDaylight({ hemisphere, key }: Stage, apartment: Apartment, visuals: Visuals): Daylight {
   // The window's glass is its part that glows.
   const glass = apartment.furniture.window!.children
     .filter((each): each is Mesh<BufferGeometry, MeshStandardMaterial> => each instanceof Mesh)
     .map(({ material }) => material)
     .filter((material) => material.emissive.getHex() !== 0);
-  const background = scene.background as Color;
   const end = new Color();
   /** Puts a colour part of the way from one to another. */
   const blend = (color: Color, from: string, to: string, share: number): Color => color.set(from).lerp(end.set(to), share);
@@ -75,12 +78,13 @@ export function createDaylight({ scene, hemisphere, key }: Stage, apartment: Apa
   }
 
   return {
+    get at() {
+      return shown;
+    },
     show(time, seconds = Infinity) {
       if (time === null || time === shown) return;
       shown = onTheWay(time, seconds);
       const { from, to, share } = lookAt(shown, visuals);
-      blend(background, from.background, to.background, share);
-      scene.fog?.color.copy(background);
       blend(hemisphere.color, from.sky, to.sky, share);
       blend(hemisphere.groundColor, from.ground, to.ground, share);
       hemisphere.intensity = between(from.soft, to.soft, share);

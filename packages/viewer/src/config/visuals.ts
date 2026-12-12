@@ -1633,10 +1633,141 @@ export interface NeonLine {
   readonly core: string;
 }
 
+/** The colours of the beach behind the home at one time of day (scene/beach.ts). */
+export interface BeachLook {
+  /** The sky from its top, through its middle, down to the skyline. */
+  readonly top: string;
+  readonly middle: string;
+  readonly low: string;
+  /** The small clouds: their tops and their flat feet. */
+  readonly cloud: string;
+  readonly cloudFoot: string;
+  /** The sun, the moon, and the soft light round whichever is up. */
+  readonly sun: string;
+  readonly moon: string;
+  readonly glow: string;
+  /** The islands, the palms' trunks, and the little boat with its small sail (the big one is as pale as the clouds). */
+  readonly island: string;
+  readonly trunk: string;
+  readonly boat: string;
+  readonly sail: string;
+  /** The sea at the skyline and by the beach, and its foam. */
+  readonly seaFar: string;
+  readonly sea: string;
+  readonly foam: string;
+  /** The sand by the water, and in front, where the home stands. */
+  readonly sandFar: string;
+  readonly sand: string;
+  /** The colour of the home's shadow on the sand, and how strong it is, from 0 to 1. */
+  readonly shadow: string;
+  readonly shade: number;
+  /** How far the stars and the moon are out, from 0 to 1. */
+  readonly stars: number;
+}
+
+/** The beach behind the home: everything about it, its colours last. */
+const BEACH = {
+  /** How high the skyline and the water's edge are over the middle of the home's picture, as shares of its height. */
+  skyline: 0.265,
+  shore: 0.1,
+  /** The water's edge bends in two waves: how far each goes up and down, how many of them there are across the home's height, and where they start. */
+  bends: [{ far: 0.018, often: 0.8, from: 0.16 }, { far: 0.012, often: 1.75, from: 0 }],
+  /**
+   * The sun and the moon go by the shown time: the hours each is up (hours of
+   * the clock: 29 = 5 in the morning), and from where to where, as shares of
+   * the window's width. Both keep to the left, where the home's light comes
+   * from all day and night, clear of the cloud he's in while he's out: the sun
+   * comes up behind the home. `size` is how big across its half is, as a
+   * share of the sky's height, within `least` and `most` CSS pixels. `steep`:
+   * more than 1, and it stays low for longer, under the corner with his needs.
+   */
+  sun: { hours: [5.5, 20], across: [0.56, 0.09], size: 0.13, least: 13, most: 36 },
+  /** The moon begins at the top of its way: it's there as soon as it's dark. */
+  moon: { hours: [18.5, 30.5], across: [0.44, 0.05], size: 0.8 },
+  steep: 1.5,
+  /** How high both get: this far down the sky, as a share of it. */
+  highest: 0.2,
+  /** Pixels between the needs and what's right under them, where they reach across the whole window. */
+  underNeeds: 12,
+  /**
+   * The small clouds, always the same ones: where each is as the page opens,
+   * as a share of the way across, how high in the room there is for them (0 is
+   * just over the skyline, 1 right under his needs), how big across its half
+   * is, as a share of the sky's height, how fast it is next to the others, and
+   * whether its taller side is on the right. They're flat and pale, so
+   * nobody takes one for the cloud he's in.
+   */
+  clouds: [
+    { at: 0.16, up: 0.85, size: 0.25, speed: 1.05, right: true },
+    { at: 0.36, up: 0.2, size: 0.21, speed: 0.85, right: false },
+    { at: 0.55, up: 0.6, size: 0.23, speed: 1.15, right: false },
+    { at: 0.8, up: 0.7, size: 0.22, speed: 0.95, right: true },
+    { at: 0.94, up: 0.3, size: 0.26, speed: 1, right: false },
+  ],
+  /** Seconds a small cloud takes to cross the window. Real ones, however fast game time runs, as for everything below. */
+  cloudSeconds: 900,
+  /** How well they cover what's behind them, from 0 to 1. */
+  cloudStrength: 0.7,
+  /** Near the cloud he's in they fade away: over this many pixels, and in this many seconds as it comes or goes. */
+  clear: { over: 50, seconds: 2 },
+  /** The two islands: where the middle of each is, as a share of the window's width, how wide and how tall half of it is, next to `islandSize`, and its palm: where it stands from there, how tall it is, and which way it leans. The right one is low, to stay under the rent tag. */
+  islands: [
+    { at: 0.045, half: [0.8, 0.28], palm: 0.05, palmTall: 0.52, leans: 1 },
+    { at: 0.955, half: [0.95, 0.26], palm: -0.25, palmTall: 0.36, leans: -1 },
+  ],
+  /** That size: this share of the window's width, or of the sky's height if that's less. The boat is `boat` of it long. */
+  islandSize: { width: 0.09, height: 0.6, boat: 0.36 },
+  /** The little boat: where it is as the page opens, as a share of the way across, the seconds it takes to cross, and how it bobs, in CSS pixels and seconds. */
+  boat: { at: 0.155, seconds: 1500, bob: 0.6, bobSeconds: 6 },
+  /** One line of foam comes and goes on the sand: how far, as a share of the home's height, and in how many seconds. */
+  foam: { far: 0.007, seconds: 14 },
+  /**
+   * The stars: the sky is cut in squares of `apart` pixels, and each has the
+   * next star of this list, or none. Where in its square it is, how big
+   * (CSS pixels, half across), and where in its slow twinkle.
+   */
+  stars: {
+    apart: 46,
+    seconds: 7,
+    list: [
+      [0.3, 0.7, 1.2, 0.1], null, [0.75, 0.25, 1.7, 0.6], null, null, [0.45, 0.4, 1, 0.35], [0.2, 0.2, 1.4, 0.85], null, [0.6, 0.75, 1.1, 0.2], null, [0.8, 0.55, 1.5, 0.5], null,
+      [0.35, 0.3, 1, 0.95], null, null, [0.7, 0.8, 1.3, 0.4], [0.25, 0.5, 1.1, 0.7], null, [0.55, 0.2, 1.6, 0.05], null, [0.4, 0.65, 1, 0.55], null, [0.75, 0.4, 1.2, 0.3],
+    ] as readonly (readonly [x: number, y: number, size: number, twinkle: number] | null)[],
+  },
+};
+
+const BEACH_DAY: BeachLook = {
+  top: "#B9DCE4", middle: "#D6E7E2", low: "#FBEFD9",
+  cloud: "#FBF6EA", cloudFoot: "#DDE5DF", sun: "#FFDF8E", moon: "#FBF0D2", glow: "#FFF1C4",
+  island: "#A9C79F", trunk: "#C9B59A", boat: "#E5A389", sail: "#FFDF8E",
+  seaFar: "#B4DAD8", sea: "#9ACDC9", foam: "#FFFAF0", sandFar: "#F2E2CB", sand: "#E3CDB1",
+  shadow: "#8A6C55", shade: 0.5, stars: 0,
+};
+const BEACH_DAWN: BeachLook = {
+  ...BEACH_DAY,
+  top: "#C3CFE2", middle: "#EBD5D6", low: "#FFE0C6",
+  cloud: "#FFF0E8", cloudFoot: "#EBCFCB", sun: "#FFD09A", glow: "#FFE7C2",
+  island: "#B0B8A4", trunk: "#BFA596", sail: "#FFD09A", seaFar: "#E2D5D3", sea: "#B3C9CF", sandFar: "#F0D9CB", sand: "#DFC6B4",
+};
+const BEACH_EVENING: BeachLook = {
+  top: "#BFA5BE", middle: "#EDB2A0", low: "#FFD7A3",
+  cloud: "#FFD9C2", cloudFoot: "#E3A79F", sun: "#FF9F68", moon: "#FBF0D2", glow: "#FFDD9E",
+  island: "#A98884", trunk: "#B58078", boat: "#C9776A", sail: "#FF9F68",
+  seaFar: "#EDBBA2", sea: "#C79AA0", foam: "#FFE9CF", sandFar: "#EFC7A2", sand: "#D9AE8F",
+  shadow: "#7C4F51", shade: 0.5, stars: 0,
+};
+const BEACH_NIGHT: BeachLook = {
+  top: "#343A66", middle: "#4A4F80", low: "#77749F",
+  cloud: "#6E70A0", cloudFoot: "#57598A", sun: "#FF9F68", moon: "#FBF0D2", glow: "#A9A9D6",
+  island: "#3E4370", trunk: "#4A4877", boat: "#57507F", sail: "#8F86B0",
+  seaFar: "#5F6596", sea: "#464E82", foam: "#A7A9CF", sandFar: "#6A6891", sand: "#565680",
+  shadow: "#25264A", shade: 0.5, stars: 1,
+};
+
 /** How the home is lit at one time of day. */
 export interface LightLook {
-  /** The colour behind everything, which the floor fades into. */
-  readonly background: string;
+  /** The beach behind the home. */
+  readonly beach: BeachLook;
   /** The soft fill from everywhere: its colour from above, from below, and how strong it is. */
   readonly sky: string;
   readonly ground: string;
@@ -1653,7 +1784,7 @@ export interface LightLook {
 
 /** Day: everything was first tuned in this light. */
 const DAY = {
-  background: "#F6EDE3",
+  beach: BEACH_DAY,
   sky: "#FFF4E8",
   ground: "#D8C6B4",
   soft: 1.3,
@@ -1663,10 +1794,10 @@ const DAY = {
   lamps: 0,
   window: "#BFE3F2",
 } satisfies LightLook;
-const DAWN: LightLook = { background: "#F3E0D8", sky: "#FFEBE2", ground: "#D0BAC2", soft: 1.2, main: "#FFCFAE", strength: 1.7, from: [-10, 7, 5], lamps: 0, window: "#FFD3C4" };
-const EVENING: LightLook = { background: "#F0CFB4", sky: "#FFE2CC", ground: "#CDADA6", soft: 1.15, main: "#FFB278", strength: 1.8, from: [-10, 6, 6], lamps: 0.6, window: "#FFB78A" };
+const DAWN: LightLook = { beach: BEACH_DAWN, sky: "#FFEBE2", ground: "#D0BAC2", soft: 1.2, main: "#FFCFAE", strength: 1.7, from: [-10, 7, 5], lamps: 0, window: "#FFD3C4" };
+const EVENING: LightLook = { beach: BEACH_EVENING, sky: "#FFE2CC", ground: "#CDADA6", soft: 1.15, main: "#FFB278", strength: 1.8, from: [-10, 6, 6], lamps: 0.6, window: "#FFB78A" };
 /** Bright enough to read his face by: in a darker night, it was lost. */
-const NIGHT: LightLook = { background: "#565A86", sky: "#BDC8F4", ground: "#857DA6", soft: 1.22, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
+const NIGHT: LightLook = { beach: BEACH_NIGHT, sky: "#BDC8F4", ground: "#857DA6", soft: 1.22, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
 
 /**
  * The light through the day, from the shown game time: which look it has at
@@ -6159,19 +6290,8 @@ const CHARACTERS = {
 };
 
 export const VISUALS = {
-  /** The colour behind everything by day: a warm cream, like a toy-box backdrop. */
-  background: DAY.background,
-
-  /**
-   * The floor fades into the background colour with distance, so its far
-   * edge melts away instead of showing a hard line against the backdrop.
-   */
-  fog: {
-    /** Distance from the camera where the fade starts. */
-    near: 24,
-    /** Distance where the floor has become the background colour. */
-    far: 46,
-  },
+  /** The beach behind the home (its colours come with the light of each time of day, in `daylight`). */
+  beach: BEACH,
 
   renderer: {
     /** Overall brightness after tone mapping. 1 = as lit. */
@@ -6309,11 +6429,8 @@ export const VISUALS = {
     dampingFactor: 0.08,
   },
 
-  floor: {
-    color: "#EFE6DC",
-    /** Width and depth of the square floor: past where the fog hides it, as the camera starts out, so its edge never shows. */
-    size: 90,
-  },
+  /** The ground the home stands on: only its shadows show on it, the sand is in the picture behind (scene/beach.ts). Its width and depth: as far as the longest shadow falls (a test checks). */
+  floor: { size: 26 },
 
   /** The closer view, for someone who asks for it: one fixed place for the camera per room, near enough to see his face at every spot there. */
   closerView: {

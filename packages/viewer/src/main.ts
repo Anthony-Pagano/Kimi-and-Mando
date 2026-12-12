@@ -15,6 +15,7 @@ import type { WorldSource } from "./data/feed";
 import { createLiveSource } from "./data/live-source";
 import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
+import { createBeach } from "./scene/beach";
 import { createCloserView } from "./scene/closer-view";
 import { createOrbit } from "./scene/orbit";
 import { createNeonSign } from "./scene/neon-sign";
@@ -68,6 +69,9 @@ const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)])
 const director = createDirector(apartment, VISUALS, { mando, kimi });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
+// Someone who asked their browser for less motion gets a beach that stands still.
+const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const beach = createBeach(stage, VISUALS, () => lessMotion.matches);
 const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
 /** The latest world, for the sign. */
@@ -106,6 +110,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = frameSeconds(timer.getDelta(), VISUALS);
   director.tick(seconds);
   daylight.show(director.time, seconds);
+  beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight, ratio: renderer.getPixelRatio() }, director.cloud.there);
   sign.follow(world, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.

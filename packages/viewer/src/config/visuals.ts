@@ -299,7 +299,7 @@ const WALLS: readonly WallSpec[] = [
 const WOOD = { light: "#E0BE98", mid: "#C9A27E", dark: "#B88F6B" };
 const PORCELAIN = "#FFFFFF";
 const METAL = "#BFC7CC";
-/** Taps, knobs and the lamps' stands. */
+/** Taps, the shower, knobs and the lamps' stands. */
 const BRASS = "#F2C14E";
 const GADGET = "#4A4A5A";
 /** His instant noodles: the cup, its coloured band and foil lid, the noodles and the soup under them. */
@@ -1005,10 +1005,10 @@ const FURNITURE: readonly FurnitureSpec[] = [
     parts: [
       { shape: "box", size: [1.1, 0.1, 1.1], round: 0.05, at: [0, 0.05, 0], color: "#CFE6EA" },
       // The pipe up the corner, and an arm holding the head over him.
-      { shape: "cylinder", radius: 0.025, height: 2.1, at: [-0.45, 1.08, -0.45], color: METAL },
-      { shape: "capsule", radius: 0.02, length: 0.6, at: [-0.23, 2.12, -0.23], turn: [0, -45, 90], color: METAL },
-      { shape: "sphere", radius: 0.14, stretch: [1, 0.4, 1], at: [0, 2.08, 0], color: METAL },
-      { shape: "capsule", radius: 0.015, length: 1, at: [0, 1.88, -0.53], turn: [0, 0, 90], color: METAL },
+      { shape: "cylinder", radius: 0.025, height: 2.1, at: [-0.45, 1.08, -0.45], color: BRASS },
+      { shape: "capsule", radius: 0.02, length: 0.6, at: [-0.23, 2.12, -0.23], turn: [0, -45, 90], color: BRASS },
+      { shape: "sphere", radius: 0.14, stretch: [1, 0.4, 1], at: [0, 2.08, 0], color: BRASS },
+      { shape: "capsule", radius: 0.015, length: 1, at: [0, 1.88, -0.53], turn: [0, 0, 90], color: BRASS },
       { shape: "box", size: [0.5, 1.7, 0.04], round: 0.02, at: [0.24, 1.02, -0.53], color: "#F7C6D9" },
     ],
   },

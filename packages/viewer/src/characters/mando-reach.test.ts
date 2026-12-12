@@ -1,0 +1,229 @@
+// Plays everything he does at every place he really does it, and checks that
+// his arms and what he holds go into nothing: not the furniture, not the
+// walls, and not Kimi, who hovers beside his head.
+
+import { MANDO_ACTIONS, type MandoActionName, type Room } from "@kimi-mando/shared";
+import { AnimationMixer, Box3, Mesh, Plane, Sphere, Triangle, Vector3, type Object3D } from "three";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { degrees, VISUALS, type ClipName, type PropHold, type Spot, type SpotName } from "../config/visuals";
+import { mockStartState } from "../data/mock-script";
+import { createApartment } from "../scene/apartment";
+import { loadKimi } from "./load-kimi";
+import { loadMando, type MandoModel } from "./load-mando";
+import { mandoNow } from "./look-now";
+import { clipFor, liftFor } from "./mando-clips";
+import type { CharacterModel } from "./models";
+import { createHeldProps, type HeldProps } from "./props";
+
+const fs = (await import("node:fs" as string)) as { readFileSync(path: URL): Uint8Array };
+const { characters, apartment: home } = VISUALS;
+const spots = characters.spots;
+const UP = new Vector3(0, 1, 0);
+/** How many moments of each clip are looked at. */
+const STEPS = 16;
+
+function fileBytes(name: string): ArrayBuffer {
+  const bytes = fs.readFileSync(new URL(`../../public/models/${name}.glb`, import.meta.url));
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+/** A clip he plays at a spot, with what he holds there. */
+interface Scene {
+  readonly spot: SpotName;
+  readonly clip: ClipName;
+  readonly holds: readonly PropHold[];
+}
+
+/** Everything he can be seen doing, and where: each action in each room, all the way through it. */
+function everyScene(): Scene[] {
+  const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+  const found = new Map<string, Scene>();
+  // Talking comes last: it keeps him wherever the others took him.
+  const actions = [null, ...MANDO_ACTIONS.filter((action) => action !== "talkToKimi"), "talkToKimi"] as (MandoActionName | null)[];
+  for (const action of actions) {
+    for (const room of Object.keys(home.rooms) as Room[]) {
+      for (const share of [0, 0.25, 0.5, 0.75, 0.99]) {
+        for (const preppedMeal of [false, true]) {
+          const places = action === "talkToKimi" ? [...new Set([...found.values()].map(({ spot }) => spot))].filter((name) => spots[name].room === room) : [null];
+          for (const current of places) {
+            const activity = action && { action, startedAt: 0, endsAt: 1000, boosts: { preppedMeal } };
+            const now = mandoNow({ ...start.mando, location: room, activity }, start.items, share * 1000, current, VISUALS);
+            if (now.target === "away") continue;
+            const clip = clipFor(now.clip, spots[now.target].pose, false, "walk", VISUALS);
+            const scene = { spot: now.target, clip, holds: now.holds };
+            found.set(JSON.stringify(scene), scene);
+          }
+        }
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+/** A solid thing, as its flat sides: a point is inside if it's behind every one. (All our shapes bulge outwards, so that holds.) */
+interface Solid {
+  readonly name: string;
+  readonly box: Box3;
+  readonly sides: readonly Plane[];
+}
+
+function solidOf(name: string, part: Mesh): Solid {
+  const at = part.geometry.getAttribute("position");
+  const order = part.geometry.index;
+  const corner = (index: number): Vector3 => part.localToWorld(new Vector3().fromBufferAttribute(at, order ? order.getX(index) : index));
+  const sides = new Map<string, Plane>();
+  for (let index = 0; index < (order?.count ?? at.count); index += 3) {
+    const triangle = new Triangle(corner(index), corner(index + 1), corner(index + 2));
+    if (triangle.getArea() < 1e-8) continue;
+    const side = triangle.getPlane(new Plane());
+    sides.set([...side.normal.toArray(), side.constant].map((each) => each.toFixed(3)).join(), side);
+  }
+  return { name, box: new Box3().setFromObject(part, true), sides: [...sides.values()] };
+}
+
+function solidsOf(name: string, object: Object3D): Solid[] {
+  object.updateWorldMatrix(true, true);
+  const solids: Solid[] = [];
+  object.traverseVisible((part) => part instanceof Mesh && solids.push(solidOf(name, part)));
+  return solids;
+}
+
+/** How deep a point is inside a solid, in metres (0: outside it). */
+function depthIn(point: Vector3, { box, sides }: Solid): number {
+  if (!box.containsPoint(point)) return 0;
+  let depth = Infinity;
+  for (const side of sides) {
+    depth = Math.min(depth, -side.distanceToPoint(point));
+    if (depth <= 0) return 0;
+  }
+  return depth;
+}
+
+let mando: MandoModel;
+let kimi: CharacterModel;
+let held: HeldProps;
+beforeAll(async () => {
+  // The face pictures can't be decoded here (no browser images), which three reports and carries on from.
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    (globalThis as Record<string, unknown>).self ??= globalThis;
+    mando = await loadMando(fileBytes("mando"), VISUALS);
+    kimi = await loadKimi(fileBytes("kimi"), VISUALS);
+  } finally {
+    vi.restoreAllMocks();
+  }
+  held = createHeldProps(mando, VISUALS);
+});
+
+/** What he reaches with: his arms and hands, and what he holds. Each with a name and its points (each only once), as they are in their own part. */
+interface Reaching {
+  readonly name: string;
+  readonly part: Mesh;
+  readonly points: readonly Vector3[];
+  /** A ball all its points fit in. */
+  readonly ball: Sphere;
+}
+
+function reaching(): Reaching[] {
+  const found: Reaching[] = [];
+  mando.root.traverseVisible((part) => {
+    if (!(part instanceof Mesh)) return;
+    let name = "";
+    for (let each: Object3D | null = part; each && !name; each = each.parent) {
+      if (each.name.startsWith("prop:")) name = each.name.slice("prop:".length);
+      else if (/^mixamorig(Left|Right)(Arm|ForeArm|Hand)$/.test(each.name)) name = each.name.startsWith("mixamorigLeft") ? "left arm" : "right arm";
+      else if (each.name.startsWith("mixamorig")) return;
+    }
+    if (!name) return;
+    const at = part.geometry.getAttribute("position");
+    const points = new Map<string, Vector3>();
+    for (let index = 0; index < at.count; index++) {
+      const point = new Vector3().fromBufferAttribute(at, index);
+      // One point for each 2 cm of it is plenty.
+      points.set(point.toArray().map((each) => Math.round(each * 50)).join(), point);
+    }
+    part.geometry.computeBoundingSphere();
+    found.push({ name, part, points: [...points.values()], ball: part.geometry.boundingSphere! });
+  });
+  return found;
+}
+
+/** How deep what he reaches with goes into things, at its worst, for each thing: "couch mop left arm in wall". */
+function deepest(): Map<string, number> {
+  const apartment = createApartment(VISUALS);
+  apartment.group.updateMatrixWorld(true);
+  const room = [...Object.entries(apartment.furniture).flatMap(([name, piece]) => solidsOf(name, piece)), ...solidsOf("wall", apartment.walls)];
+  // Kimi, standing at 0 and facing forward: his points are moved to where she'd be, not the other way round.
+  kimi.root.position.set(0, 0, 0);
+  const her = solidsOf("kimi", kimi.root);
+  const worst = new Map<string, number>();
+  const point = new Vector3();
+  const beside = new Vector3();
+  for (const { spot: name, clip, holds } of everyScene()) {
+    const spot: Spot = spots[name];
+    const played = mando.clips.find((each) => each.name === clip)!;
+    const mixer = new AnimationMixer(mando.root);
+    mixer.clipAction(played).play();
+    held.show(holds);
+    const parts = reaching();
+    mando.root.position.set(spot.at[0], home.floorThickness, spot.at[1]);
+    mando.root.rotation.y = degrees(spot.facing);
+    mando.pieces.body!.position.y = liftFor(spot.pose, spot.seat ?? 0, VISUALS);
+    // Only what's within his reach.
+    const reach = new Box3().setFromCenterAndSize(new Vector3(spot.at[0], 1, spot.at[1]), new Vector3(4, 4, 4));
+    const near = room.filter(({ box }) => box.intersectsBox(reach));
+    for (let step = 0; step < STEPS; step++) {
+      mixer.setTime((step / STEPS) * played.duration);
+      mando.root.updateMatrixWorld(true);
+      held.update();
+      mando.root.updateMatrixWorld(true);
+      // Where she hovers (see `beside` in visuals.ts), facing the way he does.
+      const { distance, direction, up } = characters.kimi.beside;
+      mando.pieces.head!.localToWorld(beside.set(0, characters.mando.headMiddle, 0));
+      beside.addScaledVector(new Vector3(...direction).normalize(), distance).setY(beside.y + up[spot.pose]);
+      for (const { name: what, part, points, ball } of parts) {
+        for (const [solids, toThem] of [
+          [near, (at: Vector3) => at],
+          [her, (at: Vector3) => at.sub(beside).applyAxisAngle(UP, -degrees(spot.facing))],
+        ] as const) {
+          // Most things are nowhere near: leave them out before looking at any point.
+          const round = ball.clone().applyMatrix4(part.matrixWorld);
+          toThem(round.center);
+          const close = solids.filter(({ box }) => box.intersectsSphere(round));
+          if (close.length === 0) continue;
+          for (const each of points) {
+            toThem(part.localToWorld(point.copy(each)));
+            for (const solid of close) {
+              const depth = depthIn(point, solid);
+              const key = `${name} ${clip}: ${what} in ${solid.name}`;
+              if (depth > (worst.get(key) ?? 0)) worst.set(key, depth);
+            }
+          }
+        }
+      }
+    }
+    mixer.stopAllAction();
+  }
+  return worst;
+}
+
+/** How far he may go into something, in metres: touching it, or pressed in a little. */
+const TOUCHING = 0.012;
+/** What he's meant to touch, and how far into it that may take him. */
+const MEANT_TO: Readonly<Record<string, number>> = {
+  // Down in the pan, which counts as solid here.
+  "stove stir: spatula in stove": 0.035,
+  "stove stir: right arm in stove": 0.035,
+  // Pressed into the rug.
+  "cleanLiving mop: mop in rug": 0.02,
+};
+
+describe("his arms and what he holds", () => {
+  it("go into no furniture, no wall and never into Kimi, whatever he does and wherever", () => {
+    const tooDeep = [...deepest()]
+      .filter(([what, depth]) => depth > (MEANT_TO[what] ?? TOUCHING))
+      .map(([what, depth]) => `${what}, ${(depth * 100).toFixed(1)} cm`);
+    expect(tooDeep).toEqual([]);
+  });
+});

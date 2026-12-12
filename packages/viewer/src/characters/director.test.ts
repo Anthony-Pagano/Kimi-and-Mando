@@ -473,7 +473,7 @@ describe("the director", () => {
     run(director, 0.5);
     expect(director.mandoClip).toBe("walk");
     run(director, 20);
-    expect(director.mandoClip).toBe("sit");
+    expect(director.mandoClip).toBe("watch");
   });
 
   it("really swings his legs on every walk, not just the first", () => {

@@ -1378,6 +1378,8 @@ export const CLIP_NAMES = [
   "search",
   "phoneUp",
   "phoneClose",
+  "phoneCall",
+  "watch",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -1499,6 +1501,8 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   search: DRAWN_STAND_INS.idle,
   phoneUp: DRAWN_STAND_INS.sitPhone,
   phoneClose: DRAWN_STAND_INS.sitPhone,
+  phoneCall: DRAWN_STAND_INS.sitPhone,
+  watch: DRAWN_STAND_INS.sit,
 };
 
 /**
@@ -1549,17 +1553,17 @@ const SPOTS = {
   livingIdle: { room: "livingArea", at: [2.7, 1.1], facing: 45, pose: "stand" },
   couch: { room: "livingArea", at: [0.05, 1.7], facing: 95, pose: "sit", seat: 0.57, from: [0.52, 1.7] },
   // His head at the far end, his feet towards the camera.
-  couchLie: { room: "livingArea", at: [-0.2, 2.5], facing: 5, pose: "lie", seat: 0.57, from: [0.52, 2.5], phoneRest: "couchArm" },
+  couchLie: { room: "livingArea", at: [-0.1, 2.5], facing: 5, pose: "lie", seat: 0.57, from: [0.52, 2.5], phoneRest: "couchArm" },
   livingFilm: { room: "livingArea", at: [2.4, 0.3], facing: 45, pose: "stand" },
   // Stops on his rounds: cleaning every room, searching for something, carrying boxes out.
   cleanBedroom: { room: "bedroom", at: [-2.9, -1.6], facing: 90, pose: "stand" },
   cleanBathroom: { room: "bathroom", at: [-3.1, 2.5], facing: 50, pose: "stand" },
-  cleanKitchen: { room: "kitchen", at: [4.95, -2.2], facing: 10, pose: "stand" },
+  cleanKitchen: { room: "kitchen", at: [4.85, -2.2], facing: -5, pose: "stand" },
   cleanLiving: { room: "livingArea", at: [2.8, 1.7], facing: 20, pose: "stand" },
   // The desk, the fridge and the TV stand, all seen side-on. At the fridge he steps into where its door swings (it's shut: he isn't eating).
-  searchBedroom: { room: "bedroom", at: [-2.15, -1.85], facing: 95, pose: "stand" },
+  searchBedroom: { room: "bedroom", at: [-2.42, -1.85], facing: 95, pose: "stand" },
   searchKitchen: { room: "kitchen", at: [4.2, -2.6], facing: 95, pose: "stand", from: [4.6, -2.2] },
-  searchLiving: { room: "livingArea", at: [2.7, -0.9], facing: 95, pose: "stand" },
+  searchLiving: { room: "livingArea", at: [2.6, -0.9], facing: 95, pose: "stand" },
   packBedroom: { room: "bedroom", at: [-3.3, -0.4], facing: 60, pose: "stand" },
   // By the front door, which opens for him and never stands in front of him.
   boxPile: { room: "livingArea", at: [4.2, 3.1], facing: 60, pose: "stand" },
@@ -1787,8 +1791,6 @@ export const PROP_NAMES = [
   "spatula",
   "plate",
   "sponge",
-  "sprayBottle",
-  "cloth",
   "box",
   "foodPlate",
   "preppedBox",
@@ -1955,19 +1957,6 @@ const PROPS = {
     name: "sponge",
     pivot: [0, 0, 0],
     parts: [{ shape: "box", size: [0.12, 0.06, 0.085], round: 0.02, at: [0, -0.01, 0], color: "#F2C14E" }],
-  },
-  sprayBottle: {
-    name: "sprayBottle",
-    pivot: [0, 0, 0],
-    parts: [
-      { shape: "capsule", radius: 0.035, length: 0.1, at: [0, 0.05, 0], color: "#7FB3AE" },
-      { shape: "box", size: [0.03, 0.04, 0.05], round: 0.01, at: [0, 0.13, 0.015], color: "#FFF6E8" },
-    ],
-  },
-  cloth: {
-    name: "cloth",
-    pivot: [0, 0, 0],
-    parts: [{ shape: "box", size: [0.1, 0.025, 0.08], round: 0.012, at: [0, 0, 0.04], color: "#9CC7E0" }],
   },
   box: {
     name: "box",
@@ -2197,6 +2186,8 @@ const BOX_IN_ARMS: PropHold = front("box", { leans: true });
 const PHONE_IN_HAND: PropHold = right("phone", { at: [0.02, -0.03, -0.03], turn: [90, 0, 90], leans: true });
 /** His phone when he's using it, its lower part in his claws and its top tipped back, so the screen faces him. */
 const TO_HIS_FACE: HoldWay = { at: [0.02, 0.06, 0.02], turn: [25, -20, 0] };
+/** His phone at his right ear: its screen against his head, its lower end towards his mouth. */
+const AT_HIS_EAR: HoldWay = { at: [0.055, 0.05, 0.01], turn: [-25, 90, 0] };
 /** The colour his phone's screen shines for what he's doing on it, so each is told apart from afar. */
 const PHONE_GLOW = { scroll: "#6FC3F2", post: "#FF7F66", stats: "#4FC47A", order: "#F7A63C" };
 
@@ -2267,9 +2258,9 @@ const MANDO_LOOKS = {
   shower: { where: { spots: { bathroom: "shower" } }, clip: "wash", effects: ["showerWater", "showerSteam"] },
   orderTakeout: {
     where: "phoneSpot",
-    // Ordering on his phone, then eating it when it comes.
+    // Ringing up to order, then eating it when it comes.
     phases: [
-      { from: 0, clip: "sitPhone", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.order }) },
+      { from: 0, clip: "phoneCall", phone: right("phone", { ...AT_HIS_EAR, glow: PHONE_GLOW.order }) },
       { from: 2 / 3, clip: "eat", holds: [left("takeoutBox"), right("fork", TO_MOUTH)] },
     ],
   },
@@ -2277,7 +2268,7 @@ const MANDO_LOOKS = {
   postContent: { where: "phoneSpot", clip: "phoneUp", phone: right("phone", { ...TO_HIS_FACE, glow: PHONE_GLOW.post }) },
   // Between both claws.
   checkFollowerStats: { where: "phoneSpot", clip: "phoneClose", phone: right("phone", { at: [0.07, 0.06, 0.05], turn: [25, -26, 0], glow: PHONE_GLOW.stats }) },
-  watchTv: { where: { spots: { livingArea: "couch" } }, clip: "sit", room: ["tvSoft"] },
+  watchTv: { where: { spots: { livingArea: "couch" } }, clip: "watch", room: ["tvSoft"] },
   talkToKimi: { where: "stay", clip: "talk", seatedClip: "sitTalk", phone: PHONE_IN_HAND },
 } as const satisfies Record<MandoActionName, MandoLook>;
 
@@ -2419,6 +2410,8 @@ const CHARACTERS = {
         search: "stand",
         phoneUp: "sit",
         phoneClose: "sit",
+        phoneCall: "sit",
+        watch: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -2458,6 +2451,8 @@ const CHARACTERS = {
         search: "search",
         phoneUp: "phoneUp",
         phoneClose: "phoneClose",
+        phoneCall: "phoneCall",
+        watch: "watch",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

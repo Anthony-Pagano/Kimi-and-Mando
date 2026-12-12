@@ -575,21 +575,25 @@ describe("what his clips do", () => {
     onHips();
   });
 
-  it("uses his phone three ways that can't be mixed up: low and slumped, held up, or close in both claws", () => {
+  it("uses his phone four ways that can't be mixed up: low and slumped, punched up in the air, close in both claws, or at his ear", () => {
     const phone = (): Vector3 => partsOf("phone")[0]!.getWorldPosition(new Vector3());
     act("sitPhone", 0.3, [looks.scrollPhone.phone!]);
     const [scroll, scrollLeft] = [phone(), grip("Left")];
     act("phoneUp", 1.2, [looks.postContent.phone!]);
-    const [post, postLeft] = [phone(), grip("Left")];
+    const post = phone();
     act("phoneClose", 1.1, [looks.checkFollowerStats.phone!]);
-    const [stats, statsLeft] = [phone(), grip("Left")];
+    const [stats, statsLeft, statsRight] = [phone(), grip("Left"), grip("Right")];
     expect(post.y).toBeGreaterThan(scroll.y + 0.25);
-    expect(postLeft.y).toBeGreaterThan(1.2);
+    expect(post.y).toBeGreaterThan(1.3);
     expect(scrollLeft.y).toBeLessThan(0.65);
     expect(statsLeft.distanceTo(stats)).toBeLessThan(0.15);
+    // At his right ear, clear of his head.
+    act("phoneCall", 2, [looks.orderTakeout.phases![0]!.phone!]);
+    const head = model.pieces.head!.localToWorld(new Vector3(0, mando.headMiddle, 0));
+    expect(phone().x).toBeLessThan(head.x - 0.25);
+    expect(phone().distanceTo(head)).toBeLessThan(0.36);
     // Between both claws.
-    expect(grip("Right").distanceTo(stats)).toBeLessThan(0.15);
-    expect(stats.distanceTo(mouth())).toBeLessThan(post.distanceTo(mouth()));
+    expect(statsRight.distanceTo(stats)).toBeLessThan(0.15);
     // However far he leans in, his face stays well clear of it.
     for (const seconds of through("phoneClose")) {
       act("phoneClose", seconds, [looks.checkFollowerStats.phone!]);

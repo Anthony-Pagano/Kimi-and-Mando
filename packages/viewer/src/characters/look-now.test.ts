@@ -159,7 +159,7 @@ describe("what he does as the action goes on", () => {
 
   it("changes clip and what he holds with the action's phases", () => {
     const ordering = at("orderTakeout", "livingArea", 0.5);
-    expect(ordering).toMatchObject({ target: "couch", clip: "sitPhone", phone: "hand" });
+    expect(ordering).toMatchObject({ target: "couch", clip: "phoneCall", phone: "hand" });
     expect(ordering.holds.map((hold) => hold.prop)).toEqual(["phone"]);
     const eating = at("orderTakeout", "livingArea", 0.8);
     expect(eating).toMatchObject({ target: "couch", clip: "eat", phone: "none" });

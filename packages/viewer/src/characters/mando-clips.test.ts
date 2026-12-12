@@ -20,7 +20,7 @@ describe("the clip table", () => {
   });
 
   it.each<[string | null, Pose, ClipName]>([
-    ["watchTv", "sit", "sit"],
+    ["watchTv", "sit", "watch"],
     ["scrollPhone", "sit", "sitPhone"],
     ["gamingMarathon", "sit", "sitGaming"],
     ["lateNightGrind", "sit", "type"],

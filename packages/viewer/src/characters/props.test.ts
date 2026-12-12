@@ -30,10 +30,10 @@ describe("props", () => {
     const held = createHeldProps(mando, VISUALS);
     expect(showing(mando.root)).toEqual([]);
     held.show([
-      { prop: "sprayBottle", hand: "left" },
-      { prop: "cloth", hand: "right" },
+      { prop: "plate", hand: "left" },
+      { prop: "sponge", hand: "right" },
     ]);
-    expect(showing(mando.root)).toEqual(["cloth@gripRight", "sprayBottle@gripLeft"]);
+    expect(showing(mando.root)).toEqual(["plate@gripLeft", "sponge@gripRight"]);
     held.show([{ prop: "box", hand: "front" }]);
     expect(showing(mando.root)).toEqual(["box@gripFront"]);
     held.show([]);

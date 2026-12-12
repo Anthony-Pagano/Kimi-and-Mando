@@ -130,7 +130,7 @@ describe("the director with a loaded Mando", () => {
       log: [],
     });
     for (let frame = 0; frame < 120; frame++) director.tick(1 / 30);
-    expect(director.mandoClip).toBe("sit");
+    expect(director.mandoClip).toBe("watch");
     expect(mando.pieces.body!.position.y).toBeCloseTo(liftFor("sit", couch.seat!, visuals));
     mando.root.updateMatrixWorld(true);
     const head = mando.pieces.head!.getWorldPosition(new Vector3());

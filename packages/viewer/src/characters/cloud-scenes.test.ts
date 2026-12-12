@@ -184,13 +184,17 @@ describe("the cloud he's in while he's out", () => {
     };
     director.apply(world("away", "workShift", { gone: 20 }));
     run(director, 3);
-    expect([shows("pizzaShop"), shows("supermarket")]).toEqual([true, false]);
+    const places = (): boolean[] => ["pizzaShop", "supermarket", "clothesShop"].map(shows);
+    expect(places()).toEqual([true, false, false]);
     director.apply(world("away", "groceryRun"));
     run(director, 10);
-    expect([shows("pizzaShop"), shows("supermarket")]).toEqual([false, true]);
+    expect(places()).toEqual([false, true, false]);
+    director.apply(world("away", "shoppingSpree"));
+    run(director, 10);
+    expect(places()).toEqual([false, false, true]);
   }, 60_000);
 
-  it.each(["workShift", "groceryRun"] as const)("keeps him at it (%s), with a gag now and then, for as long as time stands still", (action) => {
+  it.each(["workShift", "groceryRun", "shoppingSpree"] as const)("keeps him at it (%s), with a gag now and then, for as long as time stands still", (action) => {
     const director = page();
     director.apply({ ...world("away", action, { gone: 20 }), pace: 0 });
     const gags = new Set<string>();

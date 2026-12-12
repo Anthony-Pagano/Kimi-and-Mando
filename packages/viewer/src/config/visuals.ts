@@ -2568,6 +2568,12 @@ export const CLIP_NAMES = [
   "hideLettuce",
   "melonPillow",
   "tinPyramid",
+  // In the cloud while he's out shopping for fun (blender/gag_clips_out_shop.py).
+  "browseRail",
+  "hatTower",
+  "lateReflection",
+  "lostInCoat",
+  "coolShades",
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   "mopDance",
   "rugSweep",
@@ -2808,6 +2814,11 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   hideLettuce: DRAWN_STAND_INS.talk,
   melonPillow: DRAWN_STAND_INS.talk,
   tinPyramid: DRAWN_STAND_INS.talk,
+  browseRail: DRAWN_STAND_INS.talk,
+  hatTower: DRAWN_STAND_INS.talk,
+  lateReflection: DRAWN_STAND_INS.talk,
+  lostInCoat: DRAWN_STAND_INS.talk,
+  coolShades: DRAWN_STAND_INS.talk,
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   mopDance: DRAWN_STAND_INS.talk,
   rugSweep: DRAWN_STAND_INS.talk,
@@ -6569,8 +6580,552 @@ const SUPERMARKET: CloudScene = {
   },
 };
 
+// --- The clothes shop: the cloud while he's out shopping for fun ------------------
+// He tries everything on, and hangs all of it back: he comes home with nothing.
+const SPREE = {
+  floor: "#EBCBD6", rug: "#F9ECE8", brass: "#E3B45C", glass: "#CDE8F2", shine: "#F4FBFF", frame: "#F7E3B4", wood: "#B98A5E",
+  teal: "#5FB3AE", navy: "#5B6FA8", yellow: "#F6CF63", red: "#D9564A", cream: "#FFF3DF", plum: "#6A5590", mint: "#A9D6B5", pink: "#EE8FB4", fluff: "#FFE9EF", dark: "#4A3550", lens: "#3B2F45", straw: "#F1D48C", gold: "#F2C14E",
+};
+/** Where he stands looking through the rail, and which way he faces: to the rail, half turned to us. */
+const SPREE_STANDS = { to: vec3(0.02, 0, 0.4), turned: -30 };
+/** Where he is at one moment of an act. */
+const spreeHim = (at: number, [x, z]: readonly [x: number, z: number], turned: number, by?: CloudKey["by"]): CloudKey => ({ at, on: "set", to: [x, 0, z], turn: [0, turned, 0], ...(by && { by }) });
+const spreeHome = (at: number): CloudKey => spreeHim(at, [SPREE_STANDS.to[0], SPREE_STANDS.to[2]], SPREE_STANDS.turned);
+
+// The rail: a bar this high, from one end to the other.
+const SPREE_RAIL = { y: 1.15, from: -1.02, to: -0.04 };
+/** A shirt on its hanger, measured from the bar it hangs on. */
+const spreeShirt = (color: string, trim: string): readonly Part[] => [
+  { shape: "torus", radius: 0.03, tube: 0.009, at: [0, 0.005, 0], color: SPREE.wood },
+  { shape: "box", size: [0.3, 0.42, 0.1], round: 0.045, at: [0, -0.31, 0], color },
+  ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.055, length: 0.13, at: [side * 0.165, -0.2, 0], turn: [0, 0, side * 28], color })),
+  { shape: "torus", radius: 0.05, tube: 0.016, at: [0, -0.105, 0.02], turn: [70, 0, 0], color: trim },
+  ...[-0.25, -0.37].map((y): Part => ({ shape: "box", size: [0.306, 0.045, 0.106], round: 0.02, at: [0, y, 0], color: trim })),
+];
+/** A dress, as wide as it can be at its hem. */
+const SPREE_DRESS: readonly Part[] = [
+  { shape: "torus", radius: 0.03, tube: 0.009, at: [0, 0.005, 0], color: SPREE.wood },
+  { shape: "box", size: [0.22, 0.26, 0.09], round: 0.04, at: [0, -0.2, 0], color: SPREE.yellow },
+  { shape: "sphere", radius: 0.2, stretch: [1, 1.1, 0.4], at: [0, -0.47, 0], color: SPREE.yellow },
+  { shape: "box", size: [0.23, 0.04, 0.1], round: 0.018, at: [0, -0.31, 0], color: SPREE.red },
+  ...([[-0.09, -0.42], [0.08, -0.46], [-0.02, -0.55], [0.11, -0.57], [-0.12, -0.57]] as const).map(([x, y]): Part => ({ shape: "sphere", radius: 0.024, stretch: [1, 1, 0.4], at: [x, y, 0.07], color: SPREE.cream })),
+];
+/** The three he pushes along: where each is when they're near him, and how far he pushes it. */
+const SPREE_SHIRTS = [{ name: "tealShirt", x: -0.4, look: spreeShirt(SPREE.teal, SPREE.cream) }, { name: "redShirt", x: -0.31, look: spreeShirt(SPREE.red, SPREE.yellow) }, { name: "navyShirt", x: -0.22, look: spreeShirt(SPREE.navy, SPREE.mint) }] as const;
+const SPREE_PUSH = 0.25;
+const spreeShirtAt = (at: number, x: number, swing = 0): CloudKey => ({ at, on: "set", to: [x, SPREE_RAIL.y, 0], turn: [0, 38, swing] });
+
+// The hat stand, and how his hats sit on it and on him.
+const SPREE_STAND = { x: -1.12, z: 0.5 };
+interface SpreeHat {
+  readonly name: string;
+  /** Where it hangs on the stand. */
+  readonly hangs: Vec3;
+  /** How high over his neck its lower edge is, with the others under it. */
+  readonly worn: number;
+  /** When he has it in his claws, and when he throws it up. */
+  readonly takes: number;
+  readonly throws: number;
+}
+const SPREE_HATS: readonly SpreeHat[] = [
+  { name: "beanie", hangs: [-0.97, 0.98, 0.54], worn: 0.3, takes: 1.42, throws: 1.8 },
+  { name: "strawHat", hangs: [-1.12, 1.3, 0.5], worn: 0.585, takes: 2.37, throws: 2.75 },
+  { name: "topHat", hangs: [-1.27, 1.02, 0.54], worn: 0.705, takes: 3.17, throws: 3.5 },
+  { name: "smallHat", hangs: [-0.99, 0.72, 0.6], worn: 0.875, takes: 3.84, throws: 4.1 },
+];
+const SPREE_HAT_LOOKS: Readonly<Record<string, readonly Part[]>> = {
+  beanie: [
+    { shape: "cylinder", radius: 0.25, height: 0.18, at: [0, 0.09, 0], color: SPREE.teal },
+    { shape: "sphere", radius: 0.25, stretch: [1, 0.55, 1], at: [0, 0.16, 0], color: SPREE.teal },
+    { shape: "torus", radius: 0.235, tube: 0.038, at: [0, 0.025, 0], turn: [90, 0, 0], color: SPREE.cream },
+  ],
+  strawHat: [
+    { shape: "cylinder", radius: 0.33, height: 0.03, at: [0, 0, 0], color: SPREE.straw },
+    { shape: "cylinder", radius: 0.19, height: 0.12, at: [0, 0.06, 0], color: SPREE.straw },
+    { shape: "cylinder", radius: 0.196, height: 0.05, at: [0, 0.045, 0], color: SPREE.red },
+  ],
+  topHat: [
+    { shape: "cylinder", radius: 0.21, height: 0.028, at: [0, 0, 0], color: SPREE.plum },
+    { shape: "cylinder", radius: 0.135, height: 0.17, at: [0, 0.085, 0], color: SPREE.plum },
+    { shape: "cylinder", radius: 0.141, height: 0.045, at: [0, 0.04, 0], color: SPREE.pink },
+  ],
+  smallHat: [
+    { shape: "cylinder", radius: 0.085, height: 0.11, at: [0, 0.055, 0], color: SPREE.red },
+    { shape: "sphere", radius: 0.022, at: [0, 0.12, 0], color: SPREE.gold },
+    { shape: "capsule", radius: 0.012, length: 0.08, at: [0.085, 0.085, 0.03], turn: [0, 0, 12], color: SPREE.gold },
+  ],
+};
+/** How big a hat is on the stand, next to how big it is on him. */
+const SPREE_HUNG_SIZE = 0.8;
+const SPREE_HUNG = vec3(SPREE_HUNG_SIZE, SPREE_HUNG_SIZE, SPREE_HUNG_SIZE);
+const spreeHatHangs = ({ hangs }: SpreeHat, at: number): CloudKey => ({ at, on: "set", to: hangs, size: SPREE_HUNG });
+/** When the tower comes down over his eyes, how far, and when his bow throws it off. */
+const SPREE_TOWER = { falls: 5.85, by: 0.13, bows: 7.3 };
+/** One hat's way: off the stand, up on top of the others, swaying the more the higher it is, down over his eyes, and back. */
+function spreeHatKeys(hat: SpreeHat, index: number): readonly CloudKey[] {
+  const { worn, takes, throws } = hat;
+  const { falls, by, bows } = SPREE_TOWER;
+  const inClaws = (at: number): CloudKey => ({ at, on: "right", to: [-0.1, 0.02, 0.03], turn: [0, 0, 10] });
+  const onHead = (at: number, aside = 0, up = 0, size = 1): CloudKey => ({ at, on: "head", to: [aside * (index + 0.3), worn + up, 0], turn: [0, 0, -aside * 110], size: [size, 2 - size, size] });
+  const down = (at: number, up = 0): CloudKey => ({ at, on: "head", to: [0.012 * (index % 2 ? 1 : -1), worn - by + up, 0.01], turn: [0, 0, index % 2 ? 5 : -4], size: index === 0 ? [1.1, 1, 1.12] : [1, 1, 1] });
+  // Whatever lies on his head gives a little as the next one lands.
+  const landings = SPREE_HATS.slice(index + 1).flatMap((next) => [onHead(next.throws + 0.28), onHead(next.throws + 0.34, 0, -0.012, 1.04), onHead(next.throws + 0.46)]);
+  const leaves = bows + (SPREE_HATS.length - 1 - index) * 0.09;
+  return [
+    spreeHatHangs(hat, 0),
+    spreeHatHangs(hat, takes),
+    inClaws(takes + 0.14),
+    inClaws(throws),
+    { at: throws + 0.15, on: "head", to: [-0.12, worn + 0.3, 0.05], turn: [0, 0, 30], by: "up" },
+    { ...onHead(throws + 0.28), by: "down" },
+    onHead(throws + 0.34, 0, -0.012, 1.05),
+    onHead(throws + 0.44),
+    ...landings,
+    onHead(4.58),
+    onHead(4.83, -0.03),
+    onHead(5.15, 0.035),
+    onHead(5.5, -0.022),
+    onHead(5.75),
+    { ...down(falls + 0.14, -0.02), by: "down" },
+    down(falls + 0.28, 0.01),
+    down(falls + 0.4),
+    down(leaves),
+    { at: leaves + 0.22, on: "set", to: [-0.9 + index * 0.03, 1.62 + index * 0.05, 0.75], turn: [0, 0, 150], size: [0.95, 0.95, 0.95], by: "up" },
+    { at: leaves + 0.45, on: "set", to: hat.hangs, turn: [0, 0, 360], size: SPREE_HUNG, by: "down" },
+    { at: leaves + 0.55, on: "set", to: hat.hangs, turn: [0, 0, 372], size: SPREE_HUNG },
+    { at: leaves + 0.7, on: "set", to: hat.hangs, turn: [0, 0, 355], size: SPREE_HUNG },
+    { at: leaves + 0.85, on: "set", to: hat.hangs, turn: [0, 0, 360], size: SPREE_HUNG },
+  ];
+}
+
+// The mirror, and the one who lives in it: him again, smaller, and flat.
+const SPREE_MIRROR = { x: 0.52, y: 0.74, z: -0.05, wide: 0.6, high: 1.26 };
+const SPREE_IN_MIRROR = { floor: 0.17, size: 0.6, thin: 0.16, z: SPREE_MIRROR.z + 0.04 };
+/** One arm of his reflection, straight out from his shoulder. */
+const spreeArm = (side: 1 | -1): readonly Part[] => [
+  { shape: "capsule", radius: 0.085, length: 0.08, at: [side * 0.04, 0, 0], turn: [0, 0, 90], color: MANDO_COLORS.shirt },
+  { shape: "capsule", radius: 0.066, length: 0.28, at: [side * 0.24, 0, 0], turn: [0, 0, 90], color: MANDO_COLORS.fur },
+  ...[-1, 0, 1].map((claw): Part => ({ shape: "capsule", radius: 0.016, length: 0.06, at: [side * 0.47, claw * 0.035, 0], turn: [0, 0, 90], color: MANDO_COLORS.claws })),
+];
+const spreeHead = (face: readonly Part[]): readonly Part[] => [
+  { shape: "sphere", radius: 0.25, at: [0, 0.24, 0], color: MANDO_COLORS.fur },
+  { shape: "sphere", radius: 0.19, stretch: [1.05, 0.85, 0.5], at: [0, 0.21, 0.15], color: MANDO_COLORS.face },
+  ...[1, -1].map((side): Part => ({ shape: "sphere", radius: 0.065, stretch: [1.3, 0.8, 0.4], at: [side * 0.075, 0.24, 0.235], color: MANDO_COLORS.eyePatches })),
+  { shape: "sphere", radius: 0.04, stretch: [1.3, 0.9, 0.8], at: [0, 0.17, 0.27], color: MANDO_COLORS.nose },
+  ...([[0, 0.48, 0.06], [-0.06, 0.465, 0.05], [0.06, 0.465, 0.05]] as const).map(([x, y, radius]): Part => ({ shape: "sphere", radius, at: [x, y, 0], color: MANDO_COLORS.tuft })),
+  ...face,
+];
+const SPREE_REFLECTION: Readonly<Record<string, readonly Part[]>> = {
+  mirrorBody: [
+    ...[1, -1].flatMap((side): Part[] => [
+      { shape: "capsule", radius: 0.085, length: 0.24, at: [side * 0.11, 0.22, 0], color: MANDO_COLORS.fur },
+      { shape: "capsule", radius: 0.11, length: 0.08, at: [side * 0.11, 0.38, 0], color: MANDO_COLORS.shorts },
+      { shape: "box", size: [0.15, 0.05, 0.26], round: 0.02, at: [side * 0.11, 0.03, 0.03], color: MANDO_COLORS.slides },
+    ]),
+    { shape: "sphere", radius: 0.22, stretch: [1, 0.55, 0.85], at: [0, 0.5, 0], color: MANDO_COLORS.shorts },
+    { shape: "sphere", radius: 0.26, stretch: [1, 1.15, 0.85], at: [0, 0.72, 0], color: MANDO_COLORS.shirt },
+    ...hibiscus([0.1, 0.8, 0.2], 1),
+    ...hibiscus([-0.12, 0.6, 0.18], 1),
+  ],
+  mirrorHead: spreeHead(MANDO_FACES.bored),
+  mirrorWink: spreeHead([...closedEye(-1), ...MANDO_FACES.excited.filter(({ at }) => at[0] >= 0)]),
+  mirrorRight: spreeArm(-1),
+  mirrorLeft: spreeArm(1),
+};
+/** His reflection at one moment: how far up each arm is (0: straight out), how far it leans, how near it is, and whether it winks. `gone`: it has stepped out of the mirror. */
+interface SpreeReflected {
+  readonly at: number;
+  readonly right: number;
+  readonly left: number;
+  readonly leans?: number;
+  readonly near?: number;
+  readonly winks?: boolean;
+  readonly gone?: boolean;
+}
+function spreeReflection(moments: readonly SpreeReflected[]): Record<string, readonly CloudKey[]> {
+  const { floor, size, thin, z } = SPREE_IN_MIRROR;
+  /** A thing of his at [x, y] from between its feet, turned by `turn`. */
+  const key = ({ at, leans = 0, near = 1, gone = false }: SpreeReflected, [x, y]: readonly [number, number], forward: number, turn = 0, shown = true): CloudKey => {
+    const angle = degrees(leans);
+    const big = size * near;
+    return {
+      at,
+      on: "set",
+      to: [SPREE_MIRROR.x + (gone ? 0.26 : 0) + (gone ? 0 : big * (x * Math.cos(angle) - y * Math.sin(angle))), floor - (near - 1) * 0.42 + big * (x * Math.sin(angle) + y * Math.cos(angle)), z + forward],
+      turn: [0, 0, leans + turn],
+      size: !shown || gone ? [0, big, thin] : [big, big, thin],
+    };
+  };
+  const first = moments.find(({ winks }) => winks)!.at;
+  const last = moments.findLast(({ winks }) => winks)!.at;
+  const faces = (shows: (at: number) => boolean): readonly CloudKey[] =>
+    moments.flatMap((moment): CloudKey[] => {
+      const nod = moment.winks ? -8 : 0;
+      const here = key(moment, [0, 1], 0.02, nod, shows(moment.at));
+      // One face goes as the other comes.
+      return moment.at === first || moment.at === last + 0.01 ? [{ ...here, by: "jump" }] : [here];
+    });
+  /** An arm. It bends as it swings past straight out, or it would reach out of the mirror. */
+  const arm = (side: 1 | -1, up: (moment: SpreeReflected) => number): readonly CloudKey[] =>
+    moments.flatMap((moment, index): CloudKey[] => {
+      const at = (each: SpreeReflected): CloudKey => key(each, [side * 0.25, 0.92], 0.01, side * up(each));
+      const before = moments[index - 1];
+      if (!before || before.gone || moment.gone || up(before) * up(moment) > 0) return [at(moment)];
+      const [one, other] = [at(before), at(moment)];
+      const between = (a: Vec3, b: Vec3): Vec3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+      return [{ at: (one.at + other.at) / 2, on: "set", to: between(one.to, other.to), turn: [0, 0, side * 5], size: [size * 0.45, size, thin] }, other];
+    });
+  return {
+    mirrorBody: moments.map((moment) => key(moment, [0, 0], 0)),
+    mirrorHead: faces((at) => at < first || at > last),
+    mirrorWink: faces((at) => at >= first && at <= last).slice(moments.findIndex(({ at }) => at === first) - 1),
+    mirrorRight: arm(-1, ({ right }) => right),
+    mirrorLeft: arm(1, ({ left }) => left),
+  };
+}
+/** Its two poses, and how it stands between them. */
+const SPREE_POSE = { first: { right: 70, left: -68, leans: 3 }, second: { right: -68, left: 70, leans: -3 }, still: { right: -74, left: -74 } } as const;
+
+// The coat: as big as all of him, with his slippers under it. Measured from the floor between his feet.
+const SPREE_COAT: readonly Part[] = [
+  { shape: "sphere", radius: 0.4, stretch: [1, 1.62, 0.95], at: [0, 0.78, 0], color: SPREE.pink },
+  { shape: "sphere", radius: 0.35, at: [0, 1.25, 0.04], color: SPREE.pink },
+  { shape: "torus", radius: 0.315, tube: 0.085, at: [0, 0.25, 0], turn: [90, 0, 0], color: SPREE.fluff },
+  { shape: "torus", radius: 0.17, tube: 0.085, at: [0, 1.53, 0], turn: [90, 0, 0], color: SPREE.fluff },
+  { shape: "sphere", radius: 0.14, stretch: [1, 0.2, 1], at: [0, 1.6, 0], color: SPREE.dark },
+  { shape: "capsule", radius: 0.02, length: 0.62, at: [0.06, 0.83, 0.385], color: SPREE.fluff },
+  ...([[1.06, 0.365], [0.86, 0.39], [0.6, 0.37]] as const).map(([y, z]): Part => ({ shape: "sphere", radius: 0.045, stretch: [1, 1, 0.5], at: [-0.03, y, z], color: SPREE.gold })),
+];
+/** How far out and how high the shoulders are, and how far the sleeves stand off as they hang. */
+const SPREE_SHOULDER = { out: 0.3, up: 1.16, hangs: 12 };
+/** A sleeve, hanging from its shoulder. */
+const SPREE_SLEEVE: readonly Part[] = [
+  { shape: "capsule", radius: 0.105, length: 0.42, at: [0, -0.2, 0], color: SPREE.pink },
+  { shape: "torus", radius: 0.075, tube: 0.06, at: [0, -0.46, 0], turn: [90, 0, 0], color: SPREE.fluff },
+];
+/** The coat at one moment: where, how big, which way, and how far each of its sleeves is up, in degrees. */
+interface SpreeCoatAt {
+  readonly at: number;
+  readonly to: Vec3;
+  readonly size?: Vec3;
+  readonly turned?: number;
+  readonly tips?: number;
+  readonly right?: number;
+  readonly left?: number;
+  readonly by?: CloudKey["by"];
+}
+function spreeCoat(moments: readonly SpreeCoatAt[]): Record<string, readonly CloudKey[]> {
+  const sleeve = (side: 1 | -1): readonly CloudKey[] =>
+    moments.map(({ at, to: [x, y, z], size = [1, 1, 1], turned = 0, tips = 0, right = SPREE_SHOULDER.hangs, left = SPREE_SHOULDER.hangs, by }) => {
+      const [tip, turn] = [degrees(tips), degrees(turned)];
+      const [out, up] = [side * SPREE_SHOULDER.out * size[0], SPREE_SHOULDER.up * size[1]];
+      const across = out * Math.cos(turn);
+      return {
+        at,
+        on: "set",
+        to: [x + across * Math.cos(tip) - up * Math.sin(tip), y + across * Math.sin(tip) + up * Math.cos(tip), z - out * Math.sin(turn)],
+        turn: [0, turned, tips + side * (side > 0 ? left : right)],
+        size: [size[0], size[0], size[2]],
+        ...(by && { by }),
+      };
+    });
+  return {
+    coat: moments.map(({ at, to, size = [1, 1, 1], turned = 0, tips = 0, by }) => ({ at, on: "set", to, size, turn: [0, turned, tips], ...(by && { by }) })),
+    coatRight: sleeve(-1),
+    coatLeft: sleeve(1),
+  };
+}
+const spreeCoatHangs = (at: number, tips = 0, turned = 32): SpreeCoatAt => ({ at, to: [-0.8 + tips * 0.012, 0.34, 0], size: [0.5, 0.5, 0.36], turned, tips });
+/** Where he is as he wears it. */
+const SPREE_WEARS: Vec3 = [0, 0, 0.42];
+
+// The sunglasses, lying on top of the mirror, with their price on a string.
+const SPREE_SHADES: readonly Part[] = [
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "sphere", radius: 0.085, stretch: [1, 0.86, 0.3], at: [side * 0.092, 0, 0], color: SPREE.lens },
+    { shape: "torus", radius: 0.085, tube: 0.02, at: [side * 0.092, 0, 0], color: SPREE.yellow },
+    { shape: "capsule", radius: 0.013, length: 0.07, at: [side * 0.2, 0.015, -0.03], turn: [0, side * 50, 90], color: SPREE.yellow },
+    { shape: "capsule", radius: 0.009, length: 0.04, at: [side * 0.092 - 0.025, 0.02, 0.026], turn: [0, 0, -35], color: SPREE.shine },
+  ]),
+  { shape: "capsule", radius: 0.014, length: 0.03, at: [0, 0.015, 0.01], turn: [0, 0, 90], color: SPREE.yellow },
+];
+const SPREE_TAG: readonly Part[] = [
+  { shape: "capsule", radius: 0.007, length: 0.09, at: [0, -0.045, 0], color: SPREE.red },
+  { shape: "box", size: [0.11, 0.13, 0.014], round: 0.006, corner: 0.02, at: [0, -0.15, 0], color: SPREE.cream },
+  { shape: "sphere", radius: 0.03, stretch: [1, 1, 0.3], at: [0, -0.155, 0.008], color: SPREE.gold },
+];
+/** The same tag, all of it: one coin under the other, down to the floor. */
+const SPREE_LONG_TAG: readonly Part[] = [
+  { shape: "box", size: [0.2, 1, 0.014], round: 0.006, at: [0, -0.5, 0], color: SPREE.cream },
+  { shape: "capsule", radius: 0.03, length: 0.16, at: [0, -1, 0.02], turn: [0, 0, 90], color: SPREE.cream },
+  ...Array.from({ length: 9 }, (_, row) => [-0.045, 0.045].map((x): Part => ({ shape: "sphere", radius: 0.032, stretch: [1, 1, 0.3], at: [x, -0.07 - row * 0.1, 0.008], color: SPREE.gold }))).flat(),
+];
+const SPREE_SHADES_HANG: Vec3 = [0.4, 1.5, -0.03];
+const spreeShadesHang = (at: number, tips = 0): CloudKey => ({ at, on: "set", to: SPREE_SHADES_HANG, turn: [0, 0, tips] });
+const spreeTagHangs = (at: number, tips = 0): CloudKey => ({ at, on: "set", to: [SPREE_SHADES_HANG[0] - 0.22, SPREE_SHADES_HANG[1] - 0.02, 0], turn: [0, 0, tips] });
+const spreeTagAtEar = (at: number, tips = 0): CloudKey => ({ at, on: "head", to: [-0.2, 0.2, 0.2], turn: [0, 0, tips] });
+const spreeShadesOn = (at: number): CloudKey => ({ at, on: "head", to: [0, 0.238, 0.275] });
+
+/** What he doesn't touch in an act hangs there as one thing: each thing more is one more for the graphics card to draw. */
+const SPREE_HUNG_LOOKS: Readonly<Record<string, readonly Part[]>> = {
+  shirtsHung: SPREE_SHIRTS.map(({ x, look }) => ({ shape: "joined", parts: look, at: [x, SPREE_RAIL.y, 0], turn: [0, 38, 0], color: "#FFFFFF" })),
+  hatsHung: SPREE_HATS.map(({ name, hangs: [x, y, z] }) => ({ shape: "joined", parts: SPREE_HAT_LOOKS[name]!, at: [x / SPREE_HUNG_SIZE, y / SPREE_HUNG_SIZE, z / SPREE_HUNG_SIZE], color: "#FFFFFF" })),
+  coatHung: [...SPREE_COAT, ...[1, -1].map((side): Part => ({ shape: "joined", parts: SPREE_SLEEVE, at: [side * SPREE_SHOULDER.out, SPREE_SHOULDER.up, 0], turn: [0, 0, side * SPREE_SHOULDER.hangs], color: "#FFFFFF" }))],
+  shadesHung: [
+    { shape: "joined", parts: SPREE_SHADES, at: spreeShadesHang(0).to, color: "#FFFFFF" },
+    { shape: "joined", parts: SPREE_TAG, at: spreeTagHangs(0).to, color: "#FFFFFF" },
+  ],
+};
+/** Everything in its place, as each act begins and ends. Only the shirts are on their own there, as he pushes those along. */
+const SPREE_IN_PLACE: Readonly<Record<string, readonly CloudKey[]>> = {
+  rim: [{ at: 0, on: "set", to: [0, 0, 0] }],
+  ...Object.fromEntries(SPREE_SHIRTS.map(({ name, x }) => [name, [spreeShirtAt(0, x)]])),
+  hatsHung: [{ at: 0, on: "set", to: [0, 0, 0], size: SPREE_HUNG }],
+  coatHung: spreeCoat([spreeCoatHangs(0)]).coat!,
+  shadesHung: [{ at: 0, on: "set", to: [0, 0, 0] }],
+};
+/** This long after a gag begins, and before it ends, the things that hang as one change places with the same things on their own. */
+const SPREE_SWAP = 0.05;
+/**
+ * The things in a gag of so many seconds. What he takes (`its`, which hangs as
+ * `hung` before and after) is on its own for as long as it lasts, and the
+ * shirts are one thing meanwhile.
+ */
+function spreeThings(seconds: number, hung: "hatsHung" | "coatHung" | "shadesHung" | null = null, its: Readonly<Record<string, readonly CloudKey[]>> = {}): Record<string, readonly CloudKey[]> {
+  const [from, until] = [SPREE_SWAP, seconds - SPREE_SWAP];
+  const meanwhile = (keys: readonly CloudKey[]): readonly CloudKey[] => [{ ...keys[0]!, at: from }, ...keys.slice(1), { ...keys.at(-1)!, at: until, size: NONE, by: "jump" }];
+  const otherwise = ([key]: readonly CloudKey[]): readonly CloudKey[] => [key!, { ...key!, at: from, size: NONE, by: "jump" }, { ...key!, at: until, by: "jump" }];
+  const away = [...SPREE_SHIRTS.map(({ name }): string => name), hung];
+  return {
+    ...Object.fromEntries(Object.entries(SPREE_IN_PLACE).map(([name, keys]) => [name, away.includes(name) ? otherwise(keys) : keys])),
+    shirtsHung: meanwhile([{ at: 0, on: "set", to: [0, 0, 0] }]),
+    ...Object.fromEntries(Object.entries(its).map(([name, keys]) => [name, meanwhile(keys)])),
+  };
+}
+
+const SPREE_SHOP: CloudScene = {
+  stage: { size: 0.64, up: 0.68 },
+  turned: SPREE_STANDS.turned,
+  set: {
+    name: "clothesShop",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [2.5, 0.1, 1.7], round: 0.04, corner: 0.2, at: [0, -0.05, 0.4], color: SPREE.floor },
+      { shape: "cylinder", radius: 0.52, height: 0.02, at: [0.1, 0.005, 0.45], color: SPREE.rug },
+      // The rail, on little wheels.
+      { shape: "capsule", radius: 0.022, length: SPREE_RAIL.to - SPREE_RAIL.from, at: [(SPREE_RAIL.from + SPREE_RAIL.to) / 2, SPREE_RAIL.y, 0], turn: [0, 0, 90], color: SPREE.brass },
+      ...[SPREE_RAIL.from, SPREE_RAIL.to].flatMap((x): Part[] => [
+        { shape: "capsule", radius: 0.024, length: SPREE_RAIL.y - 0.09, at: [x, SPREE_RAIL.y / 2 + 0.04, 0], color: SPREE.brass },
+        { shape: "capsule", radius: 0.024, length: 0.34, at: [x, 0.09, 0], turn: [90, 0, 0], color: SPREE.brass },
+        ...[0.17, -0.17].map((z): Part => ({ shape: "sphere", radius: 0.04, at: [x, 0.04, z], color: SPREE.dark })),
+      ]),
+      { shape: "joined", parts: SPREE_DRESS, at: [-0.62, SPREE_RAIL.y, 0], turn: [0, 38, 0], color: "#FFFFFF" },
+      // The hat stand.
+      { shape: "cylinder", radius: 0.17, height: 0.05, at: [SPREE_STAND.x, 0.025, SPREE_STAND.z], color: SPREE.wood },
+      { shape: "capsule", radius: 0.028, length: 1.2, at: [SPREE_STAND.x, 0.66, SPREE_STAND.z], color: SPREE.wood },
+      ...([[0.1, 1.0, -55], [-0.1, 1.04, 55], [0.09, 0.74, -55]] as const).map(([x, y, turn]): Part => ({ shape: "capsule", radius: 0.02, length: 0.16, at: [SPREE_STAND.x + x, y, SPREE_STAND.z + 0.03], turn: [0, 0, turn], color: SPREE.wood })),
+      // The mirror.
+      { shape: "box", size: [SPREE_MIRROR.wide + 0.1, 0.06, SPREE_MIRROR.high + 0.1], round: 0.025, corner: 0.24, at: [SPREE_MIRROR.x, SPREE_MIRROR.y, SPREE_MIRROR.z - 0.02], turn: [90, 0, 0], color: SPREE.frame },
+      { shape: "box", size: [SPREE_MIRROR.wide, 0.04, SPREE_MIRROR.high], round: 0.01, corner: 0.2, at: [SPREE_MIRROR.x, SPREE_MIRROR.y, SPREE_MIRROR.z], turn: [90, 0, 0], color: SPREE.glass },
+      ...([[-0.14, 1.14, 0.2], [-0.08, 1.11, 0.3], [0.13, 0.36, 0.24]] as const).map(([x, y, length]): Part => ({ shape: "capsule", radius: 0.014, length, at: [SPREE_MIRROR.x + x, y, SPREE_MIRROR.z + 0.016], turn: [0, 0, -38], color: SPREE.shine })),
+      ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.03, length: 0.26, at: [SPREE_MIRROR.x + side * 0.24, 0.04, 0], turn: [90, 0, 0], color: SPREE.frame })),
+    ],
+  },
+  wears: [],
+  things: {
+    ...Object.fromEntries(SPREE_SHIRTS.map(({ name, look }) => [name, look])),
+    ...SPREE_HAT_LOOKS,
+    ...SPREE_REFLECTION,
+    ...SPREE_HUNG_LOOKS,
+    coat: SPREE_COAT,
+    coatRight: SPREE_SLEEVE,
+    coatLeft: SPREE_SLEEVE,
+    shades: SPREE_SHADES,
+    tag: SPREE_TAG,
+    longTag: SPREE_LONG_TAG,
+    rim: ([[-0.35, -0.2, 1.35, 0.2], [-0.02, -0.21, 1.35, 0.23], [0.34, -0.2, 1.35, 0.2], [0.66, -0.2, 1.35, 0.24], [0.96, -0.12, 1.35, 0.26], [1.28, 0.02, 1.3, 0.38]] as const).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" })),
+  },
+  ofCloud: ["rim"],
+  // He looks through the rail, one thing after another, and pushes them all back.
+  plain: {
+    clip: "browseRail",
+    seconds: 4.6,
+    faces: [{ at: 0, face: "bored" }],
+    him: [spreeHome(0)],
+    things: {
+      ...SPREE_IN_PLACE,
+      ...Object.fromEntries(
+        SPREE_SHIRTS.map(({ name, x }, index) => {
+          const from = 0.45 + index * 0.75;
+          return [name, [spreeShirtAt(0, x), spreeShirtAt(from, x), spreeShirtAt(from + 0.35, x - SPREE_PUSH, -10), spreeShirtAt(from + 0.55, x - SPREE_PUSH, 7), spreeShirtAt(from + 0.8, x - SPREE_PUSH), spreeShirtAt(3.5 + index * 0.06, x - SPREE_PUSH), spreeShirtAt(4.05, x, 12), spreeShirtAt(4.3, x, -6), spreeShirtAt(4.6, x)]];
+        }),
+      ),
+    },
+  },
+  gags: {
+    // A hat on a hat on a hat on a hat.
+    hatTower: {
+      clip: "hatTower",
+      seconds: 10.2,
+      faces: [{ at: 0, face: "bored" }, { at: 2, face: "smug" }, { at: 4.45, face: "excited" }, { at: 5.6, face: "smug" }, { at: 5.95, face: "bored" }, { at: 7.9, face: "smug" }, { at: 9.6, face: "bored" }],
+      him: [spreeHome(0), spreeHome(0.15), spreeHim(0.45, [-0.08, 0.44], -70), spreeHim(0.85, [-0.4, 0.53], -70), spreeHim(1.2, [-0.52, 0.55], -8), spreeHim(8.25, [-0.52, 0.55], 0), spreeHim(8.6, [-0.42, 0.53], 72), spreeHim(9.15, [-0.08, 0.43], 72), spreeHome(9.65)],
+      things: spreeThings(10.2, "hatsHung", Object.fromEntries(SPREE_HATS.map((hat, index) => [hat.name, spreeHatKeys(hat, index)]))),
+    },
+    // He poses for the mirror. The one in it does too, a little later, and stays a little longer.
+    lateReflection: {
+      clip: "lateReflection",
+      seconds: 10,
+      faces: [{ at: 0, face: "bored" }, { at: 1.3, face: "smug" }, { at: 3.5, face: "excited" }, { at: 4.8, face: "bored" }, { at: 8.8, face: "excited" }, { at: 9.2, face: "bored" }],
+      him: [spreeHome(0), spreeHome(0.15), spreeHim(0.85, [-0.3, 0.5], 46), spreeHim(6.95, [-0.3, 0.5], 46), spreeHim(7.7, [-0.3, 0.5], SPREE_STANDS.turned), spreeHim(9.4, [-0.3, 0.5], SPREE_STANDS.turned), spreeHome(9.9)],
+      things: {
+        ...spreeThings(10),
+        ...spreeReflection([
+          { at: 0.7, ...SPREE_POSE.still, gone: true },
+          { at: 0.95, ...SPREE_POSE.still },
+          { at: 1.75, ...SPREE_POSE.still },
+          { at: 1.93, ...SPREE_POSE.first },
+          { at: 2.9, ...SPREE_POSE.first },
+          { at: 3.08, ...SPREE_POSE.second },
+          { at: 3.95, ...SPREE_POSE.second },
+          { at: 4.1, ...SPREE_POSE.first },
+          { at: 4.3, ...SPREE_POSE.first },
+          { at: 4.45, ...SPREE_POSE.second },
+          { at: 4.65, ...SPREE_POSE.second },
+          { at: 4.8, ...SPREE_POSE.first },
+          { at: 5.3, ...SPREE_POSE.first },
+          { at: 5.5, ...SPREE_POSE.still },
+          { at: 5.8, ...SPREE_POSE.still },
+          { at: 6.15, ...SPREE_POSE.still, near: 1.16 },
+          { at: 7, ...SPREE_POSE.still, near: 1.16 },
+          { at: 7.35, ...SPREE_POSE.still },
+          { at: 7.64, ...SPREE_POSE.still },
+          { at: 7.65, ...SPREE_POSE.still, winks: true },
+          ...[7.85, 8.05, 8.25, 8.45, 8.65, 8.78].map((at, index) => ({ at, right: -74, left: index % 2 ? 62 : 84, winks: true })),
+          { at: 8.79, right: -74, left: 66 },
+          { at: 8.88, ...SPREE_POSE.still },
+          { at: 9.4, ...SPREE_POSE.still },
+          { at: 9.65, ...SPREE_POSE.still, gone: true },
+        ]),
+      },
+    },
+    // Somewhere in this coat there's a way out.
+    lostInCoat: {
+      clip: "lostInCoat",
+      seconds: 10.8,
+      faces: [{ at: 0, face: "bored" }, { at: 1, face: "excited" }, { at: 1.8, face: "guilty" }, { at: 8, face: "excited" }, { at: 8.45, face: "bored" }],
+      him: [
+        spreeHome(0),
+        spreeHome(0.1),
+        spreeHim(0.7, [-0.22, 0.4], -30),
+        spreeHim(1.1, [-0.22, 0.4], -30),
+        spreeHim(1.7, [0, 0.42], 0),
+        spreeHim(2.5, [0, 0.42], 0),
+        ...([[2.65, -24], [2.9, 24], [3.15, -24], [3.4, 0], [6.25, 0]] as const).map(([at, turned]) => spreeHim(at, [0, 0.42], turned)),
+        spreeHim(7.65, [0, 0.42], 360, "evenly"),
+        spreeHim(9.4, [0, 0.42], 360),
+        { ...spreeHome(10.4), turn: [0, 360 + SPREE_STANDS.turned, 0] },
+      ],
+      things: spreeThings(
+        10.8,
+        "coatHung",
+        spreeCoat([
+          spreeCoatHangs(0),
+          spreeCoatHangs(0.8),
+          { at: 1.1, to: [-0.42, 0.5, 0.95], size: [0.72, 0.72, 0.6], turned: 10, tips: -10, right: 40, left: 40 },
+          { at: 1.4, to: [-0.04, 0.62, 0.5], right: 70, left: 70, by: "up" },
+          { at: 1.48, to: [-0.02, 0.64, 0.46], right: 75, left: 75 },
+          { at: 1.75, to: SPREE_WEARS, right: 100, left: 100, by: "down" },
+          { at: 1.84, to: SPREE_WEARS, size: [1.07, 0.93, 1.07], right: 60, left: 60 },
+          { at: 2, to: SPREE_WEARS, right: 5, left: 5 },
+          { at: 2.5, to: SPREE_WEARS },
+          ...([[2.65, -24, 5], [2.9, 24, -6], [3.15, -24, 6], [3.4, 0, 0]] as const).map(([at, turned, tips]) => ({ at, to: SPREE_WEARS, turned, tips, right: 12 + Math.abs(turned) * 1.6, left: 12 + Math.abs(turned) * 1.6 })),
+          // One sleeve, the other one: nobody there.
+          { at: 3.6, to: SPREE_WEARS, right: 150 },
+          { at: 3.8, to: SPREE_WEARS, right: 125 },
+          { at: 3.95, to: SPREE_WEARS, right: 150 },
+          { at: 4.15, to: SPREE_WEARS, right: 12, left: 150 },
+          { at: 4.3, to: SPREE_WEARS, left: 125 },
+          { at: 4.45, to: SPREE_WEARS, left: 150 },
+          { at: 4.7, to: SPREE_WEARS },
+          { at: 6.25, to: SPREE_WEARS },
+          ...Array.from({ length: 12 }, (_, step) => ({ at: 6.25 + ((step + 1) * 1.4) / 12, to: [SPREE_WEARS[0], step % 2 ? 0 : 0.035, SPREE_WEARS[2]] as Vec3, turned: (step + 1) * 30, right: 30, left: 30, by: "evenly" as const })),
+          { at: 7.9, to: SPREE_WEARS, turned: 360, size: [1.08, 0.94, 1.08] },
+          { at: 8.1, to: SPREE_WEARS, turned: 360, size: [1.1, 0.66, 1.06], right: 8, left: 8 },
+          { at: 8.2, to: SPREE_WEARS, turned: 360, size: [1.08, 0.7, 1.05], right: 14, left: 14 },
+          { at: 9.1, to: SPREE_WEARS, turned: 360, size: [1.08, 0.69, 1.05] },
+          { at: 9.35, to: [-0.5, 0.34, 0.5], turned: 375, size: [0.8, 0.66, 0.6], tips: 20, right: 40, left: 60 },
+          { ...spreeCoatHangs(9.6, 10, 392) },
+          { ...spreeCoatHangs(9.85, -6, 392) },
+          { ...spreeCoatHangs(10.1, 3, 392) },
+          { ...spreeCoatHangs(10.35, 0, 392) },
+        ]),
+      ),
+    },
+    // Sunglasses. Then he sees what they cost.
+    coolShades: {
+      clip: "coolShades",
+      seconds: 10.2,
+      faces: [{ at: 0, face: "bored" }, { at: 1.4, face: "smug" }, { at: 3.6, face: "bored" }, { at: 4.2, face: "excited" }, { at: 4.75, face: "guilty" }, { at: 8.9, face: "smug" }, { at: 9.7, face: "bored" }],
+      him: [spreeHome(0), spreeHome(0.05), spreeHim(0.7, [-0.07, 0.4], 45), spreeHim(1.05, [-0.07, 0.4], 45), spreeHim(1.4, [-0.05, 0.42], 4), spreeHim(6.3, [-0.05, 0.42], 4), spreeHim(7.8, [-0.07, 0.4], 45), spreeHim(8.5, [-0.07, 0.4], 45), spreeHim(8.9, [-0.06, 0.4], 10), spreeHim(9.1, [-0.06, 0.4], 10), spreeHome(9.75)],
+      things: {
+        ...spreeThings(10.2, "shadesHung", {
+          shades: [
+            spreeShadesHang(0),
+            spreeShadesHang(0.95),
+            { at: 1.08, on: "left", to: [-0.04, 0.03, 0.05], turn: [0, 30, 0] },
+            { at: 1.32, on: "left", to: [-0.12, 0.02, 0.04], turn: [0, 8, 0] },
+            spreeShadesOn(1.45),
+            spreeShadesOn(4.15),
+            // Down his nose, so he can see it with his own eyes.
+            { at: 4.35, on: "head", to: [0, 0.165, 0.3], turn: [-8, 0, 0], by: "down" },
+            { at: 5.7, on: "head", to: [0, 0.165, 0.3], turn: [-8, 0, 0] },
+            { at: 6, on: "head", to: [0, 0.2, 0.3] },
+            { at: 6.2, on: "head", to: [0, 0.2, 0.3] },
+            { at: 6.6, on: "left", to: [-0.13, 0.02, 0.05], turn: [0, 8, 0] },
+            { at: 7.8, on: "left", to: [-0.02, 0.03, 0.04], turn: [0, 20, 0] },
+            spreeShadesHang(8.15),
+            spreeShadesHang(8.4),
+            spreeShadesHang(8.6, 12),
+            spreeShadesHang(8.8, -8),
+            spreeShadesHang(9, 4),
+            spreeShadesHang(9.2),
+          ],
+          tag: [
+            spreeTagHangs(0),
+            spreeTagHangs(0.95),
+            { at: 1.1, on: "left", to: [-0.2, 0, 0.06], turn: [0, 0, 25] },
+            { at: 1.32, on: "left", to: [-0.3, 0, 0.06], turn: [0, 0, -20] },
+            ...([[1.45, 20], [1.65, -25], [1.85, 30], [2.1, -18], [2.35, 14], [2.5, -28], [2.7, 24], [2.95, -16], [3.2, 12], [3.45, -8], [3.75, 4]] as const).map(([at, tips]) => spreeTagAtEar(at, tips)),
+            { at: 3.95, on: "right", to: [0.02, 0.04, 0.04] },
+            { at: 4, on: "right", to: [0.02, 0.04, 0.04] },
+            { at: 4.01, on: "right", to: [0.02, 0.04, 0.04], size: NONE, by: "jump" },
+            { at: 5.64, on: "right", to: [0.02, 0.04, 0.04], size: NONE },
+            { at: 5.65, on: "right", to: [0.02, 0.04, 0.04], by: "jump" },
+            spreeTagAtEar(5.85),
+            spreeTagAtEar(6.2),
+            { at: 6.6, on: "left", to: [-0.3, 0, 0.06], turn: [0, 0, 8] },
+            { at: 7.8, on: "left", to: [-0.24, -0.02, 0.04], turn: [0, 0, -4] },
+            spreeTagHangs(8.15),
+            ...([[8.4, 0], [8.6, 16], [8.85, -12], [9.1, 6], [9.4, 0]] as const).map(([at, tips]) => spreeTagHangs(at, tips)),
+          ],
+        }),
+        longTag: [
+          { at: 4, on: "right", to: [0.02, 0.02, 0.05], size: [0.6, 0.15, 1] },
+          { at: 4.15, on: "right", to: [0.02, 0.02, 0.05], size: [1, 0.25, 1] },
+          { at: 4.4, on: "right", to: [0.02, 0.02, 0.05], by: "down" },
+          { at: 4.5, on: "right", to: [0.02, 0.02, 0.05], size: [1, 0.9, 1] },
+          { at: 4.62, on: "right", to: [0.02, 0.02, 0.05] },
+          { at: 5.35, on: "right", to: [0.02, 0.02, 0.05] },
+          { at: 5.6, on: "right", to: [0.02, 0.02, 0.05], size: [0.7, 0.14, 1] },
+          { at: 5.65, on: "right", to: [0.02, 0.02, 0.05], size: NONE },
+        ],
+      },
+    },
+  },
+};
+
 /** What's in the cloud while he's out, by what he's out for. Nothing here: no cloud. */
-const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET };
+const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET, shoppingSpree: SPREE_SHOP };
 
 /**
  * The cloud he's in while he's out (scene/cloud.ts): a little stage of its
@@ -11115,6 +11670,11 @@ const CHARACTERS = {
         hideLettuce: "stand",
         melonPillow: "stand",
         tinPyramid: "stand",
+        browseRail: "stand",
+        hatTower: "stand",
+        lateReflection: "stand",
+        lostInCoat: "stand",
+        coolShades: "stand",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "stand",
         rugSweep: "stand",
@@ -11273,6 +11833,11 @@ const CHARACTERS = {
         hideLettuce: "hideLettuce",
         melonPillow: "melonPillow",
         tinPyramid: "tinPyramid",
+        browseRail: "browseRail",
+        hatTower: "hatTower",
+        lateReflection: "lateReflection",
+        lostInCoat: "lostInCoat",
+        coolShades: "coolShades",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "mopDance",
         rugSweep: "rugSweep",

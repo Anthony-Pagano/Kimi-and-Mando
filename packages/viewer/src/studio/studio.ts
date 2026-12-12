@@ -54,7 +54,8 @@ declare global {
     /**
      * For the screenshot script: moves everything on by game-free real seconds,
      * then draws; the same until the gag asked for has been on for `into`
-     * seconds (false: it never came); says how long the one that's on lasts (0: none is); and lets his phone burst out with the
+     * seconds, the next time round if it's further than that already (false:
+     * it never came); says how long the one that's on lasts (0: none is); and lets his phone burst out with the
      * `pop` asked for.
      */
     studio?: { advance(seconds: number): void; toGag(into?: number): boolean; gagSeconds(): number; pop(): void; view(cam: readonly number[], look: readonly number[]): void };
@@ -132,10 +133,11 @@ function advance(seconds: number): void {
 function toGag(into = 0): boolean {
   const { stepSeconds: step, gagWait } = VISUALS.studio;
   let waited = 0;
-  while (!(director.gag && director.gag.seconds >= into) && waited < gagWait) {
-    tick(step);
-    waited += step;
-  }
+  const waitFor = (ready: () => boolean): void => {
+    for (; !ready() && waited < gagWait; waited += step) tick(step);
+  };
+  if (director.gag && director.gag.seconds > into + step) waitFor(() => !director.gag);
+  waitFor(() => director.gag !== null && director.gag.seconds >= into);
   draw();
   return waited < gagWait;
 }

@@ -136,7 +136,7 @@ export function createGagTurns(rules: GagRules, random: () => number): GagTurns 
         // At something new, they're at that for a while first.
         if (!chance || chance.doing !== doing[who]) due[who] = null;
         doing[who] = chance?.doing;
-        if (chance) due[who] ??= time + (onlyThis !== null || chance.atOnce ? 0 : somewhereIn(home ? atHome.first : first[who]));
+        if (chance) due[who] ??= time + (chance.atOnce ? 0 : onlyThis !== null ? between : somewhereIn(home ? atHome.first : first[who]));
       }
       if (on || speaking || time < quietUntil) return;
       // Whoever has waited longest goes first.

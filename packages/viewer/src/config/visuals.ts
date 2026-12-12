@@ -2297,6 +2297,8 @@ export const CLIP_NAMES = [
   // His second helping of gags on the couch and in bed (blender/gag_clips_more_couch.py).
   "ownHighFive",
   "quitsTheGame",
+  "arguesWithTv",
+  "nodsOffAtTv",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2487,6 +2489,8 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   // His second helping of gags on the couch and in bed (blender/gag_clips_more_couch.py).
   ownHighFive: DRAWN_STAND_INS.sitGaming,
   quitsTheGame: DRAWN_STAND_INS.sitGaming,
+  arguesWithTv: DRAWN_STAND_INS.sit,
+  nodsOffAtTv: DRAWN_STAND_INS.sit,
 };
 
 /**
@@ -7202,6 +7206,35 @@ const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       },
     },
   },
+  // --- Watching TV ---
+  // He argues with the TV, points at it, shows us, and sits back, sure he's right.
+  arguesWithTv: {
+    during: "watchTv",
+    seconds: 6,
+    clip: "arguesWithTv",
+    faces: [
+      { at: 0.3, face: "excited" },
+      { at: 1.1, face: "bored" },
+      { at: 2.5, face: "excited" },
+      { at: 3.7, face: "smug" },
+      { at: 5.5, face: "bored" },
+    ],
+  },
+  // He nods off till he hangs over his knees, jerks up, and was watching all along.
+  nodsOffAtTv: {
+    during: "watchTv",
+    seconds: 6.4,
+    clip: "nodsOffAtTv",
+    faces: [
+      { at: 0.6, face: "asleep" },
+      { at: 0.95, face: "bored" },
+      { at: 1.7, face: "asleep" },
+      { at: 3.7, face: "excited" },
+      { at: 4.15, face: "guilty" },
+      { at: 4.65, face: "smug" },
+      { at: 6, face: "bored" },
+    ],
+  },
 };
 // --- His second helping of gags in the kitchen, and while he talks or searches ---
 // The clips are in blender/gag_clips_more_kitchen.py. Every `at` below is a
@@ -8442,6 +8475,8 @@ const CHARACTERS = {
         // His second helping of gags on the couch and in bed (blender/gag_clips_more_couch.py).
         ownHighFive: "sit",
         quitsTheGame: "sit",
+        arguesWithTv: "sit",
+        nodsOffAtTv: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -8550,6 +8585,8 @@ const CHARACTERS = {
         // His second helping of gags on the couch and in bed (blender/gag_clips_more_couch.py).
         ownHighFive: "ownHighFive",
         quitsTheGame: "quitsTheGame",
+        arguesWithTv: "arguesWithTv",
+        nodsOffAtTv: "nodsOffAtTv",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {

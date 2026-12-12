@@ -576,6 +576,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onFoot: onFoot(), onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
       found: found && { caughtKimi: found.caughtKimi, seconds: elapsed - found.since },
       gag: turns.on?.who === "kimi" ? turns.on.name : null,
+      answers: gagShown?.kimi ? { gesture: gagShown.kimi, seconds: gagInto } : null,
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
       mood: moods.kimi,

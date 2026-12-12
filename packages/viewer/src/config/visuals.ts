@@ -3847,6 +3847,8 @@ export interface MandoGag {
   readonly things?: Readonly<Record<string, { readonly parts: readonly Part[]; readonly keys: readonly CloudKey[] }>>;
   /** Switchable pieces of the furniture that are out of sight meanwhile, by "furniture.piece" ("stove.pan"). */
   readonly hides?: readonly string[];
+  /** What Kimi does meanwhile, if what she's at is beside him: she ducks under his arm. */
+  readonly kimi?: KimiGestureName;
 }
 
 /** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */

@@ -63,7 +63,9 @@ function play(director: Director, seconds: number, each?: (t: number) => void) {
     each?.(t);
     director.tick(FRAME);
     const now = director.gag;
-    if (before !== undefined && now?.name !== before) played.at(-1)!.to = t;
+    // One that was on already as this began isn't in the list.
+    const last = played.at(-1);
+    if (last && before !== undefined && now?.name !== before) last.to = t;
     if (now && now.name !== before) played.push({ name: now.name, who: now.who, from: t, to: Infinity });
   }
   return played;
@@ -164,6 +166,20 @@ describe("gags at home", () => {
     for (let t = 0; t < 2.5 * FRAME; t += FRAME) director.tick(FRAME);
     expect([pancake.visible, pan.visible]).toEqual([false, true]);
     expect(() => createDirector(apartment, withGags({ bad: { ...CHEERS, hides: ["stove.wok"] } }))).toThrow(/stove.wok/);
+  }, 60_000);
+
+  it("has her answer his, if she's beside him", () => {
+    const visuals = withGags({ waves: { during: "watchTv", seconds: 3, clip: "slump", kimi: "proudLoop" } });
+    // A loop takes her right over; nothing else she does beside him comes near it.
+    const tipped = (kimi: KimiActionName): number => {
+      const director = opened(visuals, world("livingArea", "watchTv", { kimi }));
+      until(director, "waves", 0);
+      let most = 0;
+      for (; director.gag; director.tick(FRAME)) most = Math.max(most, Math.abs(director.kimi.pieces.body!.rotation.x));
+      return most;
+    };
+    expect(tipped("wait")).toBeGreaterThan(1);
+    expect(tipped("makePlan")).toBeLessThan(0.7);
   }, 60_000);
 
   it("breaks off at once when either of them gets something else to do, or the same thing anew", () => {

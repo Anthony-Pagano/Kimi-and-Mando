@@ -6,7 +6,7 @@
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3 } from "three";
-import { degrees, type EffectName, type KimiActionGag, type KimiHoldName, type KimiMoodName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
+import { degrees, type EffectName, type KimiActionGag, type KimiGestureName, type KimiHoldName, type KimiMoodName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
 import { herGagsFor, withGag } from "./home-gags";
 import { createKimiAnimator } from "./kimi-motion";
@@ -47,6 +47,8 @@ export interface KimiView {
   readonly found: { readonly caughtKimi: boolean; readonly seconds: number } | null;
   /** The gag it's her turn for, home alone or inside her action; null or left out: none. */
   readonly gag?: string | null;
+  /** What a gag of his has her do meanwhile, if she's beside him, and how many seconds into it he is; null or left out: nothing. */
+  readonly answers?: { readonly gesture: KimiGestureName; readonly seconds: number } | null;
   /** Who said a line she's still paying attention to, or null. */
   readonly speaker: "mando" | "kimi" | null;
   readonly mood: KimiMoodName;
@@ -433,6 +435,10 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         const { caughtKimi, seconds: ago } = view.found;
         stage = config.foundOut[caughtKimi ? "caught" : "unseen"].findLast((each) => each.from <= ago)!;
         gestureSeconds = ago - stage.from;
+      }
+      if (view.answers && !inGag && !foundOut && stage.at === "mando") {
+        stage = { ...stage, gesture: view.answers.gesture };
+        gestureSeconds = view.answers.seconds;
       }
       const at = placeOf(stage, view);
       wandering = at === "wander";

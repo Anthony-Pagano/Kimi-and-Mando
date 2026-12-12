@@ -387,9 +387,10 @@
 .who-card {
   box-sizing: border-box;
   width: min(var(--who-width), calc(100% - 2 * var(--who-edge)));
-  /* Never up to the needs, even on a phone held sideways: it scrolls. */
+  display: flex;
+  flex-direction: column;
+  /* Never up to the needs, even on a phone held sideways: the words scroll. */
   max-height: min(var(--who-tallest-beside), calc(100% - var(--who-edge) - var(--stats-inset) * 2 - var(--stats-picture) * 2));
-  overflow-y: auto;
   padding: 0.75em 1em 0.8em;
   border-radius: var(--history-round);
   font-size: calc(var(--history-font-size) * 0.95);
@@ -398,6 +399,10 @@
 .who-card[hidden],
 .who-button[hidden] {
   display: none;
+}
+#who-words {
+  min-height: 0;
+  overflow-y: auto;
 }
 .who-card h2,
 .who-card h3,
@@ -414,7 +419,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.45em;
-  margin: 0.4em 0 0.5em;
+  margin: 0.4em 0 0;
   padding: 0;
   list-style: none;
 }
@@ -431,8 +436,14 @@
 .who-card .goal {
   margin-top: 0.2em;
 }
-.who-card .both {
-  margin-right: 5.5em;
+/* The last line, with the way out beside it. */
+.who-card footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: 0.5em;
 }
 .who-card button,
 .who-button {
@@ -441,10 +452,8 @@
   padding: 0.45em 1em;
   cursor: pointer;
 }
-/* Beside the last line, at the bottom right. */
 .who-card button {
-  float: right;
-  margin-top: -2em;
+  flex: none;
   font: inherit;
   font-weight: 600;
   color: inherit;
@@ -466,7 +475,23 @@
   }
   .who-card ul {
     gap: 0.25em;
-    margin-block: 0.15em 0.25em;
+    margin-block: 0.15em 0;
+  }
+  .who-card footer {
+    margin-top: 0.2em;
+  }
+}
+/* A phone held sideways: a little closer together, so all of it fits. */
+@media (max-height: 26em) {
+  .who-card {
+    padding-block: 0.5em;
+  }
+  .who-card ul {
+    gap: 0.25em;
+    margin-top: 0.2em;
+  }
+  .who-card footer {
+    margin-top: 0.3em;
   }
 }
 /* Up to a tablet's width there's no room for them beside the open history: they step aside, like the counts. */

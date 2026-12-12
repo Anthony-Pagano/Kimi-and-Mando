@@ -25,11 +25,11 @@ describe("fitText", () => {
   const measure = (text: string, size: number): number => [...text].length * size;
 
   test("keeps the letters as big as asked when the words fit", () => {
-    expect(fitText("EVERY. WEEK.", 10, 120, 2, measure)).toEqual({ size: 10, lines: ["EVERY. WEEK."] });
+    expect(fitText("EVERY. WEEK.", 10, 120, 2, 0.9, measure)).toEqual({ size: 10, lines: ["EVERY. WEEK."] });
   });
 
   test("makes the letters smaller until long words fit the lines there are", () => {
-    const { size, lines } = fitText("the rent is due every single week and nobody told me", 10, 120, 2, measure);
+    const { size, lines } = fitText("the rent is due every single week and nobody told me", 10, 120, 2, 0.9, measure);
     expect(lines).toHaveLength(2);
     expect(size).toBeLessThan(10);
     expect(lines.every((line) => measure(line, size) <= 120)).toBe(true);

@@ -7,16 +7,16 @@ import { fitText } from "./wrap-text";
 
 /** Draws the words that show `seconds` into the shot. */
 export function drawWords(canvas: CanvasRenderingContext2D, job: FilmJob, seconds: number, visuals: Visuals): void {
-  const { font, width, mostLines, lineHeight, outline, outlineColor, title, onScreen, caption } = visuals.film.text;
+  const { font, weight, width, mostLines, smaller, lineHeight, outline, outlineColor, title, onScreen, caption } = visuals.film.text;
 
   function write(text: string, { y, size, color }: { readonly y: number; readonly size: number; readonly color: string }): void {
     const measure = (words: string, letters: number): number => {
-      canvas.font = `700 ${letters}px ${font}`;
+      canvas.font = `${weight} ${letters}px ${font}`;
       // The outline goes round the letters on both sides.
       return canvas.measureText(words).width + letters * outline;
     };
-    const { size: letters, lines } = fitText(text, size * job.width, job.width * width, mostLines, measure);
-    canvas.font = `700 ${letters}px ${font}`;
+    const { size: letters, lines } = fitText(text, size * job.width, job.width * width, mostLines, smaller, measure);
+    canvas.font = `${weight} ${letters}px ${font}`;
     canvas.textAlign = "center";
     canvas.textBaseline = "middle";
     canvas.lineJoin = "round";

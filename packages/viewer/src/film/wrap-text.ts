@@ -22,18 +22,16 @@ export function wrapText(text: string, maxWidth: number, measure: (text: string)
   return lines;
 }
 
-/** How much smaller the letters get at each try. */
-const SMALLER = 0.94;
-
-/** The text in at most `mostLines` lines, with letters as big as `size` if they fit and smaller if not. `measure` gives a text's width in letters of a size. */
+/** The text in at most `mostLines` lines, with letters as big as `size` if they fit and `smaller` times that at each try if not. `measure` gives a text's width in letters of a size. */
 export function fitText(
   text: string,
   size: number,
   maxWidth: number,
   mostLines: number,
+  smaller: number,
   measure: (text: string, size: number) => number,
 ): { readonly size: number; readonly lines: readonly string[] } {
-  for (let letters = size; ; letters *= SMALLER) {
+  for (let letters = size; ; letters *= smaller) {
     const lines = wrapText(text, maxWidth, (words) => measure(words, letters));
     if (lines.length <= mostLines) return { size: letters, lines };
   }

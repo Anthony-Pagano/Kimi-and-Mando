@@ -3589,7 +3589,7 @@ const FILM = {
   /** Never steeper than this, in degrees: straight above him the picture has no up. */
   steepest: 75,
   /** How near each move ends up, as a share of the angle's distance. */
-  moves: { zoomTo: 0.8, punchTo: 0.75, punchAt: 0.5, shake: { metres: 0.012, hertz: 5 } },
+  moves: { zoomTo: 0.8, punchTo: 0.75, punchAt: 0.5, shake: { metres: 0.012, hertz: 5, upDown: 0.73 } },
   /** Seconds he's given to settle into his pose, and Kimi to find her place, before the first frame. */
   settles: 2,
   /** A soft light from the camera, as a ring light gives: the sun is mostly behind him, which leaves his face dark. */
@@ -3619,6 +3619,9 @@ const FILM = {
     /** The widest a line may be, and the most lines: longer words are written smaller. */
     width: 0.8,
     mostLines: 2,
+    /** How much smaller the letters get at each try, until long words fit. */
+    smaller: 0.94,
+    weight: 700,
     lineHeight: 1.15,
     /** An outline as thick as this share of the letters keeps words readable on anything. */
     outline: 0.2,

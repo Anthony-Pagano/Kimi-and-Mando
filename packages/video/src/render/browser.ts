@@ -4,6 +4,7 @@
 import type { FilmJob } from "@kimi-mando/shared";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { createServer } from "vite";
+import { VIDEO_SETTINGS } from "../config/settings";
 import { PATHS } from "../paths";
 import type { Filmer } from "./make-video";
 
@@ -43,7 +44,7 @@ export async function browserFilmer(): Promise<BrowserFilmer> {
     page.on("pageerror", (error) => (pageError ??= error));
     page.setDefaultTimeout(0);
     await page.goto(address);
-    await page.waitForFunction(() => !!(globalThis as FilmWindow).film, null, { timeout: 60_000 }).catch((error: unknown) => {
+    await page.waitForFunction(() => !!(globalThis as FilmWindow).film, null, { timeout: VIDEO_SETTINGS.pageOpensWithin }).catch((error: unknown) => {
       throw pageError ?? error;
     });
     await page.evaluate((shot) => (globalThis as FilmWindow).film!.open(shot), job);

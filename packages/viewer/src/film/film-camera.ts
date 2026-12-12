@@ -29,9 +29,9 @@ export function filmCamera(job: FilmJob, head: Head, share: number, visuals: Vis
 
   if (job.shot.move === "shake") {
     // Two waves that never line up, so it looks held by hand and not mechanical.
-    const { metres, hertz } = moves.shake;
+    const { metres, hertz, upDown } = moves.shake;
     const t = 2 * Math.PI * hertz * share * (job.frames / job.fps);
-    const wobble = new Vector3(Math.sin(t) * Math.cos(turn), Math.sin(t * 0.73), -Math.sin(t) * Math.sin(turn)).multiplyScalar(metres);
+    const wobble = new Vector3(Math.sin(t) * Math.cos(turn), Math.sin(t * upDown), -Math.sin(t) * Math.sin(turn)).multiplyScalar(metres);
     look.add(wobble);
     position.add(wobble);
   }

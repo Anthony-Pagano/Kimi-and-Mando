@@ -78,7 +78,7 @@ async function open(job: FilmJob): Promise<(index: number) => string> {
   picture.height = job.height;
   const canvas = picture.getContext("2d")!;
   // The font is only fetched once something asks for it.
-  await document.fonts.load(`700 20px ${film.text.font}`);
+  await document.fonts.load(`${film.text.weight} 20px ${film.text.font}`);
   // Where he is now is where the camera aims for the whole shot: following every sway would make people seasick.
   stage.scene.updateMatrixWorld(true);
   const head = headOf(mando, job.shot.pose, visuals);

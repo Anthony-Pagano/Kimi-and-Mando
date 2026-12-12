@@ -91,6 +91,18 @@ describe("talking and writing", () => {
     expect(idea.help.contentIdea).toBe("Rate your fridge like a restaurant.");
     expect(checkKimiAction(idea, ask("prepareContentIdea", "Another one"))).toMatch(/already/i);
   });
+
+  it("an idea is for his next video, so there's none while he's filming or has a video to post", () => {
+    const idea = ask("prepareContentIdea", "It's already filmed. It just needs posting.");
+    expect(checkKimiAction(mandoDoing(fresh(), "filmContent"), idea)).toMatch(/filming/i);
+    const w = fresh();
+    const filmed = { ...w, content: { ...w.content, unpostedVideos: 1 } };
+    expect(checkKimiAction(filmed, idea)).toMatch(/post/i);
+    // Once it's posted, she can think of the next one.
+    const posted = runTicks(mandoDoing(filmed, "postContent"), 1, unlucky).world;
+    expect(posted.content.unpostedVideos).toBe(0);
+    expect(checkKimiAction(posted, idea)).toBeNull();
+  });
 });
 
 describe("helping", () => {

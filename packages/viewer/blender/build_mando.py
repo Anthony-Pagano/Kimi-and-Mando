@@ -36,6 +36,10 @@ from toy_shapes import (  # noqa: E402
     use_palette,
 )
 
+import gag_clips_busy  # noqa: E402
+import gag_clips_couch  # noqa: E402
+import gag_clips_kitchen  # noqa: E402
+
 OUT = sys.argv[sys.argv.index("--") + 1]
 
 # --- Palette (art-style.md; the same as MANDO_COLORS in visuals.ts) --------
@@ -825,6 +829,11 @@ CLIPS = {
         "LeftForeArm": [(0, 0, -107, 0), (0.5, 0, -72, -5), (1, 0, -79, 0), (1.5, 0, -97, 1), (5.4, 0, -70, -1), (6, 0, -77, -1), (9.4, 0, -73, 0), (10, 0, -70, 1), (10.8, 0, -107, 0)],
     }),
 }
+
+# His gags at home: a file for each part of it. They get this file's clips and
+# helpers, to start from the pose of the action each is a moment of.
+for gags in (gag_clips_couch, gag_clips_kitchen, gag_clips_busy):
+    CLIPS.update(gags.gag_clips(sys.modules[__name__]))
 
 # Heights the viewer lifts him by (visuals.ts: characters.mando).
 # sitBottom: the seat of his shorts, standing. Sitting, his thighs come

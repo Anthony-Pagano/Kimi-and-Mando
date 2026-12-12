@@ -3712,9 +3712,50 @@ const KIMI_GAGS: Readonly<Record<string, KimiGag>> = {
   playsHim: { seconds: 9.8, stage: { at: "hisWalk", gesture: "playsHim", holds: "hisShirt", onlyThere: true, letsGoAfter: 6.9 } },
 };
 
+/**
+ * One of Mando's gags at home: a moment inside what he's already doing, in
+ * the place where he does it. Then he carries on.
+ */
+export interface MandoGag {
+  /** What he has to be doing for it. */
+  readonly during: MandoActionName;
+  /** Real seconds it lasts: 2 to 5, or a little more if the joke needs it. */
+  readonly seconds: number;
+  /** What he plays, once through. It starts and ends in the first pose of the action's own clip. */
+  readonly clip: ClipName;
+  /** His face during it, if it isn't the one he had. */
+  readonly face?: MandoFaceName;
+  /** What he holds during it, if it isn't what the action has him hold. An empty list: nothing. */
+  readonly holds?: readonly PropHold[];
+}
+
+/** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */
+const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {};
+/** His gags in the kitchen, and while he talks or searches. */
+const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {};
+/** His gags at his desk, filming, cleaning, in the shower, and packing. */
+const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {};
+
+/** One of Kimi's gags inside what she's already doing. */
+export interface KimiActionGag {
+  /** What she has to be doing for it. */
+  readonly during: KimiActionName;
+  readonly seconds: number;
+  /** What she does: the action's own place, with another gesture and, if need be, something else in her paws. */
+  readonly gesture: KimiGestureName;
+  readonly holds?: KimiStage["holds"];
+}
+/** Her gags while she works on him: waiting, talking, praising, guilt and his failures. */
+const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {};
+/** Her gags while she does something useful, or sneaky: notes, plans, chores, hiding. */
+const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {};
+
 /** Taking turns with the gags (characters/gag-turns.ts), in real seconds: how soon the first one comes, how long between two of the same one's, the pause after any of them, and how long Kimi may take to get to hers. */
 const GAGS = {
   kimi: KIMI_GAGS,
+  /** The gags inside what they're doing at home, his and hers. */
+  mandoHome: { ...MANDO_COUCH_GAGS, ...MANDO_KITCHEN_GAGS, ...MANDO_BUSY_GAGS },
+  kimiHome: { ...KIMI_PERSUADING_GAGS, ...KIMI_HELPING_GAGS },
   first: { mando: [3, 5], kimi: [7, 12] } as const,
   gap: { mando: [9, 18], kimi: [20, 40] } as const,
   between: 2,

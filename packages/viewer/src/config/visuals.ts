@@ -2207,6 +2207,9 @@ export const CLIP_NAMES = [
   "found",
   "watch",
   "turnStep",
+  // His second helping of gags in the kitchen, and while he talks or searches.
+  "forkOnNose",
+  "sniffPlate",
   "tossDough",
   "spinDough",
   "throwDough",
@@ -2356,6 +2359,9 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   found: DRAWN_STAND_INS.talk,
   watch: DRAWN_STAND_INS.sit,
   turnStep: DRAWN_STAND_INS.walk,
+  // His second helping of gags in the kitchen, and while he talks or searches.
+  forkOnNose: DRAWN_STAND_INS.eat,
+  sniffPlate: DRAWN_STAND_INS.eat,
   tossDough: DRAWN_STAND_INS.talk,
   spinDough: DRAWN_STAND_INS.talk,
   throwDough: DRAWN_STAND_INS.talk,
@@ -5315,8 +5321,81 @@ export interface KimiThingMoment extends Omit<CloudKey, "on"> {
 
 /** A second helping for the couch and the bed, so the same gags don't come round too soon. */
 const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
-/** The same for the kitchen, talking and searching. */
-const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+// --- His second helping of gags in the kitchen, and while he talks or searches ---
+// The clips are in blender/gag_clips_more_kitchen.py. Every `at` below is a
+// moment of the gag's own clip, so change the two together. ("set" is the
+// floor under him, "right" and "left" his claws, "head" his neck.)
+
+const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
+  // --- Eating from the fridge (at the table) ---
+  // The fork stands on the end of his nose. Arms out! It stays up, it stays up… it doesn't. He just catches it, and shows us: ta-da.
+  forkOnHisNose: {
+    during: "eatFromFridge",
+    spots: ["kitchenStool"],
+    seconds: 7.6,
+    clip: "forkOnNose",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.7, face: "smug" },
+      { at: 4, face: "excited" },
+      { at: 5.1, face: "smug" },
+      { at: 6.9, face: "bored" },
+    ],
+    things: {
+      fork: {
+        // With a bite on it, and bigger while it's up there, so it shows from here.
+        parts: [...PROPS.fork.parts, { shape: "sphere", radius: 0.035, stretch: [1.1, 0.9, 1], at: [0, 0.165, 0], color: "#E9A93A" }],
+        keys: [
+          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.25, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+          { at: 0.85, on: "right", to: [0, 0, 0], turn: [0, -20, 0] },
+          { at: 0.95, on: "head", to: [0.023, 0.233, 0.372], turn: [51, -4, -14], by: "evenly" },
+          { at: 1.4, on: "head", to: [0.033, 0.255, 0.404], turn: [53, -4, -14], size: [1.5, 1.5, 1.5] },
+          { at: 1.75, on: "head", to: [0.025, 0.257, 0.404], turn: [52, -3, -11], size: [1.5, 1.5, 1.5] },
+          { at: 2.05, on: "head", to: [0.062, 0.267, 0.377], turn: [40, 3, -27], size: [1.5, 1.5, 1.5] },
+          { at: 2.45, on: "head", to: [-0.005, 0.251, 0.411], turn: [56, -9, 2], size: [1.5, 1.5, 1.5] },
+          { at: 2.85, on: "head", to: [0.067, 0.266, 0.374], turn: [39, 4, -30], size: [1.5, 1.5, 1.5] },
+          { at: 3.25, on: "head", to: [0.001, 0.253, 0.41], turn: [55, -8, 0], size: [1.5, 1.5, 1.5] },
+          { at: 3.6, on: "head", to: [0.041, 0.259, 0.398], turn: [49, -4, -18], size: [1.5, 1.5, 1.5] },
+          { at: 3.85, on: "head", to: [0.025, 0.258, 0.404], turn: [52, -1, -11], size: [1.5, 1.5, 1.5] },
+          { at: 4, on: "head", to: [0.005, 0.254, 0.41], turn: [54, 0, -2], size: [1.5, 1.5, 1.5] },
+          { at: 4.1, on: "head", to: [-0.035, 0.251, 0.406], turn: [55, 2, 15], size: [1.5, 1.5, 1.5] },
+          { at: 4.25, on: "set", to: [-0.36, 1.28, 0.28], turn: [0, -20, 80], size: [1.4, 1.4, 1.4], by: "down" },
+          { at: 4.42, on: "right", to: [0, 0, 0], turn: [0, -20, 110], size: [1.3, 1.3, 1.3], by: "evenly" },
+          { at: 4.7, on: "right", to: [0, 0, 0], turn: [0, -20, 70] },
+          { at: 5.2, on: "right", to: [0, 0, 0], turn: [0, -40, 0] },
+          { at: 6.4, on: "right", to: [0, 0, 0], turn: [0, -40, 0] },
+          { at: 7.2, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
+        ],
+      },
+      glint: {
+        parts: GLINT,
+        keys: [
+          { at: 5.3, on: "right", to: [0.02, 0.2, 0.03], turn: [0, -40, 0], size: [0, 0, 0], by: "jump" },
+          { at: 5.5, on: "right", to: [0.02, 0.2, 0.03], turn: [0, -40, 50], size: [1, 1, 1] },
+          { at: 5.85, on: "right", to: [0.02, 0.2, 0.03], turn: [0, -40, 110], size: [0.8, 0.8, 0.8] },
+          { at: 6.1, on: "right", to: [0.02, 0.2, 0.03], turn: [0, -40, 140], size: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+  // Is this still all right? He sniffs the plate, and it's at the end of his arm at once. He sniffs again, and shivers. He looks at us, shrugs, and eats it.
+  sniffsHisFood: {
+    during: "eatFromFridge",
+    spots: ["kitchenStool"],
+    seconds: 7.8,
+    clip: "sniffPlate",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.7, face: "guilty" },
+      { at: 3.3, face: "bored" },
+      { at: 4.05, face: "guilty" },
+      { at: 4.9, face: "bored" },
+      { at: 6.5, face: "smug" },
+      { at: 7.5, face: "bored" },
+    ],
+  },
+};
 
 /** A second helping for the bed, posting and his followers. */
 const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
@@ -5915,6 +5994,9 @@ const CHARACTERS = {
         found: "stand",
         watch: "sit",
         turnStep: "stand",
+        // His second helping of gags in the kitchen, and while he talks or searches.
+        forkOnNose: "sit",
+        sniffPlate: "sit",
         tossDough: "stand",
         spinDough: "stand",
         throwDough: "stand",
@@ -5982,6 +6064,9 @@ const CHARACTERS = {
         found: "found",
         watch: "watch",
         turnStep: "turnStep",
+        // His second helping of gags in the kitchen, and while he talks or searches.
+        forkOnNose: "forkOnNose",
+        sniffPlate: "sniffPlate",
         tossDough: "tossDough",
         spinDough: "spinDough",
         throwDough: "throwDough",

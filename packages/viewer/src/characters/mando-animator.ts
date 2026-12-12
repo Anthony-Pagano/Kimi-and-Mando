@@ -8,6 +8,8 @@ import type { ClipName, Visuals } from "../config/visuals";
 export interface MandoAnimator {
   /** Starts blending into this clip (or idle, if the model hasn't got it). Asking again for the one already playing changes nothing. */
   play(name: ClipName): void;
+  /** Says how fast he's walking, in metres per second, so his walking clips keep up with the floor. */
+  pace(speed: number): void;
   /** Moves the clips and the blend on by `seconds` (call every frame). */
   update(seconds: number): void;
   /** The clip he's blending into (or holding). */
@@ -23,7 +25,11 @@ export interface MandoAnimator {
  * true mix of clips, never part-way back to his resting pose.
  */
 export function createMandoAnimator(root: Object3D, clips: readonly AnimationClip[], visuals: Visuals): MandoAnimator {
-  const { blendSeconds } = visuals.characters.mando.clips;
+  const { blendSeconds, stepBlendSeconds, paced, stepping, slowestPace } = visuals.characters.mando.clips;
+  const { speed: topSpeed, clipSpeed } = visuals.characters.walking;
+  const isOneOf = (names: readonly ClipName[], name: string | null): boolean => names.some((each) => each === name);
+  /** How fast the walking clips play: 1 is as they were made. */
+  let walkRate = topSpeed / clipSpeed;
   const mixer = new AnimationMixer(root);
   const byName = new Map(clips.map((clip) => [clip.name, clip]));
   /** Each clip in play, with its weight before sharing out. */
@@ -47,13 +53,19 @@ export function createMandoAnimator(root: Object3D, clips: readonly AnimationCli
       if (!active.has(clip.name)) {
         const action = mixer.clipAction(clip);
         action.reset().play();
+        action.setEffectiveTimeScale(isOneOf(paced, clip.name) ? walkRate : 1);
         // Nothing playing yet (his first clip): straight in, no blend from nothing.
         active.set(clip.name, { action, weight: active.size === 0 ? 1 : 0 });
       }
       share();
     },
+    pace(speed) {
+      walkRate = Math.max(slowestPace, speed / clipSpeed);
+      for (const [name, { action }] of active) if (isOneOf(paced, name)) action.setEffectiveTimeScale(walkRate);
+    },
     update(seconds) {
-      const step = blendSeconds > 0 ? seconds / blendSeconds : 1;
+      const blend = isOneOf(stepping, current) ? stepBlendSeconds : blendSeconds;
+      const step = blend > 0 ? seconds / blend : 1;
       for (const [name, entry] of active) {
         entry.weight = name === current ? Math.min(1, entry.weight + step) : Math.max(0, entry.weight - step);
         // Faded out: stop it, so it no longer costs anything. Never the

@@ -89,6 +89,34 @@ describe("Mando's animator", () => {
     expect(animator.weights()).toEqual(before);
   });
 
+  it("plays his walk as fast as he goes, never slower than his legs can swing, and leaves the other clips alone", () => {
+    const { clips, walking } = { clips: VISUALS.characters.mando.clips, walking: VISUALS.characters.walking };
+    const { mando, animator, run } = setUp();
+    animator.play("walk");
+    animator.update(0);
+    const { duration } = mando.clips.find((clip) => clip.name === "walk")!;
+    const leg = (): number => mando.pieces.legLeft!.rotation.x;
+    const start = leg();
+    // Half as fast as the clip was made: after its own length of time he's half way round, the other leg in front.
+    animator.pace(walking.clipSpeed / 2);
+    run(duration);
+    expect(leg()).toBeCloseTo(-start, 1);
+    run(duration);
+    expect(leg()).toBeCloseTo(start, 1);
+    animator.pace(0);
+    run(duration / clips.slowestPace / 2);
+    expect(leg()).toBeCloseTo(-start, 1);
+  });
+
+  it("blends quicker into a clip he steps in", () => {
+    const { animator, run } = setUp();
+    animator.play("idle");
+    run(1);
+    animator.play("turnStep");
+    run(VISUALS.characters.mando.clips.stepBlendSeconds + FRAME);
+    expect([...animator.weights().keys()]).toEqual(["turnStep"]);
+  });
+
   it("plays idle for a clip the model hasn't got", () => {
     const { animator, run } = setUp(["eat"]);
     animator.play("eat");

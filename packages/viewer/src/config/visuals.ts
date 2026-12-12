@@ -1380,6 +1380,7 @@ export const CLIP_NAMES = [
   "phoneClose",
   "phoneCall",
   "watch",
+  "turnStep",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -1503,6 +1504,7 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   phoneClose: DRAWN_STAND_INS.sitPhone,
   phoneCall: DRAWN_STAND_INS.sitPhone,
   watch: DRAWN_STAND_INS.sit,
+  turnStep: DRAWN_STAND_INS.walk,
 };
 
 /**
@@ -2404,6 +2406,14 @@ const CHARACTERS = {
     clips: {
       /** Seconds to blend from one clip into the next. */
       blendSeconds: 0.45,
+      /** The same for a clip he steps in, which needs to start quicker: his feet mustn't glide while it comes in. */
+      stepBlendSeconds: 0.18,
+      /** The clips that go as fast as he walks, so his feet stand still on the floor. */
+      paced: ["walk", "walkCarry"] as readonly ClipName[],
+      /** The clips he steps in: those, and stepping on the spot while he turns. */
+      stepping: ["walk", "walkCarry", "turnStep"] as readonly ClipName[],
+      /** The slowest a walk is played, as a share of its own speed, so his legs never hang in the air. */
+      slowestPace: 0.3,
       /** The pose each clip is made for. */
       poses: {
         idle: "stand",
@@ -2428,6 +2438,7 @@ const CHARACTERS = {
         phoneClose: "sit",
         phoneCall: "sit",
         watch: "sit",
+        turnStep: "stand",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -2469,6 +2480,7 @@ const CHARACTERS = {
         phoneClose: "phoneClose",
         phoneCall: "phoneCall",
         watch: "watch",
+        turnStep: "turnStep",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {
@@ -2628,12 +2640,22 @@ const CHARACTERS = {
       },
     },
   },
-  /** Mando's walk. He's a sloth: slow. */
+  /** Mando's walk. He's a sloth: an easy stroll. */
   walking: {
     /** Metres per second. */
-    speed: 0.8,
+    speed: 1,
+    /** How fast his walking clips go over the floor, in metres per second: each is played at his speed over this, or his feet would slide. From blender/build_mando.py: stride / (share of the loop a foot is down × seconds a loop). */
+    clipSpeed: 0.42 / (0.56 * 0.8),
+    /** How fast he speeds up and slows down, in metres per second, each second. */
+    acceleration: 2.4,
     /** Degrees per second he turns. */
-    turnSpeed: 240,
+    turnSpeed: 300,
+    /** Further than this from the way he's going, in degrees, he turns on the spot before he sets off. */
+    turnFirst: 50,
+    /** How far before a corner he starts to round it, in metres (less where there's no room). */
+    cornerCut: 0.35,
+    /** Corners nearer each other than this, in metres, are taken as one, so he doesn't twitch. */
+    cornerMerge: 0.12,
     /** How close he keeps the middle of his body to furniture and walls, in metres. */
     bodyRadius: 0.2,
     /** Size of the squares the floor is cut into to find a way around furniture, in metres. */

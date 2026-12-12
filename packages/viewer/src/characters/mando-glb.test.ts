@@ -175,7 +175,51 @@ describe("the Blender Mando file", () => {
     const start = hips();
     pose(model, "walk", 0.7);
     model.root.updateMatrixWorld(true);
-    expect(Math.hypot(hips().x - start.x, hips().z - start.z)).toBeLessThan(0.02);
+    expect(Math.abs(hips().z - start.z)).toBeLessThan(0.01);
+    // He sways a little over each foot.
+    expect(Math.abs(hips().x - start.x)).toBeLessThan(0.05);
+  });
+
+  it.each(["walk", "walkCarry"] as const)("%s: there's always a foot on the floor, going back as fast as he goes forward", (clip) => {
+    const { clipSpeed } = VISUALS.characters.walking;
+    const { duration } = model.clips.find((each) => each.name === clip)!;
+    /** Each shoe's points, `seconds` in. */
+    const shoes = (seconds: number): Vector3[][] => {
+      pose(model, clip, seconds);
+      model.root.updateMatrixWorld(true);
+      return ["LeftFoot", "RightFoot"].map((bone) => {
+        const points: Vector3[] = [];
+        model.root.traverse((part) => {
+          if (!(part instanceof Mesh) || boneOf(part) !== bone) return;
+          const at = part.geometry.getAttribute("position");
+          for (let index = 0; index < at.count; index++) points.push(part.localToWorld(new Vector3().fromBufferAttribute(at, index)));
+        });
+        return points;
+      });
+    };
+    const lowest = (points: readonly Vector3[]): number => Math.min(...points.map((point) => point.y));
+    const highestToe = (points: readonly Vector3[]): number => Math.max(...points.map((point) => point.y)) - lowest(points);
+    const FRAMES = 48;
+    const STEP = duration / FRAMES;
+    const flat = [0, 0];
+    for (let frame = 0; frame < FRAMES; frame++) {
+      const [now, next] = [shoes(frame * STEP), shoes((frame + 1) * STEP - 1e-6)];
+      const feet = now.map(lowest);
+      // Never hanging in the air, never sunk in.
+      expect(Math.min(...feet), `frame ${frame}`).toBeGreaterThan(-0.01);
+      expect(Math.min(...feet), `frame ${frame}`).toBeLessThan(0.01);
+      now.forEach((points, foot) => {
+        // Flat on the floor now and at the next frame: the whole shoe is no higher than the shoe is thick.
+        const isFlat = [points, next[foot]!].every((each) => lowest(each) < 0.004 && highestToe(each) < 0.054);
+        if (!isFlat) return;
+        flat[foot]!++;
+        const back = (points[0]!.z - next[foot]![0]!.z) / STEP;
+        expect(back / clipSpeed, `frame ${frame}`).toBeGreaterThan(0.85);
+        expect(back / clipSpeed, `frame ${frame}`).toBeLessThan(1.15);
+      });
+    }
+    // A good third of the loop each.
+    expect(Math.min(...flat)).toBeGreaterThan(FRAMES * 0.3);
   });
 
   it("sits with the underside of his shorts at sitBottom, so he rests on the seat", () => {

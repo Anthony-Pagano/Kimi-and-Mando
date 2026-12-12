@@ -351,7 +351,134 @@ def sitting(seconds):
     }
 
 
+# --- Walking ----------------------------------------------------------------------
+# These clips are worked out, not posed by hand: for each moment, where each
+# foot should be, then the hip and knee turns that put it there. So the foot
+# on the floor goes back exactly as fast as he goes forward, and stands still
+# in the room. The viewer plays the clip faster or slower to match his speed
+# (`walking.clipSpeed` in visuals.ts is STRIDE / (ON_FLOOR * WALK_SECONDS)).
+WALK_SECONDS = 0.8  # one step with each foot
+STRIDE = 0.42  # how far a foot goes back while it's on the floor, in metres
+ON_FLOOR = 0.56  # the share of the loop each foot is on the floor
+THIGH, SHIN = 0.19, 0.2  # hip to knee, knee to ankle (see BONES)
+ANKLE_Y = 0.06
+# His shoe's round edges, which it rolls over: how far behind and in front of
+# the ankle their middles are, and how high (see "slide" in build_body).
+HEEL_BACK, TOE_FRONT, EDGE_UP = 0.08, 0.14, 0.02
+TOES_UP, HEEL_UP = 14, 28  # degrees: landing on his heel, leaving off his toes
+LANDING, LEAVING = 0.12, 0.22  # the shares of its time on the floor those take
+
+
+def smooth(share):
+    """0 to 1, easing in and out."""
+    return share * share * (3 - 2 * share)
+
+
+def rolled(foot_z, pitch):
+    """Where the ankle is (forward, up) with the shoe at foot_z, tipped by `pitch` over its toes (over its heel if negative)."""
+    edge = TOE_FRONT if pitch > 0 else -HEEL_BACK
+    a = math.radians(pitch)
+    up, forward = ANKLE_Y - EDGE_UP, -edge
+    return (
+        foot_z + edge + up * math.sin(a) + forward * math.cos(a),
+        EDGE_UP + up * math.cos(a) - forward * math.sin(a),
+    )
+
+
+def ankle_at(phase, stride, lift):
+    """Where a foot's ankle is (forward, up) and how far the foot is tipped, `phase` (0 to 1) through its step from landing."""
+    toes, heel = (TOES_UP, HEEL_UP) if stride else (0, 0)
+    if phase < ON_FLOOR:
+        share = phase / ON_FLOOR
+        landing = max(0, 1 - share / LANDING)
+        leaving = max(0, (share - 1 + LEAVING) / LEAVING)
+        pitch = heel * leaving**2 - toes * landing
+        return (*rolled(stride * (0.5 - share), pitch), pitch)
+    # Through the air, from how it left the floor to how it will land.
+    share = (phase - ON_FLOOR) / (1 - ON_FLOOR)
+    (z0, y0), (z1, y1) = rolled(-stride / 2, heel), rolled(stride / 2, -toes)
+    along = smooth(share)
+    return (
+        z0 + (z1 - z0) * along,
+        y0 + (y1 - y0) * along + lift * math.sin(math.pi * share),
+        heel * (1 - share) ** 2 - toes * share**2,
+    )
+
+
+def stepping(seconds, stride, lift, drop, bob, sway, upper):
+    """
+    A clip of him stepping, and where his hips go in it. `drop` is how much
+    lower than standing his hips are, `bob` and `sway` how far they go up and
+    down and from side to side, and upper(turn) gives the turns of everything
+    above them, `turn` going once round (0 to 2 pi) as he steps with each
+    foot, the left one landing at 0.
+    """
+    count = round(seconds * FPS)  # a key for every frame
+    keys, hips = {}, []
+    for index in range(count + 1):
+        t, turn = index / FPS, 2 * math.pi * index / count
+        # Lowest as one foot lands and the other leaves, and over the foot he stands on.
+        down = drop + bob * math.cos(2 * turn - 2 * math.pi * ON_FLOOR)
+        hips.append((t, sway * math.sin(turn + math.pi * (0.5 - ON_FLOOR)), -down, 0))
+        for side, ahead in (("Left", 0), ("Right", 0.5)):
+            z, y, pitch = ankle_at((index / count + ahead) % 1, stride, lift)
+            below = HIP_Y - down - y
+            # His thigh, his shin and the line from hip to ankle make a triangle.
+            reach = min(math.hypot(z, below), THIGH + SHIN - 0.0005)
+            at_hip = math.acos((THIGH**2 + reach**2 - SHIN**2) / (2 * THIGH * reach))
+            at_knee = math.acos((THIGH**2 + SHIN**2 - reach**2) / (2 * THIGH * SHIN))
+            thigh = -math.degrees(math.atan2(z, below) + at_hip)
+            shin = math.degrees(math.pi - at_knee)
+            # The foot turns back by as much as the leg has turned, so the sole is flat.
+            for part, x in (("UpLeg", thigh), ("Leg", shin), ("Foot", pitch - thigh - shin)):
+                keys.setdefault(side + part, []).append((t, x, 0, 0))
+        for bone, angles in upper(turn).items():
+            keys.setdefault(bone, []).append((t, *angles))
+    return (seconds, keys), hips
+
+
+def swinging(lean, roll, twist, swing):
+    """His body over his steps: leaning forward, rolling over the foot he stands on, his arms and shoulders going against his legs. His head undoes most of it."""
+
+    def upper(turn):
+        tip, across = roll * math.sin(turn), math.cos(turn)
+        return {
+            "Spine": (lean, twist * across, -tip),
+            "Head": (-lean * 0.6, -twist * 0.8 * across, tip * 0.7),
+            "LeftArm": (swing * across, 0, -HANG),
+            "RightArm": (-swing * across, 0, HANG),
+            # An elbow bends more as its arm comes forward.
+            "LeftForeArm": (0, -18 + 10 * across, 0),
+            "RightForeArm": (0, 18 + 10 * across, 0),
+        }
+
+    return upper
+
+
+def with_box(turn):
+    """The same box as in `carry`, on the move: leaning back from it, with a waddle to each side."""
+    tip = 5 * math.sin(turn)
+    return {
+        "Spine": (-8, 0, -tip),
+        "Head": (6, 0, tip * 0.8),
+        "RightArm": (-23, 53, 68),
+        "RightForeArm": (0, 39, 0),
+        "LeftArm": (-23, -53, -68),
+        "LeftForeArm": (0, -39, -1),
+    }
+
+
+FPS = 30
+# Name: the clip, and where his hips go in it.
+STEPPING = {
+    "walk": stepping(WALK_SECONDS, STRIDE, 0.055, 0.052, 0.012, 0.022, swinging(4, 4, 6, 24)),
+    "walkCarry": stepping(WALK_SECONDS, STRIDE, 0.055, 0.052, 0.012, 0.022, with_box),
+    # Turning where he stands: his feet only go up and down.
+    "turnStep": stepping(0.5, 0, 0.05, 0.02, 0.008, 0.02, swinging(2, 3, 0, 5)),
+}
+
 CLIPS = {
+    **{name: clip for name, (clip, hips) in STEPPING.items()},
     "idle": (8.4, {
         # Laid back: his weight drifts from one foot to the other (his hips move
         # too: see HIPS_MOVES), with a slow scratch of his belly on the way.
@@ -366,19 +493,6 @@ CLIPS = {
         "RightUpLeg": [(0, 0, 0, -0), (1.6, 0, 0, -5.9), (4.6, 0, 0, -5.9), (6.2, 0, 0, 5.9), (7.4, 0, 0, 5.9), (8.4, 0, 0, -0)],
         "LeftFoot": [(0, 0, 0, 0), (1.6, 0, 0, 5.9), (4.6, 0, 0, 5.9), (6.2, 0, 0, -5.9), (7.4, 0, 0, -5.9), (8.4, 0, 0, 0)],
         "RightFoot": [(0, 0, 0, 0), (1.6, 0, 0, 5.9), (4.6, 0, 0, 5.9), (6.2, 0, 0, -5.9), (7.4, 0, 0, -5.9), (8.4, 0, 0, 0)],
-    }),
-    "walk": (1.2, {
-        "LeftUpLeg": [(0, 25, 0, 0), (0.6, -25, 0, 0), (1.2, 25, 0, 0)],
-        "RightUpLeg": [(0, -25, 0, 0), (0.6, 25, 0, 0), (1.2, -25, 0, 0)],
-        # Knees bend as each foot swings through.
-        "LeftLeg": [(0, 5, 0, 0), (0.3, 30, 0, 0), (0.6, 5, 0, 0), (0.9, 8, 0, 0), (1.2, 5, 0, 0)],
-        "RightLeg": [(0, 5, 0, 0), (0.3, 8, 0, 0), (0.6, 5, 0, 0), (0.9, 30, 0, 0), (1.2, 5, 0, 0)],
-        "LeftArm": [(0, -20, 0, -HANG), (0.6, 20, 0, -HANG), (1.2, -20, 0, -HANG)],
-        "RightArm": [(0, 20, 0, HANG), (0.6, -20, 0, HANG), (1.2, 20, 0, HANG)],
-        "LeftForeArm": hold(1.2, 0, -15, 0),
-        "RightForeArm": hold(1.2, 0, 15, 0),
-        "Head": [(0, 0, -3, 0), (0.6, 0, 3, 0), (1.2, 0, -3, 0)],
-        "Hips": [(0, 0, 4, 0), (0.6, 0, -4, 0), (1.2, 0, 4, 0)],
     }),
     "sit": (4, {
         **sitting(4),
@@ -506,19 +620,6 @@ CLIPS = {
         "LeftLeg": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 52, 0, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
         "RightLeg": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 52, 0, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
     }),
-    "walkCarry": (1.4, {
-        # The same box on the move: short steps, knees up, a waddle to each side.
-        "Spine": [(0, -8, 0, 0), (0.35, -8, 0, 5), (0.7, -8, 0, 0), (1.05, -8, 0, -5), (1.4, -8, 0, 0)],
-        "Head": [(0, 6, 0, 0), (0.35, 6, 0, -4), (0.7, 6, 0, 0), (1.05, 6, 0, 4), (1.4, 6, 0, 0)],
-        "RightArm": hold(1.4, -23, 53, 68),
-        "RightForeArm": hold(1.4, 0, 39, 0),
-        "LeftArm": hold(1.4, -23, -53, -68),
-        "LeftForeArm": hold(1.4, 0, -39, -1),
-        "LeftUpLeg": [(0, 20, 0, 0), (0.7, -22, 0, 0), (1.4, 20, 0, 0)],
-        "RightUpLeg": [(0, -22, 0, 0), (0.7, 20, 0, 0), (1.4, -22, 0, 0)],
-        "LeftLeg": [(0, 5, 0, 0), (0.35, 35, 0, 0), (0.7, 5, 0, 0), (1.05, 8, 0, 0), (1.4, 5, 0, 0)],
-        "RightLeg": [(0, 5, 0, 0), (0.35, 8, 0, 0), (0.7, 5, 0, 0), (1.05, 35, 0, 0), (1.4, 5, 0, 0)],
-    }),
     "sitTalk": (3.6, {
         # Telling a story from his seat: a sweep of one arm, both up for the big
         # idea, a point at who he's talking to, then rest. Each is held a moment,
@@ -629,6 +730,7 @@ SIT_RAISE = SIT_BOTTOM - (HIP_Y - SHORTS_LEG_RADIUS)
 # to match: R turns his up to his back, so h = (0, HIP_Y, 0) goes to (0, 0, −HIP_Y).
 # Each is one place for the whole clip, or a list of (seconds, x, y, z).
 HIPS_MOVES = {
+    **{name: hips for name, (clip, hips) in STEPPING.items()},
     "lieDown": (0, -HIP_Y, -HIP_Y),
     # From side to side, his legs tilting to keep his feet where they are.
     "idle": [(0, 0, 0, 0), (1.6, 0.04, 0, 0), (4.6, 0.04, 0, 0), (6.2, -0.04, 0, 0), (7.4, -0.04, 0, 0), (8.4, 0, 0, 0)],
@@ -651,8 +753,6 @@ HIPS_MOVES = {
 # on the screen, and this is 7 cm. (The viewer lifts his blanket in step:
 # `breath` in visuals.ts.)
 BREATH = {"lieDown": (0.1, 0, 0.32)}
-
-FPS = 30
 
 
 def build_clips(arm):
@@ -708,10 +808,11 @@ def build_clips(arm):
                 for t, size in ((0, (1, 1, 1)), (seconds / 2, at_full), (seconds, (1, 1, 1))):
                     bones[PREFIX + bone_name].scale = size
                     bones[PREFIX + bone_name].keyframe_insert("scale", frame=t * FPS)
-        # Smooth in and out of each key.
+        # Smooth in and out of each key; but straight from one to the next in
+        # the worked-out clips, or his feet would stop and start at each.
         for curve in action_curves(action):
             for point in curve.keyframe_points:
-                point.interpolation = "BEZIER"
+                point.interpolation = "LINEAR" if clip in STEPPING else "BEZIER"
         actions.append(action)
     arm.animation_data.action = None
     return actions

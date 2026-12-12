@@ -175,6 +175,16 @@ describe("why a line went unheard", () => {
     expect(unheardWords(started, doing("sleep"), VISUALS)).toBe("he's asleep");
   });
 
+  it("says he's leaving while he's only just going out", () => {
+    const { at } = refused("Mando is out.");
+    const out = (startedAt: number) => {
+      const state = doing("workShift", "away");
+      return { ...state, mando: { ...state.mando, activity: { ...state.mando.activity!, startedAt } } };
+    };
+    expect(unheardWords(refused("Mando is out."), out(at), VISUALS)).toBe("he's leaving");
+    expect(unheardWords(refused("Mando is out."), out(at - 5 * 60_000), VISUALS)).toBe("he's out");
+  });
+
   it("says it was never said when he could have heard it: the world refused the turn for something else", () => {
     expect(unheardWords(refused("Not enough points: talkToMando costs 1, you have 0."), doing("watchTv"), VISUALS)).toBe("not said");
     expect(unheardWords(refused("You've been talking a while: do something instead, or wait."), doing(null), VISUALS)).toBe("not said");

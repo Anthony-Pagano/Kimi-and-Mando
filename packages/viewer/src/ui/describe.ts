@@ -152,7 +152,8 @@ export function unheardWords(mind: Mind, state: WorldState, visuals: Visuals): s
   const { location, activity } = state.mando;
   // She's always home and awake: his line went unheard because his turn was refused.
   if (mind.who === "mando") return "not said";
-  if (location === "away") return "he's out";
+  // He's only just going: he's still in the room, or on his way to the door.
+  if (location === "away") return activity?.startedAt === mind.at ? "he's leaving" : "he's out";
   if (activity && visuals.characters.mando.looks[activity.action].asleep) return "he's asleep";
   // Refused for something else (no points left, say), she never said it, though he'd have heard.
   const deaf = mind.outcome === "started" || /\b(busy with|can't hear)\b/.test(mind.reason ?? "");

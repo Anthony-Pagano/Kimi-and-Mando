@@ -12,10 +12,13 @@ import { createApartment } from "../scene/apartment";
 import { createDisplayClock } from "./display-clock";
 import type { WorldUpdate } from "./feed";
 import { MOCK_DAY } from "./mock-script";
-import { createMockSource } from "./mock-source";
+import { createMadeUpDay } from "./mock-source";
 
 /** How far into its last part an action must get, as a share of the whole action, to count as seen. */
 const SEEN = 0.05;
+
+/** Once round the day as the page plays it: the wait before the first beat, and every beat to its end. */
+const DAY_SECONDS = MOCK_DAY.reduce((sum, beat) => sum + (beat.realSeconds ?? VISUALS.mock.secondsPerBeat), VISUALS.mock.opens.firstBeatAfter);
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -29,11 +32,7 @@ function lastPartStarts(look: (typeof VISUALS.characters.mando.looks)[keyof type
 
 describe("the made-up day", () => {
   it("lets every round and every action with parts reach its last part", () => {
-    const source = createMockSource({
-      script: MOCK_DAY,
-      firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
-      beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
-    });
+    const source = createMadeUpDay(VISUALS);
     const clock = createDisplayClock();
     // The furthest each action was shown, by when it started.
     const reached = new Map<EpochMs, { action: string; fraction: number }>();
@@ -54,8 +53,7 @@ describe("the made-up day", () => {
     });
     source.start();
     // A whole day, a second at a time.
-    const dayMs = MOCK_DAY.reduce((sum, beat) => sum + (beat.realSeconds ?? VISUALS.mock.secondsPerBeat) * 1000, 0);
-    vi.advanceTimersByTime(dayMs + 1000);
+    vi.advanceTimersByTime(DAY_SECONDS * 1000 - 1);
     source.stop();
 
     const checked: string[] = [];
@@ -70,11 +68,7 @@ describe("the made-up day", () => {
   });
 
   it("gives him time to settle at every stop and every spot, not just walk between them", () => {
-    const source = createMockSource({
-      script: MOCK_DAY,
-      firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
-      beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
-    });
+    const source = createMadeUpDay(VISUALS);
     // Painting the TV's picture would be most of the work, and nobody's watching.
     const visuals = { ...VISUALS, pictures: { ...VISUALS.pictures, perSecond: 0.01 } };
     const director = createDirector(createApartment(visuals), visuals, { random: () => 0.5 });
@@ -95,9 +89,7 @@ describe("the made-up day", () => {
     const homecomings: { waited: number; mood: string }[] = [];
     let out = false;
     const step = 1 / 5;
-    // Its beats, and the wait before the first: the last beat plays to its end too.
-    const daySeconds = MOCK_DAY.reduce((sum, beat) => sum + (beat.realSeconds ?? VISUALS.mock.secondsPerBeat), VISUALS.mock.secondsPerBeat);
-    for (let time = 0; time < daySeconds; time += step) {
+    for (let time = 0; time < DAY_SECONDS; time += step) {
       vi.advanceTimersByTime(step * 1000);
       director.tick(step);
       const hers = shown!.state.kimi.activity;

@@ -12,8 +12,7 @@ import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
 import type { WorldSource } from "./data/feed";
 import { createLiveSource } from "./data/live-source";
-import { createMockSource } from "./data/mock-source";
-import { MOCK_DAY } from "./data/mock-script";
+import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
 import { createCloserView } from "./scene/closer-view";
 import { createOrbit } from "./scene/orbit";
@@ -114,11 +113,7 @@ const address = new URLSearchParams(location.search);
 const liveUrl = address.get("live");
 let source: WorldSource;
 if (liveUrl === null) {
-  source = createMockSource({
-    script: MOCK_DAY,
-    firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
-    beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
-  });
+  source = createMadeUpDay(VISUALS);
 } else {
   const live = createLiveSource({
     url: liveUrl || VISUALS.live.url,

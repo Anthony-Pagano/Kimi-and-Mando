@@ -4011,6 +4011,14 @@ export const VISUALS = {
     firstMidnight: "2026-12-09T00:00:00+11:00",
     /** Real seconds between beats of the script: long enough for Mando to walk to his spot and settle, and to see what he does there. A beat can ask for longer. */
     secondsPerBeat: 20,
+    /**
+     * Where the day opens, for somebody who sees the page for the first time:
+     * he's just up and can't find his phone, and Kimi, who hid it, tells him
+     * about his day. They say each other's names, and then he searches the
+     * whole home. What came before is in the history. `at` is the time of one
+     * of the script's beats; `firstBeatAfter` is in real seconds.
+     */
+    opens: { at: "07:33" as `${number}:${number}`, firstBeatAfter: 1 },
   },
 };
 

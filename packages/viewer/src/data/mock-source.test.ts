@@ -81,6 +81,53 @@ const eventsOf = (update: WorldUpdate): WorldEvent[] =>
 const mindsOf = (update: WorldUpdate): Mind[] =>
   update.log.flatMap((entry) => (entry.kind === "mind" ? [entry.mind] : []));
 
+describe("a source that opens in the middle of the day", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const open = (startAt?: "09:00" | "09:30", firstBeatMs = 200): WorldUpdate[] => {
+    const updates: WorldUpdate[] = [];
+    const source = createMockSource({ script: SCRIPT, firstMidnight: MIDNIGHT, beatIntervalMs: BEAT_MS, startAt, firstBeatMs });
+    source.subscribe((update) => updates.push(update));
+    source.start();
+    return updates;
+  };
+
+  it("shows the world as the day has left it by then, with what has happened as the history so far", () => {
+    const [first] = open("09:00");
+    const through = createMockSource({ script: SCRIPT, firstMidnight: MIDNIGHT, beatIntervalMs: BEAT_MS });
+    const played: WorldUpdate[] = [];
+    through.subscribe((update) => played.push(update));
+    through.start();
+    vi.advanceTimersByTime(3 * BEAT_MS);
+    expect(first!.state).toEqual(played.at(-1)!.state);
+    expect(first!.state.mando.location).toBe("away");
+    expect(first!.log).toEqual([]);
+    expect(first!.backlog).toEqual(played.flatMap(({ log }) => log));
+    expect(first!.backlog!.length).toBeGreaterThan(3);
+    expect(first!.until).toBe(at(9));
+  });
+
+  it("plays the first beat after its own short wait, and then the rest of the day round to the same beat", () => {
+    const updates = open("09:00");
+    vi.advanceTimersByTime(199);
+    expect(updates).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(updates.slice(1).map(({ state }) => state.time)).toEqual([at(9)]);
+    vi.advanceTimersByTime(SCRIPT.length * BEAT_MS);
+    expect(updates).toHaveLength(2 + SCRIPT.length);
+    const [again, before] = [updates.at(-1)!, updates[1]!];
+    expect(again.state.time).toBe(before.state.time + DAY);
+    expect(again.log.length).toBe(before.log.length);
+    expect(again.state.apartment).toEqual(before.state.apartment);
+    expect(again.state.help).toEqual(before.state.help);
+    expect(updates.slice(1).every(({ backlog }) => backlog === undefined)).toBe(true);
+  });
+
+  it("refuses to open at a time when no beat plays", () => {
+    expect(() => open("09:30")).toThrow(/09:30/);
+  });
+});
+
 describe("createMockSource", () => {
   let updates: WorldUpdate[];
   let source: ReturnType<typeof createMockSource>;
@@ -350,6 +397,18 @@ describe("createMockSource", () => {
       vi.advanceTimersByTime(BEAT_MS); // …then the next morning's wait
       expect(updates.at(-1)!.pace).toBe(sleep.pace);
       expect(updates.at(-1)!.pace).toBe((540 * MINUTE) / BEAT_MS);
+    });
+
+    it("plays an action at its own pace through beats that come while it goes on, if it says how long it plays over", () => {
+      const script = SCRIPT.map((beat) => (beat.at === "08:00" ? { ...beat, playsOver: 8 } : beat));
+      const updates: WorldUpdate[] = [];
+      const own = createMockSource({ script, firstMidnight: MIDNIGHT, beatIntervalMs: BEAT_MS });
+      own.subscribe((update) => updates.push(update));
+      own.start();
+      vi.advanceTimersByTime(3 * BEAT_MS);
+      own.stop();
+      expect(updates.at(-1)!.state.mando.activity?.action).toBe("workShift");
+      expect(updates.at(-1)!.pace).toBe((240 * MINUTE) / 8000);
     });
 
     it("plays a beat for its own real length when it has one", () => {

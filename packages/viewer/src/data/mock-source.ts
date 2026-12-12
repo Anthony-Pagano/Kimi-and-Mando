@@ -7,6 +7,7 @@
 // the room the script says he ends up in.
 
 import type { EpochMs, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { Visuals } from "../config/visuals";
 import type { LogEntry, UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import {
   applyPatch,
@@ -14,8 +15,10 @@ import {
   clockMinutes,
   DAY_MINUTES,
   MINUTE_MS,
+  MOCK_DAY,
   mockStartState,
   type Beat,
+  type ClockTime,
   type KimiBeat,
   type MandoBeat,
   type StatePatch,
@@ -32,6 +35,14 @@ export interface MockSourceOptions {
   readonly firstMidnight: EpochMs;
   /** Real milliseconds between beats, unless a beat asks for its own. */
   readonly beatIntervalMs: number;
+  /**
+   * The time of the beat it opens with; left out: the day's first. What comes
+   * before it that day has already happened: the world starts as it left it,
+   * and it's the history so far. The loop then goes on round the whole day.
+   */
+  readonly startAt?: ClockTime;
+  /** Real milliseconds until the first beat plays; left out: as long as between beats. */
+  readonly firstBeatMs?: number;
 }
 
 /** What happens when Mando's current action ends: where he goes, and any events. */
@@ -52,7 +63,7 @@ function stamp(event: TimelessEvent, at: EpochMs): WorldEvent {
 const event = (worldEvent: WorldEvent): LogEntry => ({ kind: "event", event: worldEvent });
 
 export function createMockSource(options: MockSourceOptions): WorldSource {
-  const { script, firstMidnight, beatIntervalMs } = options;
+  const { script, firstMidnight, beatIntervalMs, startAt, firstBeatMs = beatIntervalMs } = options;
   const problems = checkScript(script);
   if (problems.length > 0) throw new Error(`The mock script can't be played: ${problems.join("; ")}`);
 
@@ -230,7 +241,8 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
   /** Real milliseconds a beat plays before the next. */
   const realLength = (beat: Beat): number => (beat.realSeconds !== undefined ? beat.realSeconds * 1000 : beatIntervalMs);
 
-  function playNextBeat(): void {
+  /** Makes the next beat happen. Returns what there is to tell of it. */
+  function nextBeat(): LogEntry[] {
     const beat = script[beatIndex]!;
     const time = beatTime(beatIndex, day);
 
@@ -239,15 +251,31 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     state = { ...state, time };
     // The beat's own action plays out over the beat. Waiting and refused
     // actions have none, so whatever's still going carries on at the same pace.
-    if (beat.minutes > 0 && beat.rejected === undefined) pace = (beat.minutes * MINUTE_MS) / realLength(beat);
+    if (beat.minutes > 0 && beat.rejected === undefined) {
+      const playsOver = beat.who === "mando" && beat.playsOver !== undefined ? beat.playsOver * 1000 : realLength(beat);
+      pace = (beat.minutes * MINUTE_MS) / playsOver;
+    }
 
     beatIndex += 1;
     if (beatIndex === script.length) {
       beatIndex = 0;
       day += 1;
     }
+    return log;
+  }
+
+  function playNextBeat(): void {
+    const beat = script[beatIndex]!;
+    const log = nextBeat();
     send({ state, log, pace, until: beatTime(beatIndex, day) });
     timer = setTimeout(playNextBeat, realLength(beat));
+  }
+
+  // What has happened before it opens.
+  const backlog: LogEntry[] = [];
+  if (startAt !== undefined) {
+    if (!script.some((beat) => beat.at === startAt)) throw new Error(`The mock can't open at ${startAt}: no beat plays then`);
+    while (script[beatIndex]!.at !== startAt) backlog.push(...nextBeat());
   }
 
   return {
@@ -260,12 +288,24 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     },
     start() {
       if (timer !== null) return;
-      if (latest === null) send({ state, log: [], pace, until: beatTime(beatIndex, day) });
-      timer = setTimeout(playNextBeat, beatIntervalMs);
+      const opening = latest === null;
+      if (opening) send({ state, log: [], ...(startAt === undefined ? {} : { backlog }), pace, until: beatTime(beatIndex, day) });
+      timer = setTimeout(playNextBeat, opening ? firstBeatMs : beatIntervalMs);
     },
     stop() {
       if (timer !== null) clearTimeout(timer);
       timer = null;
     },
   };
+}
+
+/** The made-up day as the page plays it, from the moment it opens at. */
+export function createMadeUpDay({ mock }: Visuals): WorldSource {
+  return createMockSource({
+    script: MOCK_DAY,
+    firstMidnight: Date.parse(mock.firstMidnight),
+    beatIntervalMs: mock.secondsPerBeat * 1000,
+    startAt: mock.opens.at,
+    firstBeatMs: mock.opens.firstBeatAfter * 1000,
+  });
 }

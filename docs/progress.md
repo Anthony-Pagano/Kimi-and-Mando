@@ -19,8 +19,7 @@
 - **Ideas that need your say**, not built:
   - a quiet line with the time and what he's doing ("19:10, watching TV");
   - a sign on the door while he's out ("At work, back at 17:20"): in fast-forward he was out in 29 of 48 looks;
-  - a card saying who's who, for a first visit;
-  - a livelier first minute.
+  - a card saying who's who, for a first visit.
 - **Known, left alone:** an arm goes into the counter at the stove and the sink; the cheer looks much like waiting; his blanket is a stiff hump; as he calls, his phone looks stuck to his cheek; his phone is a different shape for the chart, for posting and for scrolling; he holds his screen to the audience, where he couldn't see it himself.
 - **Known, in fast-forward:** short actions can be over before they've played. In a recorded game, her list was fully out in 0 of 31 talks at 1 real second per update, 12 at 3 and all 31 at 8; his posting swipe finished only at 8. He still cheers or slumps at the news.
 - **Not checked:** a real graphics card, a real phone, or a live day with the AI. No AI money was spent on this.
@@ -344,6 +343,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 
 - Two wishes of the author's (2026-12-12, waiting for review).
   - He showers without his clothes: plain fur, with the clothes in a heap on the floor (`src/characters/mando-clothes.ts`). He changes in a puff of steam on the tray. Tests jump the world about 150 times and check every frame that he's never undressed anywhere else.
+  - The made-up day opens at 07:33, as he misses his phone: Kimi says good morning by name within 5 s, and he asks her about it by 15 s. The live view is as it was.
 
 **Next:** your call, from the ideas at the top of this file. All the milestones in `plans/2026-12-12-viewer-actions-design.md` are built. Mixamo isn't needed: both characters were made and animated without it.
 

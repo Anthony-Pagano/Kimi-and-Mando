@@ -928,17 +928,21 @@ const FURNITURE: readonly FurnitureSpec[] = [
     ],
   },
   {
-    // A round lamp on the back wall, over the island.
+    // A lamp on the back wall, over the island: a yellow plate, an arm out from it, and a shade like the other lamps'.
     name: "wallLamp",
     room: "kitchen",
     at: [0.95, -3.9],
     onWall: true,
-    parts: [{ shape: "cylinder", radius: 0.05, height: 0.08, at: [0, 1.45, 0], turn: [90, 0, 0], color: "#F2C14E" }],
+    parts: [
+      { shape: "cylinder", radius: 0.11, height: 0.03, at: [0, 1.42, -0.005], turn: [90, 0, 0], color: "#F2C14E" },
+      { shape: "cylinder", radius: 0.022, height: 0.16, at: [0, 1.42, 0.07], turn: [90, 0, 0], color: "#F2C14E" },
+      { shape: "cylinder", radius: 0.022, height: 0.1, at: [0, 1.45, 0.14], color: "#F2C14E" },
+    ],
     pieces: [
       {
         name: "lamp",
         pivot: [0, 1.5, 0.14],
-        parts: [{ shape: "sphere", radius: 0.12, stretch: [1, 0.9, 0.9], at: [0, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" }],
+        parts: [{ shape: "cylinder", radius: 0.13, height: 0.17, at: [0, 0.06, 0], color: "#FFE3D3", glow: "#FFE3D3" }],
         on: "glow",
         light: { at: [0, 0, 0.31], color: "#FFD9A0", intensity: 1.8, reach: 4.5 },
       },
@@ -2619,7 +2623,7 @@ const KIMI_HOLDS = {
   ideaSquare: {
     name: "ideaSquare",
     pivot: [0, -0.16, 0.02],
-    parts: [{ shape: "box", size: [0.18, 0.18, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }],
+    parts: [{ shape: "box", size: [0.26, 0.26, 0.02], round: 0.008, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }],
   },
   // Under her claws, on the floor she's cleaning.
   cloth: { name: "cloth", pivot: [0, -0.13, 0.05], parts: [{ shape: "box", size: [0.26, 0.03, 0.2], round: 0.014, at: [0, 0, 0], color: "#FFD23F" }] },
@@ -2653,8 +2657,17 @@ export interface KimiThing {
 const KIMI_THINGS = {
   // While she writes.
   notePaper: { at: [3.5, 0.785, -3.32], turn: [0, 25, 0], parts: [{ shape: "box", size: [0.22, 0.01, 0.16], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
-  planPaper: { at: [-1.26, 0.775, -2.87], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.24, 0.01, 0.19], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow }] },
-  ideaPaper: { at: [-1.26, 0.775, -2.87], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.18, 0.012, 0.18], round: 0.005, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
+  // Her plan: a wide white sheet with blue lines on it.
+  planPaper: {
+    at: [-1.26, 0.775, -2.87],
+    turn: [0, 36, 0],
+    parts: [
+      { shape: "box", size: [0.34, 0.01, 0.26], round: 0.004, at: [0, 0, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+      ...[-0.07, 0, 0.07].map((z): Part => ({ shape: "box", size: [0.24, 0.006, 0.022], round: 0.002, at: [0, 0.007, z], color: PAPER.blue })),
+    ],
+  },
+  // Her idea for a video: a big yellow square.
+  ideaPaper: { at: [-1.26, 0.775, -2.87], turn: [0, 36, 0], parts: [{ shape: "box", size: [0.28, 0.012, 0.28], round: 0.005, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
   // The meal on the island while she works on it: its lid lying beside it, then on.
   mealOpen: {
     at: [0.86, 0.7, -1.95],
@@ -2693,7 +2706,7 @@ const KIMI_THINGS = {
     ],
   },
   // Her content idea, stuck to the ring light's top right.
-  ideaSquare: { at: [-1.25, 1.17, -2.55], turn: [0, 60, 0], parts: [{ shape: "box", size: [0.18, 0.18, 0.016], round: 0.007, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
+  ideaSquare: { at: [-1.25, 1.17, -2.55], turn: [0, 60, 0], parts: [{ shape: "box", size: [0.26, 0.26, 0.02], round: 0.007, at: [0, 0, 0], color: PAPER.yellow, glow: PAPER.yellowGlow }] },
 } as const satisfies Record<string, KimiThing>;
 export type KimiThingName = keyof typeof KIMI_THINGS;
 

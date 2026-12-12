@@ -710,6 +710,53 @@ describe("the director", () => {
       }
     });
 
+    /** Off from filming to post it, and the news is there before he is. */
+    const newsOnTheWay = (next: WorldUpdate): void => {
+      director.apply(update("livingArea", "filmContent"));
+      run(director, 0.5);
+      director.apply(update("livingArea", "postContent"));
+      run(director, 0.5);
+      expect(director.mandoClip).toBe("walk");
+      director.apply(withLog(next, [posted("viral")]));
+    };
+    const out = (): number => POPS.reduce((sum, name) => sum + particlesOf(name).filter((each) => each.visible).length, 0);
+
+    it("keeps news that comes while he's on his way until he's sitting there, and then bursts and cheers at once", () => {
+      newsOnTheWay(update("livingArea", null));
+      let [burst, cheered, time] = [Infinity, Infinity, 0];
+      run(director, VISUALS.newsKeeps, () => {
+        time += 1 / 30;
+        if (out() > 0) burst = Math.min(burst, time);
+        if (director.mandoClip === "cheer") cheered = Math.min(cheered, time);
+      });
+      expect(burst).toBeGreaterThan(0.5);
+      expect(burst).toBeLessThan(VISUALS.newsKeeps);
+      expect(Math.abs(burst - cheered)).toBeLessThan(0.05);
+      // And then on with nothing to do.
+      run(director, 3);
+      expect(director.mandoClip).not.toBe("cheer");
+      expect(director.inPlace("mando") || director.mandoClip === "walk").toBe(true);
+    });
+
+    it("drops it once he's at something else, or it's too old", () => {
+      newsOnTheWay(update("kitchen", "cookMeal"));
+      run(director, 10, () => {
+        expect(out()).toBe(0);
+        expect(director.mandoClip).not.toBe("cheer");
+      });
+      // From the far end of the home it's old before he's there.
+      director = createDirector(createApartment(VISUALS), VISUALS);
+      director.apply(update("bedroom", "sleep"));
+      run(director, 0.5);
+      director.apply(update("livingArea", "postContent"));
+      run(director, 0.5);
+      director.apply(withLog(update("livingArea", null), [posted("viral")]));
+      run(director, 12, () => {
+        expect(out()).toBe(0);
+        expect(director.mandoClip).not.toBe("cheer");
+      });
+    });
+
     it("isn't in place to say his next line while he's still taking the news in", () => {
       director.apply(update("livingArea", "postContent"));
       run(director, 0.5);

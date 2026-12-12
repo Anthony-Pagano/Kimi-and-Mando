@@ -3434,6 +3434,8 @@ export const VISUALS = {
   eventPops: EVENT_POPS,
   /** What he does about it, and how long he stays for it. */
   popReactions: POP_REACTIONS,
+  /** News that comes while he's still on his way there with his phone waits for him: this many seconds at most, and not once he's started on something else. Then it's dropped. */
+  newsKeeps: 6,
   particleShapes: PARTICLE_SHAPES,
   particleDetail: { curveSegments: 14, rimSegments: 4 },
   /** The picture on a soft puff, in pixels each way. */

@@ -10,7 +10,8 @@
 // last one, and a slow step comes late. Going back would walk him back to
 // the stop he just left, so within one action the shown time waits where it
 // is until the world catches up. A new action, or a new game (whose time is
-// before the last update's), takes the world's time at once.
+// before the last update's), takes the world's time at once. So does a jump, when the
+// visitor goes to another moment.
 
 import type { EpochMs } from "@kimi-mando/shared";
 import type { WorldUpdate } from "./feed";
@@ -43,10 +44,10 @@ export function createDisplayClock(): DisplayClock {
   }
 
   return {
-    receive({ state, pace, until, ago = 0 }, realMs) {
+    receive({ state, pace, until, jump, ago = 0 }, realMs) {
       const activity = state.mando.activity;
       const action = activity ? `${activity.action} ${activity.startedAt}` : "none";
-      const goesOn = last !== null && last.action === action && state.time >= last.time;
+      const goesOn = !jump && last !== null && last.action === action && state.time >= last.time;
       const from = goesOn ? Math.max(state.time, now(realMs)!) : state.time;
       // No pace given: the time stays where the update put it.
       last = { time: state.time, pace: pace ?? 0, until: until ?? Infinity, realMs: realMs - ago, from, action };

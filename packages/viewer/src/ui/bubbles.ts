@@ -6,6 +6,7 @@
 // says it is where they say it. Each stays long enough to read. All of that is
 // timed in the page's own seconds, never in game time. Only when game time
 // runs so fast that the action would be over first do both show at once.
+// Looking back at a moment of the past, both show too, and stay.
 //
 // The words come from the AIs, so they're only ever set as plain text
 // (textContent), never as HTML: a line with "<script>" in it shows as typed.
@@ -264,6 +265,25 @@ export function createBubbles(
     if (!puff.hidden) puff.style.opacity = String(Math.min(1, (bubbles.closesAt - now) / fade));
   }
 
+  /** The visitor has gone to another moment: nothing is left of before. In the past, that moment's turn is up, thought and line together, until they go on. */
+  function jump(update: WorldUpdate): void {
+    for (const bubbles of Object.values(all)) {
+      const { thought, speech, puff } = bubbles;
+      thought.hidden = speech.hidden = puff.hidden = true;
+      bubbles.next = bubbles.waiting = null;
+      // Wherever the next ones belong, they don't slide there from here.
+      bubbles.slid = null;
+    }
+    const turn = update.jump?.to === "past" ? update.jump.turn : null;
+    if (!turn) return;
+    const bubbles = all[turn.who];
+    showTurn(bubbles, { mind: turn, update, came: now });
+    // Nobody hears it: it was said then, not now.
+    if (bubbles.next) bubbles.speech.hidden = false;
+    bubbles.next = null;
+    bubbles.closesAt = Infinity;
+  }
+
   /** Lets the stage know whether there's something to read (over someone who's in sight). */
   function tellWords(): void {
     stage.wordsUp(Object.values(all).some(({ target, thought, speech }) => target.root.visible && !(thought.hidden && speech.hidden)));
@@ -283,6 +303,7 @@ export function createBubbles(
   return {
     group,
     show(update) {
+      if (update.jump) jump(update);
       const latest: Partial<Record<Who, Mind>> = {};
       // Each character's latest turn with an answer (one without has nothing to show).
       for (const entry of update.log) if (entry.kind === "mind" && entry.mind.response !== null) latest[entry.mind.who] = entry.mind;

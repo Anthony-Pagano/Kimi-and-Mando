@@ -13683,6 +13683,26 @@ export const VISUALS = {
     paceSamples: 4,
   },
 
+  /** Looking back over the last game day (src/data/look-back.ts). */
+  lookBack: {
+    /** How far back it goes, in game hours: as far as the world server keeps (`viewer.backlogHours` in the sim's dials.ts; a test keeps them the same). */
+    hours: 24,
+    /** After a jump to another moment, everything is moved on by this many seconds at once, in this many steps, before it's shown: lights, doors and steam are then as if it had been going on for a while. */
+    settles: { seconds: 3, steps: 30 },
+    /** Live, and the page has been out of sight for this many seconds (another tab): it starts afresh at now, instead of playing what happened meanwhile. */
+    awaySeconds: 30,
+    /**
+     * The slider (ui/look-back-bar.ts), along the bottom. Its paper and text
+     * are the history panel's, and its marks the colours of the bubbles and
+     * the needs. Sizes in CSS pixels. `corners` is the room it leaves for the
+     * buttons left and right of it, on a window wider than it's tall; on one
+     * taller than wide it has a row of its own, and they go over that. It
+     * gets no longer than `most`. `row` is how tall the part over it is, with
+     * the moment that's shown: one line, or two with little width.
+     */
+    bar: { height: 44, most: 680, corners: { left: 236, right: 134 }, button: 34, thumb: 20, line: 6, mark: { width: 4, height: 16 }, row: { wide: 40, tall: 54 } },
+  },
+
   /** Playback of the mock day (src/data/mock-script.ts), shown when the page isn't watching the world server. */
   mock: {
     /** Midnight at the start of the first mock day, Sydney time (+11:00 in summer). */

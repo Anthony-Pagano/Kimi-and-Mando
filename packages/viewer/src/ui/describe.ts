@@ -16,15 +16,14 @@ export function actionWords(name: string): string {
   return words.map((word) => CAPITALS[word] ?? word).join(" ");
 }
 
+/** One for each time zone: making one takes far longer than using it, and the history asks for hundreds at once. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
 /** A time as the apartment's clock shows it, with the day: "Wed 14:05". */
 export function clockTime(at: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-AU", {
-    timeZone,
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(at);
+  const clock = clocks.get(timeZone) ?? new Intl.DateTimeFormat("en-AU", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  clocks.set(timeZone, clock);
+  const parts = clock.formatToParts(at);
   const part = (type: string): string => parts.find((p) => p.type === type)?.value ?? "";
   return `${part("weekday")} ${part("hour")}:${part("minute")}`;
 }

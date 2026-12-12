@@ -100,9 +100,12 @@ describe("the live world source", () => {
     const past = [moment(10, 80), moment(5, 70), moment(0, 60)];
     last().says(JSON.stringify({ ...JSON.parse(hello()), past }));
     expect(updates[0]!.needsBefore).toEqual(past.map((each) => ({ at: each.state.time, needs: each.state.mando.needs })));
+    // The moments themselves go along, for looking back.
+    expect(updates[0]!.past).toEqual(past);
     // Only with the hello: after it, each update says how he is now.
     last().says(update([]));
     expect(updates[1]!.needsBefore).toBeUndefined();
+    expect(updates[1]!.past).toBeUndefined();
   });
 
   it("tells a world with no past yet (a new game) from a server that sends none", () => {

@@ -205,3 +205,16 @@ describe("the neon sign", () => {
     expect(studioCode.match(/if \(signOn\) signWorld = update\.state;/g)).toHaveLength(2);
   });
 });
+
+describe("the neon sign, when the visitor goes to another moment", () => {
+  it("has the new words at once, without a flicker, also if only its clock is different", () => {
+    const steady = pass(tv("21:04"), 3).at(-1)!;
+    sign.startOver();
+    const after = pass(tv("09:30"), 2);
+    expect(text()).toEqual(["09:30", "watching TV"]);
+    for (const light of after) expect(light).toBeCloseTo(steady);
+    sign.startOver();
+    for (const light of pass({ ...tv("09:35"), bottom: "cooking" }, 2)) expect(light).toBeCloseTo(steady);
+    expect(text()).toEqual(["09:35", "cooking"]);
+  });
+});

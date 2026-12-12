@@ -10,6 +10,8 @@ export interface MandoAnimator {
   play(name: ClipName): void;
   /** Says how fast he's walking, in metres per second, so his walking clips keep up with the floor. */
   pace(speed: number): void;
+  /** Stops everything: the next clip goes straight in, with no blend from the last one. */
+  startOver(): void;
   /** Moves the clips and the blend on by `seconds` (call every frame). */
   update(seconds: number): void;
   /** The clip he's blending into (or holding). */
@@ -62,6 +64,12 @@ export function createMandoAnimator(root: Object3D, clips: readonly AnimationCli
         active.set(clip.name, { action, weight: active.size === 0 ? 1 : 0 });
       }
       share();
+    },
+    startOver() {
+      for (const { action } of active.values()) action.stop();
+      active.clear();
+      playing = null;
+      current = null;
     },
     pace(speed) {
       walkRate = Math.max(slowestPace, speed / clipSpeed);

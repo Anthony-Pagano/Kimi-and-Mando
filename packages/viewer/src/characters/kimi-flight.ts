@@ -76,6 +76,8 @@ export interface KimiFlight {
   readonly inGag: KimiGagNow | null;
   /** What of his she has taken from its place: it's with her, or hidden already, so it lies nowhere else. */
   readonly taken: "phone" | "controller" | null;
+  /** Forgets what she was at: the next time she's moved on, she's put straight in her place, as on a page that has just been opened. */
+  startOver(): void;
   /** Moves her on by `seconds` (call every frame, once the world is known). */
   update(seconds: number, view: KimiView): void;
 }
@@ -103,6 +105,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   const animator = createKimiAnimator(kimi, visuals);
   const steering = createKimiSteering(apartment, visuals);
   const position = kimi.root.position;
+  /** Where she is before she's been put anywhere: her rounds start from there when a page is opened in the middle of them. */
+  const atFirst = position.clone();
   let placed = false;
   let facing = 0;
 
@@ -452,6 +456,27 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     },
     get taken() {
       return taken;
+    },
+    startOver() {
+      placed = false;
+      position.copy(atFirst);
+      facing = 0;
+      velocity.set(0, 0, 0);
+      lastHeadway.set(0, 0, 0);
+      without = 0;
+      overAll = false;
+      tookOut = false;
+      action = "";
+      door = null;
+      goneFor = backFor = Infinity;
+      wanderPoint = null;
+      wanderWait = 0;
+      alone = offToGag = comingBack = false;
+      atGag = gagIn = gagAt = null;
+      gagSeconds = 0;
+      work = onNow = null;
+      rooms.clear();
+      steering.startAfresh();
     },
     update(frame, view) {
       time += frame;

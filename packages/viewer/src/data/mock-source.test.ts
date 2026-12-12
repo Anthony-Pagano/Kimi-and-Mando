@@ -1,9 +1,10 @@
 import type { WorldEvent } from "@kimi-mando/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LogEntry, Mind, WorldUpdate } from "./feed";
-import { createMockSource } from "./mock-source";
-import type { Beat } from "./mock-script";
-import { timeOf } from "../ui/history-store";
+import { timeOf, type LogEntry, type Mind, type WorldUpdate } from "./feed";
+import { VISUALS } from "../config/visuals";
+import { MOCK_NEEDS } from "./mock-needs";
+import { createMadeUpDay, createMockSource, type MockSourceOptions } from "./mock-source";
+import { MOCK_DAY, type Beat } from "./mock-script";
 
 // A tiny script, so each test can say exactly what should happen. The real
 // day (MOCK_DAY) has its own tests in mock-script.test.ts.
@@ -475,5 +476,51 @@ describe("createMockSource", () => {
     expect(seen.at(-1)!.state.mando.needs.hunger).toBeCloseTo(70);
     expect(seen.slice(1).every(({ needsBefore }) => needsBefore === undefined)).toBe(true);
     moving.stop();
+  });
+});
+
+describe("the made-up day before it opens", () => {
+  const firstMidnight = Date.parse(VISUALS.mock.firstMidnight);
+  /** What the page is sent first. */
+  const opening = (options: Partial<MockSourceOptions>): WorldUpdate => {
+    const source = createMockSource({ script: MOCK_DAY, firstMidnight, beatIntervalMs: 1000, startAt: VISUALS.mock.opens.at, firstRentDue: Date.parse(VISUALS.mock.firstRentDue), ...options });
+    let first: WorldUpdate | null = null;
+    source.subscribe((update) => (first ??= update));
+    source.start();
+    source.stop();
+    return first!;
+  };
+
+  it("can have the whole day before it, and opens on the very same world", () => {
+    const [plain, withDay] = [opening({}), opening({ dayBefore: true })];
+    // Only the count of shifts was written down the day before. It's none either way.
+    expect(withDay.state.mando.shiftsToday.count).toBe(0);
+    const { shiftsToday } = plain.state.mando;
+    expect({ ...withDay.state, mando: { ...withDay.state.mando, shiftsToday } }).toEqual(plain.state);
+    expect(withDay.clock).toEqual(plain.clock);
+    expect(withDay.until).toBe(plain.until);
+    const hours = (update: WorldUpdate): number => (update.state.time - update.past![0]!.state.time) / 3_600_000;
+    expect(hours(plain)).toBeLessThan(1);
+    expect(hours(withDay)).toBeGreaterThan(24);
+  });
+
+  it("gives the world at every beat of it, oldest first, each with its clock and what had just happened", () => {
+    const { past, backlog, state } = opening({ dayBefore: true });
+    const times = past!.map((moment) => moment.state.time);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(times.at(-1)).toBe(state.time);
+    expect(past!.every((moment) => moment.clock !== undefined)).toBe(true);
+    // Every beat of the day before, and those of today until it opens.
+    expect(past).toHaveLength(MOCK_DAY.length + MOCK_DAY.findIndex((beat) => beat.at === VISUALS.mock.opens.at));
+    expect(past!.flatMap((moment) => moment.log)).toEqual(backlog);
+  });
+
+  it("is what the page plays", () => {
+    const source = createMadeUpDay(VISUALS);
+    let first: WorldUpdate | null = null;
+    source.subscribe((update) => (first ??= update));
+    source.start();
+    source.stop();
+    expect(first!).toEqual({ ...opening({ dayBefore: true, beatIntervalMs: 1000, needs: { day: MOCK_NEEDS, everyMinutes: VISUALS.mock.needsEveryMinutes } }), pace: expect.any(Number) });
   });
 });

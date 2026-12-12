@@ -74,4 +74,12 @@ describe("createCloserButton", () => {
     press("c", {}, field);
     expect(view.on).toBe(false);
   });
+
+  it("works with a slider in hand: nobody types in that", () => {
+    const slider = page.createElement("input");
+    slider.type = "range";
+    page.body.append(slider);
+    press("c", {}, slider);
+    expect(view.on).toBe(true);
+  });
 });

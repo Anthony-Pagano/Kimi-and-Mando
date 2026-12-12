@@ -12,7 +12,9 @@ import { findKimi } from "./characters/load-kimi";
 import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
 import type { WorldSource } from "./data/feed";
+import { onBack } from "./data/away";
 import { createLiveSource } from "./data/live-source";
+import { createLookBack } from "./data/look-back";
 import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
 import { createBeach } from "./scene/beach";
@@ -32,6 +34,7 @@ import { createCloserButton } from "./ui/closer-button";
 import { followWorld } from "./ui/follow-world";
 import { createHistoryButton } from "./ui/history-button";
 import { createHistoryPanel } from "./ui/history-panel";
+import { createLookBackBar } from "./ui/look-back-bar";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
 import { addMoments } from "./ui/moments";
@@ -147,9 +150,9 @@ renderer.setAnimationLoop((now) => {
 // `?controls` adds the author's speed buttons.
 const address = new URLSearchParams(location.search);
 const liveUrl = address.get("live");
-let source: WorldSource;
+let origin: WorldSource;
 if (liveUrl === null) {
-  source = createMadeUpDay(VISUALS);
+  origin = createMadeUpDay(VISUALS);
 } else {
   const live = createLiveSource({
     url: liveUrl || VISUALS.live.url,
@@ -157,15 +160,28 @@ if (liveUrl === null) {
     displayClock: VISUALS.displayClock,
   });
   container.appendChild(createLiveStatus(live, { controls: address.has("controls") }).element);
-  source = live;
+  origin = live;
 }
+// What the page follows: that world as it goes on, or a moment of its last
+// game day, once the visitor looks back.
+const source = createLookBack(origin, { hours: VISUALS.lookBack.hours, historyLimit: VISUALS.history.limit });
 // Every update goes through the history to the characters and bubbles.
 followWorld(source, history, { director, bubbles });
 // A banner when the rent is taken, and the dark when he has moved out: over the home, and under all the rest.
 addMoments(renderer.domElement, source, VISUALS);
 source.subscribe(({ state }) => (world = state));
+// Gone to another moment: its light and its sign are there at once.
+source.subscribe(({ jump }) => {
+  if (!jump) return;
+  daylight.startOver();
+  sign.startOver();
+});
 // How he is and what he has, along the top, follow every update too, from
 // either source; and with `?stats`, what's behind the scenes, for the author.
 const topDisplay = addTopDisplay(bubbleLayer.domElement, source, VISUALS);
 addBehindScenes(container, source, address, VISUALS);
+// The slider back through that day. It comes last: the style sheet goes by what's open before it.
+container.appendChild(createLookBackBar(source, VISUALS).element);
 source.start();
+// Back from another tab: on with now, not with what was missed.
+onBack(document, VISUALS.lookBack.awaySeconds, () => source.startAfresh());

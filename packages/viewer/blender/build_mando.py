@@ -131,19 +131,27 @@ SHORTS_LEG_RADIUS = 0.11
 def hibiscus(at, leaf_side):
     x, y, z = at
     return [
-        sphere("flower", 0.05, at, "flower", (1, 1, 0.35)),
-        sphere("flowerCentre", 0.018, (x, y, z + 0.015), "flowerCentre"),
-        sphere("leaf", 0.04, (x + leaf_side * 0.06, y - 0.06, z - 0.01), "leaf", (1.4, 0.6, 0.3)),
+        sphere("wornFlower", 0.05, at, "flower", (1, 1, 0.35)),
+        sphere("wornFlowerCentre", 0.018, (x, y, z + 0.015), "flowerCentre"),
+        sphere("wornLeaf", 0.04, (x + leaf_side * 0.06, y - 0.06, z - 0.01), "leaf", (1.4, 0.6, 0.3)),
     ]
 
 
 def build_body(arm):
+    # What he wears is named "worn...", and the fur under it "bare...": the
+    # viewer shows one or the other (src/characters/mando-clothes.ts). The
+    # rest of him shows either way.
     pieces = {}
     # Hips: his shorts.
-    pieces["Hips"] = [sphere("shorts", 0.22, (0, 0.5, 0), "shorts", (1, 0.55, 0.85))]
-    # Body: the shirt, with two hibiscus flowers.
+    pieces["Hips"] = [
+        sphere("wornShorts", 0.22, (0, 0.5, 0), "shorts", (1, 0.55, 0.85)),
+        # Hardly past his belly, or it looks like a pair of pants.
+        sphere("bareHips", 0.19, (0, 0.53, 0), "fur", (1, 0.75, 0.9)),
+    ]
+    # Body: the shirt, with two hibiscus flowers. Under it, the same round belly.
     pieces["Spine1"] = [
-        sphere("shirt", 0.26, (0, 0.72, 0), "shirt", (1, 1.15, 0.85)),
+        sphere("wornShirt", 0.26, (0, 0.72, 0), "shirt", (1, 1.15, 0.85)),
+        sphere("bareBelly", 0.255, (0, 0.72, 0), "fur", (1, 1.15, 0.85)),
         *hibiscus((0.1, 0.8, 0.2), 1),
         *hibiscus((-0.12, 0.6, 0.18), 1),
     ]
@@ -160,7 +168,9 @@ def build_body(arm):
     for side, s in (("Left", 1), ("Right", -1)):
         y = SHOULDER_Y
         pieces[f"{side}Arm"] = [
-            capsule("sleeve", 0.085, (s * 0.29, y, 0), (s * 0.36, y, 0), "shirt"),
+            capsule("wornSleeve", 0.085, (s * 0.29, y, 0), (s * 0.36, y, 0), "shirt"),
+            # Up to his body, where the sleeve was.
+            capsule("bareShoulder", 0.074, (s * 0.2, y, 0), (s * 0.33, y, 0), "fur"),
             capsule("upperArm", 0.066, (s * 0.33, y, 0), (s * 0.49, y, 0), "fur"),
         ]
         pieces[f"{side}ForeArm"] = [capsule("foreArm", 0.062, (s * 0.49, y, 0), (s * 0.68, y, 0), "fur")]
@@ -172,11 +182,19 @@ def build_body(arm):
             ],
         ]
         pieces[f"{side}UpLeg"] = [
-            capsule("shortsLeg", SHORTS_LEG_RADIUS, (s * 0.11, 0.42, 0), (s * 0.11, 0.33, 0), "shorts"),
+            capsule("wornShortsLeg", SHORTS_LEG_RADIUS, (s * 0.11, 0.42, 0), (s * 0.11, 0.33, 0), "shorts"),
+            capsule("bareThigh", 0.092, (s * 0.11, 0.43, 0), (s * 0.11, 0.33, 0), "fur"),
             capsule("thigh", 0.085, (s * 0.11, 0.33, 0), (s * 0.11, 0.26, 0), "fur"),
         ]
         pieces[f"{side}Leg"] = [capsule("shin", 0.082, (s * 0.11, 0.26, 0), (s * 0.11, 0.09, 0), "fur")]
-        pieces[f"{side}Foot"] = [rounded_box("slide", (0.15, 0.05, 0.26), (s * 0.11, 0.025, 0.03), "slides", 0.02)]
+        pieces[f"{side}Foot"] = [
+            rounded_box("wornSlide", (0.15, 0.05, 0.26), (s * 0.11, 0.025, 0.03), "slides", 0.02),
+            sphere("bareFoot", 0.08, (s * 0.11, 0.045, 0.035), "fur", (0.95, 0.55, 1.4)),
+            *[
+                capsule("bareToeClaw", 0.012, (s * 0.11 + dx, 0.03, 0.12), (s * 0.11 + dx, 0.018, 0.155), "claws")
+                for dx in (-0.032, 0, 0.032)
+            ],
+        ]
     for bone, objs in pieces.items():
         for obj in objs:
             obj.name = f"{bone}_{obj.name}"
@@ -363,7 +381,7 @@ ON_FLOOR = 0.56  # the share of the loop each foot is on the floor
 THIGH, SHIN = 0.19, 0.2  # hip to knee, knee to ankle (see BONES)
 ANKLE_Y = 0.06
 # His shoe's round edges, which it rolls over: how far behind and in front of
-# the ankle their middles are, and how high (see "slide" in build_body).
+# the ankle their middles are, and how high (see "wornSlide" in build_body).
 HEEL_BACK, TOE_FRONT, EDGE_UP = 0.08, 0.14, 0.02
 TOES_UP, HEEL_UP = 14, 28  # degrees: landing on his heel, leaving off his toes
 LANDING, LEAVING = 0.12, 0.22  # the shares of its time on the floor those take

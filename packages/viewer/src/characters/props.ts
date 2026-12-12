@@ -144,11 +144,11 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
 export interface RoomProps {
   /** Add this to the scene. */
   readonly group: Group;
-  /** Shows the phone on its rest (or nowhere, for null), and the controller on the coffee table or not. */
-  show(now: { readonly phoneRest: PhoneRest | null; readonly controllerOnTable: boolean }): void;
+  /** Shows the phone on its rest (or nowhere, for null), the controller on the coffee table or not, and his clothes on the bathroom floor or not. */
+  show(now: { readonly phoneRest: PhoneRest | null; readonly controllerOnTable: boolean; readonly clothesOff?: boolean }): void;
 }
 
-/** The phone (on the nightstand or the couch's arm) and the controller (on the coffee table), when nobody holds them. */
+/** The phone (on the nightstand or the couch's arm) and the controller (on the coffee table), when nobody holds them, and his clothes while he showers. */
 export function createRoomProps(visuals: Visuals): RoomProps {
   const group = new Group();
   group.name = "roomProps";
@@ -167,9 +167,11 @@ export function createRoomProps(visuals: Visuals): RoomProps {
   const controller = place("controllerOnTable", buildGroup(visuals.props.controller, {}, visuals), "coffeeTable");
   const onNightstand = place("phoneOnNightstand", phoneShape(), "nightstand");
   const onCouchArm = place("phoneOnCouchArm", phoneShape(), "couchArm");
+  const clothes = place("clothesOnFloor", buildGroup(visuals.characters.mando.clothesOff, {}, visuals), "bathroomFloor");
   return {
     group,
-    show({ phoneRest, controllerOnTable }) {
+    show({ phoneRest, controllerOnTable, clothesOff = false }) {
+      clothes.visible = clothesOff;
       controller.visible = controllerOnTable;
       onNightstand.visible = phoneRest === "nightstand";
       onCouchArm.visible = phoneRest === "couchArm";

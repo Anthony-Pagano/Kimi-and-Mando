@@ -1019,6 +1019,7 @@ export const EFFECT_NAMES = [
   "dishBubbles",
   "showerWater",
   "showerSteam",
+  "changePuff",
   "noodleSteam",
   "sleepZs",
   "napZs",
@@ -1308,6 +1309,21 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     size: [0.09, 0.28],
     opacity: [0.5, 0],
     glow: 0.4,
+  },
+  // A cloud of steam all round him for a moment, as his clothes come off in the shower, and as they go on.
+  changePuff: {
+    shape: "puff",
+    from: { of: "mando", name: "body", at: [0, 0.62, 0] },
+    spread: [0.32, 0.5, 0.32],
+    colors: ["#FFFFFF", "#EEF6F9"],
+    every: 0.015,
+    burst: 24,
+    life: 0.9,
+    velocity: [0, 0.12, 0],
+    drift: 0.2,
+    size: [0.2, 0.36],
+    opacity: [0.95, 0],
+    glow: 0.5,
   },
   // A wisp off the noodle cup in his left hand.
   noodleSteam: {
@@ -1701,14 +1717,17 @@ function mandoArm(name: string, side: number): PartGroup {
     pivot: [side * 0.27, 0.92, 0],
     turn: [0, 0, side * ARM_SPLAY],
     parts: [
-      { shape: "capsule", radius: 0.085, length: 0.08, at: [0, -0.07, 0], color: MANDO_COLORS.shirt },
       { shape: "capsule", radius: 0.065, length: 0.32, at: [0, -0.25, 0], color: MANDO_COLORS.fur },
       ...[-0.025, 0, 0.025].map(
         (clawX): Part => ({ shape: "capsule", radius: 0.014, length: 0.04, at: [clawX, -0.49, 0.02], color: MANDO_COLORS.claws }),
       ),
     ],
     // A marker at his claws, turned back so it lines up with his body at rest: what he holds hangs here.
-    children: [{ name: side > 0 ? "gripLeft" : "gripRight", pivot: [0, -0.5, 0.03], turn: [0, 0, -side * ARM_SPLAY], parts: [] }],
+    children: [
+      { name: side > 0 ? "gripLeft" : "gripRight", pivot: [0, -0.5, 0.03], turn: [0, 0, -side * ARM_SPLAY], parts: [] },
+      { name: side > 0 ? "wornSleeveLeft" : "wornSleeveRight", pivot: [0, 0, 0], parts: [{ shape: "capsule", radius: 0.085, length: 0.08, at: [0, -0.07, 0], color: MANDO_COLORS.shirt }] },
+      { name: side > 0 ? "bareShoulderLeft" : "bareShoulderRight", pivot: [0, 0, 0], parts: [{ shape: "sphere", radius: 0.085, at: [side * -0.03, -0.03, 0], color: MANDO_COLORS.fur }] },
+    ],
   };
 }
 
@@ -1720,10 +1739,24 @@ function mandoLeg(name: string, side: number): PartGroup {
   return {
     name,
     pivot: [side * 0.11, 0, 0],
-    parts: [
-      { shape: "capsule", radius: 0.11, length: 0.08, at: [0, -0.08, 0], color: MANDO_COLORS.shorts },
-      { shape: "capsule", radius: 0.085, length: 0.2, at: [0, -0.225, 0], color: MANDO_COLORS.fur },
-      { shape: "box", size: [0.15, 0.05, 0.26], round: 0.025, at: [0, -0.425, 0.03], color: MANDO_COLORS.slides },
+    parts: [{ shape: "capsule", radius: 0.085, length: 0.2, at: [0, -0.225, 0], color: MANDO_COLORS.fur }],
+    children: [
+      {
+        name: side > 0 ? "wornShortsAndSlideLeft" : "wornShortsAndSlideRight",
+        pivot: [0, 0, 0],
+        parts: [
+          { shape: "capsule", radius: 0.11, length: 0.08, at: [0, -0.08, 0], color: MANDO_COLORS.shorts },
+          { shape: "box", size: [0.15, 0.05, 0.26], round: 0.025, at: [0, -0.425, 0.03], color: MANDO_COLORS.slides },
+        ],
+      },
+      {
+        name: side > 0 ? "bareLegLeft" : "bareLegRight",
+        pivot: [0, 0, 0],
+        parts: [
+          { shape: "capsule", radius: 0.09, length: 0.08, at: [0, -0.08, 0], color: MANDO_COLORS.fur },
+          { shape: "sphere", radius: 0.08, stretch: [0.95, 0.55, 1.4], at: [0, -0.405, 0.035], color: MANDO_COLORS.fur },
+        ],
+      },
     ],
   };
 }
@@ -1736,14 +1769,27 @@ function mandoLeg(name: string, side: number): PartGroup {
 const MANDO_MODEL: PartGroup = {
   name: "body",
   pivot: [0, 0, 0],
-  parts: [
-    // Hips in shorts, then the round shirted belly.
-    { shape: "sphere", radius: 0.22, stretch: [1, 0.55, 0.85], at: [0, 0.5, 0], color: MANDO_COLORS.shorts },
-    { shape: "sphere", radius: 0.26, stretch: [1, 1.15, 0.85], at: [0, 0.72, 0], color: MANDO_COLORS.shirt },
-    ...hibiscus([0.1, 0.8, 0.2], 1),
-    ...hibiscus([-0.12, 0.6, 0.18], 1),
-  ],
+  parts: [],
   children: [
+    {
+      // Hips in shorts, then the round shirted belly. (What he wears is named "worn…", and the fur under it "bare…".)
+      name: "wornShirtAndShorts",
+      pivot: [0, 0, 0],
+      parts: [
+        { shape: "sphere", radius: 0.22, stretch: [1, 0.55, 0.85], at: [0, 0.5, 0], color: MANDO_COLORS.shorts },
+        { shape: "sphere", radius: 0.26, stretch: [1, 1.15, 0.85], at: [0, 0.72, 0], color: MANDO_COLORS.shirt },
+        ...hibiscus([0.1, 0.8, 0.2], 1),
+        ...hibiscus([-0.12, 0.6, 0.18], 1),
+      ],
+    },
+    {
+      name: "bareBody",
+      pivot: [0, 0, 0],
+      parts: [
+        { shape: "sphere", radius: 0.19, stretch: [1, 0.75, 0.9], at: [0, 0.53, 0], color: MANDO_COLORS.fur },
+        { shape: "sphere", radius: 0.255, stretch: [1, 1.15, 0.85], at: [0, 0.72, 0], color: MANDO_COLORS.fur },
+      ],
+    },
     {
       // From the hips down, so sitting can swing both legs forward; each leg
       // also has its own hip joint, so walking can swing them in turn.
@@ -2461,6 +2507,7 @@ export interface RouteStop {
  *   was lying there for him and he has the time; `viaClip`: what he plays there.
  * - `usesFridge`: the fridge opens for him while he's near it.
  * - `asleep`: once he's there his eyes are closed, whatever his mood.
+ * - `undressedAt`: the spot where he has his clothes off, while he's at it there.
  */
 export interface MandoLook extends LookChange {
   readonly where:
@@ -2477,6 +2524,7 @@ export interface MandoLook extends LookChange {
   readonly viaClip?: ClipName;
   readonly usesFridge?: boolean;
   readonly asleep?: boolean;
+  readonly undressedAt?: SpotName;
 }
 
 /**
@@ -2896,7 +2944,9 @@ const PROP_SPOTS = {
   nightstand: { at: [-2.87, 0.5, -3.51], turn: [0, -8, 0] },
   // Along the top of the arm by his head.
   couchArm: { at: [-0.12, 0.725, 0.62], turn: [0, 98, 0] },
-} as const satisfies Record<"coffeeTable" | PhoneRest, { readonly at: Vec3; readonly turn: Vec3 }>;
+  // His clothes while he showers: between the tray and the toilet, out of his way to either.
+  bathroomFloor: { at: [-4.98, 0, 2.65], turn: [0, 4, 0] },
+} as const satisfies Record<"coffeeTable" | "bathroomFloor" | PhoneRest, { readonly at: Vec3; readonly turn: Vec3 }>;
 
 /** Everything about a hold but the thing and the hand. */
 type HoldWay = Omit<PropHold, "prop" | "hand">;
@@ -3032,7 +3082,7 @@ const MANDO_LOOKS = {
     room: ["sinkOn", "cleanPlates"],
     effects: ["dishBubbles"],
   },
-  shower: { where: { spots: { bathroom: "shower" } }, clip: "wash", effects: ["showerWater", "showerSteam"] },
+  shower: { where: { spots: { bathroom: "shower" } }, clip: "wash", effects: ["showerWater", "showerSteam"], undressedAt: "shower" },
   orderTakeout: {
     where: "phoneSpot",
     // Ringing up to order, then eating it when it comes.
@@ -3155,6 +3205,25 @@ const CHARACTERS = {
       pivot: [0, 0, 0],
       parts: [{ shape: "box", size: [0.11, 0.022, 0.21], round: 0.01, at: [0, 0.011, 0], color: GADGET }],
     } as PartGroup,
+    /** His clothes in a heap on the floor while he showers: his shorts, his shirt thrown over them with a flower up, and his slides beside it. */
+    clothesOff: {
+      name: "clothesOff",
+      pivot: [0, 0, 0],
+      parts: [
+        { shape: "box", size: [0.4, 0.1, 0.26], round: 0.045, at: [-0.06, 0.05, -0.04], turn: [0, -15, 0], color: MANDO_COLORS.shorts },
+        { shape: "box", size: [0.2, 0.09, 0.28], round: 0.042, at: [-0.16, 0.045, 0.12], turn: [0, -12, 0], color: MANDO_COLORS.shorts },
+        { shape: "box", size: [0.2, 0.09, 0.28], round: 0.042, at: [0.07, 0.045, 0.14], turn: [0, 24, 0], color: MANDO_COLORS.shorts },
+        { shape: "box", size: [0.36, 0.11, 0.32], round: 0.05, at: [-0.03, 0.13, -0.05], turn: [6, 30, -5], color: MANDO_COLORS.shirt },
+        { shape: "box", size: [0.2, 0.08, 0.16], round: 0.036, at: [0.18, 0.09, 0.0], turn: [0, 10, -24], color: MANDO_COLORS.shirt },
+        { shape: "box", size: [0.2, 0.08, 0.16], round: 0.036, at: [-0.2, 0.1, 0.06], turn: [0, 70, -20], color: MANDO_COLORS.shirt },
+        { shape: "sphere", radius: 0.055, stretch: [1, 0.3, 1], at: [0.02, 0.19, -0.02], color: MANDO_COLORS.flower },
+        { shape: "sphere", radius: 0.02, at: [0.02, 0.2, -0.02], color: MANDO_COLORS.flowerCentre },
+        { shape: "sphere", radius: 0.04, stretch: [1.4, 0.3, 0.6], at: [-0.07, 0.185, -0.07], turn: [0, 35, 0], color: MANDO_COLORS.leaf },
+        ...[0.34, 0.5].map((x, index): Part => ({ shape: "box", size: [0.13, 0.05, 0.24], round: 0.022, at: [x, 0.025, 0.06 + index * 0.05], turn: [0, 10 - index * 25, 0], color: MANDO_COLORS.slides })),
+      ],
+    } as PartGroup,
+    /** Steam is round him for this many seconds before his clothes are off. */
+    undressesAfter: 0.3,
     /** His height in metres, standing. A GLB model is scaled to it. */
     height: 1.55,
     /** Height of the seat of his shorts above his feet, standing: what rests on a seat when he sits. */
@@ -3775,7 +3844,7 @@ export const VISUALS = {
   /** The things Mando holds while he does something (spatula, controller, box…). */
   props: PROPS as Readonly<Record<PropName, PartGroup>>,
   /** Where the phone and controller lie when nobody holds them. */
-  propSpots: PROP_SPOTS as Readonly<Record<"coffeeTable" | PhoneRest, { readonly at: Vec3; readonly turn: Vec3 }>>,
+  propSpots: PROP_SPOTS as Readonly<Record<keyof typeof PROP_SPOTS, { readonly at: Vec3; readonly turn: Vec3 }>>,
 
   /**
    * Speech and thought bubbles over the characters' heads (step 7). Sizes in

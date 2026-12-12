@@ -18,6 +18,7 @@ import { thingsLeft } from "./kimi-now";
 import { createKimiProps } from "./kimi-props";
 import { placeholderMando, type MandoModel } from "./load-mando";
 import { createMandoAnimator } from "./mando-animator";
+import { createMandoClothes } from "./mando-clothes";
 import { createMandoFace } from "./mando-face";
 import { createMandoGaze } from "./mando-gaze";
 import { DEFAULT_MOODS, nextMoods, type Moods } from "./moods";
@@ -282,6 +283,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // takes a moment to say hello, and frames keep coming meanwhile).
     if (now === null) return;
     moves.update(seconds);
+    seeToClothes(!inSight);
+    inSight = true;
     seeToGreeting();
     // He has it, or isn't stopping for it. (Still taking in some news, he hasn't set off yet.)
     if (actionNow() === lastAction && !moves.stopAhead) pickingUp = null;
@@ -306,6 +309,31 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** Whether he's walking, or turning on the spot before or after it. */
   const onFoot = (): boolean => moves.doing === "walking" || moves.doing === "turning";
 
+  // --- His clothes ------------------------------------------------------------
+  const clothes = createMandoClothes(mando.root);
+  /** Whether he has been put on stage yet. */
+  let inSight = false;
+  /** Since when he's been in the shower; null while he isn't. */
+  let washingSince: number | null = null;
+
+  /**
+   * Has him undressed while he's in his place in the shower, and at no other
+   * time. Steam is all round him as he changes; a page opened in the middle
+   * finds him changed already. Out of the shower he's dressed at once,
+   * whatever he's wanted for next and however suddenly.
+   */
+  function seeToClothes(wasThere: boolean): void {
+    const washing = settled() && now !== null && now.undressed;
+    if (washing && washingSince === null) {
+      washingSince = wasThere ? -Infinity : elapsed;
+      if (!wasThere) particles.burst(["changePuff"]);
+    }
+    if (!washing) washingSince = null;
+    const on = washingSince === null || elapsed < washingSince + config.mando.undressesAfter;
+    if (on && !clothes.on) particles.burst(["changePuff"]);
+    clothes.wear(on);
+  }
+
   /** Plays the clip, and puts out the things, that go with how far he has got: on his way, hopping onto his seat, or there. */
   function showDoing(look: MandoNow): void {
     const { doing, pose } = moves;
@@ -326,11 +354,12 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     controllerOnTable = look.controller === "table" || (!atIt && look.controller === "hands");
   }
 
-  /** Shows the phone and controller lying in the room, unless Kimi has taken them. Comes after she has moved, so neither ever shows twice. */
+  /** Shows his clothes, and the phone and controller, lying in the room, unless Kimi has taken them. Comes after she has moved, so neither ever shows twice. */
   function showLying(): void {
     roomProps.show({
       phoneRest: flight.taken === "phone" ? null : phoneRest,
       controllerOnTable: controllerOnTable && flight.taken !== "controller",
+      clothesOff: !clothes.on,
     });
   }
 

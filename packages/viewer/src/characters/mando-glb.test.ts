@@ -4,12 +4,13 @@
 // heights expect.
 
 import type { KimiActionName, MandoActionName } from "@kimi-mando/shared";
-import { AnimationMixer, Box3, Line3, Mesh, Quaternion, Raycaster, Vector3, type Material, type Object3D } from "three";
+import { AnimationMixer, Box3, Line3, Mesh, Quaternion, Raycaster, Vector3, type Material, type MeshStandardMaterial, type Object3D } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { CLIP_NAMES, degrees, faceName, MANDO_FACE_NAMES, VISUALS, type ClipName, type PropHold, type PropName } from "../config/visuals";
 import { createApartment } from "../scene/apartment";
 import { mockStartState } from "../data/mock-script";
 import { createDirector, type Director } from "./director";
+import { createMandoClothes } from "./mando-clothes";
 import { createMandoFace } from "./mando-face";
 import { loadMando, type MandoModel } from "./load-mando";
 import { createHeldProps, GRIPS, type HeldProps } from "./props";
@@ -34,7 +35,7 @@ function boxOf(model: MandoModel, bones: (bone: string) => boolean): Box3 {
   model.root.updateMatrixWorld(true);
   const box = new Box3();
   model.root.traverse((part) => {
-    if (!(part instanceof Mesh) || !bones(boneOf(part))) return;
+    if (!(part instanceof Mesh) || !part.visible || !bones(boneOf(part))) return;
     for (let at: Object3D | null = part; at; at = at.parent) if (at.name.startsWith("face") || at.name.startsWith("prop:")) return;
     // Exactly, point by point: a turned piece's own box would stick out past it.
     box.expandByObject(part, true);
@@ -162,6 +163,68 @@ describe("the Blender Mando file", () => {
     }
   });
 
+  /** Every mesh of his body showing as he's dressed or not (his faces and what he holds left out). */
+  function bodyShowing(dressed: boolean): Mesh[] {
+    createMandoClothes(model.root).wear(dressed);
+    const parts: Mesh[] = [];
+    model.root.traverseVisible((part) => {
+      if (!(part instanceof Mesh)) return;
+      for (let at: Object3D | null = part; at; at = at.parent) if (at.name.startsWith("face") || at.name.startsWith("prop:")) return;
+      parts.push(part);
+    });
+    createMandoClothes(model.root).wear(true);
+    return parts;
+  }
+  const colourOf = (part: Mesh): string => (part.material as MeshStandardMaterial).color.getHexString();
+
+  it("comes dressed, and is plain fur all over without his clothes", () => {
+    const furry = (part: Mesh): boolean => /fur|foreArm|bare/.test(part.name);
+    const fur = colourOf(bodyShowing(true).find((part) => part.name.includes("foreArm"))!);
+    const body = (dressed: boolean): Mesh[] => bodyShowing(dressed).filter((part) => boneOf(part) !== "Head" && !/claw/i.test(part.name));
+    expect(new Set(body(true).map(colourOf)).size).toBeGreaterThan(4);
+    expect(new Set(body(false).map(colourOf))).toEqual(new Set([fur]));
+    expect(body(false).some((part) => furry(part))).toBe(true);
+    // As he comes out of the file.
+    const names: string[] = [];
+    model.root.traverseVisible((part) => names.push(part.name));
+    expect(names.filter((name) => /(^|_)bare/.test(name))).toEqual([]);
+  });
+
+  it("has no gap under his clothes: fur all the way from his head to every claw and foot, whatever he's doing in the shower", () => {
+    const ray = new Raycaster();
+    for (const clip of ["wash", "idle", "walk"] as const) {
+      const { duration } = model.clips.find(({ name }) => name === clip)!;
+      for (const seconds of [0, 1, 2, 3, 4, 5, 6, 7].map((step) => (step / 8) * duration)) {
+        pose(model, clip, seconds);
+        model.root.updateMatrixWorld(true);
+        const parts = bodyShowing(false);
+        // Inside a round shape, looking any way, its far side is ahead and (drawn from outside only) its near side isn't.
+        const sides = parts.map((part) => (part.material as Material).side);
+        for (const part of parts) (part.material as Material).side = 2;
+        const inside = (point: Vector3): boolean => {
+          ray.set(point, new Vector3(0.31, 0.83, 0.46).normalize());
+          const hits = new Map<Object3D, number>();
+          for (const { object } of ray.intersectObjects(parts, false)) hits.set(object, (hits.get(object) ?? 0) + 1);
+          return [...hits.values()].some((count) => count % 2 === 1);
+        };
+        const at = (name: string): Vector3 => model.root.getObjectByName(`mixamorig${name}`)!.getWorldPosition(new Vector3());
+        const chains = ["Left", "Right"].flatMap((side) => [
+          ["Head", "Spine2", `${side}Arm`, `${side}ForeArm`, `${side}Hand`],
+          ["Spine1", "Hips", `${side}UpLeg`, `${side}Leg`, `${side}Foot`],
+        ]);
+        for (const chain of chains) {
+          for (let link = 1; link < chain.length; link++) {
+            for (let share = 0; share <= 1; share += 0.1) {
+              const point = at(chain[link - 1]!).lerp(at(chain[link]!), share);
+              expect(inside(point), `${clip} at ${seconds}: ${share.toFixed(1)} of the way from ${chain[link - 1]} to ${chain[link]}`).toBe(true);
+            }
+          }
+        }
+        parts.forEach((part, index) => ((part.material as Material).side = sides[index]!));
+      }
+    }
+  }, 60_000);
+
   it("shows one face at a time, starting bored", () => {
     const face = createMandoFace(model);
     const shown = () => MANDO_FACE_NAMES.filter((mood) => model.pieces[faceName(mood)]!.visible);
@@ -193,7 +256,7 @@ describe("the Blender Mando file", () => {
       return ["LeftFoot", "RightFoot"].map((bone) => {
         const points: Vector3[] = [];
         model.root.traverse((part) => {
-          if (!(part instanceof Mesh) || boneOf(part) !== bone) return;
+          if (!(part instanceof Mesh) || !part.visible || boneOf(part) !== bone) return;
           const at = part.geometry.getAttribute("position");
           for (let index = 0; index < at.count; index++) points.push(part.localToWorld(new Vector3().fromBufferAttribute(at, index)));
         });

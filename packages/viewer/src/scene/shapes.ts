@@ -6,6 +6,7 @@
 import {
   CapsuleGeometry,
   ExtrudeGeometry,
+  Float32BufferAttribute,
   Group,
   LatheGeometry,
   Mesh,
@@ -18,6 +19,7 @@ import {
   type Object3D,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { degrees, type Part, type PartGroup, type Visuals } from "../config/visuals";
 import { clothGeometry } from "./cloth";
 import { bowlGeometry, pipeGeometry, slabGeometry } from "./soft-shapes";
@@ -176,5 +178,34 @@ export function buildGroup(spec: PartGroup, pieces: Record<string, Object3D>, vi
   for (const part of spec.parts) group.add(makePart(part, visuals));
   for (const child of spec.children ?? []) group.add(buildGroup(child, pieces, visuals));
   pieces[spec.name] = group;
+  return group;
+}
+
+/**
+ * Makes a group's parts into one shape, each still in its own colour, so the
+ * graphics card has one thing to draw in place of many. For things whose
+ * parts never move apart. What glows stays as it is. With `material`, all of
+ * it is made of that.
+ */
+export function asOne<Holder extends Object3D>(group: Holder, visuals: Visuals, material?: MeshStandardMaterial): Holder {
+  group.updateMatrixWorld(true);
+  const toGroup = group.matrixWorld.clone().invert();
+  const pieces: BufferGeometry[] = [];
+  const parts: Mesh[] = [];
+  group.traverse((part) => {
+    if (part instanceof Mesh && (part.material as MeshStandardMaterial).emissive.getHex() === 0) parts.push(part);
+  });
+  for (const part of parts) {
+    // A copy: shapes are shared. Without a list of corners used more than once, as some shapes have none.
+    const shape: BufferGeometry = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+    for (const name of Object.keys(shape.attributes)) if (name !== "position" && name !== "normal") shape.deleteAttribute(name);
+    shape.applyMatrix4(toGroup.clone().multiply(part.matrixWorld));
+    const { r, g, b } = (part.material as MeshStandardMaterial).color;
+    const count = shape.getAttribute("position").count;
+    shape.setAttribute("color", new Float32BufferAttribute(Array.from({ length: count }, () => [r, g, b]).flat(), 3));
+    pieces.push(shape);
+    part.removeFromParent();
+  }
+  if (pieces.length > 0) group.add(new Mesh(mergeGeometries(pieces), material ?? new MeshStandardMaterial({ ...visuals.matte, vertexColors: true })));
   return group;
 }

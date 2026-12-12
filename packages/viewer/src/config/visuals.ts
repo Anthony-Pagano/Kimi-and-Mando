@@ -3447,20 +3447,31 @@ export interface CloudAct {
   readonly seconds: number;
   readonly faces: readonly { readonly at: number; readonly face: MandoFaceName }[];
   readonly things: Readonly<Record<string, readonly CloudKey[]>>;
+  /** Where he is on the stage meanwhile, if he doesn't just stand in its middle. Measured from its floor ("set"). */
+  readonly him?: readonly CloudKey[];
 }
 
 /**
  * What's in the cloud during one of his actions away from home. For another
- * one (shopping), add it to `CLOUD_SCENES`, and its clips to
- * blender/build_mando.py.
+ * one, add it to `CLOUD_SCENES`, and its clips to blender/build_mando.py.
  */
 export interface CloudScene {
+  /** How big everything on the stage is (1: as at home), and how high its floor is. Left out: 1, with the floor out of sight under the cloud. */
+  readonly stage?: { readonly size: number; readonly up: number };
+  /** Which way he faces, in degrees (0: straight at us), unless the act says where he is. */
+  readonly turned: number;
+  /** What of him can't be seen here anyway, so it needn't be drawn (the bones in his file). */
+  readonly hides?: readonly string[];
   /** What stands there throughout, measured from the cloud's floor between his feet. */
   readonly set: PartGroup;
   /** What he wears for it, each on one of his bones (the names in his file), measured from where that bone begins. */
   readonly wears: readonly { readonly on: string; readonly group: PartGroup }[];
   /** The things that move: their shapes. */
   readonly things: Readonly<Record<string, readonly Part[]>>;
+  /** Which of those go along with him wherever he goes and turns: their "set" is measured from him. */
+  readonly goWithHim?: readonly string[];
+  /** Which of those are made of cloud: they take its colour, by day and at night. */
+  readonly ofCloud?: readonly string[];
   /** What he does between gags, over and over. Every gag starts and ends in its first pose. */
   readonly plain: CloudAct;
   readonly gags: Readonly<Record<string, CloudAct>>;
@@ -3555,6 +3566,9 @@ const CHEEKS = { on: "head", to: vec3(0, 0.125, 0.15) } as const;
 const IN_MOUTH = { on: "head", turn: vec3(72, -90, 0) } as const;
 
 const PIZZA_SHOP: CloudScene = {
+  // A little to the home. His legs are behind the counter.
+  turned: -4,
+  hides: ["mixamorigLeftUpLeg", "mixamorigRightUpLeg"],
   set: {
     name: "pizzaShop",
     pivot: [0, 0, 0],
@@ -3772,10 +3786,6 @@ const CLOUD = {
   wall: { half: [0.9, 0.62] as const, back: -0.62, up: -0.04 },
   /** How far it drifts up and down, in metres, and once in how many seconds. */
   drift: { height: 0.012, seconds: 6 },
-  /** Which way he faces: a little to the home, in degrees. */
-  turned: -4,
-  /** What of him the counter hides anyway, so it needn't be drawn (the bones in his file). */
-  hides: ["mixamorigLeftUpLeg", "mixamorigRightUpLeg"] as readonly string[],
 
   /** Its own camera: how far off, how far it looks down, in degrees, and how tall a piece of the stage it sees. All of it that he may throw something through. */
   camera: { distance: 7, down: 7, sees: 5.4 },

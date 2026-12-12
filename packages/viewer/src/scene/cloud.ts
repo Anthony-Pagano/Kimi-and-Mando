@@ -35,7 +35,7 @@ import {
   type Object3D,
   type WebGLRenderer,
 } from "three";
-import { degrees, type CloudAct, type CloudScene, type Visuals } from "../config/visuals";
+import { degrees, type CloudAct, type CloudKey, type CloudScene, type Visuals } from "../config/visuals";
 import type { MandoModel } from "../characters/load-mando";
 import { createMandoAnimator } from "../characters/mando-animator";
 import { createMandoClothes } from "../characters/mando-clothes";
@@ -44,7 +44,7 @@ import type { CharacterModel } from "../characters/models";
 import { lampsAt } from "./daylight";
 import { buildThing, createThingMover } from "./moving-things";
 import { softPicture } from "./particles";
-import { buildGroup } from "./shapes";
+import { asOne, buildGroup } from "./shapes";
 
 /** What he can be doing in the cloud: the actions with a scene in the config. */
 export type CloudSceneName = MandoActionName;
@@ -122,7 +122,13 @@ interface Built {
   readonly spec: CloudScene;
   readonly group: Group;
   readonly things: ReadonlyMap<string, Object3D>;
+  /** The things that go along with him. */
+  readonly along: readonly Object3D[];
   readonly worn: readonly Object3D[];
+  /** Where he is if the act doesn't say: in the middle, turned as the scene says. */
+  readonly standing: readonly CloudKey[];
+  /** The bones of his that can't be seen in it. */
+  readonly hidden: readonly Object3D[];
 }
 
 export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
@@ -161,21 +167,15 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
   const glowColour = new MeshBasicMaterial({ color: config.glow.color, map: softPicture(visuals.softPuffPixels), transparent: true, depthWrite: false });
   const glow = new Mesh(new PlaneGeometry(...config.glow.size), glowColour);
   glow.position.set(0, 0, config.glow.back);
-  /** The stage, measured from the cloud's floor between his feet. */
+  /** The stage, measured from its floor between his feet. Each scene sets its size and height. */
   const floor = new Group();
-  floor.position.copy(middle).negate();
   inside.add(wall, glow, floor);
   all.add(balls, inside);
 
   // --- Him ----------------------------------------------------------------------
   const him = copyOf(mando);
-  him.root.rotation.y = degrees(config.turned);
   floor.add(him.root);
   createMandoClothes(him.root).wear(true);
-  for (const name of config.hides) {
-    const part = him.root.getObjectByName(name);
-    if (part) part.visible = false;
-  }
   const face = createMandoFace(him);
   const animator = createMandoAnimator(him.root, mando.clips, visuals);
 
@@ -183,20 +183,24 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
   const scenes = new Map<CloudSceneName, Built>();
   for (const [name, spec] of Object.entries(config.scenes) as [CloudSceneName, CloudScene][]) {
     const group = new Group();
-    group.add(buildGroup(spec.set, {}, visuals));
+    group.add(asOne(buildGroup(spec.set, {}, visuals), visuals));
     const things = new Map<string, Object3D>();
+    const along: Object3D[] = [];
     for (const [thing, parts] of Object.entries(spec.things)) {
-      const shape = buildThing(thing, parts, visuals);
-      group.add(shape);
+      const shape = asOne(buildThing(thing, parts, visuals), visuals, spec.ofCloud?.includes(thing) ? puffColour : undefined);
+      const withHim = spec.goWithHim?.includes(thing) ?? false;
+      (withHim ? him.root : group).add(shape);
+      if (withHim) along.push(shape);
       things.set(thing, shape);
     }
     const worn = spec.wears.map(({ on, group: piece }) => {
-      const shape = buildGroup(piece, {}, visuals);
+      const shape = asOne(buildGroup(piece, {}, visuals), visuals);
       (him.root.getObjectByName(on) ?? him.pieces.body!).add(shape);
       return shape;
     });
     floor.add(group);
-    scenes.set(name, { spec, group, things, worn });
+    const hidden = (spec.hides ?? []).flatMap((bone) => him.root.getObjectByName(bone) ?? []);
+    scenes.set(name, { spec, group, things, along, worn, hidden, standing: [{ at: 0, on: "set", to: [0, 0, 0], turn: [0, spec.turned, 0] }] });
   }
   all.traverse((part) => {
     part.castShadow = part.receiveShadow = false;
@@ -212,7 +216,14 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
   function setUp(next: CloudSceneName): void {
     on = next;
     act = null;
-    for (const [name, { group, worn }] of scenes) for (const each of [group, ...worn]) each.visible = name === next;
+    // Back to all of him first: the scenes hide different things.
+    for (const { hidden } of scenes.values()) for (const part of hidden) part.visible = true;
+    for (const [name, { group, along, worn }] of scenes) for (const each of [group, ...along, ...worn]) each.visible = name === next;
+    const { spec, hidden } = scenes.get(next)!;
+    for (const part of hidden) part.visible = false;
+    const { size, up } = spec.stage ?? { size: 1, up: 0 };
+    floor.scale.setScalar(size);
+    floor.position.set(-middle.x, up - middle.y, -middle.z);
   }
 
   /** The size of something that's `share` of the way there: coming, it grows a little too big, then settles. */
@@ -303,6 +314,7 @@ export function createCloud(mando: MandoModel, visuals: Visuals): Cloud {
       lightUp(time);
       const into = animator.seconds;
       face.show(act.faces.findLast((each) => each.at <= into)?.face ?? act.faces[0]!.face);
+      mover.put(him.root, act.him ?? built.standing, into);
       all.updateMatrixWorld(true);
       mover.look();
       for (const [name, thing] of built.things) mover.put(thing, act.things[name], into);

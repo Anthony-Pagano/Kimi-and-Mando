@@ -1,7 +1,7 @@
-import { Box3, Color, MeshStandardMaterial, Raycaster, Vector3, type BufferGeometry } from "three";
+import { Box3, Color, MeshStandardMaterial, Raycaster, Vector3, type BufferAttribute, type BufferGeometry, type Mesh } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, type Part } from "../config/visuals";
-import { makePart } from "./shapes";
+import { asOne, buildGroup, makePart } from "./shapes";
 
 /** The sides of a shape's triangles that no other triangle shares: none, if it's closed all round. */
 function openSides(geometry: BufferGeometry): string[] {
@@ -182,5 +182,32 @@ describe("makePart", () => {
     // As wide at its edge as an opening of 56 degrees makes it.
     expect(max.z - min.z).toBeGreaterThan(0.19);
     expect(max.z - min.z).toBeLessThan(0.24);
+  });
+});
+
+describe("asOne", () => {
+  it("makes one shape of a group's parts, in the same places and colours, and leaves what glows alone", () => {
+    const build = () =>
+      buildGroup(
+        {
+          name: "lamp",
+          pivot: [1, 2, 3],
+          turn: [0, 30, 0],
+          parts: [
+            { shape: "box", size: [1, 0.5, 2], at: [1, 2, 3], turn: [0, 0, 40], color: "#F28C5B" },
+            { shape: "slice", radius: 0.5, height: 0.1, angle: 60, round: 0.02, at: [0, 1, 0], color: "#4FA37A" },
+            { shape: "sphere", radius: 0.3, stretch: [1, 2, 1], at: [0, 0, 0], color: "#FFFFFF", glow: "#FF0000" },
+          ],
+        },
+        {},
+        VISUALS,
+      );
+    const [before, after] = [build(), asOne(build(), VISUALS)];
+    expect(after.children).toHaveLength(2);
+    const [was, is] = [before, after].map((group) => new Box3().setFromObject(group, true));
+    for (const corner of ["min", "max"] as const) expect(is![corner].distanceTo(was![corner])).toBeLessThan(1e-5);
+    const colours = (after.children[1] as Mesh).geometry.getAttribute("color");
+    const seen = new Set(Array.from({ length: colours.count }, (_, index) => new Color().fromBufferAttribute(colours as BufferAttribute, index).getHexString().toUpperCase()));
+    expect(seen).toEqual(new Set(["F28C5B", "4FA37A"]));
   });
 });

@@ -29,26 +29,47 @@ export function reachOf(gag: KimiActionGag, { at, hisHand }: KimiGagPlace, steer
 const offsets = restingOffsets();
 const reaching = new Vector3();
 const point = new Vector3();
+const way = new Vector3();
+
+/** Puts `out` at a place measured from hers: to her left, up, and forward, as she's turned. */
+function fromHer({ at, facing }: KimiGagPlace, [side, up, forward]: readonly [number, number, number], out: Vector3): Vector3 {
+  const angle = degrees(facing);
+  return out.set(at.x + Math.cos(angle) * side + Math.sin(angle) * forward, at.y + up, at.z - Math.sin(angle) * side + Math.cos(angle) * forward);
+}
+
+/** Whether what the gag puts on the floor (a list that unrolls across it) has clear floor to lie on, all along its way. */
+function floorFor({ things = {} }: KimiActionGag, place: KimiGagPlace, steering: KimiSteering, visuals: Visuals): boolean {
+  const { below, touches } = visuals.characters.kimi.gagRoom;
+  for (const { keys } of Object.values(things)) {
+    const low = keys.filter(({ on, to }) => on === "place" && to[1] < -below);
+    for (let index = 0; index < low.length; index++) {
+      const [from, to] = [low[index]!.to, (low[index + 1] ?? low[index]!).to];
+      for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+        fromHer(place, [0, 1, 2].map((axis) => from[axis]! + (to[axis]! - from[axis]!) * share) as [number, number, number], point);
+        const height = point.y;
+        // Looked at from where she is: nothing between her and the floor there.
+        if (Math.abs(height - steering.under(point.setY(place.at.y))) > touches) return false;
+      }
+    }
+  }
+  return true;
+}
 
 /** Whether there's room for all of the gag's moves from where she is: she goes through nothing, and not through him. */
 export function roomFor(gag: KimiActionGag, place: KimiGagPlace, steering: KimiSteering, visuals: Visuals): boolean {
   const { gestures, gagRoom, steering: { size } } = visuals.characters.kimi;
   const target = reachOf(gag, place, steering, reaching);
-  if (gag.reaches && !target) return false;
-  const angle = degrees(place.facing);
+  if ((gag.reaches && !target) || !floorFor(gag, place, steering, visuals)) return false;
   for (let seconds = 0; seconds <= gag.seconds; seconds += gagRoom.every) {
     Object.assign(offsets, restingOffsets());
     addGesture(offsets, gestures[gag.gesture], seconds, 1);
     const { side, up, forward, reach } = offsets;
-    point.copy(place.at);
-    if (target) point.lerp(target, reach);
-    point.x += Math.cos(angle) * side + Math.sin(angle) * forward;
-    point.z += Math.cos(angle) * forward - Math.sin(angle) * side;
     // Her feet may touch what she comes down on: the room she keeps under them is for what she carries.
-    point.y += up + (gag.reaches === "below" ? size.down * Math.max(0, reach) : 0);
+    fromHer(place, [side, up + (gag.reaches === "below" ? size.down * reach : 0), forward], point);
+    if (target) point.addScaledVector(way.subVectors(target, place.at), reach);
     // At his hand she's as near him as she means to be.
     if (gag.reaches === "hisHand" && reach > 0) continue;
-    if (steering.roomAt(point) < gagRoom.share) return false;
+    if (!steering.roomAt(point, place.at, gagRoom.share)) return false;
   }
   return true;
 }

@@ -222,11 +222,23 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       const gag = visuals.gags.kimiHome[name]!;
       if (!hasItsThing(gag, stage, view)) return false;
       // Beside him she can be anywhere in the home: is there room? The places she works at never change, and at some she's right up against things: a test sees to those. Only he mustn't be there.
-      if (stage.at === "mando") return roomFor(gag, gagPlace(withGag(stage, gag), view), steering, visuals);
+      if (stage.at === "mando") return hasRoomFor(name, stage, view);
       if (!gag.at || !mando.inSight) return true;
       const [x, z] = visuals.characters.kimiSpots[gag.at].at;
       return [mando.head, mando.feet].every((end) => Math.hypot(end.x - x, end.z - z) > rounds.clearOfMando);
     });
+  }
+
+  /** For each gag, whether there was room for it, and until when that holds: going through all its moves is too much to do again every frame. */
+  const rooms = new Map<string, { readonly fits: boolean; readonly until: number }>();
+  let time = 0;
+  function hasRoomFor(name: string, stage: KimiStage, view: KimiView): boolean {
+    const known = rooms.get(name);
+    if (known && time < known.until) return known.fits;
+    const gag = visuals.gags.kimiHome[name]!;
+    const fits = roomFor(gag, gagPlace(withGag(stage, gag), view), steering, visuals);
+    rooms.set(name, { fits, until: time + config.gagRoom.holds });
+    return fits;
   }
 
   /** The own place of the gag she's at or on her way to, or null. */
@@ -441,6 +453,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       return taken;
     },
     update(frame, view) {
+      time += frame;
       const { activity } = view.world.kimi;
       const look = kimiLook(activity?.action, visuals);
       seeToDoor(frame, view);
@@ -454,6 +467,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         part = 0;
         there = false;
         [gagAt, comingBack] = [null, false];
+        rooms.clear();
         place = nearestPlace();
         if (nextTo(place, view)) place = nextPlace(view);
       }

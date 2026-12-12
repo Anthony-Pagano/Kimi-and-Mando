@@ -4680,8 +4680,15 @@ const CHARACTERS = {
       /** Metres per second she gets out of the way of a swinging door. */
       dodgeSpeed: 3,
     },
-    /** Before a gag of hers at home: she looks whether she has at least this share of her `size` round her all through it, at moments this many seconds apart. */
-    gagRoom: { share: 0.7, every: 0.1 },
+    /** Before a gag of hers beside him: she looks whether she has at least this share of her `size` round her all through it, at moments `every` so many seconds apart. What she finds `holds` for this many seconds. */
+    gagRoom: {
+      share: 0.6,
+      every: 0.1,
+      holds: 0.5,
+      /** A thing of hers that a gag puts further below her place than this is meant to lie on the floor there: it has to be within `touches` of it, with nothing in between. In metres. */
+      below: 0.7,
+      touches: 0.06,
+    },
     /**
      * Tidying: two places in each room, on clear floor the audience can see,
      * one after another and round again. Her feet are `up` above the floor;

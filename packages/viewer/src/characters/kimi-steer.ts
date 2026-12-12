@@ -22,8 +22,8 @@ export interface KimiSteering {
   free(point: Vector3): boolean;
   /** How high the top of what's straight under a point is: where her feet would touch down. Infinity if that's Mando, or something as high as she is. */
   under(point: Vector3): number;
-  /** How much room she has at a point from everything, Mando too, as a share of her size: 1 or more, and nothing touches her. */
-  roomAt(point: Vector3): number;
+  /** Whether she may go to a point in a move of hers: with at least this share of her size round her there, or no nearer to anything (Mando too) than she is at `from`. */
+  roomAt(point: Vector3, from: Vector3, share: number): boolean;
   /** Moves a point beside Mando clear of everything: over his head, if what's in the way would push it into him. */
   clear(point: Vector3): void;
   /** Moves a point out of whatever has moved onto it: a door, or Mando. Returns whether anything had. */
@@ -255,7 +255,7 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
       }
       return top;
     },
-    roomAt: (at) => Math.min(...solid.map((box) => room(at, box))),
+    roomAt: (at, from, share) => solid.every((box) => room(at, box) >= share || room(at, box) >= room(from, box) - 1e-3),
     clear(at) {
       let moved = false;
       for (const box of solid) if (box !== him && leave(at, box)) moved = true;

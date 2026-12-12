@@ -2398,7 +2398,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
  */
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
-  "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid",
+  "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid", "rolledInThePlan", "stepsBackTooFar",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -2880,6 +2880,56 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "nod", by: -24, shape: "hold", lasts: 0.85, snap: 0.15, after: 3.1 },
       { part: "wingLift", by: -45, shape: "hold", lasts: 0.85, snap: 0.15, after: 3.1 },
       { part: "tail", by: 40, shape: "swing", lasts: 0.8, times: 2, after: 3.15 },
+    ],
+  },
+  // A tug at the corner of the sheet, and it rolls itself up with her in it. There she lies, wrapped like a present, her head out of one end. She looks up at the audience. She rocks one way, the other way, harder. Then it all goes the other way round, up in the air, and out she comes.
+  rolledInThePlan: {
+    wingSwing: 0.1,
+    sway: 0.3,
+    bob: 0,
+    moves: [
+      { part: "nod", by: 25, shape: "hold", lasts: 0.45, snap: 0.15 },
+      { part: "up", by: 0.12, shape: "loop", lasts: 0.4, after: 0.2 },
+      { part: "pitch", by: 88, shape: "hold", lasts: 2.7, snap: 0.3, after: 0.4 },
+      { part: "wingLift", by: -60, shape: "hold", lasts: 2.6, snap: 0.15, after: 0.35 },
+      { part: "wingFold", by: 85, shape: "hold", lasts: 2.6, snap: 0.15, after: 0.35 },
+      { part: "spin", by: -720, shape: "turn", lasts: 0.8, after: 0.45 },
+      { part: "spin", by: -110, shape: "hold", lasts: 1.7, snap: 0.2, after: 1.15 },
+      { part: "headTilt", by: 24, shape: "swing", lasts: 0.7, after: 1.4 },
+      { part: "spin", by: 22, shape: "swing", lasts: 0.35, after: 2.05 },
+      { part: "spin", by: 40, shape: "swing", lasts: 0.35, after: 2.4 },
+      { part: "spin", by: 1080, shape: "turn", lasts: 0.65, after: 2.75 },
+      { part: "up", by: 0.4, shape: "hold", lasts: 1.2, snap: 0.3, after: 2.75 },
+      { part: "wingLift", by: 55, shape: "hold", lasts: 0.75, snap: 0.15, after: 3.2 },
+      { part: "roll", by: 18, shape: "swing", lasts: 0.5, times: 2, after: 3.4 },
+    ],
+  },
+  // On foot for once, arms folded. She steps back to see it better. Another step. It's a fine plan. Another; that one's past the edge of the desk. She's still admiring it. Then she looks down. Gone. A puff of smoke comes up, and so does she, nose in the air: nobody saw that.
+  stepsBackTooFar: {
+    wingSwing: 0.06,
+    sway: 0.3,
+    bob: 0,
+    moves: [
+      { part: "wingLift", by: -40, shape: "hold", lasts: 2.15, snap: 0.2 },
+      { part: "headTilt", by: 24, shape: "hold", lasts: 0.8, snap: 0.2, after: 0.1 },
+      { part: "headTilt", by: -24, shape: "hold", lasts: 0.8, snap: 0.2, after: 0.9 },
+      // Three steps, each a small hop back.
+      { part: "forward", by: -0.14, shape: "hold", lasts: 2.9, snap: 0.2, after: 0.35 },
+      { part: "forward", by: -0.14, shape: "hold", lasts: 2.5, snap: 0.2, after: 0.85 },
+      { part: "forward", by: -0.18, shape: "hold", lasts: 2, snap: 0.25, after: 1.35 },
+      ...[0.35, 0.85, 1.35].flatMap((after): KimiMove[] => [
+        { part: "up", by: 0.06, shape: "loop", lasts: 0.24, after },
+        { part: "pitch", by: -12, shape: "loop", lasts: 0.3, after },
+      ]),
+      // Over nothing.
+      { part: "nod", by: 42, shape: "hold", lasts: 0.55, snap: 0.1, after: 1.8 },
+      { part: "wingLift", by: 70, shape: "hold", lasts: 0.5, snap: 0.08, after: 2.12 },
+      { part: "stretch", by: -0.2, shape: "hold", lasts: 0.5, snap: 0.08, after: 2.12 },
+      { part: "up", by: -0.66, shape: "hold", lasts: 0.95, snap: 0.2, after: 2.2 },
+      // Back, and over where she was.
+      { part: "up", by: 0.2, shape: "hold", lasts: 1.1, snap: 0.2, after: 2.95 },
+      { part: "nod", by: -28, shape: "hold", lasts: 0.95, snap: 0.15, after: 3.1 },
+      { part: "pitch", by: -16, shape: "hold", lasts: 0.95, snap: 0.15, after: 3.1 },
     ],
   },
 };
@@ -5210,6 +5260,28 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
         keys: [lidDown(0.2, 0), lidWithHer(0.4, 6), lidWithHer(0.75, -18), lidWithHer(1.05, 18), lidWithHer(1.35, -18), lidWithHer(1.5, 0), lidDown(1.68, 18, "down"), lidDown(2.42, 18), lidDown(2.46, 9), lidDown(3.02, 9), lidDown(3.06, 0), lidDown(3.1, 0), { ...lidDown(3.11, 0, "jump"), size: [0, 0, 0] }],
       },
     },
+  },
+  // --- Making a plan ---
+  // The sheet rolls itself up with her inside.
+  rolledInThePlan: {
+    during: "makePlan",
+    seconds: 4,
+    gesture: "rolledInThePlan",
+    at: "besidePlan",
+    holds: null,
+    steps: [
+      { after: 0.6, holds: "planRoll", shows: [] },
+      { after: 3.05 },
+    ],
+  },
+  // She steps back to admire it, further, further, and off the end of the desk.
+  stepsBackTooFar: {
+    during: "makePlan",
+    seconds: 4.1,
+    gesture: "stepsBackTooFar",
+    at: "beforePlan",
+    holds: null,
+    steps: [{ after: 2.36, effects: ["gagPoof"] }, { after: 2.7, effects: [] }],
   },
 };
 

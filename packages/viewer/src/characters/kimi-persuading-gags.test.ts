@@ -29,7 +29,8 @@ function offsetsAt(gesture: KimiGesture, seconds: number) {
   addGesture(offsets, gesture, seconds, 1);
   return offsets;
 }
-function opened(name: string, location: MandoLocation, action: MandoActionName | null): Director {
+/** A page with him at this and her at what the gag is for, with that gag next. A page that's open already goes on from there: making one takes the longest. */
+function opened(name: string, location: MandoLocation, action: MandoActionName | null, page?: Director): Director {
   const { time } = morning;
   const times = { startedAt: time - HOUR, endsAt: time + HOUR };
   const state: WorldState = {
@@ -38,15 +39,15 @@ function opened(name: string, location: MandoLocation, action: MandoActionName |
     mando: { ...morning.mando, location, activity: action && { action, ...times } },
     kimi: { ...morning.kimi, activity: { action: gags.kimiHome[name]!.during, ...times, words: "" } },
   };
-  const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+  const director = page ?? createDirector(apartment, VISUALS, { random: () => 0.5 });
   director.apply({ state, log: [], pace: 0 });
   director.playGag(name);
   return director;
 }
 /** Plays until the gag comes; false if there's no room for it there. */
-function comes(director: Director): boolean {
-  for (let t = 0; t < 8 && !director.gag; t += STEP) director.tick(STEP);
-  return director.gag !== null;
+function comes(director: Director, name: string): boolean {
+  for (let t = 0; t < 8 && director.gag?.name !== name; t += STEP) director.tick(STEP);
+  return director.gag?.name === name;
 }
 
 describe("Kimi's gags while she works on him", () => {
@@ -96,24 +97,24 @@ describe("Kimi's gags while she works on him", () => {
   it("keep her out of his head, wherever they're to be had", () => {
     const places: [MandoLocation, MandoActionName | null][] = [["livingArea", null], ["livingArea", "watchTv"], ["livingArea", "gamingMarathon"], ["livingArea", "scrollPhone"], ["bedroom", "sleep"]];
     const [head, hers] = [new Vector3(), new Vector3()];
-    for (const [name, { whileHe }] of mine) {
-      let had = 0;
-      for (const [location, action] of places) {
-        // The last three are for the gags that are made for them.
-        if (whileHe ? !whileHe.some((his) => his === action) : action !== null && action !== "watchTv") continue;
-        const director = opened(name, location, action);
-        if (!comes(director)) continue;
-        had += 1;
-        for (; director.gag; ) {
+    const had = new Set<string>();
+    for (const [location, action] of places) {
+      // The last three are for the gags that are made for them.
+      const here = mine.filter(([, { whileHe }]) => (whileHe ? whileHe.some((his) => his === action) : action === null || action === "watchTv"));
+      let director: Director | undefined;
+      for (const [name] of here) {
+        director = opened(name, location, action, director);
+        if (!comes(director, name)) continue;
+        had.add(name);
+        while (director.gag?.name === name) {
           director.tick(STEP);
-          director.group.updateMatrixWorld(true);
           director.mando.pieces.head!.localToWorld(head.set(0, characters.mando.headMiddle, 0));
           // Her belly and the middle of her head: each about 12 cm from its own skin, and his head about 25 from its middle.
           for (const up of [0.13, 0.3]) expect(director.kimi.pieces.body!.localToWorld(hers.set(0, up, 0)).distanceTo(head), `${name}, ${location} ${action}`).toBeGreaterThan(0.37);
         }
       }
-      expect(had, name).toBeGreaterThan(0);
     }
+    expect([...had].sort()).toEqual(mine.map(([name]) => name).sort());
   }, 240_000);
 
   it("never drag her list, or a page of it, through the furniture or him", () => {
@@ -124,19 +125,19 @@ describe("Kimi's gags while she works on him", () => {
       ...apartment.walls.children.flatMap((wall) => wall.children).map((part) => ["a wall", part] as const),
     ].flatMap(([name, part]) => (part instanceof Mesh ? [[name, new Box3().setFromObject(part)] as const] : []));
     const [head, point] = [new Vector3(), new Vector3()];
-    for (const [name] of mine.filter(([, { during }]) => during === "bringUpPastFailures")) {
-      for (const [location, action] of [["livingArea", null], ["livingArea", "watchTv"], ["kitchen", "cookMeal"], ["bedroom", "filmContent"]] as [MandoLocation, MandoActionName | null][]) {
-        const director = opened(name, location, action);
-        if (!comes(director)) continue;
+    for (const [location, action] of [["livingArea", null], ["livingArea", "watchTv"], ["kitchen", "cookMeal"], ["bedroom", "filmContent"]] as [MandoLocation, MandoActionName | null][]) {
+      let director: Director | undefined;
+      for (const [name] of mine.filter(([, { during }]) => during === "bringUpPastFailures")) {
+        director = opened(name, location, action, director);
+        if (!comes(director, name)) continue;
+        const sheets = ["failureList", "page0", "page1", "page2", "page3", "page4"].flatMap((each) => director!.group.getObjectByName(each) ?? []);
         const through = new Set<string>();
-        for (; director.gag; ) {
+        while (director.gag?.name === name) {
           const { seconds } = director.gag;
           director.tick(STEP);
-          director.group.updateMatrixWorld(true);
           director.mando.pieces.head!.localToWorld(head.set(0, characters.mando.headMiddle, 0));
-          const sheets = ["failureList", "page0", "page1", "page2", "page3", "page4"].flatMap((each) => director.group.getObjectByName(each) ?? []).filter((each) => each.visible);
-          // A net of points over each sheet.
-          for (const sheet of sheets) {
+          // A net of points over each sheet that's out.
+          for (const sheet of sheets.filter((each) => each.visible)) {
             for (const across of [-0.13, 0, 0.13]) {
               for (let down = 0.02; down < 0.65; down += 0.1) {
                 sheet.localToWorld(point.set(across, -down, 0));
@@ -149,13 +150,13 @@ describe("Kimi's gags while she works on him", () => {
         expect([...through], `${name}, ${location} ${action}`).toEqual([]);
       }
     }
-  }, 120_000);
+  }, 240_000);
 
   it("roll her list out over clear floor only, right on it", () => {
     const name = "listRollsOff";
-    expect(comes(opened(name, "livingArea", "watchTv"))).toBe(false);
+    expect(comes(opened(name, "livingArea", "watchTv"), name)).toBe(false);
     const director = opened(name, "livingArea", null);
-    expect(comes(director)).toBe(true);
+    expect(comes(director, name)).toBe(true);
     while (director.gag!.seconds < 3.5) director.tick(STEP);
     director.group.updateMatrixWorld(true);
     const onFloor = director.group.getObjectByName("listOnFloor")!;

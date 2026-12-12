@@ -455,4 +455,25 @@ describe("createMockSource", () => {
     expect(seen.at(-1)!.clock).toMatchObject({ rentDueAt: MIDNIGHT + 8 * DAY, week: 2 });
     rented.stop();
   });
+
+  it("moves his needs through the day, and opens with how they went the day before, if it's told how they go", () => {
+    const flat = [["00:00", 50]] as const;
+    const needs = { hunger: [["06:00", 80], ["18:00", 20]] as const, cleanliness: flat, energy: flat, boredom: flat };
+    const moving = createMockSource({ script: SCRIPT, firstMidnight: MIDNIGHT, beatIntervalMs: BEAT_MS, needs: { day: needs, everyMinutes: 30 } });
+    const seen: WorldUpdate[] = [];
+    moving.subscribe((update) => seen.push(update));
+    moving.start();
+    const [first] = seen;
+    const before = first!.needsBefore!;
+    expect(before).toHaveLength(48);
+    expect(before[0]!.at).toBe(first!.state.time - DAY);
+    expect(before.at(-1)!.at).toBe(first!.state.time - 30 * MINUTE);
+    expect(before.every(({ needs: { energy } }) => energy === 50)).toBe(true);
+    vi.advanceTimersByTime(3 * BEAT_MS);
+    // 08:00: 2 of the 12 hours from 80 to 20.
+    expect(seen.at(-1)!.state.time).toBe(at(8));
+    expect(seen.at(-1)!.state.mando.needs.hunger).toBeCloseTo(70);
+    expect(seen.slice(1).every(({ needsBefore }) => needsBefore === undefined)).toBe(true);
+    moving.stop();
+  });
 });

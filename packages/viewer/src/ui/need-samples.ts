@@ -1,14 +1,10 @@
-// Mando's needs over the last game day, for the little lines of the display along the top.
+// Mando's needs over the last game day, for the graphs of the display along the top.
 // The world only ever sends the state as it is now, so the page keeps the
-// needs it has been shown, in memory, from when it opened. It starts empty.
+// needs it has been shown, in memory, from when it opened. It starts empty,
+// unless the source knows how the day before went (the made-up day does).
 
 import type { EpochMs, Needs } from "@kimi-mando/shared";
-
-/** Mando's needs at one moment of game time. */
-export interface NeedSample {
-  readonly at: EpochMs;
-  readonly needs: Needs;
-}
+import type { NeedSample } from "../data/feed";
 
 export interface NeedSamples {
   /** Keeps the needs at game time `at`, and lets go of any more than a window old. */

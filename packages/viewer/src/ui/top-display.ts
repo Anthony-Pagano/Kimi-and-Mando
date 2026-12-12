@@ -2,21 +2,21 @@
 // four little pictures with a bar each (top left), and his coins and
 // followers (top right). A full bar is always good, and the picture of a bad
 // one rocks. Clicking one (or pointing at it) says how he feels about it, its
-// number, and the last game day as a little line.
+// number, and the last game day as a graph.
 //
 // Under his coins is what they're for: the rent, as a bar that fills with
 // them, how much is missing and how long is left. Its card says what happens
 // if he's short.
 //
 // It only shows what each update's world state says; the one thing it keeps
-// is the needs it has been shown, for the little lines. The pictures are made
+// is the needs it has been shown, for the graphs. The pictures are made
 // by blender/build_icons.py; colours and sizes come from VISUALS.stats
 // (through theme.ts and ui.css).
 
 import type { Clock, Needs, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
-import type { WorldSource } from "../data/feed";
-import { createNeedSamples, type NeedSample } from "./need-samples";
+import type { NeedSample, WorldSource } from "../data/feed";
+import { createNeedSamples } from "./need-samples";
 import { rentBand, rentWords } from "./rent-words";
 
 /** How good a need is: good, starting to be felt, or bad. */
@@ -39,6 +39,8 @@ const COUNTS = [
 /** SVG elements need their own namespace to be drawn. */
 const SVG = "http://www.w3.org/2000/svg";
 
+const HOUR_MS = 60 * 60 * 1000;
+
 /** Which band a need's value is in, by the design's thresholds (in VISUALS.stats.needs). */
 export function needBand(need: keyof Needs, value: number, visuals: Visuals): Band {
   const spec = visuals.stats.needs[need];
@@ -58,21 +60,24 @@ export function needFeeling(need: keyof Needs, value: number, visuals: Visuals):
   return spec.words[band];
 }
 
+/** Where on a need's graph a value is, from the top: an empty bar is on the bottom line, a full one on the top line. */
+function heightOf(full: number, { stats: { trend } }: Visuals): number {
+  // Half the dot is kept clear above and on the right, so it isn't cut off.
+  const top = trend.dotRadius + trend.ring;
+  return top + (1 - full / 100) * (trend.height - trend.bottom - top);
+}
+
 /**
- * Where each sample sits on a need's little line, as SVG points "x,y". Left
- * is a game day ago, right is now; the bottom is an empty bar and the top a full one. The dot's
- * radius is kept clear on every side so the dot at the end isn't cut off.
+ * Where each sample sits on a need's graph, as SVG points "x,y". Left is a
+ * game day ago, right is now.
  */
 export function trendPoints(samples: readonly NeedSample[], need: keyof Needs, now: number, visuals: Visuals): string {
   const { windowMs, trend } = visuals.stats;
-  const pad = trend.dotRadius;
-  const plotWidth = trend.width - 2 * pad;
-  const plotHeight = trend.height - 2 * pad;
+  const plotWidth = trend.width - trend.left - trend.dotRadius - trend.ring;
   return samples
     .map(({ at, needs }) => {
-      const x = pad + ((at - (now - windowMs)) / windowMs) * plotWidth;
-      const y = pad + (1 - fullness(need, needs[need], visuals) / 100) * plotHeight;
-      return `${x},${y}`;
+      const x = trend.left + ((at - (now - windowMs)) / windowMs) * plotWidth;
+      return `${x},${heightOf(fullness(need, needs[need], visuals), visuals)}`;
     })
     .join(" ");
 }
@@ -101,35 +106,57 @@ function picture(name: string): HTMLImageElement {
   return image;
 }
 
-/** A need's little line over the last game day: a faint box for the whole day, the line so far, and a dot at now. */
-function littleLine(need: keyof Needs, visuals: Visuals) {
-  const { trend } = visuals.stats;
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("class", "trend");
-  svg.setAttribute("width", String(trend.width));
-  svg.setAttribute("height", String(trend.height));
-  svg.setAttribute("viewBox", `0 0 ${trend.width} ${trend.height}`);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${visuals.stats.needs[need].label} over the last game day`);
-  const day = document.createElementNS(SVG, "rect");
-  day.setAttribute("class", "day");
-  day.setAttribute("width", String(trend.width));
-  day.setAttribute("height", String(trend.height));
-  day.setAttribute("rx", String(trend.round));
-  const line = document.createElementNS(SVG, "polyline");
-  line.setAttribute("stroke-width", String(trend.lineWidth));
-  const dot = document.createElementNS(SVG, "circle");
-  dot.setAttribute("r", String(trend.dotRadius));
-  svg.append(day, line, dot);
+/** A new piece of a drawing, with its attributes. */
+function svgPart<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Readonly<Record<string, string | number>>, text = ""): SVGElementTagNameMap[K] {
+  const part = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) part.setAttribute(name, String(value));
+  part.textContent = text;
+  return part;
+}
+
+/** A need's graph over the last game day: the line so far with its colour under it, a dot at now, and faint lines with their numbers behind. */
+function trendGraph(need: keyof Needs, visuals: Visuals) {
+  const { trend, needs } = visuals.stats;
+  const { width, height, left } = trend;
+  const right = width - trend.dotRadius - trend.ring;
+  const floor = heightOf(0, visuals);
+  const svg = svgPart("svg", { class: "trend", width, height, viewBox: `0 0 ${width} ${height}`, role: "img" });
+  for (const value of trend.grid) {
+    const y = heightOf(value, visuals);
+    svg.append(
+      svgPart("line", { class: "grid", x1: left, x2: right, y1: y, y2: y }),
+      svgPart("text", { x: left - trend.labelGap, y, "text-anchor": "end", "dominant-baseline": "central" }, String(value)),
+    );
+  }
+  const area = svgPart("polygon", {});
+  const line = svgPart("polyline", { "stroke-width": trend.lineWidth });
+  const dot = svgPart("circle", { r: trend.dotRadius, "stroke-width": trend.ring });
+  // With too little before now for a line (a live world's page opened not long ago), it says why.
+  const hint = svgPart("text", { class: "hint", x: (left + right) / 2, y: heightOf(trend.hint.at, visuals), "text-anchor": "middle", "dominant-baseline": "central" }, "Fills in as you watch");
+  svg.append(
+    area,
+    line,
+    dot,
+    hint,
+    svgPart("text", { x: left, y: height - trend.labelLift }, "24 h ago"),
+    svgPart("text", { x: right, y: height - trend.labelLift, "text-anchor": "end" }, "now"),
+  );
   return {
     svg,
     show(now: number, samples: readonly NeedSample[]): void {
       const points = trendPoints(samples, need, now, visuals);
-      line.setAttribute("points", points);
+      const all = points.split(" ");
       // The dot sits on the newest point (the last one, at the right edge).
-      const [x = "0", y = "0"] = (points.split(" ").at(-1) ?? "").split(",");
+      const [x = "0", y = "0"] = (all.at(-1) ?? "").split(",");
+      const [firstX = "0"] = (all[0] ?? "").split(",");
+      line.setAttribute("points", points);
+      area.setAttribute("points", `${firstX},${floor} ${points} ${x},${floor}`);
       dot.setAttribute("cx", x);
       dot.setAttribute("cy", y);
+      const hours = (now - (samples[0]?.at ?? now)) / HOUR_MS;
+      hint.style.display = hours >= trend.hint.underHours ? "none" : "";
+      const values = samples.map((sample) => Math.round(fullness(need, sample.needs[need], visuals)));
+      svg.setAttribute("aria-label", `${needs[need].label} over the last ${Math.max(1, Math.round(hours))} game hours: between ${Math.min(...values)} and ${Math.max(...values)}`);
     },
   };
 }
@@ -145,7 +172,7 @@ function opensItsCard(button: HTMLButtonElement): void {
   button.addEventListener("blur", () => open(false));
 }
 
-/** One need: its picture on the end of its bar, and a card that opens under it: how he feels about it, its number and its little line. */
+/** One need: its picture on the end of its bar, and a card that opens under it: how he feels about it, its number and its graph. */
 function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
   const { label } = visuals.stats.needs[need];
   const item = el("li", "need");
@@ -161,8 +188,8 @@ function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
   const value = el("span", "value");
   const head = el("div", "head");
   head.append(el("span", "name", label), feeling, value);
-  const line = littleLine(need, visuals);
-  card.append(head, line.svg);
+  const graph = trendGraph(need, visuals);
+  card.append(head, graph.svg);
   item.append(button, card);
 
   return {
@@ -176,7 +203,7 @@ function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
       feeling.textContent = words;
       value.textContent = String(Math.round(full));
       button.setAttribute("aria-label", `${label}: ${Math.round(full)} out of 100${words && `, ${words}`}`);
-      line.show(now, samples);
+      graph.show(now, samples);
     },
   };
 }
@@ -251,8 +278,11 @@ export interface TopDisplay {
   readonly needs: HTMLElement;
   /** Top right: what he has, and the rent he needs it for. */
   readonly counts: HTMLElement;
-  /** Shows a world state, and adds its needs to the little lines. The clock says when the rent is due. */
-  show(state: WorldState, clock?: Clock): void;
+  /**
+   * Shows a world state, and adds its needs to the graphs. The clock says
+   * when the rent is due; `needsBefore` is how his needs went before it.
+   */
+  show(state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[]): void;
 }
 
 export function createTopDisplay(visuals: Visuals): TopDisplay {
@@ -271,8 +301,9 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
   return {
     needs,
     counts,
-    show(state, clock) {
+    show(state, clock, needsBefore = []) {
       const { time, mando } = state;
+      for (const { at, needs } of needsBefore) samples.add(at, needs);
       samples.add(time, mando.needs);
       for (const { need, gauge } of gauges) gauge.show(time, mando.needs[need], samples.list());
       for (const { read, counter } of counters) counter.show(read(state));
@@ -288,6 +319,6 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
 export function addTopDisplay(bubbleLayer: HTMLElement, source: WorldSource, visuals: Visuals): TopDisplay {
   const display = createTopDisplay(visuals);
   bubbleLayer.before(display.needs, display.counts);
-  source.subscribe(({ state, clock }) => display.show(state, clock));
+  source.subscribe(({ state, clock, needsBefore }) => display.show(state, clock, needsBefore));
   return display;
 }

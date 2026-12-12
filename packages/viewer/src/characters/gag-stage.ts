@@ -9,6 +9,7 @@ import { Group, MathUtils, Quaternion, Vector3, type Object3D } from "three";
 import { degrees, type FloorPoint, type MandoGag, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
 import { buildThing, createThingMover } from "../scene/moving-things";
+import { placeShown } from "../scene/place-shown";
 import type { CharacterModel } from "./models";
 
 export interface GagStage {
@@ -91,8 +92,8 @@ export function createGagStage(mando: CharacterModel, apartment: Apartment, visu
       if (!gag.things) return;
       group.position.set(x, visuals.apartment.floorThickness, z);
       group.rotation.y = degrees(facing);
-      group.updateMatrixWorld(true);
-      mando.root.updateMatrixWorld(true);
+      placeShown(group);
+      placeShown(mando.root);
       mover.look();
       for (const [name, thing] of things.get(gag)!) mover.put(thing, gag.things[name]!.keys, seconds);
     },

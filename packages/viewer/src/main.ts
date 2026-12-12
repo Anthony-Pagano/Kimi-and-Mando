@@ -23,6 +23,7 @@ import { createStage } from "./scene/create-stage";
 import { createDaylight } from "./scene/daylight";
 import { fitCamera } from "./scene/fit-camera";
 import { frameSeconds } from "./scene/frame-seconds";
+import { placeShown } from "./scene/place-shown";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { createCloserButton } from "./ui/closer-button";
@@ -104,6 +105,8 @@ fitToWindow();
 window.addEventListener("resize", fitToWindow);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
 director.cloud.warmUp(renderer);
+// From now on `placeShown` says where everything is, once a frame.
+stage.scene.matrixWorldAutoUpdate = false;
 
 const timer = new Timer();
 renderer.setAnimationLoop((now) => {
@@ -117,6 +120,7 @@ renderer.setAnimationLoop((now) => {
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);
   bubbles.fit(stage.camera, bubbleLayer.getSize());
+  placeShown(stage.scene);
   renderer.render(stage.scene, stage.camera);
   director.cloud.draw(renderer, container.clientWidth, container.clientHeight);
   bubbleLayer.render(stage.scene, stage.camera);

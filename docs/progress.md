@@ -17,13 +17,17 @@
 - **Yours to decide** (provisional, in `decisions.md`):
   - Yellow taps and shower, or grey? A wooden toilet seat, or a white one?
   - The words on the who's-who card ("Both are AIs, living out their own day") and on the sign ("off to work", "doing nothing").
-  - Whether visitors should see his needs, coins and followers at all.
   - On a phone held upright the page opens with "Closer" on, and "Closer" off always goes back to the opening view.
   - Rent night: should he react when he isn't on his phone too? It needs a few new movements. And the mess is gone the moment they're evicted, which looks like a reward: should it stay until he has moved out? That last one is a rule of the game.
   - How often gags come: now 20 to 40 seconds apart at home, and none in an action shorter than 30 seconds.
 - **Known, left alone:** `mando.glb` is 7.5 MB (about 3.5 MB zipped), as every gag is a clip of its own. Most gags were looked at in strips of still pictures, not watched in motion. It hasn't been tried on a real phone.
-- **Decided since:** a new apartment looks the same as the old one. Mando now sees what each action costs him in his list of actions (branch `mando-prices`, not merged; not tried with the live AI yet).
-- **Waiting for you, not merged:** the branch `outings`, with three things Mando can do outside for fun: the beach, shopping for fun, and the arcade, each with its own place in the cloud and 4 gags. They're for the daytime (he sets off between 8:00 and 17:00), shopping comes with lunch and the arcade with a snack, and `mando-prices` is already in it. It changes the game's rules, so look first: `docs/plans/2026-12-13-outings.md`. To see it, run the viewer in the checkout `.claude/worktrees/outings`.
+- **Decided since:** a new apartment looks the same as the old one, and visitors may see his needs, coins and followers.
+- **Added on the 13th, at your say, and on local `main`** (none of it tried with the live AI yet):
+  - **Outings for Mando, just for fun:** the beach, shopping and the arcade, each with its own place in the cloud and 4 gags. Daytime only: he sets off between 8:00 and 17:00. Shopping comes with lunch, the arcade with a snack (`plans/2026-12-13-outings.md`).
+  - **Prices:** his list of actions says what each one costs him.
+  - **Fun for Kimi while he's out:** she can play his game, dance around or nap on his bed, for free. It ends when he walks in, and he remembers that he walked in on it. Two lines in `prompts/kimi.md` changed, so she knows she's allowed to.
+  - **Coming back to the tab:** what popped up while you were away (old bubbles, the rent banner) is gone, and the page starts again from now.
+- **To watch for in the next live run:** does he go out more than he works, do prices make him save, and does Kimi still help before she has her fun?
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 

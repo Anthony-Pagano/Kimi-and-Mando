@@ -2399,7 +2399,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
   "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid", "rolledInThePlan", "stepsBackTooFar",
-  "ideaFlame", "actsItOut", "findsHerself", "dazzled",
+  "ideaFlame", "actsItOut", "findsHerself", "dazzled", "tiptoesInTheAir", "flatLikeASpy",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3019,6 +3019,50 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "wingLift", by: -50, shape: "hold", lasts: 0.95, snap: 0.15, after: 2.15 },
       { part: "roll", by: 20, shape: "swing", lasts: 0.8, after: 2.25 },
       { part: "headTilt", by: 34, shape: "swing", lasts: 0.5, times: 3, after: 2.95 },
+    ],
+  },
+  // On tiptoe. In the air. Up, and down, and up, and down, each step higher than the last, wings held up out of the way. One more and she's there. Something creaked! Not a move. And back again, twice as fast, on tiptoe all the same.
+  tiptoesInTheAir: {
+    pose: {},
+    wingSwing: 0.1,
+    sway: 0.1,
+    bob: 0,
+    moves: [
+      { part: "wingLift", by: 50, shape: "hold", lasts: 3.7, snap: 0.2 },
+      { part: "pitch", by: 14, shape: "hold", lasts: 2.2, snap: 0.2 },
+      ...[0.2, 0.75, 1.3].flatMap((after, step): KimiMove[] => [
+        { part: "forward", by: 0.19, shape: "hold", lasts: 3.35 - 0.95 * after, snap: 0.3, after },
+        { part: "up", by: 0.17, shape: "loop", lasts: 0.5, after },
+        { part: "roll", by: step % 2 === 0 ? 20 : -20, shape: "loop", lasts: 0.5, after },
+      ]),
+      { part: "headTurn", by: 65, shape: "hold", lasts: 0.35, snap: 0.08, after: 1.85 },
+      { part: "headTurn", by: -65, shape: "hold", lasts: 0.35, snap: 0.08, after: 2.15 },
+      { part: "stretch", by: -0.25, shape: "hold", lasts: 0.75, snap: 0.06, after: 1.82 },
+      { part: "up", by: 0.12, shape: "loop", lasts: 1.05, times: 5, after: 2.55 },
+      { part: "roll", by: 16, shape: "swing", lasts: 1.05, times: 2, after: 2.55 },
+      { part: "pitch", by: -16, shape: "hold", lasts: 1.2, snap: 0.2, after: 2.5 },
+    ],
+  },
+  // Flat against the counter, like a stamp. A look left. A look right. Clear! She rolls on along it. Flat. Left. Right. Then she sees us. A long moment. And she rolls back the way she came.
+  flatLikeASpy: {
+    wingSwing: 0,
+    sway: 0,
+    bob: 0,
+    moves: [
+      { part: "forward", by: -0.12, shape: "hold", lasts: 3.75, snap: 0.14 },
+      { part: "stretch", by: -0.22, shape: "hold", lasts: 3.75, snap: 0.14 },
+      { part: "wingLift", by: 12, shape: "hold", lasts: 3.75, snap: 0.14 },
+      { part: "wingFold", by: -45, shape: "hold", lasts: 3.75, snap: 0.14 },
+      { part: "tail", by: 80, shape: "hold", lasts: 3.75, snap: 0.14 },
+      ...[0.3, 1.8].flatMap((after): KimiMove[] => [
+        { part: "headTurn", by: -75, shape: "hold", lasts: 0.45, snap: 0.07, after },
+        { part: "headTurn", by: 75, shape: "hold", lasts: 0.45, snap: 0.07, after: after + 0.42 },
+      ]),
+      { part: "spin", by: 360, shape: "turn", lasts: 0.5, after: 1.25 },
+      { part: "side", by: 0.55, shape: "hold", lasts: 2.5, snap: 0.5, after: 1.25 },
+      { part: "nod", by: -14, shape: "hold", lasts: 0.6, snap: 0.08, after: 2.68 },
+      { part: "stretch", by: -0.12, shape: "hold", lasts: 0.6, snap: 0.08, after: 2.68 },
+      { part: "spin", by: -360, shape: "turn", lasts: 0.5, after: 3.25 },
     ],
   },
 };
@@ -5473,6 +5517,11 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
       },
     },
   },
+  // --- Hiding the controller (only while she has yet to take it) ---
+  // She creeps up on it on tiptoe. In the air.
+  tiptoesInTheAir: { during: "hideController", seconds: 3.8, gesture: "tiptoesInTheAir", part: 0, at: "creepingUp" },
+  // Flat against the counter like a spy: left, right, and on she rolls.
+  flatLikeASpy: { during: "hideController", seconds: 3.9, gesture: "flatLikeASpy", part: 0, at: "counterFront" },
 };
 
 /** A second helping of hers, for all she does. */

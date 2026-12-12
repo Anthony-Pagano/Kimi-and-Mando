@@ -24,6 +24,7 @@ import { createDaylight } from "./scene/daylight";
 import { fitCamera } from "./scene/fit-camera";
 import { frameSeconds } from "./scene/frame-seconds";
 import { placeShown } from "./scene/place-shown";
+import { joinStill } from "./scene/join-still";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { createCloserButton } from "./ui/closer-button";
@@ -104,6 +105,8 @@ function fitToWindow(): void {
   bubbleLayer.setSize(container.clientWidth, container.clientHeight);
   fitCamera(stage.camera, container.clientWidth, container.clientHeight, VISUALS);
 }
+// The furniture has been measured by all who need to.
+joinStill(apartment, VISUALS);
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);

@@ -335,6 +335,8 @@ const BLANKET_OVER_HIM = {
     { shape: "cloth", size: [1.6, 0.06, 0.2], corner: 0.08, bumps: UNDER_BLANKET, at: [0, 0.04, 0.14], color: BLANKET_FOLD },
   ],
 } as const satisfies Omit<PartGroup, "name">;
+/** The same blanket when he's not under it, and its fold: as wide as these, in their colours. */
+const [DUVET, DUVET_FOLD] = BLANKET_OVER_HIM.parts;
 const PILLOW = {
   pivot: [0, 0.58, -0.72],
   parts: [{ shape: "box", size: [0.9, 0.16, 0.4], round: 0.08, at: [0, 0, 0], color: PORCELAIN }],
@@ -882,9 +884,9 @@ const FURNITURE: readonly FurnitureSpec[] = [
       // The headboard: a slab stood up on its edge, so its top corners are wide and round.
       { shape: "box", size: [1.7, 0.16, 1], round: 0.07, corner: 0.28, at: [0, 0.5, -1.08], turn: [90, 0, 0], color: WOOD.dark },
       { shape: "box", size: [1.5, 0.22, 2], round: 0.1, at: [0, 0.41, 0.02], color: "#FFF8F0" },
-      // His duvet, hanging down over the mattress on three sides, folded back at the top.
-      { shape: "box", size: [1.57, 0.27, 1.38], round: 0.07, at: [0, 0.455, 0.365], color: BLANKET },
-      { shape: "box", size: [1.59, 0.2, 0.22], round: 0.07, at: [0, 0.5, -0.27], color: BLANKET_FOLD },
+      // His duvet, hanging down over the mattress on three sides, folded back at the top: a little narrower than the blanket over him, which lies on top of it.
+      { shape: "box", size: [DUVET.size[0] - 0.01, 0.27, 1.38], round: 0.07, at: [0, 0.455, 0.365], color: DUVET.color },
+      { shape: "box", size: [DUVET_FOLD.size[0] - 0.01, 0.2, 0.22], round: 0.07, at: [0, 0.5, -0.27], color: DUVET_FOLD.color },
     ],
     pieces: [
       {

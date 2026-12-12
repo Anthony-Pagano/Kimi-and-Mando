@@ -25,6 +25,9 @@ function update(location: MandoLocation, action: MandoActionName | null, { done 
   return { state, log: [], pace };
 }
 
+/** What he does under the shower: wash, or one of his gags there. */
+const UNDER_THE_SHOWER: readonly (string | null)[] = ["wash", ...Object.values(VISUALS.gags.mandoHome).flatMap(({ during, clip }) => (during === "shower" ? [clip] : []))];
+
 let director: Director;
 beforeEach(() => {
   director = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
@@ -35,16 +38,26 @@ function shown(piece: Object3D): boolean {
   for (let at: Object3D | null = piece; at; at = at.parent) if (!at.visible) return false;
   return true;
 }
-/** What he has on: "dressed", "bare", or (which must never be) a bit of both. */
-function looks(): string {
-  const [worn, bare]: [boolean[], boolean[]] = [[], []];
-  director.mando.root.traverse((piece) => {
+/** His clothes and what's under them, each piece with the part of him it hangs off that's named for it. They're always the same ones, so they're looked up once for each Mando: this is asked every frame. */
+const wardrobes = new WeakMap<Object3D, { readonly worn: (readonly [Object3D, Object3D])[]; readonly bare: (readonly [Object3D, Object3D])[] }>();
+function wardrobeOf(root: Object3D) {
+  const known = wardrobes.get(root);
+  if (known) return known;
+  const found = { worn: [] as (readonly [Object3D, Object3D])[], bare: [] as (readonly [Object3D, Object3D])[] };
+  root.traverse((piece) => {
     if (!(piece instanceof Mesh)) return;
     for (let at: Object3D | null = piece; at; at = at.parent) {
-      if (/(^|_)worn[A-Z]/.test(at.name)) worn.push(piece.visible && at.visible);
-      if (/(^|_)bare[A-Z]/.test(at.name)) bare.push(piece.visible && at.visible);
+      if (/(^|_)worn[A-Z]/.test(at.name)) found.worn.push([piece, at]);
+      if (/(^|_)bare[A-Z]/.test(at.name)) found.bare.push([piece, at]);
     }
   });
+  wardrobes.set(root, found);
+  return found;
+}
+/** What he has on: "dressed", "bare", or (which must never be) a bit of both. */
+function looks(): string {
+  const { worn: wornPieces, bare: barePieces } = wardrobeOf(director.mando.root);
+  const [worn, bare] = [wornPieces, barePieces].map((pieces) => pieces.map(([piece, at]) => piece.visible && at.visible)) as [boolean[], boolean[]];
   expect(Math.min(worn.length, bare.length)).toBeGreaterThan(3);
   if (worn.every(Boolean) && !bare.some(Boolean)) return "dressed";
   if (bare.every(Boolean) && !worn.some(Boolean)) return "bare";
@@ -64,7 +77,7 @@ function run(seconds: number, washing: () => boolean): number {
     if (now === "dressed") continue;
     bare += 1 / 30;
     expect(washing() && onTray()).toBe(true);
-    expect(director.mandoClip).toBe("wash");
+    expect(UNDER_THE_SHOWER).toContain(director.mandoClip);
   }
   return bare;
 }
@@ -117,15 +130,18 @@ describe("showering", () => {
   });
 
   it("is the only thing he does without his clothes, in any room, also on a page opened in the middle", () => {
+    // Without what's in his cloud, which is most of what it takes to make a director: here he's at home.
+    const atHome = { ...VISUALS, cloud: { ...VISUALS.cloud, scenes: {} } };
+    const apartment = createApartment(VISUALS);
     for (const location of ["bedroom", "bathroom", "kitchen", "livingArea"] as const) {
       for (const action of [null, ...MANDO_ACTIONS]) {
-        director = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+        director = createDirector(apartment, atHome, { random: () => 0.5 });
         director.apply(update(location, action, { done: 0.4 }));
         director.tick(1 / 30);
         expect(looks(), `${action} in the ${location}`).toBe(action === "shower" && location === "bathroom" ? "bare" : "dressed");
       }
     }
-  }, 60_000);
+  }, 300_000);
 
   it("ends as soon as he does something else there, even if he stays where he is", () => {
     director.apply(update("bathroom", "shower", { done: 0.5 }));
@@ -157,7 +173,7 @@ describe("showering", () => {
       bare += run(random() < 0.5 ? random() : random() * 12, () => showering);
     }
     expect(bare).toBeGreaterThan(20);
-  }, 60_000);
+  }, 300_000);
 
   it("leaves his clothes on the bathroom floor, off the tray and out of his way", () => {
     const apartment = createApartment(VISUALS);

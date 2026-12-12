@@ -129,6 +129,8 @@ export interface Draft {
   readonly postedAt?: EpochMs;
   /** Why Instagram wouldn't take it, until he changes it. Worded to start with "it". */
   readonly refused?: string;
+  /** He has been back over it at his desk, whatever he did with it. */
+  readonly lookedOver?: true;
 }
 
 /** Which of his drafts he's editing, and since when. */

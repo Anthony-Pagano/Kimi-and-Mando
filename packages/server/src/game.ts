@@ -23,6 +23,7 @@ import {
   type StepOptions,
   type TurnRecord,
   type VideoTools,
+  type VideoTrouble,
 } from "@kimi-mando/agents";
 import type { PastMoment, ServerMessage, Speed, WorldState } from "@kimi-mando/shared";
 import { SAVE_VERSION, type SavedGame } from "./store";
@@ -40,7 +41,7 @@ export interface Agents extends PromptSet {
 export interface Game {
   /** One step: the opening turns at first, then one tick and the turns it leads to. */
   step(): Promise<Update>;
-  /** Why a video couldn't be written, edited or checked in the last step, or null. */
+  /** Why a video couldn't be written, edited or checked in the last step because the AI gave no answer, or null. */
   videoTrouble(): string | null;
   /** What a viewer gets on connecting. */
   hello(): Hello;
@@ -77,9 +78,9 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
     onTurn: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => feed.turn(who, record, spoken, world),
     onReflection: feed.reflection,
     ...videoNews,
-    onVideoTrouble: (reason: string) => {
-      videoTrouble = reason;
-      videoNews.onVideoTrouble?.(reason);
+    onVideoTrouble: (trouble: VideoTrouble) => {
+      if (trouble.unreachable) videoTrouble = trouble.reason;
+      videoNews.onVideoTrouble?.(trouble);
     },
   };
 

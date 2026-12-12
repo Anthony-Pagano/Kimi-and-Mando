@@ -69,6 +69,13 @@ describe("a posted video", () => {
     expect(texts(his(events))).toEqual(['filmed a video: "Couch"', 'filmed and posted "Fridge": decent, +1 coins, +9 followers']);
   });
 
+  it("edits and bins are routine too, so they can't push out a fight", () => {
+    const video = { filmedAt: AT, title: "Fridge" };
+    for (const event of [{ type: "videoEdited", at: AT, video, was: "Couch" }, { type: "videoBinned", at: AT, video }] as const) {
+      expect(his([filmed(AT, "Couch"), event]).events).toMatchObject([{ routine: true, video: AT }]);
+    }
+  });
+
   it("only a viral one is a key moment; the rest are routine, like the filming was", () => {
     expect(his([posted("flop")]).events[0]?.routine).toBe(true);
     expect(his([posted("decent")]).events[0]?.routine).toBe(true);

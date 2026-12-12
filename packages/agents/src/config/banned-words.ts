@@ -8,8 +8,8 @@ export const BANNED_WORDS: readonly string[] = [
   "rape", "rapist", "shitpost", "shitshow", "shithead", "nazi",
 ];
 
-/** Words so strong, and so unlike any harmless one, that they count in the middle of another word too. */
-export const BANNED_ANYWHERE: readonly string[] = ["fuck", "nigger", "faggot"];
+/** Words that no harmless word has in it, so they count in the middle of another word too. */
+export const BANNED_ANYWHERE: readonly string[] = ["fuck"];
 
 /** Endings a banned word may have and still be that word. */
 export const BANNED_ENDINGS: readonly string[] = ["s", "es", "d", "ed", "er", "ers", "in", "ing", "ting", "ty"];

@@ -87,7 +87,8 @@ function videoLines(world: WorldState): string[] {
   const open = drafts.find(({ filmedAt }) => filmedAt === editing?.filmedAt);
   const ready = drafts.filter((draft) => draft !== open && draft.refused === undefined);
   return [
-    ready.length === 0 ? "You have no videos ready to post." : `Filmed and ready to post: ${ready.map(({ list }) => `"${list.title}"`).join(", ")}.`,
+    ...(drafts.length === 0 ? ["You have no videos to post."] : []),
+    ...ready.map(({ list: { title }, lookedOver }) => (lookedOver ? `"${title}" is ready to post.` : `You filmed "${title}", but you haven't looked back over it yet.`)),
     ...(open === undefined ? [] : [`You're still editing "${open.list.title}".`]),
     ...drafts.flatMap(({ list, refused }) => (refused === undefined ? [] : [`Instagram wouldn't take "${list.title}": ${refused}. Edit it to change that, or bin it.`])),
     ...(videosWaiting(world) < maxDrafts ? [] : [`You have ${maxDrafts} videos waiting, the most you can keep: post or bin one before you film again.`]),

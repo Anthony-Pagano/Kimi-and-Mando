@@ -26,7 +26,7 @@ describe("the fixed rules", () => {
   });
 
   test("leave ordinary words alone", () => {
-    for (const words of ["I live in Scunthorpe", "Dinner @ 6", "Wait... what? No.", "Rent is $1.50 over. Again", "He said no.Then yes", "me @3am", "Rent night @11:59pm", "he wants a cocker spaniel", "and a Maine Coon", "I cocked my head", "a chink of light", "I mishit the ball"]) {
+    for (const words of ["I live in Scunthorpe", "Dinner @ 6", "Wait... what? No.", "Rent is $1.50 over. Again", "He said no.Then yes", "me @3am", "Rent night @11:59pm", "he wants a cocker spaniel", "and a Maine Coon", "I cocked my head", "a chink of light", "I mishit the ball", "Kimi's sniggering at me"]) {
       expect(againstTheRules(video({ caption: words }))).toBeNull();
     }
   });

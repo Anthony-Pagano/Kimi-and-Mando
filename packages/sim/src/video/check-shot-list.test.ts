@@ -24,7 +24,10 @@ describe("checkShotList", () => {
     expect(guessSeconds(lasts)).toBeCloseTo(10 / wordsPerSecond + pauseSeconds + silentShotSeconds);
     expect(checkShotList(list({ shots: Array(12).fill({ ...shot, line: says(11) }) }))).toBeNull(); // 59 seconds
     expect(checkShotList(list({ shots: Array(12).fill({ ...shot, line: says(12) }) }))).toBe("The video would be about 64 seconds long; the most is 60.");
-    expect(checkShotList(list({ shots: [shot] }))).toBe("The video would be about 3 seconds long; the least is 5.");
+    expect(checkShotList(list({ shots: [shot] }))).toBe("The video would be about 2 seconds long; the least is 5.");
+    // Just outside, it never says "about 60; the most is 60".
+    expect(checkShotList(list({ shots: [{ ...shot, line: says(11) }] }))).toBe("The video would be about 4 seconds long; the least is 5."); // 4.9
+    expect(checkShotList(list({ shots: [...Array(8).fill({ ...shot, line: says(11) }), ...Array(4).fill({ ...shot, line: says(12) })] }))).toBe("The video would be about 61 seconds long; the most is 60."); // 60.4
   });
 
   test("the title and the words on screen have to fit", () => {

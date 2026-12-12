@@ -41,9 +41,11 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Instant noodles | Free, 10 minutes, +20 hunger, when the fridge is empty and he's under 8 coins | The food floor |
 | Catching Kimi | 60% when searching, 30% by chance | How risky hiding things is |
 | Starting values | See premise-and-world.md | Where a new game begins |
-| Videos waiting | Up to 5 | How many he can film ahead before he has to post one |
+| Videos waiting | Up to 5, counting the one going up | How many he can film ahead before he has to post or bin one |
 | Video length | 1 to 12 shots, 5 to 60 seconds | How much he can put in one video |
+| Guessing the length | 2.5 words a second, plus half a second a shot; a silent shot is 2 seconds | Stops him writing a video that's too long to make. Measured on his first two |
+| Reason for a refusal | Up to 120 characters | A checker that goes on is cut short |
 | Video words | Title and words on screen up to 60 characters each; caption up to 2,200 characters and 5 hashtags | What fits on screen, and Instagram's limits |
 | Lessons per video | Up to 3 | How much advice he takes at once; more makes his videos alike and costs more |
-| Waiting for the AI | 24 hours | How long a video can wait to be written or checked before it's lost, so he's never stuck behind it |
+| Waiting for the AI | 24 hours | How long a video can wait to be written, edited or checked. Then footage is lost, and a draft stays as it was, so he's never stuck behind it |
 | Asking again | Once, when a reply can't be used | One bad reply doesn't waste a filming |

@@ -1,6 +1,6 @@
 # Mando's real Instagram
 
-**Status: approved by the author on 2026-12-12.** Build steps 1, one video, and 2, his own videos, are built; the author is happy with the first and chose the voice (`am_puck`). The rest isn't built. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
+**Status: approved by the author on 2026-12-12.** Build steps 1, one video, 2, his own videos, and 3, editing, are built; the author is happy with the first and chose the voice (`am_puck`). The rest isn't built. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
 
 ## What it is and why
 
@@ -32,7 +32,7 @@ Mando makes real videos, starring his own 3D figure in his own apartment, and po
 ## Making a video
 
 1. **Film** (2 hours, as today). When it finishes, Mando writes a **shot list**, which is saved as a draft. Kimi's content idea, if he has one, is shown to him as he writes. (Today her words are thrown away when filming starts, so they need to be kept with the filming.)
-2. **Edit** (a new action, as often as he likes). He reads the draft back as text with timings, then sends back a changed shot list: lines rewritten, shots cut or reordered, angles, words on screen, sounds and speed changed. He can also bin it.
+2. **Edit** (a new action, as often as he likes). He reads the draft back as text with timings, then sends back a changed shot list: lines rewritten, shots cut or reordered, angles, words on screen, sounds and speed changed. He can also leave it as it is, or bin it. The timings are a guess from how much he says. The same list sent back counts as leaving it.
    - **(proposed)** 30 to 60 minutes (he chooses), at the bedroom desk, energy −5, boredom −5 an hour, a small action. In the viewer he types at the laptop, which already exists.
 3. **Post** (5 minutes, as today). He picks which draft. It's checked, made into a video and uploaded in the background while the world carries on.
 
@@ -51,7 +51,7 @@ SHOT 3   couch, lying down        "Anyway, follow for tips."
 CAPTION  day 1 of my comeback #sydney
 ```
 
-- **Each shot:** a place and pose, an angle, a face, the line he says (may be empty), words on screen, one camera move, one sound effect, and a speed. Everything but the words comes from a fixed menu, checked with Zod like every other AI reply. The menu lives in one file so it can grow.
+- **Each shot:** a place and pose, an angle, a face, the line he says (may be empty), words on screen, one camera move, one sound effect, and a speed. Everything but the words comes from a fixed menu, checked with Zod like every other AI reply. How long it will be is guessed from the words, and one that's too long is sent back to him, as it could never be made. The menu lives in one file so it can grow.
 - **The first menu** uses movements he already has: talking at the desk, vlogging in the living room, lying on the bed or couch, gaming, cooking, scrolling, and cheering or slumping while seated.
 - **(proposed) Limits:** 1 to 12 shots, 5 to 60 seconds in all, captions up to 2,200 characters and 5 hashtags (Instagram's own limits), at most 5 drafts at once.
 - **The title** appears on screen at the start and on the cover. Instagram has no separate title for Reels.
@@ -124,7 +124,7 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
 - **Safety check before every upload**, since nobody reviews posts. It covers the title, caption, lines and words on screen:
   - fixed rules in code: lengths, a list of banned words, no links and no @ tags;
   - a separate AI call with a checklist: hate, sexual content, violence, self-harm, anything illegal, real people, attacks on real companies, politics, medical or money advice, asking for money, and claiming to be a real human.
-  - If it fails, the video isn't made. The draft goes back to Mando with the reason, as "Instagram wouldn't take it" (until he can edit, in build step 3, it's gone instead, as he could only post the same one again). If the check can't be reached, nothing is posted and it tries again at every tick, for up to a game day. If it answers with nonsense twice, that's a no.
+  - If it fails, the video isn't made. The draft goes back to Mando with the reason, as "Instagram wouldn't take it", and he can't post it again until he has changed it. If the check can't be reached, nothing is posted and it tries again at every tick, for up to a game day; then he has it back as it was, as "the upload failed". If it answers with nonsense twice, that's a no.
   - It lowers the risk but can't remove it. Some posts the author wouldn't have chosen may go up.
 - **The login** lasts 60 days. The server renews it every week.
 - **Failures:** each step is retried with growing waits for up to 24 hours, then the draft goes back to him as "the upload failed". The world never waits for any of it.

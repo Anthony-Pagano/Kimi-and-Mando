@@ -267,7 +267,7 @@ export const DIALS = {
       minutes: 5,
       // Triggers the content payout roll (see contentPayouts).
     },
-    /** Reopening one of his videos. Work, but on something he likes: it slows boredom instead of fighting it off. */
+    /** Reopening one of his videos. Work, but on something he likes: it eases his boredom a little. */
     editVideo: {
       big: false,
       minutes: { min: 30, max: 60 },

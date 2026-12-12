@@ -23,8 +23,8 @@ export function checkShotList(list: ShotList): string | null {
     return `The video has ${list.shots.length} shots; it needs ${shots.min} to ${shots.max}.`;
   }
   const length = guessSeconds(list);
-  if (length > seconds.max) return `The video would be about ${Math.round(length)} seconds long; the most is ${seconds.max}.`;
-  if (length < seconds.min) return `The video would be about ${Math.round(length)} seconds long; the least is ${seconds.min}.`;
+  if (length > seconds.max) return `The video would be about ${Math.ceil(length)} seconds long; the most is ${seconds.max}.`;
+  if (length < seconds.min) return `The video would be about ${Math.floor(length)} seconds long; the least is ${seconds.min}.`;
   if (list.title.length > titleMaxChars) return `The title is ${list.title.length} characters; the most is ${titleMaxChars}.`;
   for (const [index, { onScreen }] of list.shots.entries()) {
     if (onScreen.length > onScreenMaxChars) {

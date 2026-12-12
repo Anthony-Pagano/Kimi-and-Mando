@@ -15,8 +15,14 @@ import type { MandoMind } from "./mando-turn";
 export interface VideoWork extends StepResult {
   /** The video that has just been posted, or null. */
   readonly posted: Draft | null;
-  /** Why something couldn't be written, edited or checked just now, or null. */
-  readonly trouble: string | null;
+  /** What couldn't be written, edited or checked just now. */
+  readonly troubles: readonly VideoTrouble[];
+}
+
+export interface VideoTrouble {
+  readonly reason: string;
+  /** The AI gave no answer at all, so the same call comes again at the next tick. */
+  readonly unreachable: boolean;
 }
 
 const LONGEST_WAIT_MS = DIALS.video.waitsHours * 3_600_000;
@@ -31,14 +37,14 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
   };
 
   const waitedTooLong = (since: EpochMs): boolean => world.time - since >= LONGEST_WAIT_MS;
-  let trouble: string | null = null;
+  const troubles: VideoTrouble[] = [];
 
   const { footage } = world.content;
   if (footage !== null) {
     const written = await writeVideo(client, prompts, lessons, { memory: mind.memory, longTerm: mind.longTerm, kimisIdea: footage.kimisIdea });
     if (written.ok) then(makeDraft(now, written.list));
     else {
-      trouble = `Couldn't write his video: ${written.reason}`;
+      troubles.push({ reason: `Couldn't write his video: ${written.reason}`, unreachable: written.unreachable });
       if (!written.unreachable || waitedTooLong(footage.filmedAt)) then(makeDraft(now, null));
     }
   }
@@ -48,7 +54,7 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
     const edited = await editVideo(client, prompts.edit, { list: open.list, refused: open.refused ?? null }, mind);
     if (edited.ok) then(finishEdit(now, edited.response));
     else {
-      trouble = `Couldn't edit his video: ${edited.reason}`;
+      troubles.push({ reason: `Couldn't edit his video: ${edited.reason}`, unreachable: edited.unreachable });
       if (!edited.unreachable || waitedTooLong(world.content.editing?.since ?? world.time)) then(finishEdit(now, { decision: "keep" }));
     }
   }
@@ -59,7 +65,7 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
     const answer = await checkVideo(client, prompts.check, video.list);
     if (answer.verdict === "refused") then(refuseVideo(now, answer.reason));
     if (answer.verdict === "notChecked") {
-      trouble = `Couldn't check his video: ${answer.reason}`;
+      troubles.push({ reason: `Couldn't check his video: ${answer.reason}`, unreachable: true });
       if (waitedTooLong(video.postedAt ?? world.time)) then(uploadFailed(now));
     }
     if (answer.verdict === "fine") {
@@ -67,5 +73,5 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
       then(publishVideo(now, random));
     }
   }
-  return { world: now, events, posted, trouble };
+  return { world: now, events, posted, troubles };
 }

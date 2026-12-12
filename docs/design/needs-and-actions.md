@@ -10,8 +10,8 @@ All needs run from 0 to 100. Hunger, energy and cleanliness are 100 when fully s
 | --- | --- | --- | --- | --- |
 | Hunger | −10 per hour | −4 per hour | Eat from fridge +35, cook or takeout +60 | Hungry below 40, starving below 15 |
 | Cleanliness | −4 per hour | −1 per hour | Shift −20, deep clean −15, shower resets to 100 | Wants a shower below 40 |
-| Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −25, deep clean −15, gaming −10, grocery run −5, nap +15 | Tired below 30, exhausted below 15 |
-| Boredom | +12 per hour when idle | Resets to about 45 on waking | Per hour: shift +15, deep clean +20, gaming −25, TV −20, scrolling −15, filming −10. Dishes and cooking +5 once | Restless above 50, resists work above 75, unbearable above 90 |
+| Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −25, deep clean −15, gaming −10, grocery run −5, editing −5, nap +15 | Tired below 30, exhausted below 15 |
+| Boredom | +12 per hour when idle | Resets to about 45 on waking | Per hour: shift +15, deep clean +20, gaming −25, TV −20, scrolling −15, filming −10, editing −5. Dishes and cooking +5 once | Restless above 50, resists work above 75, unbearable above 90 |
 
 **How a typical day plays out:**
 
@@ -66,13 +66,14 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Scroll phone | Anywhere | 15 to 30m | Boredom down slightly |
 | Watch TV | Living area | 30 to 60m | Boredom down |
 | Nap | Bedroom or couch | 30 to 60m | Energy up slightly |
-| Post content | Anywhere | 5m | He picks one of his videos. It's checked, then the payout is rolled; a refused one isn't posted and pays nothing |
+| Post content | Anywhere | 5m | He picks one of his videos. It's checked, then the payout is rolled; a refused one pays nothing, and he gets it back with the reason |
+| Edit a video | Bedroom (his desk) | 30 to 60m | He reopens one of his videos and changes it, leaves it or bins it; energy −5, boredom down a little. One that Instagram refused can't be posted until he changes it |
 | Check follower stats | Anywhere | 5m | Mood swings with the numbers |
 | Do the dishes | Kitchen | 15m | Mess −25, boredom +5 |
 | Talk to Kimi | Anywhere | 5m | Reply or start a conversation |
 | Search for a missing item | Anywhere at home | 15m | 40% chance to find the controller or phone |
 
-Posting is separate from filming, so Mando can film something and never post it.
+Posting is separate from filming, so Mando can film something and never post it, or edit it first.
 
 ### Kimi
 

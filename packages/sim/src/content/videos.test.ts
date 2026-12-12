@@ -152,9 +152,19 @@ describe("editing", () => {
     expect(toEdit(edited())?.list.title).toBe("Second");
   });
 
+  it("costs him energy and eases his boredom a little, as the dials say", () => {
+    const { energy, boredomPerHour } = DIALS.mandoActions.editVideo;
+    const before = two();
+    const { world } = runTicks(start(before, edit(1)), 60 / TICK); // 30 minutes editing, 30 idle
+    const { energy: e, boredom: b } = DIALS.needs;
+    expect(world.mando.needs.energy).toBeCloseTo(before.mando.needs.energy + energy + e.perHourAwake);
+    expect(world.mando.needs.boredom).toBeCloseTo(before.mando.needs.boredom + boredomPerHour / 2 + b.perHourIdle / 2);
+    expect([energy, boredomPerHour]).toEqual([-5, -5]); // needs-and-actions.md
+  });
+
   it("a change replaces the whole list and clears the refusal; the rest of it stays", () => {
     const { world, events } = finishEdit(edited(), { decision: "change", list: aList("Better") });
-    expect(world.content.drafts).toEqual([aDraft(1, "First"), { filmedAt: 2, mess: 70, fromKimisIdea: true, list: aList("Better") }]);
+    expect(world.content.drafts).toEqual([aDraft(1, "First"), { filmedAt: 2, mess: 70, fromKimisIdea: true, lookedOver: true, list: aList("Better") }]);
     expect(world.content.editing).toBeNull();
     expect(events).toEqual([{ type: "videoEdited", at: world.time, video: { filmedAt: 2, title: "Better" }, was: "Second" }]);
   });
@@ -162,7 +172,7 @@ describe("editing", () => {
   it("the same list sent back is no change, so a refused video is still refused", () => {
     for (const same of [{ decision: "change", list: aList("Second") }, { decision: "keep" }] as const) {
       const { world, events } = finishEdit(edited(), same);
-      expect(world.content.drafts).toEqual([aDraft(1, "First"), refused]);
+      expect(world.content.drafts).toEqual([aDraft(1, "First"), { ...refused, lookedOver: true }]);
       expect(world.content.editing).toBeNull();
       expect(events).toEqual([{ type: "videoLeftAlone", at: world.time, video: { filmedAt: 2, title: "Second" } }]);
     }

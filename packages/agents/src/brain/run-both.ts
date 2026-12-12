@@ -25,7 +25,7 @@ import { reflect, type ReflectionRecord } from "./reflect";
 import { kimiTurn, NEW_KIMI_MIND, type KimiMind } from "./kimi-turn";
 import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
 import { kimiTrigger, thinkingTrigger } from "./triggers";
-import { videoWork } from "./video-work";
+import { videoWork, type VideoTrouble } from "./video-work";
 
 export type Agent = "mando" | "kimi";
 
@@ -55,8 +55,8 @@ export interface StepOptions {
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
   /** When one of his videos goes up, with all of it. */
   readonly onPosted?: (video: Draft) => void;
-  /** Whenever a video couldn't be written or checked, with the reason. */
-  readonly onVideoTrouble?: (reason: string) => void;
+  /** Whenever a video couldn't be written, edited or checked. */
+  readonly onVideoTrouble?: (trouble: VideoTrouble) => void;
   /** After each weekly reflection call, saved or not. */
   readonly onReflection?: (record: ReflectionRecord, world: WorldState) => void;
   /** After each tick, before its events and anyone's turn. */
@@ -214,7 +214,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   world = work.world;
   work.events.forEach(notice);
   if (work.posted !== null) options.onPosted?.(work.posted);
-  if (work.trouble !== null) options.onVideoTrouble?.(work.trouble);
+  work.troubles.forEach((trouble) => options.onVideoTrouble?.(trouble));
   lies = syncWatch(lies, world);
 
   // At the rent deadline each looks back on the week that just ended, before anyone's turn.

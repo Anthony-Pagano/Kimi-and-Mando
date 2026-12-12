@@ -103,11 +103,12 @@ export function finishEdit(world: WorldState, edit: VideoEdit): StepResult {
   });
 
   if (edit.decision === "bin") return done(drafts.filter((d) => d !== draft), { type: "videoBinned", at: world.time, video: nameOf(draft) });
+  const put = (looked: Draft): readonly Draft[] => drafts.map((d) => (d === draft ? { ...looked, lookedOver: true } : d));
   // The same list again is no change, so it can't get a refused video past Instagram.
   if (edit.decision !== "change" || JSON.stringify(edit.list) === JSON.stringify(draft.list)) {
-    return done(drafts, { type: "videoLeftAlone", at: world.time, video: nameOf(draft) });
+    return done(put(draft), { type: "videoLeftAlone", at: world.time, video: nameOf(draft) });
   }
   const { refused: _, ...rest } = draft;
   const changed: Draft = { ...rest, list: edit.list };
-  return done(drafts.map((d) => (d === draft ? changed : d)), { type: "videoEdited", at: world.time, video: nameOf(changed), was: draft.list.title });
+  return done(put(changed), { type: "videoEdited", at: world.time, video: nameOf(changed), was: draft.list.title });
 }

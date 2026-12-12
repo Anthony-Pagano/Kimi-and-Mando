@@ -184,6 +184,20 @@ describe("runGame: when the AI keeps failing", () => {
     expect(told[0]).toContain("503 no hosts");
   });
 
+  it("waits once for a video call that failed once, and not at all for an answer that made no sense", async () => {
+    const world = createWorld(T);
+    const filmed = { ...world, content: { ...world.content, footage: { filmedAt: T, mess: 20, kimisIdea: null } } };
+    const waitsWith = async (...replies: (string | Error)[]): Promise<number[]> => {
+      const game = openGame(newGame(filmed, 1, "fastForward"), { ...loadPromptSet(), mandoClient: fakeClient(ok), kimiClient: fakeClient(kimiOk), videos: loadVideoTools(fakeClient(...replies)) });
+      const waits: number[] = [];
+      let updates = 0;
+      await runGame(game, { now: () => T, sleep: async (ms) => void waits.push(ms), stopped: () => updates >= 20, onUpdate: () => updates++, save: () => {} });
+      return waits;
+    };
+    expect(await waitsWith(new Error("503"), "What?")).toEqual([5_000]);
+    expect(await waitsWith("What?")).toEqual([]);
+  });
+
   it("starts again from 5 s once a turn succeeds, and never waits less than stepMs", async () => {
     const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
       ...loadPromptSet(),

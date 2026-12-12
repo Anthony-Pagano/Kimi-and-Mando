@@ -15,7 +15,7 @@ interface Seen {
 }
 
 /** Plays `minutes` from `state`, with Mando doing `does` in turn and then scrolling. */
-async function play(state: RunState | WorldState, minutes: number, does: string[], videos: StepOptions["videos"], kimiClient = fakeClient(kimiReply("wait")), onVideoTrouble: (reason: string) => void = () => {}): Promise<Seen> {
+async function play(state: RunState | WorldState, minutes: number, does: string[], videos: StepOptions["videos"], kimiClient = fakeClient(kimiReply("wait")), onVideoTrouble: StepOptions["onVideoTrouble"] = () => {}): Promise<Seen> {
   const events: WorldEvent[] = [];
   const posted: Draft[] = [];
   const options: StepOptions = {
@@ -162,7 +162,10 @@ describe("when it goes wrong", () => {
 
   it("gives up on a post nobody could check for a day, and on footage he couldn't write up, so he's never stuck", async () => {
     const day = DIALS.video.waitsHours * 60;
-    const stuck = await play(createWorld(START), 125 + day + 10, [reply("filmContent"), reply("postContent")], fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), new Error("no reply text")));
+    const kimiClient = fakeClient(kimiReply("wait"));
+    const stuck = await play(createWorld(START), 125 + day + 60, [reply("filmContent"), reply("postContent")], fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), new Error("no reply text")), kimiClient);
+    expect(kimiClient.prompts.at(-1)!.user).toContain("Mando tried to post a video, but the upload failed");
+    for (const { user } of kimiClient.prompts) expect(user).not.toContain("Fridge");
     expect(kinds(stuck.events)).toEqual(["videoFilmed", "uploadFailed"]);
     expect(stuck.posted).toEqual([]);
     expect(stuck.run.world.content).toMatchObject({ posting: null, drafts: [{ list: { title: "Fridge" } }] }); // he can try again
@@ -175,7 +178,7 @@ describe("when it goes wrong", () => {
 
   it("says why a video is waiting", async () => {
     const trouble: string[] = [];
-    await play(createWorld(START), 125, [reply("filmContent")], fakeVideoTools(new Error("503")), undefined, (reason) => trouble.push(reason));
+    await play(createWorld(START), 125, [reply("filmContent")], fakeVideoTools(new Error("503")), undefined, ({ reason }) => trouble.push(reason));
     expect(trouble[0]).toContain("503");
   });
 

@@ -22,7 +22,7 @@ Thoughts stay private on the wire all the same. Nothing the viewer sends reaches
 ### `hello`: once, on connect
 
 ```json
-{ "type": "hello", "protocol": 2, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
+{ "type": "hello", "protocol": 3, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
 ```
 
 - `protocol`: the version number. If it isn't the one the viewer was built for, show an error rather than guess.
@@ -59,7 +59,7 @@ Something that happened, a turn, or a weekly reflection:
 
 A reflection is what one of them wrote, privately, looking back on the week at the rent deadline: 2 or 3 sentences, `week` counting from 1. Only saved ones are sent. It comes in the rent-day update, after the rent events and before that tick's turns.
 
-Events are the `WorldEvent` union in `world.ts`: `actionStarted`, `actionFinished`, `kimiActionStarted`, `kimiActionFinished`, `videoFilmed`, `filmingFailed`, `videoRefused`, `contentPosted`, `statsChecked`, `itemFound`, `rentPaid`, `evicted`, `newWeek`, `luckWeekRolled`, `luckEvent`. One of them, `luckWeekRolled`, says what kind of luck week it is; the audience may see it, though Mando never does.
+Events are the `WorldEvent` union in `world.ts`: `actionStarted`, `actionFinished`, `kimiActionStarted`, `kimiActionFinished`, `videoFilmed`, `filmingFailed`, `videoRefused`, `uploadFailed`, `videoEdited`, `videoLeftAlone`, `videoBinned`, `contentPosted`, `statsChecked`, `itemFound`, `rentPaid`, `evicted`, `newWeek`, `luckWeekRolled`, `luckEvent`. One of them, `luckWeekRolled`, says what kind of luck week it is; the audience may see it, though Mando never does.
 
 ### `MindEntry`: one agent's turn
 

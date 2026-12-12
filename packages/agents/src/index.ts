@@ -7,6 +7,7 @@ export { reflect, type ReflectionRecord } from "./brain/reflect";
 export { runBoth, startRun, stepRun, type Agent, type RunOptions, type RunResult, type RunState, type StepOptions } from "./brain/run-both";
 export { fakeClient, scriptedClient, type FakeClient } from "./brain/fake-client";
 export { kimiTrigger, thinkingTrigger } from "./brain/triggers";
+export type { VideoTrouble } from "./brain/video-work";
 export { loadVideoTools, type VideoTools } from "./content/write-video";
 export { MODEL_SETTINGS } from "./config/model";
 export { AGENT_SETTINGS, type NeedsDisplay } from "./config/settings";

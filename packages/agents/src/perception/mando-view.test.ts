@@ -47,7 +47,7 @@ describe("availableOptions", () => {
       const { available_actions, perception } = seen(having({ drafts: [refused, video(2, "Couch")] }));
       expect(available_actions).toContain('- postContent (5 minutes; say which "video": 2 for "Couch")');
       expect(available_actions).toContain('1 for "Fridge", 2 for "Couch"');
-      expect(perception).toContain('Filmed and ready to post: "Couch".');
+      expect(perception).toContain('You filmed "Couch", but you haven\'t looked back over it yet.');
       expect(perception).toContain('Instagram wouldn\'t take "Fridge": it has a link in it. Edit it to change that, or bin it.');
       expect(actions(having({ drafts: [refused] }))).not.toContain("postContent");
     });
@@ -56,6 +56,14 @@ describe("availableOptions", () => {
       const open = having({ drafts: [video(1, "Fridge")], editing: { filmedAt: 1, since: START } });
       expect(actions(open)).not.toContain("postContent");
       expect(seen(open).perception).toContain('You\'re still editing "Fridge".');
+      expect(seen(open).perception).not.toMatch(/looked back|is ready/);
+    });
+
+    it("are only called ready once he has looked them over", () => {
+      const { perception } = seen(having({ drafts: [video(1, "Fridge", { lookedOver: true }), video(2, "Couch")] }));
+      expect(perception).toContain('"Fridge" is ready to post.');
+      expect(perception).not.toContain('"Couch" is ready');
+      expect(seen(fresh()).perception).toContain("You have no videos to post.");
     });
 
     it("fill up his shelf, and he's told why he can't film", () => {

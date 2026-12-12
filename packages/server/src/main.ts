@@ -91,7 +91,7 @@ async function main() {
       if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);
     },
     // Tried again at every step, so a lasting problem is only said once.
-    onVideoTrouble: (reason) => {
+    onVideoTrouble: ({ reason }) => {
       if (reason !== videoTrouble) console.log(reason);
       videoTrouble = reason;
     },

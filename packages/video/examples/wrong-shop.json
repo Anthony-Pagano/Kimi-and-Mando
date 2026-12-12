@@ -1,0 +1,16 @@
+{
+  "title": "Extreme prep for a pizza shift",
+  "shots": [
+    { "pose": "bedLie", "angle": "closeUp", "face": "excited", "line": "Nine minutes till my pizza shift.", "onScreen": "MINUTE 0", "move": "punchIn", "sound": "whoosh", "speed": "fast" },
+    { "pose": "cooking", "angle": "medium", "face": "guilty", "line": "Overslept. Shocker.", "onScreen": "8:51" },
+    { "pose": "cooking", "angle": "closeUp", "face": "excited", "line": "Toast: burned. Mouth: also burned.", "move": "shake", "speed": "fast" },
+    { "pose": "vlog", "angle": "medium", "face": "smug", "line": "Apron, you and me, right now.", "onScreen": "ROUND 1", "move": "slowZoom", "speed": "fast" },
+    { "pose": "couchLie", "angle": "high", "face": "guilty", "line": "The apron won.", "onScreen": "APRON 1, ME 0", "sound": "sadTrombone" },
+    { "pose": "vlog", "angle": "wide", "face": "excited", "line": "Bus leaves in two minutes.", "onScreen": "SPRINT", "move": "shake", "speed": "fast" },
+    { "pose": "couchTalk", "angle": "medium", "face": "smug", "line": "Clocked in with four seconds to spare.", "onScreen": "CLOCKED IN" },
+    { "pose": "couchTalk", "angle": "closeUp", "face": "excited", "line": "Manager's walking over. This is it.", "onScreen": "THE CALL-UP", "move": "slowZoom" },
+    { "pose": "slump", "angle": "high", "face": "guilty", "line": "He handed me the dish gloves.", "onScreen": "DISH GLOVES", "move": "punchIn" },
+    { "pose": "deskTalk", "angle": "closeUp", "face": "smug", "line": "Wrong pizza shop." }
+  ],
+  "caption": "The dish gloves were the final boss. #pizzashop #extremesports #morningroutine #comedy #fail"
+}

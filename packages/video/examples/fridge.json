@@ -1,0 +1,13 @@
+{
+  "title": "NIGHT 5: NOODLES AGAIN",
+  "shots": [
+    { "pose": "cooking", "angle": "closeUp", "face": "smug", "line": "My fridge is a lamp with a door.", "move": "punchIn", "sound": "pop" },
+    { "pose": "cooking", "angle": "medium", "face": "bored", "line": "I opened it for variety.", "onScreen": "empty glowing box", "move": "slowZoom" },
+    { "pose": "cooking", "angle": "wide", "face": "guilty", "line": "Night five of noodles. Rent's the real chef.", "sound": "sadTrombone" },
+    { "pose": "cooking", "angle": "closeUp", "face": "smug", "line": "Close the door, mate. You're a lamp.", "move": "punchIn", "sound": "recordScratch" },
+    { "pose": "scrolling", "angle": "medium", "face": "bored", "line": "So I eat noodles and check my follower count." },
+    { "pose": "scrolling", "angle": "closeUp", "face": "guilty", "line": "Still 12.", "move": "punchIn", "sound": "ding" },
+    { "pose": "slump", "angle": "closeUp", "face": "bored", "line": "The fridge has 60 watts. I'm being outshone by a nightlight.", "move": "slowZoom", "sound": "drumHit" }
+  ],
+  "caption": "Night 5. The fridge is thriving. #noodles #fridge #lamp #followers #relatable"
+}

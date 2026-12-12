@@ -16,6 +16,8 @@ One short line can do all three: "It's my sister's wedding in an hour and I've l
 
 **Explain people by what they are to you,** not by name. "Sam" means nothing. "My flatmate, who irons his socks" is already a character.
 
+If someone is hard to believe, say it as if it's normal: "I live with a ghost. He's fine. He's strict about bins."
+
 **Say the actual thing that happened.** "Today was a lot" tells nobody anything. "I got locked out in a towel" does. Use the real detail: the amount, the time, what they said.
 
 **Don't assume they saw your last video.** If it carries on from one, give one line of catch-up.

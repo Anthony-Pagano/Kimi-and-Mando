@@ -14,8 +14,6 @@ export const SERVER_SETTINGS = {
   idleCheckMs: 1000,
   /** The biggest message a viewer may send; a setSpeed is about 50 bytes. */
   maxViewerMessageBytes: 1024,
-  /** Messages longer than this are packed before they're sent: a hello with a whole game day in it is several hundred kilobytes, and very repetitive. */
-  compressOverBytes: 1024,
   /** After a step where an AI request failed, wait this long before the next, doubling up to `max` while it keeps failing. */
   aiFailureBackoffMs: { first: 5_000, max: 300_000 },
 } as const;

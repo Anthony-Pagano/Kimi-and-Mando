@@ -14,7 +14,7 @@ import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
 import { howFarFromRealTime, runGame } from "./pace";
-import { pastFile } from "./past-store";
+import { pastFile, saveAll } from "./past-store";
 import { scriptedAgents } from "./scripted";
 import { SERVER_SETTINGS } from "./settings";
 import { fileStore } from "./store";
@@ -79,7 +79,7 @@ async function main() {
 
   // The last game day for viewers. A new game has none: the old one's is another world.
   const pastStore = pastFile(join(REPO_ROOT, SERVER_SETTINGS.pastPath), console.log);
-  const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world.time));
+  const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world));
   if (args.speed !== null) game.setSpeed(args.speed);
   // The port is taken before a new game is saved, so a failed start (port in use) never replaces the old save.
   let viewers: Awaited<ReturnType<typeof startViewerServer>>;
@@ -134,11 +134,7 @@ async function main() {
       if (streak === 1) console.log(`AI request failed (${reason}). Waiting ${waitMs / 1000} s, then longer each time it fails, up to ${SERVER_SETTINGS.aiFailureBackoffMs.max / 60_000} min.`);
     },
     stepMs: args.stepMs,
-    // The past first: if it stops between the two, the past is a step ahead, and that step is dropped on loading.
-    save: (s) => {
-      pastStore.save(game.past());
-      store.save(s);
-    },
+    save: () => saveAll(game, pastStore, store),
     onUpdate: (update) => {
       viewers.broadcast(update);
       const time = toSydneyTime(update.state.time).label;
@@ -146,8 +142,7 @@ async function main() {
     },
   });
 
-  pastStore.save(game.past());
-  store.save(game.saved());
+  saveAll(game, pastStore, store);
   await viewers.close();
   console.log(`Saved at ${toSydneyTime(game.world().time).label}. Start again to carry on.`);
 }

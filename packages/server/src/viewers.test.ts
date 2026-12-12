@@ -63,7 +63,7 @@ describe("the viewer server", () => {
     b.socket.close();
   });
 
-  it("packs the messages, and a hello with a whole game day in it arrives as it was sent", async () => {
+  it("agrees with the viewer to compress messages, and a hello with a whole game day in it arrives as it was sent", async () => {
     const state = createWorld(T);
     const clock = { speed: "realTime", rentDueAt: T, week: 1 } as const;
     const hello: ServerMessage = { type: "hello", protocol: 1, state, clock, backlog: [], past: Array.from({ length: 288 }, () => ({ state, clock, log: [] })) };

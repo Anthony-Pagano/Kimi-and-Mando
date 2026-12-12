@@ -88,4 +88,14 @@
 - [x] **Step 2: Run it, see it fail; implement; run it again.** The test that a 100,000-character message cuts off only its sender still passes: the limit counts the unpacked size.
 - [x] **Step 3: Run the real server**, scripted (free), in this worktree, whose `data/` is its own, so the author's is never touched: a full game day, then a restart, then `--new`. Check the number of moments, the size of the hello on the wire, and that a save from before this change loads.
 - [x] **Step 4: Update the docs.**
-- [x] **Step 5: Full tests and typecheck, then commit** — "Compress what viewers are sent, and document the last game day"
+- [x] **Step 5: Tests and typecheck, then commit** — "Compress what viewers are sent, and document the last game day"
+
+### After the review
+
+What changed from the tasks above:
+
+- File errors no longer stop the server: `load` and `save` catch them and warn.
+- `load` takes the saved world instead of its time, and leaves out a past that doesn't end at exactly that world. This covers a crash in the opening step (which takes no game time) and an old save put back.
+- The past has its own `PAST_VERSION` and fingerprint, since `clock` isn't in the game's save.
+- `saveAll` does both saves in order, so a test can check the order.
+- `compressOverBytes` is gone: `ws` ignores the threshold with its usual settings, so every message is compressed.

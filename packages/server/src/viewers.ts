@@ -37,11 +37,13 @@ function speedAskedFor(data: unknown): Speed | null {
 
 export async function startViewerServer(options: ViewerServerOptions): Promise<ViewerServer> {
   // Messages over maxPayload (unpacked) close that one connection; the rest carry on.
+  // What's sent is compressed: a hello with a whole game day in it is several
+  // hundred kilobytes, and very repetitive.
   const server = new WebSocketServer({
     host: SERVER_SETTINGS.host,
     port: options.port,
     maxPayload: SERVER_SETTINGS.maxViewerMessageBytes,
-    perMessageDeflate: { threshold: SERVER_SETTINGS.compressOverBytes },
+    perMessageDeflate: true,
   });
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);

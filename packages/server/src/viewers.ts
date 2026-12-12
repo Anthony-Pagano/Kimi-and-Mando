@@ -36,8 +36,13 @@ function speedAskedFor(data: unknown): Speed | null {
 }
 
 export async function startViewerServer(options: ViewerServerOptions): Promise<ViewerServer> {
-  // Messages over maxPayload close that one connection; the rest carry on.
-  const server = new WebSocketServer({ host: SERVER_SETTINGS.host, port: options.port, maxPayload: SERVER_SETTINGS.maxViewerMessageBytes });
+  // Messages over maxPayload (unpacked) close that one connection; the rest carry on.
+  const server = new WebSocketServer({
+    host: SERVER_SETTINGS.host,
+    port: options.port,
+    maxPayload: SERVER_SETTINGS.maxViewerMessageBytes,
+    perMessageDeflate: { threshold: SERVER_SETTINGS.compressOverBytes },
+  });
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);

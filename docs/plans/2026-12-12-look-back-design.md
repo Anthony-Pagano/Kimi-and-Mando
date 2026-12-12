@@ -1,6 +1,6 @@
 # Looking back over the last day (design)
 
-Status: waiting for the author's approval. Nothing is built yet.
+Status: approved by the author on 2026-12-13. Part 1 is built (plan: `2026-12-13-look-back-1-server-day.md`).
 
 ## Why
 
@@ -41,12 +41,12 @@ The author first suggested the week, then chose the previous day.
 ### 1. The server remembers the day
 
 - **`packages/shared`:** a new type, `PastMoment`: the `state`, `clock` and `log` of one update. `hello` gains `past`, a list of them, oldest first. `backlog` stays: just after the upgrade there's a day of history but no snapshots yet. The protocol stays at version 1, since a viewer that doesn't know `past` can ignore it.
-- **`packages/agents` (`protocol/feed.ts`):** keeps each finished update for `viewer.backlogHours` (24), the same limit as the history. That's 288 steps. A speed change isn't a step, so it isn't kept.
+- **`packages/agents` (`protocol/feed.ts`):** keeps each finished update for `viewer.backlogHours` (24), the same limit as the history. That's 289 moments, since both ends of the day count. A speed change isn't a step, so it isn't kept.
 - **`packages/server`:** saves them to `data/past-day.json`, apart from `data/game.json`. The server refuses a save whose format has changed, so adding them to `game.json` would stop the current game from loading.
   - It's written just before the game's save. On loading, anything later than the game's own time is dropped, so a crash between the two does no harm.
   - Missing or damaged, it starts empty with a line in the console. It never stops the game.
   - `--new` starts it empty, once the port is taken, like the game's save.
-- **Size:** an update is about 1.1 KB in the recorded samples, so a day is roughly 300 KB. Compression is turned on for the WebSocket; the samples shrink to about a sixteenth.
+- **Size:** an update is about 1.1 KB in the recorded samples, so a day is roughly 300 KB (313 KB in a scripted run). Compression is turned on for the WebSocket, which made that 10 KB; an AI's lines repeat less, so a real day will be bigger.
 
 ### 2. The viewer can show any moment
 

@@ -40,7 +40,7 @@
 - `createFeed(initialSpeed: Speed, initialHistory?: readonly LogEntry[], initialPast?: readonly PastMoment[])`, whose result gains `past(): readonly PastMoment[]`.
 - `openGame(saved: SavedGame, agents: Agents, past?: readonly PastMoment[]): Game`; `Game` gains `past(): readonly PastMoment[]`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Feed: two ticks, the first with an event, then `flush()`: `hello(...).past` equals both updates without their `type`, oldest first.
   - Feed: a moment at `START` is gone once an update at `START + 25 h` closes; one exactly 24 hours old stays.
   - Feed: given an `initialPast` at `START`, `hello` with a world at `START + 25 h` has an empty `past`.
@@ -48,11 +48,11 @@
   - Samples: `hello.past` equals the run's updates without their `type`.
   - Game: after two steps `hello().past` holds both, and a `setSpeed` adds none.
   - Game: the existing "saved halfway" test passes `first.past()` to `openGame`; `second.hello()` still equals `unbroken.hello()`.
-- [ ] **Step 2: Run them, see them fail** — `npx vitest run packages/agents/src/protocol packages/server/src/game.test.ts`
-- [ ] **Step 3: Implement.** The feed adds to `past` in `close()`, next to the history, and trims both in `keepRecent`.
-- [ ] **Step 4: Regenerate the samples** — `npm run protocol-samples`; only `hello.json` changes.
-- [ ] **Step 5: Run the tests of shared, sim, agents and server, and the typecheck.** All pass.
-- [ ] **Step 6: Commit** — "The server's hello carries the world at every step of the last game day"
+- [x] **Step 2: Run them, see them fail** — `npx vitest run packages/agents/src/protocol packages/server/src/game.test.ts`
+- [x] **Step 3: Implement.** The feed adds to `past` in `close()`, next to the history, and trims both in `keepRecent`.
+- [x] **Step 4: Regenerate the samples** — `npm run protocol-samples`; only `hello.json` changes.
+- [x] **Step 5: Run the tests of shared, sim, agents and server, and the typecheck.** All pass.
+- [x] **Step 6: Commit** — "The server's hello carries the world at every step of the last game day"
 
 ### Task 2: The day survives a restart
 
@@ -65,16 +65,16 @@
 - `pastFile(path: string, warn: (message: string) => void): PastStore`, with `load(until: EpochMs): readonly PastMoment[]` and `save(past: readonly PastMoment[]): void`. The file is `{ version: SAVE_VERSION, past }`: whatever changes the world's shape already bumps that version, and then the old snapshots are useless too.
 - `SERVER_SETTINGS.pastPath = "data/past-day.json"`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Loads exactly what it saved.
   - No file: empty, and no warning.
   - Not JSON, another version, or entries without a world: empty, with one warning that names the file and says the game carries on.
   - `load(until)` leaves out moments later than `until` and keeps one exactly at it.
   - A crash: a game and its past are saved, then one more step's past without the game's save. Opened again from both files, `hello().past` ends at the game's own time.
-- [ ] **Step 2: Run them, see them fail** — `npx vitest run packages/server/src/past-store.test.ts`
-- [ ] **Step 3: Implement the store, then wire `main.ts`.** Load with the game's time when carrying on; start empty when fresh. Save the past just before every save of the game: after each step, at the end, and for a new game once the port is taken.
-- [ ] **Step 4: Run the server's tests and the typecheck.** All pass, the save's fingerprint test unchanged.
-- [ ] **Step 5: Commit** — "Keep the last game day through a restart, in a file of its own"
+- [x] **Step 2: Run them, see them fail** — `npx vitest run packages/server/src/past-store.test.ts`
+- [x] **Step 3: Implement the store, then wire `main.ts`.** Load with the game's time when carrying on; start empty when fresh. Save the past just before every save of the game: after each step, at the end, and for a new game once the port is taken.
+- [x] **Step 4: Run the server's tests and the typecheck.** All pass, the save's fingerprint test unchanged.
+- [x] **Step 5: Commit** — "Keep the last game day through a restart, in a file of its own"
 
 ### Task 3: A light hello, the docs, and a real run
 
@@ -84,8 +84,8 @@
 
 **Interfaces:** `SERVER_SETTINGS.compressOverBytes = 1024`, used as `perMessageDeflate: { threshold }`.
 
-- [ ] **Step 1: Write the failing test** — a connected viewer's `socket.extensions` contains `permessage-deflate`, and a hello well over the threshold arrives whole.
-- [ ] **Step 2: Run it, see it fail; implement; run it again.** The test that a 100,000-character message cuts off only its sender still passes: the limit counts the unpacked size.
-- [ ] **Step 3: Run the real server**, scripted (free), from a copy of the code in the scratchpad so the author's `data/` is never touched: a full game day, then a restart, then `--new`. Check the number of moments, the size of the hello on the wire, and that a save from before this change loads.
-- [ ] **Step 4: Update the docs.**
-- [ ] **Step 5: Full tests and typecheck, then commit** — "Compress what viewers are sent, and document the last game day"
+- [x] **Step 1: Write the failing test** — a connected viewer's `socket.extensions` contains `permessage-deflate`, and a hello well over the threshold arrives whole.
+- [x] **Step 2: Run it, see it fail; implement; run it again.** The test that a 100,000-character message cuts off only its sender still passes: the limit counts the unpacked size.
+- [x] **Step 3: Run the real server**, scripted (free), in this worktree, whose `data/` is its own, so the author's is never touched: a full game day, then a restart, then `--new`. Check the number of moments, the size of the hello on the wire, and that a save from before this change loads.
+- [x] **Step 4: Update the docs.**
+- [x] **Step 5: Full tests and typecheck, then commit** — "Compress what viewers are sent, and document the last game day"

@@ -48,6 +48,14 @@
 - **Not checked:** no live run with the AI yet.
 - **Known:** her plan for the day can still say "post the video" until midnight. No phantom came from a plan in the saved runs, so it's left alone.
 
+## Looking back over the last day (2026-12-13, branch `look-back`)
+
+A slider to go back over the last 24 game hours; the page opens on now. Design: `plans/2026-12-12-look-back-design.md`. Three parts:
+
+- [x] **1. The server remembers the day** (waiting for review): it keeps the world at every step, sends it to each viewer who connects, and keeps it through a restart. The page doesn't use it yet, so nothing looks different. It only goes back to when this server first runs.
+- [ ] **2. The viewer can show any moment.** Waits for `viewer-need-graphs` to be merged: both change the same files. The server's `past` can also fill the need graphs of a live page, which start empty today.
+- [ ] **3. The slider.**
+
 ## Current step
 
 **Steps 1 to 8 are done.** Next is your call: the balance findings and the prompt suggestions above. After that the roadmap (`design/roadmap.md`) has the 3D apartment and website (the viewer session's work), then visitor interaction and launch; saving moves to Postgres before going public. The viewer's live connection to the server is reviewed and merged too: to watch, run the server and open the viewer (see the Frontend section).

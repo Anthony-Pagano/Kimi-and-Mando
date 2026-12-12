@@ -63,6 +63,7 @@ function everyScene(): Scene[] {
     const phone = clip === "phoneUp" ? postContent.phone : clip === "phoneClose" ? checkFollowerStats.phone : undefined;
     if (!phone) continue;
     for (const news of ["cheer", "slump"] as const) found.set(`${news} ${spot} ${clip}`, { spot, clip: news, holds: [phone] });
+    found.set(`lost ${spot}`, { spot, clip: "slump", holds: [VISUALS.popReactions.lost.phone!] });
   }
   // Holding up what he found, at each place he searches.
   for (const spot of ["searchBedroom", "searchKitchen", "searchLiving"] as const) {

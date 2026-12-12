@@ -126,6 +126,29 @@ describe("the furniture's reactions", () => {
     expect(out()).toEqual([]);
   });
 
+  it("stand the open cup on the counter, beside the stove, with its lid peeled back behind it", () => {
+    settleOn({ stoveNoodles: 1 });
+    apartment.group.updateMatrixWorld(true);
+    const boxOf = (object: Object3D): Box3 => new Box3().setFromObject(object, true);
+    const [cup, , , lid, ...more] = piece("stove.openCup").children;
+    expect(more).toEqual([]);
+    const top = apartment.furniture.counter!.children.map(boxOf).reduce((a, b) => (b.max.x - b.min.x > a.max.x - a.min.x ? b : a));
+    const stands = boxOf(cup!);
+    expect(Math.abs(stands.min.y - top.max.y)).toBeLessThan(0.005);
+    for (const axis of ["x", "z"] as const) {
+      expect(stands.min[axis], axis).toBeGreaterThan(top.min[axis]);
+      expect(stands.max[axis], axis).toBeLessThan(top.max[axis]);
+    }
+    // Clear of the stove itself, its first part.
+    expect(stands.intersectsBox(boxOf(apartment.furniture.stove!.children[0]!))).toBe(false);
+    // As wide as the cup, up above its rim, and on the side away from the audience.
+    const peeled = boxOf(lid!);
+    expect(peeled.max.x - peeled.min.x).toBeGreaterThan((stands.max.x - stands.min.x) * 0.9);
+    expect(peeled.max.y).toBeGreaterThan(stands.max.y + 0.1);
+    expect(peeled.min.y).toBeLessThan(stands.max.y + 0.01);
+    expect((peeled.min.z + peeled.max.z) / 2).toBeLessThan((stands.min.z + stands.max.z) / 2);
+  });
+
   it("pile up a growing piece by their amount, at least one as soon as it's on", () => {
     const plates = piece("sink.cleanPlates");
     const shown = (): number => (plates.visible ? plates.children.filter((each) => each.visible).length : 0);

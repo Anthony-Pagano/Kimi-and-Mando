@@ -725,12 +725,13 @@ describe("the director", () => {
     });
 
     /** Every kind of news, and what he should do about it. */
+    const LOST = checked(-4);
     const NEWS: readonly [LogEntry, ClipName | null][] = [
       [posted("viral"), "cheer"],
       [posted("decent"), "cheer"],
       [posted("flop"), "slump"],
       [checked(4), "cheer"],
-      [checked(-4), "slump"],
+      [LOST, "slump"],
       [checked(0), null],
     ];
 
@@ -746,10 +747,32 @@ describe("the director", () => {
         run(director, staysFor(entry) - 0.1);
         expect(floorPointOf(director), name).toEqual(from);
         expect(director.mandoClip, name).toBe(reaction ?? "phoneUp");
-        expect(visibleProps(director), name).toEqual(["phonePost@gripRight"]);
+        // Lost followers are a chart, whatever he had on his phone before.
+        expect(visibleProps(director), name).toEqual([entry === LOST ? "phoneChart@gripRight" : "phonePost@gripRight"]);
         run(director, 1);
         expect(director.mandoClip, name).toBe("walk");
         expect(floorPointOf(director), name).not.toEqual(from);
+      }
+    });
+
+    it("has a falling chart on his phone only once the news is that he lost followers, and until he goes on", () => {
+      /** Which charts show on the phone in his claws. */
+      const charts = (): string[] => {
+        const seen: string[] = [];
+        director.mando.root.traverseVisible((each) => {
+          if (each.name === "rising" || each.name === "falling") seen.push(each.name);
+        });
+        return seen;
+      };
+      for (const [gained, shown] of [[-4, "falling"], [0, "rising"], [4, "rising"]] as const) {
+        director = createDirector(createApartment(VISUALS), VISUALS);
+        director.apply(update("livingArea", "checkFollowerStats"));
+        run(director, 3, () => expect(charts(), `${gained}`).toEqual(["rising"]));
+        director.apply(withLog(update("livingArea", "checkFollowerStats"), [checked(gained)]));
+        run(director, staysFor(checked(gained)) - 0.1, () => expect(charts(), `${gained}`).toEqual([shown]));
+        // Still at it after that, he looks at his numbers as before.
+        run(director, 1);
+        expect(charts(), `${gained}`).toEqual(["rising"]);
       }
     });
 

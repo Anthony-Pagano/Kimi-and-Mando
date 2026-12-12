@@ -305,6 +305,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Instant noodles have their own pot, and the open cup stands beside the ring.
   - After a second test (35 of 37): posting a video is a swipe that sends Kimi's video card off his screen, and a bar that fills while he waits.
   - He answers the line he hears, and the closer view goes past a room he only cuts the corner of.
+  - When he has lost followers, the chart on his phone turns red and falls.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

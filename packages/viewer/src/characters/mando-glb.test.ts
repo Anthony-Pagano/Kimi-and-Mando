@@ -391,7 +391,7 @@ describe("what his clips do", () => {
     const parts: Mesh[] = [];
     for (const name of GRIPS) {
       const found = model.pieces[name]!.children.find((each) => each.name === `prop:${prop}` && each.visible);
-      found?.traverse((part) => part instanceof Mesh && parts.push(part));
+      found?.traverseVisible((part) => part instanceof Mesh && parts.push(part));
     }
     expect(parts.length, prop).toBeGreaterThan(0);
     return parts;
@@ -658,15 +658,16 @@ describe("what his clips do", () => {
     }
   });
 
+  /** How much a thing's front (towards +z) faces the audience, as they are to him on the couch, 59 degrees round to his right and 30 up: 1 straight at them, 0 side on, below 0 turned away. */
+  const facesAudience = (part: Mesh): number => new Vector3(0, 0, 1).transformDirection(part.matrixWorld).dot(new Vector3(-0.742, 0.5, 0.446));
+
   it("counts along the bars on his phone, one after another, its screen turned up and to his right, where the audience is", () => {
     const phone = looks.checkFollowerStats.phone!;
     /** Where his claws are along the chart, from its left end to its right, each time they touch it. */
     const along = [0.3, 0.8, 1.3, 1.8].map((seconds) => {
       act("phoneClose", seconds, [phone]);
       const [, screen, ...bars] = partsOf("phoneChart");
-      const faces = new Vector3(0, 0, 1).transformDirection(screen!.matrixWorld);
-      // Towards the audience, as they are to him on the couch: 59 degrees round to his right and 30 up.
-      expect(faces.dot(new Vector3(-0.742, 0.5, 0.446)), `at ${seconds}`).toBeGreaterThan(0.7);
+      expect(facesAudience(screen!), `at ${seconds}`).toBeGreaterThan(0.7);
       expect(gapTo(claw("Left"), bars), `at ${seconds}`).toBeLessThan(0.08);
       return screen!.worldToLocal(claw("Left")).x;
     });
@@ -698,7 +699,7 @@ describe("what his clips do", () => {
     }
   });
 
-  it("makes his call with the phone flat against his head, touching it but never cutting in, and the menu where he can read it", () => {
+  it("makes his call with the phone flat against his head, touching it but never cutting in, and the menu where he and the audience can read it", () => {
     const { phone, holds } = looks.orderTakeout.phases![0]!;
     for (const seconds of through("phoneCall", 8)) {
       act("phoneCall", seconds, [...holds!, phone!]);
@@ -721,6 +722,9 @@ describe("what his clips do", () => {
       // Near enough to read, and not on his nose.
       expect(gapTo(mouth(), partsOf("menu")), `at ${seconds}`).toBeGreaterThan(0.1);
       expect(gapTo(mouth(), partsOf("menu")), `at ${seconds}`).toBeLessThan(0.4);
+      // Its two halves, its first part and its fifth.
+      const [leftHalf, , , , rightHalf] = partsOf("menu");
+      for (const half of [leftHalf!, rightHalf!]) expect(facesAudience(half), `at ${seconds}`).toBeGreaterThan(0.6);
     }
   });
 

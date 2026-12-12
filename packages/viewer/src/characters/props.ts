@@ -131,6 +131,7 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
         const prop = built.get(`${hold.prop}@${GRIP_FOR[hold.hand]}`)!;
         prop.visible = true;
         for (const material of glowing.get(prop)!) material.emissive.set(hold.glow ?? "#000000");
+        if (hold.shows) for (const chart of ["rising", "falling"] as const) prop.getObjectByName(chart)!.visible = chart === hold.shows;
         const [x, y, z] = hold.turn ?? AT_GRIP;
         const turn = new Quaternion().setFromEuler(new Euler(degrees(x), degrees(y), degrees(z)));
         // Still there, only held another way: it keeps its size.

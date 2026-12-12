@@ -2,7 +2,7 @@
 
 import { AnimationMixer, Box3, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
-import { PROP_NAMES, VISUALS } from "../config/visuals";
+import { PROP_NAMES, VISUALS, type PropHold } from "../config/visuals";
 import { placeholderMando } from "./load-mando";
 import { createHeldProps, createRoomProps, GRIPS } from "./props";
 
@@ -115,6 +115,40 @@ describe("props", () => {
     // Cheering at the news, it has long been sent.
     at(0.2, "cheer");
     expect([card.visible, fill.scale.x]).toEqual([false, 1]);
+  });
+
+  it("shows his followers as green bars going up, or as red ones going down, on the same phone", () => {
+    const mando = placeholderMando(VISUALS);
+    const held = createHeldProps(mando, VISUALS);
+    /** The bars showing, from left to right: how tall, and what colour. */
+    const bars = (hold: PropHold): { heights: number[]; red: boolean[] } => {
+      held.show([hold]);
+      const found: { x: number; height: number; red: boolean }[] = [];
+      const prop = mando.pieces.gripRight!.getObjectByName("prop:phoneChart")!;
+      prop.traverseVisible((each) => {
+        if (!(each instanceof Mesh) || each.parent!.parent === prop) return;
+        each.geometry.computeBoundingBox();
+        found.push({ x: each.position.x, height: each.geometry.boundingBox!.getSize(new Vector3()).y, red: each.material.color.r > each.material.color.g });
+      });
+      found.sort((a, b) => a.x - b.x);
+      return { heights: found.map(({ height }) => height), red: found.map(({ red }) => red) };
+    };
+    const rising = bars(VISUALS.characters.mando.looks.checkFollowerStats.phone!);
+    const falling = bars(VISUALS.popReactions.lost.phone!);
+    for (const { heights } of [rising, falling]) {
+      expect(heights).toHaveLength(4);
+      // No two bars look the same height.
+      const sorted = [...heights].sort((a, b) => a - b);
+      for (const bar of [1, 2, 3]) expect(sorted[bar]! - sorted[bar - 1]!).toBeGreaterThan(0.01);
+    }
+    expect(rising.red).toEqual([false, false, false, false]);
+    expect(falling.red).toEqual([true, true, true, true]);
+    // Up from first to last by a lot, or down at every bar.
+    expect(rising.heights[3]).toBe(Math.max(...rising.heights));
+    expect(rising.heights[0]).toBe(Math.min(...rising.heights));
+    for (const bar of [1, 2, 3]) expect(falling.heights[bar]).toBeLessThan(falling.heights[bar - 1]!);
+    // And green again the next time he looks.
+    expect(bars(VISUALS.characters.mando.looks.checkFollowerStats.phone!).red).toEqual([false, false, false, false]);
   });
 
   it("builds props from rounded parts", () => {

@@ -107,6 +107,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let kept: { readonly news: News; readonly until: number } | null = null;
   /** What he does about it meanwhile: a cheer, a slump, or (null) he just looks. */
   let reaction: ClipName | null = null;
+  /** What he holds meanwhile in place of his phone as it was, if the news changes what's on it. */
+  let newsOnPhone: PropHold | null = null;
   /** What he has just found, since when he's been holding it up, and how. */
   let found: { readonly caughtKimi: boolean; readonly since: number; readonly hold: PropHold } | null = null;
   /** How he should look now: where, what he plays, what he holds. */
@@ -196,6 +198,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     kept = null;
     watchingUntil = -Infinity;
     reaction = null;
+    newsOnPhone = null;
     found = null;
     now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals);
     const action = actionNow();
@@ -230,8 +233,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     }
     // What came of his video bursts from his phone.
     for (const pop of pops) particles.burst(visuals.eventPops[pop]);
-    const { clip, seconds } = visuals.popReactions[pops.at(-1)!];
+    const { clip, seconds, phone } = visuals.popReactions[pops.at(-1)!];
     watchingUntil = elapsed + seconds;
+    newsOnPhone = phone ?? null;
     // Both his reactions are made for sitting.
     reaction = moves.pose === "sit" ? clip : null;
   }
@@ -313,7 +317,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // Turning on the spot he steps round, unless his arms are full: then he shuffles round with them.
     const stepClip = doing === "turning" && walkClip === "walk" ? "turnStep" : walkClip;
     mandoAnimator.play(clipFor(atIt ? (reaction ?? look.clip) : doing === "waiting" ? look.viaClip : null, pose, onFoot(), stepClip, visuals));
-    held.show(atIt && found ? [found.hold] : atIt ? look.holds : laden ? look.fromStop : look.walkHolds);
+    const holds = newsOnPhone ? look.holds.map((hold) => (hold.hand === newsOnPhone!.hand ? newsOnPhone! : hold)) : look.holds;
+    held.show(atIt && found ? [found.hold] : atIt ? holds : laden ? look.fromStop : look.walkHolds);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.

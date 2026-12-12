@@ -1404,21 +1404,6 @@ const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   lost: ["popPuff"],
 };
 
-/**
- * What he does about it, if he's sitting there with his phone in his hand,
- * and how many seconds he stays for it before he goes on (only the picture
- * waits). A clip gets its full length, so he's back as he was by the end.
- * With none he just looks: nobody new is nothing to cheer or slump about.
- */
-const POP_REACTIONS: Readonly<Record<EventPopName, { readonly clip: ClipName | null; readonly seconds: number }>> = {
-  viral: { clip: "cheer", seconds: 1.6 },
-  decent: { clip: "cheer", seconds: 1.6 },
-  flop: { clip: "slump", seconds: 3 },
-  gained: { clip: "cheer", seconds: 1.6 },
-  noGain: { clip: null, seconds: 1.6 },
-  lost: { clip: "slump", seconds: 3 },
-};
-
 /** The moving pictures a screen can show. */
 export const PICTURE_NAMES = ["show", "game"] as const;
 export type PictureName = (typeof PICTURE_NAMES)[number];
@@ -2418,6 +2403,8 @@ export interface PropHold {
   readonly glow?: string;
   /** The card on its screen (its piece "card") slides up and off, and the bar behind it ("fill") fills up, at these moments of his clip. */
   readonly sends?: Sending;
+  /** Which of the two charts is on its screen (its pieces "rising" and "falling"), if it has them. */
+  readonly shows?: "rising" | "falling";
 }
 
 /** What can change within a look: the clip, what he holds, how he holds his phone, and what the room does. */
@@ -2584,6 +2571,10 @@ const playSign = (size: number): Part[] =>
     [0.025, 0, 0.02, 0],
   ].map(([x, y, length, turn]): Part => ({ shape: "capsule", radius: 0.02 * size, length: length! * size, at: [x! * size, y! * size, 0], turn: [0, 0, turn!], color: GADGET }));
 
+/** The bars of the chart on his phone, from left to right, all standing on one line. */
+const chartBars = (heights: readonly number[], color: string): Part[] =>
+  heights.map((height, bar) => ({ shape: "box", size: [0.04, height, 0.016], round: 0.006, at: [-0.081 + bar * 0.054, -0.064 + height / 2, 0.014], color }));
+
 /**
  * The shapes of the things he holds, each around the point it's held by (the
  * grip: x to his left, y up, z forward, as he stands at rest). All are
@@ -2708,22 +2699,20 @@ const PROPS = {
     ],
   },
   phoneChart: {
-    // His phone on its side, showing his follower numbers: chunky green bars
-    // on a bright screen. The one thing on his phone the audience can read,
-    // so it's a size bigger than his phone is otherwise. Its screen is its
-    // front here (towards +z), not its back.
+    // His phone on its side, showing his follower numbers: chunky bars on a
+    // bright screen, green and going up, or red and going down (his hold says
+    // which, `shows`). The audience has to read it, so it's a size bigger
+    // than his phone is otherwise. Its screen is its front here (towards +z),
+    // not its back.
     name: "phoneChart",
     pivot: [0, 0, 0],
     parts: [
       { shape: "box", size: [0.27, 0.18, 0.02], round: 0.01, at: [0, 0, 0], color: GADGET },
       { shape: "box", size: [0.245, 0.155, 0.01], round: 0.004, at: [0, 0, 0.008], color: "#E9F7EC", glow: "#FFFFFF" },
-      ...[0.045, 0.08, 0.06, 0.125].map((height, bar): Part => ({
-        shape: "box",
-        size: [0.04, height, 0.016],
-        round: 0.006,
-        at: [-0.081 + bar * 0.054, -0.064 + height / 2, 0.014],
-        color: "#1E9E52",
-      })),
+    ],
+    children: [
+      { name: "rising", pivot: [0, 0, 0], parts: chartBars([0.045, 0.08, 0.06, 0.125], "#1E9E52") },
+      { name: "falling", pivot: [0, 0, 0], parts: chartBars([0.125, 0.085, 0.06, 0.03], "#D8392B") },
     ],
   },
   phonePost: {
@@ -2923,7 +2912,7 @@ const AT_HIS_EAR: HoldWay = { at: [0.014, 0.052, -0.017], turn: [55, -65, 70] };
 /** The menu in his left claws: open towards his face, and leaning over to his right so the audience sees what's on it. */
 const MENU_IN_HAND: HoldWay = { at: [-0.07, 0.08, 0.03], turn: [-74, -25, -56] };
 /** The colour his phone's screen shines for what he's doing on it, so each is told apart from afar. */
-const PHONE_GLOW = { scroll: "#6FC3F2", post: "#C9D8EE", stats: "#CFEFD8" };
+const PHONE_GLOW = { scroll: "#6FC3F2", post: "#C9D8EE", stats: "#CFEFD8", lost: "#F3CFCB" };
 
 /** When the video leaves his screen: with the swipe of his left claws in `phoneUp`. */
 const SENDS: Sending = { clip: "phoneUp", away: [1.8, 2.5], fills: [2.5, 4.2], back: [4.5, 4.8], screen: 0.1225, card: 0.08 };
@@ -2931,7 +2920,25 @@ const SENDS: Sending = { clip: "phoneUp", away: [1.8, 2.5], fills: [2.5, 4.2], b
 const POST_IN_HAND: PropHold = right("phonePost", { at: [0.111, 0.075, -0.066], turn: [-74, -25, -56], glow: PHONE_GLOW.post, sends: SENDS });
 
 /** His follower numbers, held low: the screen faces up to him and over to his right, where the audience is. */
-const CHART_IN_HAND: PropHold = right("phoneChart", { at: [0.07, 0.06, 0.05], turn: [-74, -25, -56], glow: PHONE_GLOW.stats });
+const CHART_IN_HAND: PropHold = right("phoneChart", { at: [0.07, 0.06, 0.05], turn: [-74, -25, -56], glow: PHONE_GLOW.stats, shows: "rising" });
+/** The same phone when he has lost followers: red bars going down. */
+const FALLING_CHART: PropHold = { ...CHART_IN_HAND, glow: PHONE_GLOW.lost, shows: "falling" };
+
+/**
+ * What he does when his followers answer, if he's sitting there with his phone in his hand,
+ * and how many seconds he stays for it before he goes on (only the picture
+ * waits). A clip gets its full length, so he's back as he was by the end.
+ * With none he just looks: nobody new is nothing to cheer or slump about.
+ * `phone` is what he holds meanwhile in place of his phone as it was; left out: it stays as it was.
+ */
+const POP_REACTIONS: Readonly<Record<EventPopName, { readonly clip: ClipName | null; readonly seconds: number; readonly phone?: PropHold }>> = {
+  viral: { clip: "cheer", seconds: 1.6 },
+  decent: { clip: "cheer", seconds: 1.6 },
+  flop: { clip: "slump", seconds: 3 },
+  gained: { clip: "cheer", seconds: 1.6 },
+  noGain: { clip: null, seconds: 1.6 },
+  lost: { clip: "slump", seconds: 3, phone: FALLING_CHART },
+};
 
 /** Found: held up in his right claws, the screen or the buttons towards the audience (from where he searches the living area). */
 const FOUND_PHONE: PropHold = right("phone", { at: [-0.02, 0.09, 0.02], turn: [128, 53, -135], glow: PHONE_GLOW.scroll });

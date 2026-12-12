@@ -136,12 +136,14 @@ describe("his gags while he's busy", () => {
         const thing = buildThing(what, parts, VISUALS);
         set.add(thing);
         const isBox = gag.during === "movingOut" && what === "box";
+        // The whole rug lies where the real one does, which is out of sight until the gag is over.
+        const isRug = name === "rugSweep" && what === "rug";
         for (const seconds of isBox ? [0, gag.seconds] : [gag.seconds]) {
           pose(gag.clip, seconds);
           set.updateMatrixWorld(true);
           mover.look();
           mover.put(thing, keys, seconds);
-          expect(thing.visible, `${what} in ${name} at ${seconds} s`).toBe(isBox);
+          expect(thing.visible, `${what} in ${name} at ${seconds} s`).toBe(isBox || isRug);
           if (!isBox) continue;
           set.updateMatrixWorld(true);
           const { at, turn } = heldAt(usual(gag).holds);

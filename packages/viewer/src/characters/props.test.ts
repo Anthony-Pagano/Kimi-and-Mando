@@ -117,6 +117,20 @@ describe("props", () => {
     expect([card.visible, fill.scale.x]).toEqual([false, 1]);
   });
 
+  it("stops the bar short in his gags, where nothing has been posted yet", () => {
+    const mando = placeholderMando(VISUALS);
+    const held = createHeldProps(mando, VISUALS);
+    for (const name of ["postPress", "holdsBreath"] as const) {
+      const gag = VISUALS.gags.mandoHome[name]!;
+      const hold = gag.holds!.find(({ sends }) => sends)!;
+      held.show([hold], true);
+      held.update(0, { playing: gag.clip, seconds: hold.sends!.fills[1] });
+      const fill = mando.pieces.gripRight!.getObjectByName("prop:phonePost")!.getObjectByName("fill")!;
+      expect(fill.scale.x, name).toBeGreaterThan(0.3);
+      expect(fill.scale.x, name).toBeLessThan(0.9);
+    }
+  });
+
   it("shows his followers as green bars going up, or as red ones going down, on the same phone", () => {
     const mando = placeholderMando(VISUALS);
     const held = createHeldProps(mando, VISUALS);

@@ -31,7 +31,7 @@ const SMALLEST = 1e-3;
  * the part of the card still on the screen is there, so it's drawn flatter at
  * the edge.
  */
-function showSending(phone: Object3D, { away, fills, back, screen, card: half }: Sending, seconds: number | null): void {
+function showSending(phone: Object3D, { away, fills, fillsTo = 1, back, screen, card: half }: Sending, seconds: number | null): void {
   const [card, fill] = [phone.getObjectByName("card")!, phone.getObjectByName("fill")!];
   const coming = seconds === null ? 0 : through(back, seconds);
   const middle = coming > 0 ? 0 : (seconds === null ? 1 : through(away, seconds)) * (screen + half);
@@ -39,7 +39,7 @@ function showSending(phone: Object3D, { away, fills, back, screen, card: half }:
   card.visible = top - bottom > SMALLEST;
   card.position.y = (bottom + top) / 2;
   card.scale.set(coming > 0 ? coming : 1, coming > 0 ? coming : Math.max(SMALLEST, (top - bottom) / (2 * half)), 1);
-  fill.scale.x = Math.max(SMALLEST, seconds === null ? 1 : through(fills, seconds));
+  fill.scale.x = Math.max(SMALLEST, fillsTo * (seconds === null ? 1 : through(fills, seconds)));
 }
 
 /** No distance from the grip, and no turn: how a thing is held if its hold says nothing else. */

@@ -651,18 +651,24 @@ const MESS: readonly MessHeap[] = [
 /** The neon sign: how wide and tall it is, where its middle is along the wall, and how high up from the floor. The window's sill starts at 1.8. */
 const NEON_SIGN = { size: [2.36, 0.88] as readonly [width: number, height: number], x: 0.48, up: 1.4 };
 
+/** The rug's colours: its edge, its middle, and a darker one for the side nobody is meant to see. */
+const RUG = { edge: "#E8A48C", middle: "#F8DDD0", under: "#DB9583" };
+/** The rug: a dark edge all round, and a band across each end. */
+const WHOLE_RUG: readonly Part[] = [
+  { shape: "box", size: [3, 0.026, 2], round: 0.013, corner: 0.3, at: [0, 0.013, 0], color: RUG.edge },
+  { shape: "box", size: [2.8, 0.03, 1.8], round: 0.01, corner: 0.22, at: [0, 0.015, 0], color: RUG.middle },
+  ...[-1.12, 1.12].map((x): Part => ({ shape: "box", size: [0.12, 0.008, 1.8], round: 0.004, at: [x, 0.027, 0], color: RUG.edge })),
+];
+
 const FURNITURE: readonly FurnitureSpec[] = [
   // --- Living area -------------------------------------------------------
   {
     name: "rug",
     room: "livingArea",
     at: [1.5, 1.7],
-    // A dark edge all round, and a band across each end.
-    parts: [
-      { shape: "box", size: [3, 0.026, 2], round: 0.013, corner: 0.3, at: [0, 0.013, 0], color: "#E8A48C" },
-      { shape: "box", size: [2.8, 0.03, 1.8], round: 0.01, corner: 0.22, at: [0, 0.015, 0], color: "#F8DDD0" },
-      ...[-1.12, 1.12].map((x): Part => ({ shape: "box", size: [0.12, 0.008, 1.8], round: 0.004, at: [x, 0.027, 0], color: "#E8A48C" })),
-    ],
+    parts: [],
+    // A piece of its own, so that the gag where he lifts a corner can put one without that corner in its place.
+    pieces: [{ name: "whole", pivot: [0, 0, 0], parts: WHOLE_RUG, on: "always" }],
   },
   {
     // Its back against the low wall to the bathroom, facing across the room (+x): he sits side-on to the camera, never with his back to it.
@@ -2543,7 +2549,6 @@ export const CLIP_NAMES = [
   "plateMirror",
   "lastBubble",
   "forkPlane",
-  "deepRespect",
   "inTheLight",
   "cantChoose",
   "whereIsIt",
@@ -2567,7 +2572,6 @@ export const CLIP_NAMES = [
   "blanketFoot",
   "pillowHug",
   "postPress",
-  "postBar",
   "statsPeek",
   "statsCount",
   // In the cloud while he's out shopping (blender/gag_clips_shopping.py).
@@ -2629,7 +2633,6 @@ export const CLIP_NAMES = [
   "sitsOnPhone",
   "armsLength",
   "wipesScreen",
-  "refreshes",
 ] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 
@@ -2802,7 +2805,6 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   plateMirror: DRAWN_STAND_INS.talk,
   lastBubble: DRAWN_STAND_INS.talk,
   forkPlane: DRAWN_STAND_INS.eat,
-  deepRespect: DRAWN_STAND_INS.eat,
   inTheLight: DRAWN_STAND_INS.talk,
   cantChoose: DRAWN_STAND_INS.eat,
   whereIsIt: DRAWN_STAND_INS.eat,
@@ -2826,7 +2828,6 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   blanketFoot: DRAWN_STAND_INS.lieDown,
   pillowHug: DRAWN_STAND_INS.lieDown,
   postPress: DRAWN_STAND_INS.sitPhone,
-  postBar: DRAWN_STAND_INS.sitPhone,
   statsPeek: DRAWN_STAND_INS.sitPhone,
   statsCount: DRAWN_STAND_INS.sitPhone,
   pushTrolley: DRAWN_STAND_INS.talk,
@@ -2886,7 +2887,6 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   sitsOnPhone: DRAWN_STAND_INS.sitPhone,
   armsLength: DRAWN_STAND_INS.sitPhone,
   wipesScreen: DRAWN_STAND_INS.sitPhone,
-  refreshes: DRAWN_STAND_INS.sitPhone,
 };
 
 /**
@@ -4499,6 +4499,8 @@ export interface Sending {
   readonly clip: ClipName;
   readonly away: readonly [from: number, to: number];
   readonly fills: readonly [from: number, to: number];
+  /** How much of the bar that is; left out: all of it. Less in a gag, where nothing has been posted yet. */
+  readonly fillsTo?: number;
   readonly back: readonly [from: number, to: number];
   readonly screen: number;
   readonly card: number;
@@ -8233,10 +8235,10 @@ const CHART_PHONE: readonly Part[] = [...PROPS.phoneChart.parts.map((part) => ("
 /** Where that phone is in his claws as the gag begins: just as `CHART_IN_HAND` has it (a gag's things turn about the axes in another order, so the numbers differ). */
 const CHART_HELD: CloudKey = { at: 0, on: "right", to: [0.07, 0.06, 0.05], turn: [-42, -40, -49] };
 /** A gag with his phone on his knees, at each place where he sits with it: how high his knees are goes by the seat, and a thing is measured from the floor. On the couch it has the plain name, elsewhere the place after it. */
-function onEachSeat(name: string, gag: (knees: Omit<CloudKey, "at">) => MandoGag): Record<string, MandoGag> {
+function onEachSeat(name: string, gag: (knees: Omit<CloudKey, "at">) => MandoGag, not?: "kitchenStool"): Record<string, MandoGag> {
   const seats = { couch: "", bedEdge: "OnBed", kitchenStool: "OnStool", toilet: "OnToilet" } as const;
   return Object.fromEntries(
-    (Object.keys(seats) as (keyof typeof seats)[]).map((spot) => [name + seats[spot], { ...gag({ on: "set", to: [-0.03, SPOTS[spot].seat + 0.24, 0.31], turn: [-78, 0, -20] }), spots: [spot] }]),
+    (Object.keys(seats) as (keyof typeof seats)[]).filter((spot) => spot !== not).map((spot) => [name + seats[spot], { ...gag({ on: "set", to: [-0.03, SPOTS[spot].seat + 0.24, 0.31], turn: [-78, 0, -20] }), spots: [spot] }]),
   );
 }
 
@@ -8255,6 +8257,9 @@ const blanketTo = (at: number, far: number, { up = 0, tall = 1, tip = 0, by }: {
 });
 /** His pillow in its place, measured the same way. */
 const PILLOW_LIES: Vec3 = [PILLOW.pivot[0], PILLOW.pivot[1], PILLOW.pivot[2] - BED_BEHIND];
+
+/** The same with its near end up in the air by this many degrees, and its other end where it lies on the bed. */
+const flapped = (at: number, far: number, tip: number, tall: number, by?: CloudKey["by"]): CloudKey => blanketTo(at, far, { up: BLANKET_FOOT * far * Math.sin(degrees(tip)), tall, tip, ...(by && { by }) });
 
 /** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */
 const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
@@ -8340,12 +8345,12 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
           // Down in a heap over his feet.
           blanketTo(2.6, 0.3, { tall: 1.1 }),
           blanketTo(6.15, 0.3, { tall: 1.1 }),
-          // Up it goes on his foot, and down over him.
-          blanketTo(6.5, 0.62, { up: 0.42, tall: 0.7, tip: 14, by: "up" }),
-          blanketTo(6.85, 1, { up: 0.52, tall: 0.6, tip: 6 }),
-          blanketTo(7.25, 1, { by: "down" }),
-          blanketTo(7.4, 1, { tall: 1.06, by: "up" }),
-          blanketTo(7.6, 1),
+          // Up flies its near end on his foot, and down over him. The other end stays on the bed.
+          flapped(6.32, 0.55, 17, 1.25, "up"),
+          flapped(6.5, 0.92, 13, 1.15),
+          blanketTo(6.75, 1, { by: "down" }),
+          blanketTo(6.9, 1, { tall: 1.1, by: "up" }),
+          blanketTo(7.1, 1),
           // With his breath.
           blanketTo(8.5, 1, { tall: 1.12 }),
           blanketTo(10, 1),
@@ -8386,16 +8391,7 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
     seconds: 6.3,
     clip: "postPress",
     faces: [{ at: 0.7, face: "guilty" }, { at: 2.25, face: "asleep" }, { at: 3.45, face: "oneEye" }, { at: 4.2, face: "bored" }],
-    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "postPress", away: [2.62, 3.3], fills: [3.3, 4.9], back: [5.9, 6.2] } }],
-  },
-  // He watches the bar fill and leans forward with it, until he's off the couch and up on his toes. Only there: his feet have to reach the floor.
-  postBar: {
-    during: "postContent",
-    spots: ["couch"],
-    seconds: 7.1,
-    clip: "postBar",
-    faces: [{ at: 3.9, face: "excited" }, { at: 5.6, face: "guilty" }, { at: 6.3, face: "bored" }],
-    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "postBar", away: [0.85, 1.4], fills: [1.5, 4.95], back: [6.5, 6.8] } }],
+    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "postPress", away: [2.62, 3.3], fills: [3.3, 4.9], fillsTo: 0.6, back: [5.9, 6.2] } }],
   },
   // --- Checking his followers ---
   // He puts the phone on his knees and looks at it through his claws, one eye at a time.
@@ -8415,7 +8411,8 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
     face: "bored",
     holds: [],
     things: { phone: { parts: CHART_PHONE, keys: [CHART_HELD, { ...CHART_HELD, at: 0.2 }, { at: 0.5, ...knees }, { at: 6.22, ...knees }, { ...CHART_HELD, at: 6.7 }] } },
-  })),
+    // Not at the table: up there his feet would go through it.
+  }), "kitchenStool"),
 };
 // --- His gags in the kitchen, and while he talks or searches ---
 // The clips are in blender/gag_clips_kitchen.py. Every `at` below is a moment
@@ -8503,21 +8500,23 @@ const noodleOf = (long: number): Vec3 => [1, long, 1];
 
 /** His phone at his right ear, turned the way the things in a gag are: in his claws, and pinched there by his head alone. */
 const PHONE_AT_EAR = { on: "right", to: vec3(0.014, 0.052, -0.017), turn: vec3(-13, -81, 23) } as const;
-const PHONE_ON_SHOULDER = { on: "head", to: vec3(-0.26, 0.23, 0.09), turn: vec3(-23, -71, 12) } as const;
+const PHONE_ON_SHOULDER = { on: "head", to: vec3(-0.235, 0.19, 0.08), turn: vec3(-23, -71, 12) } as const;
 const PHONE_BEFORE_HIM = { on: "right", to: vec3(0.02, 0.06, 0.02), turn: vec3(25, -20, 0) } as const;
 const PHONE_IN_POCKET = { on: "right", to: vec3(0.03, -0.02, 0), turn: vec3(0, -90, 0) } as const;
 
 /** A note he whistles: out of his mouth and up, at a second of the gag. */
-const WHISTLE: Part[] = [
-  { shape: "sphere", radius: 0.034, stretch: [1.25, 0.9, 0.8], at: [0, 0, 0], color: "#2B2233" },
-  { shape: "capsule", radius: 0.009, length: 0.12, at: [0.034, 0.06, 0], color: "#2B2233" },
-  { shape: "capsule", radius: 0.011, length: 0.05, at: [0.054, 0.108, 0], turn: [0, 0, 55], color: "#2B2233" },
+const whistle = (color: string): Part[] => [
+  { shape: "sphere", radius: 0.042, stretch: [1.25, 0.9, 0.8], at: [0, 0, 0], color },
+  { shape: "capsule", radius: 0.012, length: 0.14, at: [0.04, 0.075, 0], color },
+  { shape: "capsule", radius: 0.015, length: 0.055, at: [0.062, 0.135, 0], turn: [0, 0, 55], color },
 ];
+/** The notes he whistles in one gag, each at its moment and off to its own side of his head, in the colours of those he sings in the shower. */
+const tune = (notes: readonly (readonly [at: number, side: number])[]): NonNullable<MandoGag["things"]> => Object.fromEntries(notes.map(([at, side], index) => [`note${index}`, { parts: whistle(["#F2C14E", "#4FA7A0", "#F29CB7"][index % 3]!), keys: whistled(at, side) }]));
 const whistled = (at: number, side: number): CloudKey[] => [
   { at, on: "head", to: [0, 0.11, 0.28], size: [0.2, 0.2, 0.2], by: "jump" },
-  { at: at + 0.35, on: "head", to: [side * 0.08, 0.24, 0.42], turn: [0, 0, -12], size: [1, 1, 1], by: "up" },
-  { at: at + 0.8, on: "head", to: [side * 0.02, 0.42, 0.44], turn: [0, 0, 12] },
-  { at: at + 1.2, on: "head", to: [side * 0.1, 0.58, 0.44], turn: [0, 0, -12], size: [0, 0, 0] },
+  { at: at + 0.3, on: "head", to: [side * 0.3, 0.2, 0.36], turn: [0, 0, -12], size: [1, 1, 1], by: "up" },
+  { at: at + 0.8, on: "head", to: [side * 0.37, 0.42, 0.34], turn: [0, 0, 12] },
+  { at: at + 1.2, on: "head", to: [side * 0.42, 0.6, 0.32], turn: [0, 0, -12], size: [0, 0, 0] },
 ];
 
 /** A crisp that's been lying there for a while: curled, with burnt spots; and the fluff on it. */
@@ -8876,45 +8875,6 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
     ],
     holds: [],
   },
-  // He chews, and stops. What a fork. He holds it up to the light, and bows to it.
-  deepRespect: {
-    during: "eatFromFridge",
-    spots: ["kitchenStool"],
-    seconds: 7.6,
-    clip: "deepRespect",
-    faces: [
-      { at: 0, face: "bored" },
-      { at: 1.6, face: "excited" },
-      { at: 5, face: "asleep" },
-      { at: 5.95, face: "smug" },
-      { at: 6.9, face: "bored" },
-    ],
-    things: {
-      fork: {
-        parts: PROPS.fork.parts,
-        keys: [
-          { at: 0, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
-          { at: 0.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
-          { at: 0.8, on: "right", to: [0, 0, 0], turn: [-40, 20, -35] },
-          { at: 2.1, on: "right", to: [0, 0, 0], turn: [-40, 20, -35] },
-          { at: 2.6, on: "right", to: [0, 0, 0], turn: [0, -10, 4] },
-          { at: 3.3, on: "right", to: [0, 0, 0], turn: [0, -50, 4] },
-          { at: 3.9, on: "right", to: [0, 0, 0], turn: [0, -40, 0] },
-          { at: 6.4, on: "right", to: [0, 0, 0], turn: [0, -40, 0] },
-          { at: 7.3, on: "right", to: [0, 0, 0], turn: FORK_AT_PLATE },
-        ],
-      },
-      glint: {
-        parts: GLINT,
-        keys: [
-          { at: 3.95, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 0], size: [0, 0, 0], by: "jump" },
-          { at: 4.2, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 50], size: [1.5, 1.5, 1.5] },
-          { at: 4.6, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 110], size: [1.2, 1.2, 1.2] },
-          { at: 4.85, on: "right", to: [0, 0.16, 0.03], turn: [0, -40, 140], size: [0, 0, 0] },
-        ],
-      },
-    },
-  },
 
   // --- Ordering takeout (only while he's on the phone) ---
   // Phone pinched at his ear, a claw goes down the menu, up, down, up… He gives us a helpless look. Eyes shut, head turned away, the claw goes round and round over it, and down: that one!
@@ -9062,7 +9022,7 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 4.2, face: "guilty" },
       { at: 5.3, face: "bored" },
     ],
-    things: Object.fromEntries(([[0.5, 1], [1, -1], [1.6, 1]] as const).map(([at, side], index) => [`note${index}`, { parts: WHISTLE, keys: whistled(at, side) }])),
+    things: tune([[0.5, 1], [1, -1], [1.6, 1]]),
     kimi: "waitsForIt",
   },
 
@@ -9130,10 +9090,33 @@ const MANDO_KITCHEN_GAGS: Readonly<Record<string, MandoGag>> = {
 const MOP_IN_HAND: PropHold = right("mop", { at: [0.0469, -0.1921, -0.0692], turn: [-172.7, -24.9, 147.7], leans: true });
 /** The middle of the line the rug folds along as he lifts its corner, from where he stands to clean the living area. */
 const RUG_FOLD: Vec3 = [-0.365, 0.028, 0.555];
-/** The rug's colours: its edge, its middle, and a darker one for the side nobody is meant to see. */
-const RUG = { edge: "#E8A48C", middle: "#F8DDD0", under: "#DB9583" };
-/** The living area's floor, as its room has it. */
-const FLOOR = ROOMS.livingArea.floorColor;
+/** Where the rug's middle is, from where he stands to clean the living area. */
+const RUG_PLACE: Vec3 = [-1.2216, 0, -0.4446];
+/** The rug without the corner he lifts, measured as the rug is: each layer is the part left of the corner, the part behind it, and a piece as wide as the fold that fills in between them. */
+const RUG_WITHOUT_CORNER: readonly Part[] = [
+  ...(
+    [
+      [1.5, 1, 0.026, 0.013, 0.3, RUG.edge],
+      [1.4, 0.9, 0.03, 0.01, 0.22, RUG.middle],
+    ] as const
+  ).flatMap(([x, z, high, round, corner, color]): readonly Part[] => {
+    // The corner he lifts is cut off along x + z = 1.793.
+    const cut = x + z - 1.793;
+    const fold = cut * Math.SQRT2;
+    const deep = fold / 2;
+    const back = deep / 2 / Math.SQRT2;
+    return [
+      { shape: "box", size: [2 * x - cut, high, 2 * z], round, corner, at: [-cut / 2, high / 2, 0], color },
+      { shape: "box", size: [2 * x, high, 2 * z - cut], round, corner, at: [0, high / 2, -cut / 2], color },
+      // The edges run straight on to the fold.
+      { shape: "box", size: [0.5, high, 0.5], round, at: [x - cut - 0.25, high / 2, z - 0.25], color },
+      { shape: "box", size: [0.5, high, 0.5], round, at: [x - 0.25, high / 2, z - cut - 0.25], color },
+      { shape: "box", size: [fold, high, deep], round: 0.002, at: [x - cut / 2 - back, high / 2, z - cut / 2 - back], turn: [0, 45, 0], color },
+    ];
+  }),
+  { shape: "box", size: [0.12, 0.008, 1.8], round: 0.004, at: [-1.12, 0.027, 0], color: RUG.edge },
+  { shape: "box", size: [0.12, 0.008, 1.52], round: 0.004, at: [1.12, 0.027, -0.14], color: RUG.edge },
+];
 /** A little heap of dust, round its middle on the floor. */
 const DUST_HEAP: readonly Part[] = [
   { shape: "sphere", radius: 0.085, stretch: [1.15, 0.75, 1], at: [0, 0.045, 0], color: "#A79C99" },
@@ -9240,11 +9223,15 @@ const HIS_THINGS: readonly Part[] = [
   { shape: "sphere", radius: 0.034, stretch: [1, 1, 0.3], at: [0.077, 0.105, -0.024], color: MANDO_COLORS.fur },
   { shape: "sphere", radius: 0.022, stretch: [1, 1, 0.3], at: [0.122, 0.13, -0.034], color: "#4C74D9" },
 ];
-/** The little pillow he'd rather not pack. */
+/** The pillow he'd rather not pack: like the one on his bed. */
 const HIS_PILLOW: readonly Part[] = [
-  { shape: "box", size: [0.34, 0.11, 0.25], round: 0.052, at: [0, 0, 0], color: "#4FA7A0" },
-  { shape: "box", size: [0.345, 0.035, 0.07], round: 0.016, at: [0, 0.045, 0], color: "#F6E3B4" },
+  { shape: "cushion", size: [0.48, 0.12, 0.3], corner: 0.35, puff: 0.75, at: [0, 0, 0], color: PORCELAIN },
+  { shape: "piping", size: [0.47, 0, 0.29], corner: 0.35, tube: 0.008, at: [0, 0, 0], color: BLANKET_FOLD },
 ];
+
+/** The light that says his camera is on, as big as it has to be to be seen: over the camera, from where he sits at his desk. */
+const RECORDING: readonly Part[] = [{ shape: "sphere", radius: 0.085, at: [0, 0, 0], color: "#FF3B30", glow: "#FF2A1E" }];
+const RECORDING_AT: Vec3 = [-0.06, 1.2, 0.72];
 
 /** The heart that comes off a kiss. */
 const KISS_HEART: readonly Part[] = [
@@ -9273,6 +9260,7 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
     spots: ["cleanLiving"],
     seconds: 7.4,
     clip: "rugSweep",
+    hides: ["rug.whole"],
     holds: [MOP_IN_HAND],
     faces: [
       { at: 0.4, face: "bored" },
@@ -9295,17 +9283,20 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 7, on: "set", to: [0.3, 0, 0.76], size: [0, 0, 0] },
         ],
       },
-      // Where the corner was, the floor. It covers the corner of the real rug, and is only there while that's up.
-      floorUnderRug: {
-        // It slopes down to the floor all round, so that it has no edge to be seen.
-        parts: [
-          { shape: "box", size: [1, 0.034, 0.39], round: 0.002, at: [0, -0.011, 0.195], color: FLOOR },
-          { shape: "box", size: [1, 0.01, 0.6], round: 0.002, at: [0, -0.016, 0.688], turn: [3.4, 0, 0], color: FLOOR },
-          ...[-1, 1].map((side): Part => ({ shape: "box", size: [0.6, 0.01, 0.39], round: 0.002, at: [side * 0.798, -0.016, 0.195], turn: [0, 0, side * -3.4], color: FLOOR })),
-        ],
+      // The rug as it always is, and while its corner is up, the rug without it: there it's the floor that shows.
+      rug: {
+        parts: WHOLE_RUG,
         keys: [
-          { at: 3.12, on: "set", to: RUG_FOLD, turn: [0, 25, 0] },
-          { at: 5.68, on: "set", to: RUG_FOLD, turn: [0, 25, 0], size: [0, 0, 0], by: "jump" },
+          { at: 0, on: "set", to: RUG_PLACE, turn: [0, -20, 0] },
+          { at: 3.12, on: "set", to: RUG_PLACE, turn: [0, -20, 0], size: [0, 0, 0], by: "jump" },
+          { at: 5.7, on: "set", to: RUG_PLACE, turn: [0, -20, 0], by: "jump" },
+        ],
+      },
+      rugLeft: {
+        parts: RUG_WITHOUT_CORNER,
+        keys: [
+          { at: 3.12, on: "set", to: RUG_PLACE, turn: [0, -20, 0] },
+          { at: 5.7, on: "set", to: RUG_PLACE, turn: [0, -20, 0], size: [0, 0, 0], by: "jump" },
         ],
       },
       // The corner itself: a square that turns about the line between two of its own corners, so that its other half goes down under the floor, out of sight.
@@ -9527,19 +9518,19 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 1.45, on: "set", to: [0, 0.2, 0.52] },
           { at: 1.6, on: "set", to: [0, 0.34, 0.5], turn: [10, 0, 0] },
           { at: 1.95, on: "set", to: [0, 0.82, 0.44], turn: [60, 0, 0] },
-          { at: 2.3, on: "set", to: [-0.118, 0.859, 0.281], turn: [83.9, 4.9, 10.6] },
-          { at: 2.6, on: "set", to: [-0.05, 0.855, 0.29], turn: [84.9, -1.1, 9.9] },
+          { at: 2.3, on: "set", to: [-0.118, 0.859, 0.261], turn: [83.9, 4.9, 10.6] },
+          { at: 2.6, on: "set", to: [-0.05, 0.855, 0.27], turn: [84.9, -1.1, 9.9] },
           { at: 2.9, on: "set", to: [0.017, 0.848, 0.3], turn: [86, -7, 9.3] },
-          { at: 3.2, on: "set", to: [-0.05, 0.85, 0.295], turn: [85.9, -1.1, 9.9] },
-          { at: 3.5, on: "set", to: [-0.118, 0.849, 0.29], turn: [85.9, 4.9, 10.6] },
-          { at: 3.8, on: "set", to: [-0.051, 0.852, 0.293], turn: [85.5, -1.1, 10] },
+          { at: 3.2, on: "set", to: [-0.05, 0.85, 0.275], turn: [85.9, -1.1, 9.9] },
+          { at: 3.5, on: "set", to: [-0.118, 0.849, 0.27], turn: [85.9, 4.9, 10.6] },
+          { at: 3.8, on: "set", to: [-0.051, 0.852, 0.273], turn: [85.5, -1.1, 10] },
           { at: 4.1, on: "set", to: [0.017, 0.848, 0.3], turn: [86, -7, 9.3] },
-          { at: 4.4, on: "set", to: [-0.002, 0.83, 0.321], turn: [91.2, -1.2, 3.2] },
+          { at: 4.4, on: "set", to: [-0.002, 0.83, 0.301], turn: [91.2, -1.2, 3.2] },
           { at: 4.55, on: "set", to: [0, 0.78, 0.44], turn: [70, 0, 0] },
           { at: 5, on: "set", to: [0, 0.77, 0.44], turn: [70, 0, 0] },
-          { at: 5.3, on: "set", to: [-0.081, 0.837, 0.311], turn: [90.1, 3.9, 8.1] },
-          { at: 5.6, on: "set", to: [-0.084, 0.838, 0.31], turn: [90, 4.1, 8.5] },
-          { at: 5.95, on: "set", to: [-0.083, 0.832, 0.312], turn: [90.6, 4.1, 8.3] },
+          { at: 5.3, on: "set", to: [-0.081, 0.837, 0.291], turn: [90.1, 3.9, 8.1] },
+          { at: 5.6, on: "set", to: [-0.084, 0.838, 0.29], turn: [90, 4.1, 8.5] },
+          { at: 5.95, on: "set", to: [-0.083, 0.832, 0.292], turn: [90.6, 4.1, 8.3] },
           { at: 6.2, on: "set", to: [0, 0.66, 0.5], turn: [60, 0, 0] },
           { at: 6.6, on: "set", to: [0, 0.22, 0.52] },
           { at: 7.6, on: "set", to: [0, 0.2, 0.52], size: [0, 0, 0], by: "jump" },
@@ -9561,6 +9552,23 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 5.9, face: "bored" },
       { at: 6.8, face: "smug" },
     ],
+    // The camera's own red light is far too small to see from here: this one blinks for it.
+    things: {
+      redLight: {
+        parts: RECORDING,
+        keys: [
+          { at: 5.42, on: "set", to: RECORDING_AT, size: NONE },
+          { at: 5.52, on: "set", to: RECORDING_AT, size: [1.35, 1.35, 1.35], by: "up" },
+          { at: 5.65, on: "set", to: RECORDING_AT },
+          ...[5.95, 6.45, 6.95, 7.45].flatMap((off): CloudKey[] => [
+            { at: off, on: "set", to: RECORDING_AT, size: NONE, by: "jump" },
+            { at: off + 0.2, on: "set", to: RECORDING_AT, by: "jump" },
+          ]),
+          { at: 7.9, on: "set", to: RECORDING_AT },
+          { at: 8.1, on: "set", to: RECORDING_AT, size: NONE },
+        ],
+      },
+    },
   },
   // A hello so big that it knocks the ring light round: now it lights us, and he has to turn it back.
   knockRing: {
@@ -9619,11 +9627,13 @@ const MANDO_BUSY_GAGS: Readonly<Record<string, MandoGag>> = {
         keys: [
           { at: 0.9, on: "left", to: [0, 0.05, 0.06], size: [0, 0, 0] },
           { at: 1.2, on: "left", to: [0, 0.12, 0.08], size: [1.3, 1.3, 1.3], by: "up" },
-          { at: 1.7, on: "set", to: [0.1, 1.58, 0.5], turn: [0, 0, 14], size: [1.5, 1.5, 1.5] },
-          { at: 2.1, on: "set", to: [0.02, 1.64, 0.5], turn: [0, 0, -10], size: [1.5, 1.5, 1.5] },
-          { at: 2.4, on: "set", to: [0.04, 1.62, 0.5], turn: [0, 0, 0], size: [1.5, 1.5, 1.5] },
-          { at: 2.9, on: "set", to: [0.16, 0.05, 0.62], turn: [0, 0, 70], size: [1.3, 1.3, 1.3], by: "down" },
-          { at: 3.3, on: "set", to: [0.16, 0.04, 0.62], turn: [0, 0, 70], size: [0, 0, 0] },
+          // Up past his head, to hang over it, and down in front of him: we see where it lands.
+          { at: 1.5, on: "set", to: [0.3, 1.55, 0.5], turn: [0, 0, 14], size: [1.5, 1.5, 1.5], by: "evenly" },
+          { at: 1.85, on: "set", to: [0, 2.12, 0.45], turn: [0, 0, -10], size: [1.6, 1.6, 1.6], by: "up" },
+          { at: 2.3, on: "set", to: [0.02, 2.14, 0.45], turn: [0, 0, 4], size: [1.6, 1.6, 1.6] },
+          { at: 2.9, on: "set", to: [0.2, 0.05, 0.7], turn: [0, 0, 70], size: [1.6, 1.6, 1.6], by: "down" },
+          { at: 3.7, on: "set", to: [0.2, 0.05, 0.7], turn: [0, 0, 70], size: [1.6, 1.6, 1.6] },
+          { at: 4, on: "set", to: [0.2, 0.04, 0.7], turn: [0, 0, 70], size: [0, 0, 0] },
         ],
       },
     },
@@ -10451,25 +10461,28 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
         parts: BLANKET_OVER_HIM.parts,
         keys: [
           { at: 0, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
-          { at: 1.1, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
-          { at: 1.45, on: "set", to: [0.045, 0.55, -0.85], size: [0.85, 0.2, 1] },
+          { at: 1, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
+          { at: 1.3, on: "set", to: [0.045, 0.55, -0.85], size: [0.85, 0.2, 1] },
           { at: 2.3, on: "set", to: [0.27, 0.55, -0.85], size: [0.1, 0.1, 1], by: "evenly" },
           { at: 2.35, on: "set", to: [0.3, 0.55, -0.85], size: [0, 0, 1] },
           { at: 7.15, on: "set", to: [0.3, 0.55, -0.85], size: [0, 0, 1] },
           { at: 7.2, on: "set", to: [0.27, 0.55, -0.85], size: [0.1, 0.1, 1] },
           { at: 7.6, on: "set", to: [0.075, 0.55, -0.85], size: [0.75, 0.2, 1], by: "evenly" },
-          { at: 8, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
+          { at: 7.95, on: "set", to: [0, 0.55, -0.85], size: [1, 1, 1] },
           { at: 10, on: "set", to: [0, 0.55, -0.85] },
         ],
       },
       roll: {
         parts: BLANKET_ROLL,
         keys: [
-          { at: 1.3, on: "set", to: [0, 0.87, -0.48], size: [0, 0, 0] },
-          { at: 1.5, on: "set", to: [0.05, 0.87, -0.48], turn: [0, 0, -60], size: [0.75, 0.75, 1] },
-          { at: 1.75, on: "set", to: [0.125, 0.87, -0.48], turn: [0, 0, -150], size: [0.85, 0.85, 1] },
-          { at: 2, on: "set", to: [0.2, 0.87, -0.48], turn: [0, 0, -240], size: [0.92, 0.92, 1] },
-          { at: 2.25, on: "set", to: [0.267, 0.87, -0.48], turn: [0, 0, -320], size: [0.98, 0.98, 1] },
+          // It grows under the blanket, and is as big as it gets before that goes flat.
+          { at: 0.7, on: "set", to: [0, 0.8, -0.48], size: [0, 0, 0] },
+          { at: 1, on: "set", to: [0, 0.87, -0.48], size: [1, 1, 1] },
+          { at: 1.25, on: "set", to: [0, 0.87, -0.48], turn: [0, 0, -10], size: [1, 1, 1] },
+          { at: 1.5, on: "set", to: [0.05, 0.87, -0.48], turn: [0, 0, -60], size: [1, 1, 1] },
+          { at: 1.75, on: "set", to: [0.125, 0.87, -0.48], turn: [0, 0, -150], size: [1, 1, 1] },
+          { at: 2, on: "set", to: [0.2, 0.87, -0.48], turn: [0, 0, -240], size: [1, 1, 1] },
+          { at: 2.25, on: "set", to: [0.267, 0.87, -0.48], turn: [0, 0, -320], size: [1, 1, 1] },
           { at: 2.45, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -366], size: [1.04, 1.04, 1] },
           { at: 2.6, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
           { at: 3, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
@@ -10482,11 +10495,12 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 5.8, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
           { at: 6.6, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -360], size: [1, 1, 1] },
           { at: 6.8, on: "set", to: [0.3, 0.87, -0.48], turn: [0, 0, -372], size: [1, 1, 1] },
-          { at: 7.1, on: "set", to: [0.242, 0.87, -0.48], turn: [0, 0, -290], size: [0.98, 0.98, 1] },
-          { at: 7.35, on: "set", to: [0.167, 0.87, -0.48], turn: [0, 0, -200], size: [0.9, 0.9, 1] },
-          { at: 7.6, on: "set", to: [0.083, 0.87, -0.48], turn: [0, 0, -100], size: [0.8, 0.8, 1] },
-          { at: 7.75, on: "set", to: [0.025, 0.87, -0.48], turn: [0, 0, -30], size: [0.7, 0.7, 1] },
-          { at: 7.85, on: "set", to: [0, 0.87, -0.48], size: [0, 0, 0] },
+          { at: 7.1, on: "set", to: [0.242, 0.87, -0.48], turn: [0, 0, -290], size: [1, 1, 1] },
+          { at: 7.35, on: "set", to: [0.167, 0.87, -0.48], turn: [0, 0, -200], size: [1, 1, 1] },
+          { at: 7.6, on: "set", to: [0.083, 0.87, -0.48], turn: [0, 0, -100], size: [1, 1, 1] },
+          { at: 7.75, on: "set", to: [0.025, 0.87, -0.48], turn: [0, 0, -30], size: [1, 1, 1] },
+          { at: 7.95, on: "set", to: [0, 0.87, -0.48], size: [1, 1, 1] },
+          { at: 8.25, on: "set", to: [0, 0.8, -0.48], size: [0, 0, 0] },
         ],
       },
     },
@@ -10538,13 +10552,13 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       },
     },
   },
-  // He takes one enormous breath, and forgets to let it out until it's sent.
+  // He takes one enormous breath, and forgets to let it out. The bar isn't even full when he has to.
   holdsBreath: {
     during: "postContent",
     seconds: 8.2,
     clip: "holdsBreath",
     faces: [{ at: 2.2, face: "guilty" }, { at: 4.3, face: "asleep" }, { at: 5.7, face: "excited" }, { at: 6.3, face: "bored" }],
-    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "holdsBreath", away: [1.6, 2.1], fills: [2.3, 5.6], back: [7.5, 7.9] } }],
+    holds: [{ ...POST_IN_HAND, sends: { ...SENDS, clip: "holdsBreath", away: [1.6, 2.1], fills: [2.3, 5.6], fillsTo: 0.6, back: [7.5, 7.9] } }],
     things: {
       puff1: {
         parts: HIS_BREATH,
@@ -10588,6 +10602,9 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 0.7, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
           { at: 1.05, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
           { at: 1.3, on: "set", to: [-0.26, 0.605, 0.09], turn: [52, -135, -78] },
+          // He tucks it in under his thigh: one corner is all we see.
+          { at: 1.65, on: "set", to: [-0.1, 0.59, 0.06], turn: [52, -135, -78] },
+          { at: 6.85, on: "set", to: [-0.1, 0.59, 0.06], turn: [52, -135, -78] },
           { at: 7.15, on: "set", to: [-0.26, 0.605, 0.09], turn: [52, -135, -78] },
           { at: 7.35, on: "right", to: [0.144, 0.019, 0.024], turn: [52, -135, -78] },
           { at: 8.1, on: "right", to: [0.111, 0.072, -0.064], turn: [-42, -40, -49] },
@@ -10664,23 +10681,6 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
           { at: 6, on: "right", to: [0.171, 0.098, 0.108], turn: [-3, -46, -37], size: [0.7, 0.7, 0.7] },
           { at: 6.2, on: "right", to: [0.171, 0.098, 0.108], turn: [9, -53, -45], size: [1.2, 1.2, 1.2] },
           { at: 6.5, on: "right", to: [0.171, 0.098, 0.108], turn: [25, -65, -51], size: [0, 0, 0] },
-        ],
-      },
-    },
-  },
-  // He refreshes. He refreshes. He refreshes. (With the same face all the while: anything else would hint at how his numbers went, and that's for the world to say.)
-  refreshes: {
-    during: "checkFollowerStats",
-    seconds: 7.4,
-    clip: "refreshes",
-    face: "bored",
-    holds: [],
-    things: {
-      phone: {
-        parts: CHART_TO_READ,
-        keys: [
-          { at: 0, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
-          { at: 7.4, on: "right", to: [0.085, 0.029, 0.042], turn: [-42, -40, -49] },
         ],
       },
     },
@@ -10992,7 +10992,7 @@ const MANDO_TALK_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       { at: 7.4, face: "guilty" },
       { at: 8.7, face: "bored" },
     ],
-    things: Object.fromEntries(([[1.35, 1], [1.8, -1], [4.1, 1]] as const).map(([at, side], index) => [`note${index}`, { parts: WHISTLE, keys: whistled(at, side) }])),
+    things: tune([[1.35, 1], [1.8, -1], [4.1, 1]]),
   },
 };
 
@@ -12598,7 +12598,6 @@ const CHARACTERS = {
         plateMirror: "stand",
         lastBubble: "stand",
         forkPlane: "sit",
-        deepRespect: "sit",
         inTheLight: "stand",
         cantChoose: "sit",
         whereIsIt: "sit",
@@ -12622,7 +12621,6 @@ const CHARACTERS = {
         blanketFoot: "lie",
         pillowHug: "lie",
         postPress: "sit",
-        postBar: "sit",
         statsPeek: "sit",
         statsCount: "sit",
         pushTrolley: "stand",
@@ -12682,7 +12680,6 @@ const CHARACTERS = {
         sitsOnPhone: "sit",
         armsLength: "sit",
         wipesScreen: "sit",
-        refreshes: "sit",
       } as Readonly<Record<ClipName, Pose>>,
       /** Each pose's basic clip: when idle, and when an action's clip doesn't fit. */
       basic: { stand: "idle", sit: "sit", lie: "lieDown" } as Readonly<Record<Pose, ClipName>>,
@@ -12773,7 +12770,6 @@ const CHARACTERS = {
         plateMirror: "plateMirror",
         lastBubble: "lastBubble",
         forkPlane: "forkPlane",
-        deepRespect: "deepRespect",
         inTheLight: "inTheLight",
         cantChoose: "cantChoose",
         whereIsIt: "whereIsIt",
@@ -12797,7 +12793,6 @@ const CHARACTERS = {
         blanketFoot: "blanketFoot",
         pillowHug: "pillowHug",
         postPress: "postPress",
-        postBar: "postBar",
         statsPeek: "statsPeek",
         statsCount: "statsCount",
         pushTrolley: "pushTrolley",
@@ -12857,7 +12852,6 @@ const CHARACTERS = {
         sitsOnPhone: "sitsOnPhone",
         armsLength: "armsLength",
         wipesScreen: "wipesScreen",
-        refreshes: "refreshes",
       } as Readonly<Record<ClipName, string>>,
       /** The file's node for each piece the viewer needs: Kimi hovers beside his head and looks at it. */
       pieces: {
@@ -12973,6 +12967,14 @@ const CHARACTERS = {
       clearance: 0.7,
       /** How far Mando reaches from the line between the middle of his head and his feet. */
       himself: 0.26,
+      /**
+       * Beside him, she's never right under one of these as the audience first
+       * sees it, or she'd wear it like a hat: she keeps further from him, until
+       * the middle of her head (`head` above her feet) is this far `aside` of
+       * it. Only if it's no more than `over` above her head. Within `eases` of
+       * where that begins she keeps off only a little, so she never jumps.
+       */
+      hats: { things: ["nightstand.lamp"] as readonly string[], head: 0.32, aside: 0.26, over: 0.45, eases: 0.15 },
       /** How much more room a door takes up while it swings. */
       swingRoom: 0.1,
       /** How much shorter (in metres) another way round something has to be before she gives up the side of it she's on. */

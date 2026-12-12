@@ -78,4 +78,4 @@
 
 - [x] A run against the scripted server (`--scripted`, its own port and save, no AI): a day at fast-forward, look back, live updates meanwhile, a restart, a new game.
 - [x] `docs/design/viewer.md`, `docs/decisions.md`, `docs/progress.md`.
-- [ ] The whole test suite and types, then one fresh review.
+- [x] The whole test suite and types, then one fresh review.

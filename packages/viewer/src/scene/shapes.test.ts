@@ -233,5 +233,8 @@ describe("a cushion, and parts drawn as one", () => {
     const colours = mesh.geometry.getAttribute("color");
     const seen = new Set(Array.from({ length: colours.count }, (_, index) => colours.getX(index).toFixed(3)));
     expect(seen.size).toBe(2);
+    // Joined once more with something else, each still has its own.
+    const again = makePart({ shape: "joined", parts: [{ shape: "joined", parts: [cushion, cord], at: [0, 0, 0], color: "#FFFFFF" }, { ...cushion, color: "#F28C5B" }], at: [0, 0, 0], color: "#FFFFFF" }, VISUALS).geometry.getAttribute("color");
+    expect(new Set(Array.from({ length: again.count }, (_, index) => again.getX(index).toFixed(3))).size).toBe(3);
   });
 });

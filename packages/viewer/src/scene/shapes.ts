@@ -210,11 +210,12 @@ export function asOne<Holder extends Object3D>(group: Holder, visuals: Visuals, 
   for (const part of parts) {
     // A copy: shapes are shared. Without a list of corners used more than once, as some shapes have none.
     const shape: BufferGeometry = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
-    for (const name of Object.keys(shape.attributes)) if (name !== "position" && name !== "normal") shape.deleteAttribute(name);
+    for (const name of Object.keys(shape.attributes)) if (name !== "position" && name !== "normal" && name !== "color") shape.deleteAttribute(name);
     shape.applyMatrix4(toGroup.clone().multiply(part.matrixWorld));
     const { r, g, b } = (part.material as MeshStandardMaterial).color;
     const count = shape.getAttribute("position").count;
-    shape.setAttribute("color", new Float32BufferAttribute(Array.from({ length: count }, () => [r, g, b]).flat(), 3));
+    // What was joined before has its colours already.
+    if (!shape.hasAttribute("color")) shape.setAttribute("color", new Float32BufferAttribute(Array.from({ length: count }, () => [r, g, b]).flat(), 3));
     pieces.push(shape);
     part.removeFromParent();
   }

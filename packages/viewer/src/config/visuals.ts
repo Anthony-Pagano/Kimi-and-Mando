@@ -393,6 +393,8 @@ const PILLOW = {
 const CARDBOARD = { box: "#C9A27A", tape: "#B88F6B" };
 /** His couch: its frame, its arms, its cushions and the cord sewn round them. */
 const COUCH = { frame: "#7FB3AE", arm: "#74A8A3", cushion: "#9CCBC4", cord: "#D3EBE4" };
+/** Leaves. */
+const LEAF = { light: "#4FA37A", dark: "#3F8A66" };
 const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4", panel: "#CDE8EC" };
 /** Kimi's own blue, on things of hers too. */
 const KIMI_BLUE = "#5C7FE8";
@@ -453,6 +455,24 @@ function stool(top: number, at: Vec3): Part {
 
 /** A lamp's shade: a round dome, open underneath, that lights up. It hangs round [0, 0, 0]. */
 const lampShade = (width: number, height: number): Part => ({ shape: "bowl", size: [width, height, width], wall: 0.022, curve: width * 0.27, at: [0, 0, 0], turn: [180, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" });
+
+/** A leaf: thin and oval, its stalk end at `from`, `long` metres, leaning `lean` degrees out from straight up, towards `turn` degrees round the plant. */
+function leaf(from: Vec3, long: number, wide: number, lean: number, turn: number, color: string): Part {
+  const [out, up] = [Math.sin(degrees(lean)) * (long / 2), Math.cos(degrees(lean)) * (long / 2)];
+  // Turned about x only as it leans, and then round: so each is laid out along its own z first.
+  return joined([{ shape: "cushion", size: [wide, 0.035, long], corner: 0.9, puff: 1, at: [0, up, out], turn: [lean - 90, 0, 0], color }], from, [0, turn, 0]);
+}
+
+/** A picture in a round-cornered frame, hung flat: `parts` are what's on it, in front of its paper. Measured from its middle; it faces +z. */
+const picture = (at: Vec3, [width, height]: readonly [number, number], frame: string, paper: string, parts: readonly Part[]): Part =>
+  joined(
+    [
+      { shape: "bowl", size: [width, 0.05, height], corner: 0.07, wall: 0.035, curve: 0.005, at: [0, 0, 0], turn: [90, 0, 0], color: frame },
+      { shape: "box", size: [width - 0.06, 0.02, height - 0.06], round: 0.008, corner: 0.045, at: [0, 0, 0.004], turn: [90, 0, 0], color: paper },
+      ...parts,
+    ],
+    at,
+  );
 
 /** A plate: a wide, shallow bowl with a rim. `at` is the middle of it. */
 const plate = (at: Vec3, color: string): Part => ({ shape: "bowl", size: [0.29, 0.034, 0.29], wall: 0.012, curve: 0.07, at, color });
@@ -1239,6 +1259,102 @@ const FURNITURE: readonly FurnitureSpec[] = [
       ]),
       // The glass: the only part that glows.
       { shape: "box", size: [1.19, 0.03, 0.79], round: 0.012, corner: 0.11, at: [0, 1.45, -0.01], turn: [90, 0, 0], color: "#BFE3F2", glow: "#BFE3F2" },
+    ],
+  },
+  // --- What makes it cosy: flat on the walls or the floor, or tight in a corner, so nobody has to go round it ---
+  {
+    // Two pictures over his bed: the sun going down into the sea, and a flower like the ones on his shirt.
+    name: "bedroomPictures",
+    room: "bedroom",
+    at: [-4.2, -3.9],
+    onWall: true,
+    parts: [
+      picture([-0.28, 1.5, 0], [0.72, 0.54], WOOD.light, "#FFD9B8", [
+        { shape: "cylinder", radius: 0.12, height: 0.012, at: [0.06, 0.01, 0.016], turn: [90, 0, 0], color: "#F28C5B" },
+        { shape: "box", size: [0.65, 0.2, 0.014], round: 0.006, at: [0, -0.1, 0.02], color: "#3E8E9B" },
+        { shape: "box", size: [0.65, 0.09, 0.014], round: 0.006, at: [0, -0.19, 0.024], color: "#F6E3BE" },
+        { shape: "capsule", radius: 0.008, length: 0.14, at: [0.06, -0.06, 0.026], turn: [0, 0, 90], color: "#FFE3D3" },
+        { shape: "capsule", radius: 0.008, length: 0.08, at: [0.06, -0.1, 0.026], turn: [0, 0, 90], color: "#FFE3D3" },
+      ]),
+      picture([0.4, 1.42, 0], [0.4, 0.48], PORCELAIN, "#9CCBC4", [
+        ...[0, 72, 144, 216, 288].map((turn): Part => ({ shape: "cylinder", radius: 0.06, height: 0.014, at: [Math.sin(degrees(turn)) * 0.07, 0.01 + Math.cos(degrees(turn)) * 0.07, 0.018], turn: [90, 0, 0], color: "#F28C5B" })),
+        { shape: "cylinder", radius: 0.042, height: 0.02, at: [0, 0.01, 0.022], turn: [90, 0, 0], color: BRASS },
+      ]),
+    ],
+  },
+  {
+    // A shelf on the left wall of the bedroom: a cactus in a pot, a starfish leaning on the wall and a round vase with a sprig in it.
+    name: "shelf",
+    room: "bedroom",
+    at: [-5.42, -0.75],
+    turn: 90,
+    onWall: true,
+    parts: [
+      joined(
+        [
+          { shape: "box", size: [0.95, 0.05, 0.2], round: 0.023, at: [0, 0, 0.09], color: WOOD.light },
+          ...[-0.32, 0.32].map((x): Part => ({ shape: "pipe", radius: 0.02, path: [[0, -0.13, 0.01], [0, -0.1, 0.07], [0, -0.02, 0.13]], at: [x, 0, 0], color: WOOD.mid })),
+          { shape: "bowl", size: [0.15, 0.12, 0.15], wall: 0.018, curve: 0.03, at: [-0.28, 0.082, 0.1], color: "#E8A87C" },
+          { shape: "cushion", size: [0.12, 0.26, 0.12], corner: 1, puff: 0.7, at: [-0.28, 0.23, 0.1], color: LEAF.light },
+          { shape: "pipe", radius: 0.026, path: [[0, 0, 0], [0.07, 0.005, 0], [0.085, 0.07, 0]], at: [-0.25, 0.22, 0.1], color: LEAF.light },
+          { shape: "sphere", radius: 0.028, stretch: [1, 0.7, 1], at: [-0.28, 0.365, 0.1], color: "#F4A6C6" },
+          // The starfish.
+          ...[0, 72, 144, 216, 288].map((turn): Part => ({ shape: "capsule", radius: 0.03, length: 0.07, at: [0.02 - Math.sin(degrees(turn)) * 0.05, 0.125 + Math.cos(degrees(turn)) * 0.05, 0.06], turn: [0, 0, turn], color: "#F28C5B" })),
+          { shape: "sphere", radius: 0.12, stretch: [1, 0.95, 0.75], at: [0.3, 0.13, 0.1], color: "#3E8E9B" },
+          { shape: "cylinder", radius: 0.04, height: 0.06, at: [0.3, 0.25, 0.1], color: "#3E8E9B" },
+          leaf([0.3, 0.26, 0.1], 0.2, 0.07, 22, 90, LEAF.dark),
+          leaf([0.3, 0.26, 0.1], 0.22, 0.07, 18, -90, LEAF.light),
+        ],
+        [0, 1.22, 0],
+      ),
+    ],
+  },
+  {
+    // A leafy plant in a pot, in the corner past the near end of the couch, where nobody goes.
+    name: "plant",
+    room: "livingArea",
+    at: [-0.62, 3.6],
+    parts: [
+      joined([
+        { shape: "bowl", size: [0.38, 0.34, 0.38], wall: 0.035, curve: 0.07, at: [0, 0.17, 0], color: "#E8A87C" },
+        { shape: "torus", radius: 0.178, tube: 0.026, at: [0, 0.315, 0], turn: [90, 0, 0], color: "#F0BB93" },
+        { shape: "cylinder", radius: 0.16, height: 0.03, at: [0, 0.29, 0], color: "#7A6757" },
+        // Broad leaves in two rounds, and one up the middle.
+        ...[20, 92, 164, 236, 308].map((turn, which) => leaf([0, 0.3, 0], 0.42, 0.2, 40, turn, which % 2 ? LEAF.light : LEAF.dark)),
+        ...[56, 176, 296].map((turn, which) => leaf([0, 0.34, 0], 0.56, 0.2, 20, turn, which % 2 ? LEAF.dark : LEAF.light)),
+        leaf([0, 0.36, 0], 0.62, 0.19, 3, 120, LEAF.dark),
+      ]),
+    ],
+  },
+  {
+    // A bath mat before the basin, flat, so he walks over it.
+    name: "bathMat",
+    room: "bathroom",
+    at: [-3.2, 2.1],
+    parts: [
+      joined([
+        { shape: "box", size: [0.95, 0.026, 0.6], round: 0.012, corner: 0.16, at: [0, 0.013, 0], color: "#F28C5B" },
+        { shape: "box", size: [0.83, 0.03, 0.48], round: 0.012, corner: 0.11, at: [0, 0.015, 0], color: "#FFE3D3" },
+        ...[-0.24, 0, 0.24].map((x): Part => ({ shape: "box", size: [0.06, 0.008, 0.48], round: 0.003, at: [x, 0.029, 0], color: "#F6B797" })),
+      ]),
+    ],
+  },
+  {
+    // A towel over a brass rail on the low wall, between the shower and the basin.
+    name: "towelRail",
+    room: "bathroom",
+    at: [-3.88, 1.1],
+    onWall: true,
+    parts: [
+      joined(
+        [
+          { shape: "capsule", radius: 0.016, length: 0.52, at: [0, 0, 0.05], turn: [0, 0, 90], color: BRASS },
+          ...[-0.24, 0.24].map((x): Part => ({ shape: "capsule", radius: 0.02, length: 0.05, at: [x, 0, 0.015], turn: [90, 0, 0], color: BRASS })),
+          { shape: "box", size: [0.34, 0.46, 0.06], round: 0.028, at: [0, -0.2, 0.055], color: "#3E8E9B" },
+          { shape: "box", size: [0.345, 0.05, 0.066], round: 0.02, at: [0, -0.34, 0.055], color: "#FFF6E8" },
+        ],
+        [0, 0.86, 0],
+      ),
     ],
   },
   // --- The mess ------------------------------------------------------------------
@@ -11409,8 +11525,8 @@ const CHARACTERS = {
     gridCell: 0.1,
     /** How far beyond the apartment the walking grid reaches, in metres (enough to step outside). */
     gridMargin: 0.6,
-    /** Furniture he can walk over or through: the rug is flat; the front door swings open; his moving boxes come and go, off his routes; what's on a wall is out of his way; the mess is off every way he walks, so it never changes one. */
-    walkThrough: ["rug", "frontDoor", "movingBoxes", "couchLamp", "neonSign", "window", ...MESS.map(({ name }) => name)],
+    /** Furniture he can walk over or through: the rug and the bath mat are flat; the front door swings open; his moving boxes come and go, off his routes; what's on a wall is out of his way; the mess is off every way he walks, so it never changes one. */
+    walkThrough: ["rug", "frontDoor", "movingBoxes", "couchLamp", "neonSign", "window", "bedroomPictures", "shelf", "bathMat", "towelRail", ...MESS.map(({ name }) => name)],
     /** Where he goes when he leaves (outside the front door), and comes back from. */
     outside: [6.4, 2.6] as FloorPoint,
   },

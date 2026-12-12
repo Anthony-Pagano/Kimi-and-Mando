@@ -7,6 +7,7 @@ import { Box3, Group, Mesh, type AnimationClip, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { CLIP_NAMES, MANDO_FACE_NAMES, faceName, type Visuals } from "../config/visuals";
 import { fetchModel } from "./fetch-model";
+import { createMandoClothes } from "./mando-clothes";
 import { buildStandInClips } from "./mando-clips";
 import { createMando, type CharacterModel } from "./models";
 
@@ -17,7 +18,9 @@ export interface MandoModel extends CharacterModel {
 
 /** The placeholder: rounded parts and stand-in clips, all from the config. */
 export function placeholderMando(visuals: Visuals): MandoModel {
-  return { ...createMando(visuals), clips: buildStandInClips(visuals) };
+  const model = createMando(visuals);
+  createMandoClothes(model.root).wear(true);
+  return { ...model, clips: buildStandInClips(visuals) };
 }
 
 /**
@@ -47,6 +50,8 @@ export async function loadMando(glb: ArrayBuffer, visuals: Visuals): Promise<Man
       part.receiveShadow = true;
     }
   });
+
+  createMandoClothes(model).wear(true);
 
   const root = new Group();
   root.name = "mando";

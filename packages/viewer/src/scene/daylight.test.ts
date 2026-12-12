@@ -1,6 +1,6 @@
 // The light goes by the shown game time and nothing else.
 
-import { Color, Fog, Vector3, type Mesh, type MeshStandardMaterial } from "three";
+import { Color, Vector3, type Mesh, type MeshStandardMaterial } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { createApartment } from "./apartment";
@@ -20,8 +20,6 @@ beforeEach(() => {
 });
 /** Everything about the light, as plain numbers. */
 const light = (of: Stage = stage): number[] => [
-  ...(of.scene.background as Color).toArray(),
-  ...(of.scene.fog as Fog).color.toArray(),
   ...of.hemisphere.color.toArray(),
   ...of.hemisphere.groundColor.toArray(),
   of.hemisphere.intensity,
@@ -39,6 +37,17 @@ describe("the light of the time of day", () => {
     expect(hourOf(at(18.5), "Australia/Sydney")).toBeCloseTo(18.5);
     expect(hourOf(Date.parse("2026-07-01T07:15:00+10:00"), "Australia/Sydney")).toBeCloseTo(7.25);
     expect(hourOf(at(0), "Australia/Sydney")).toBe(0);
+  });
+
+  it("says what the clock says at every moment, also as summer time begins and ends", () => {
+    const clock = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" });
+    for (const day of ["2026-04-04T12:00:00Z", "2026-10-03T12:00:00Z"]) {
+      for (let minute = 0; minute < 24 * 60; minute += 1.37) {
+        const time = Date.parse(day) + minute * 60_000;
+        const [hours, minutes, seconds] = clock.format(time).split(":").map(Number);
+        expect(hourOf(time, "Australia/Sydney")).toBeCloseTo(hours! + minutes! / 60 + seconds! / 3600, 9);
+      }
+    }
   });
 
   it("is the plain day look from 08:30 to 16:30", () => {
@@ -89,7 +98,7 @@ describe("the light of the time of day", () => {
 
   it("goes over to a new time in about two seconds, rather than in one frame", () => {
     const FRAME = 1 / 30;
-    const strength = (hour: number): number => lightAt(hour)[12]!;
+    const strength = (hour: number): number => lightAt(hour)[6]!;
     const [afternoon, evening] = [strength(16.5), strength(18.5)];
     // The first time it's shown at once; then time jumps, as on the made-up day.
     const { daylight: fresh, stage: home } = (() => {

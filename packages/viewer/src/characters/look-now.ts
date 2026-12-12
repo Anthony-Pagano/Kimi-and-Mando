@@ -41,12 +41,16 @@ export interface MandoNow {
   readonly viaClip: ClipName | null;
   /** He's asleep once he's there: his eyes are closed, whatever his mood. */
   readonly asleep: boolean;
+  /** He has his clothes off once he's there. */
+  readonly undressed: boolean;
   /** The fridge opens for him while he's near it. */
   readonly usesFridge: boolean;
   /** How much of his action he spends at this place, from 0 to 1: all of it, but for the stops of a round. */
   readonly share: number;
   /** How far through his action he is, from 0 to (just short of) 1. */
   readonly done: number;
+  /** How far through it he goes on looking like this: until its next part or stop, or (1) its end. */
+  readonly until: number;
 }
 
 /**
@@ -138,9 +142,11 @@ export function mandoNow(
     viaFor: look?.viaFor ?? null,
     viaClip: look?.viaClip ?? null,
     asleep: look?.asleep ?? false,
+    undressed: look?.undressedAt !== undefined && look.undressedAt === target,
     usesFridge: look?.usesFridge ?? false,
     share: 1 / Math.max(1, route.length),
     done: fraction,
+    until: stop ? (route.indexOf(stop) + 1) / route.length : (look?.phases?.find((each) => each.from > fraction)?.from ?? 1),
   };
 }
 

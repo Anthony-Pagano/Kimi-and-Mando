@@ -62,9 +62,22 @@ export function createPicture(visuals: Visuals): Picture {
     return clamp((inside * rows) / 1.5 + 0.5);
   }
 
+  /** The squares of the grid along one side that something this far to each side of its `middle` may touch, and one more. */
+  function squares(middle: number, reach: number, count: number): readonly [from: number, to: number] {
+    return [Math.max(0, Math.floor((middle - reach) * count) - 1), Math.min(count, Math.ceil((middle + reach) * count) + 1)];
+  }
+
+  /** How far a layer reaches from its middle, to the sides and up or down. The ground has no end to the sides, nor down. */
+  function reachOf({ shape, size: [width, height] }: PictureLayer): readonly [number, number] {
+    if (shape === "disc") return [width / aspect, height];
+    if (shape === "hills") return [Infinity, Infinity];
+    return [width / 2 + 1 / rows, height / 2 + 1 / rows];
+  }
+
   function paintLayer(layer: PictureLayer, seconds: number): void {
     const color = rgbOf(layer.color);
     const { scroll = [0, 0], bob, copies = 1, gap = [0, 0] } = layer;
+    const [side, up] = reachOf(layer);
     const lift = bob ? Math.abs(Math.sin(seconds * bob.perSecond * Math.PI)) : 0;
     for (let copy = 0; copy < copies; copy++) {
       let cx = layer.at[0] + gap[0] * copy + scroll[0] * seconds + (bob?.by[0] ?? 0) * lift;
@@ -75,8 +88,11 @@ export function createPicture(visuals: Visuals): Picture {
         if (scroll[0] !== 0) cx = ((((cx + wrapMargin) % round) + round) % round) - wrapMargin;
         if (scroll[1] !== 0) cy = ((((cy + wrapMargin) % round) + round) % round) - wrapMargin;
       }
-      for (let row = 0; row < rows; row++) {
-        for (let column = 0; column < columns; column++) {
+      // Only where it is: most are small, and this is done many times a second.
+      const [left, right] = squares(cx, side, columns);
+      const [low, high] = squares(cy, up, rows);
+      for (let row = low; row < high; row++) {
+        for (let column = left; column < right; column++) {
           const share = cover(layer, (column + 0.5) / columns, (row + 0.5) / rows, cx, cy);
           if (share > 0) mix((row * columns + column) * 4, color, share);
         }

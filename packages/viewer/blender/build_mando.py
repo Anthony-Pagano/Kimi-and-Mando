@@ -36,6 +36,21 @@ from toy_shapes import (  # noqa: E402
     use_palette,
 )
 
+import gag_clips_busy  # noqa: E402
+import gag_clips_couch  # noqa: E402
+import gag_clips_kitchen  # noqa: E402
+import gag_clips_more_bed  # noqa: E402
+import gag_clips_more_busy  # noqa: E402
+import gag_clips_more_couch  # noqa: E402
+import gag_clips_more_kitchen  # noqa: E402
+import gag_clips_more_shopping  # noqa: E402
+import gag_clips_more_talk  # noqa: E402
+import gag_clips_pizza  # noqa: E402
+
+# Where the clips of his gags at home are written, a file for each group.
+GAG_FILES = (gag_clips_couch, gag_clips_kitchen, gag_clips_busy, gag_clips_more_couch, gag_clips_more_kitchen, gag_clips_more_bed, gag_clips_more_talk, gag_clips_more_busy, gag_clips_pizza, gag_clips_more_shopping)
+import gag_clips_shopping  # noqa: E402
+
 OUT = sys.argv[sys.argv.index("--") + 1]
 
 # --- Palette (art-style.md; the same as MANDO_COLORS in visuals.ts) --------
@@ -60,8 +75,9 @@ COLORS = {
     "sweat": "#9BD3F0",
 }
 
-# His faces: one for each mood, and one for when he's asleep.
-FACES = ["bored", "smug", "guilty", "excited", "asleep"]
+# His faces: one for each mood, one for when he's asleep, and one for a
+# sleeper who opens an eye to see who's looking.
+FACES = ["bored", "smug", "guilty", "excited", "asleep", "oneEye"]
 
 # Face pictures: pixels across (square).
 FACE_PIXELS = 512
@@ -131,19 +147,27 @@ SHORTS_LEG_RADIUS = 0.11
 def hibiscus(at, leaf_side):
     x, y, z = at
     return [
-        sphere("flower", 0.05, at, "flower", (1, 1, 0.35)),
-        sphere("flowerCentre", 0.018, (x, y, z + 0.015), "flowerCentre"),
-        sphere("leaf", 0.04, (x + leaf_side * 0.06, y - 0.06, z - 0.01), "leaf", (1.4, 0.6, 0.3)),
+        sphere("wornFlower", 0.05, at, "flower", (1, 1, 0.35)),
+        sphere("wornFlowerCentre", 0.018, (x, y, z + 0.015), "flowerCentre"),
+        sphere("wornLeaf", 0.04, (x + leaf_side * 0.06, y - 0.06, z - 0.01), "leaf", (1.4, 0.6, 0.3)),
     ]
 
 
 def build_body(arm):
+    # What he wears is named "worn...", and the fur under it "bare...": the
+    # viewer shows one or the other (src/characters/mando-clothes.ts). The
+    # rest of him shows either way.
     pieces = {}
     # Hips: his shorts.
-    pieces["Hips"] = [sphere("shorts", 0.22, (0, 0.5, 0), "shorts", (1, 0.55, 0.85))]
-    # Body: the shirt, with two hibiscus flowers.
+    pieces["Hips"] = [
+        sphere("wornShorts", 0.22, (0, 0.5, 0), "shorts", (1, 0.55, 0.85)),
+        # Hardly past his belly, or it looks like a pair of pants.
+        sphere("bareHips", 0.19, (0, 0.53, 0), "fur", (1, 0.75, 0.9)),
+    ]
+    # Body: the shirt, with two hibiscus flowers. Under it, the same round belly.
     pieces["Spine1"] = [
-        sphere("shirt", 0.26, (0, 0.72, 0), "shirt", (1, 1.15, 0.85)),
+        sphere("wornShirt", 0.26, (0, 0.72, 0), "shirt", (1, 1.15, 0.85)),
+        sphere("bareBelly", 0.255, (0, 0.72, 0), "fur", (1, 1.15, 0.85)),
         *hibiscus((0.1, 0.8, 0.2), 1),
         *hibiscus((-0.12, 0.6, 0.18), 1),
     ]
@@ -160,7 +184,9 @@ def build_body(arm):
     for side, s in (("Left", 1), ("Right", -1)):
         y = SHOULDER_Y
         pieces[f"{side}Arm"] = [
-            capsule("sleeve", 0.085, (s * 0.29, y, 0), (s * 0.36, y, 0), "shirt"),
+            capsule("wornSleeve", 0.085, (s * 0.29, y, 0), (s * 0.36, y, 0), "shirt"),
+            # Up to his body, where the sleeve was.
+            capsule("bareShoulder", 0.074, (s * 0.2, y, 0), (s * 0.33, y, 0), "fur"),
             capsule("upperArm", 0.066, (s * 0.33, y, 0), (s * 0.49, y, 0), "fur"),
         ]
         pieces[f"{side}ForeArm"] = [capsule("foreArm", 0.062, (s * 0.49, y, 0), (s * 0.68, y, 0), "fur")]
@@ -172,11 +198,19 @@ def build_body(arm):
             ],
         ]
         pieces[f"{side}UpLeg"] = [
-            capsule("shortsLeg", SHORTS_LEG_RADIUS, (s * 0.11, 0.42, 0), (s * 0.11, 0.33, 0), "shorts"),
+            capsule("wornShortsLeg", SHORTS_LEG_RADIUS, (s * 0.11, 0.42, 0), (s * 0.11, 0.33, 0), "shorts"),
+            capsule("bareThigh", 0.092, (s * 0.11, 0.43, 0), (s * 0.11, 0.33, 0), "fur"),
             capsule("thigh", 0.085, (s * 0.11, 0.33, 0), (s * 0.11, 0.26, 0), "fur"),
         ]
         pieces[f"{side}Leg"] = [capsule("shin", 0.082, (s * 0.11, 0.26, 0), (s * 0.11, 0.09, 0), "fur")]
-        pieces[f"{side}Foot"] = [rounded_box("slide", (0.15, 0.05, 0.26), (s * 0.11, 0.025, 0.03), "slides", 0.02)]
+        pieces[f"{side}Foot"] = [
+            rounded_box("wornSlide", (0.15, 0.05, 0.26), (s * 0.11, 0.025, 0.03), "slides", 0.02),
+            sphere("bareFoot", 0.08, (s * 0.11, 0.045, 0.035), "fur", (0.95, 0.55, 1.4)),
+            *[
+                capsule("bareToeClaw", 0.012, (s * 0.11 + dx, 0.03, 0.12), (s * 0.11 + dx, 0.018, 0.155), "claws")
+                for dx in (-0.032, 0, 0.032)
+            ],
+        ]
     for bone, objs in pieces.items():
         for obj in objs:
             obj.name = f"{bone}_{obj.name}"
@@ -264,16 +298,21 @@ def paint_face(face):
         # A wide open smile with a tongue.
         ellipse(0, 1.124, 0.046, 0.034, "mouth", below=1.124)
         ellipse(0, 1.098, 0.022, 0.01, "tongue", below=1.124)
-    elif face == "asleep":
+    elif face in ("asleep", "oneEye"):
         # Closed eyes: each a curve hanging down in the middle, in the cream
         # of his face, because a dark line wouldn't show on the dark patches.
         wide, sag, pieces = 0.052, 0.012, 8
-        for s in (1, -1):
+        for s in (1, -1) if face == "asleep" else (-1,):
             # From -1 (one end of the eye) to 1 (the other), joined by short lines.
             along = [2 * i / pieces - 1 for i in range(pieces + 1)]
             curve = [(s * 0.075 + u * wide / 2, 1.236 - sag * (1 - u * u)) for u in along]
             for (x0, y0), (x1, y1) in zip(curve, curve[1:]):
                 stroke(x0, y0, x1, y1, 0.005, "face")
+        if face == "oneEye":
+            # The other one, his left, wide open: big, as it's all there is to see.
+            ellipse(0.075, 1.244, 0.035, 0.034, "eyeWhite")
+            ellipse(0.078, 1.242, 0.015, 0.015, "pupil")
+            ellipse(0.084, 1.249, 0.005, 0.005, "eyeWhite")
         # A small mouth, a little open.
         ellipse(0.01, 1.115, 0.016, 0.012, "mouth")
     return picture
@@ -305,7 +344,7 @@ def front_of_head(x, y):
 
 def face_decal(face, arm):
     """One of his faces: its picture on a thin shell over the front of his head, pinned to his head bone."""
-    obj = face_shell("face" + face.capitalize(), paint_face(face), front_of_head, HEAD_CENTRE[2] + FRONT_ONLY)
+    obj = face_shell("face" + face[0].upper() + face[1:], paint_face(face), front_of_head, HEAD_CENTRE[2] + FRONT_ONLY)
     pin(obj, arm, "Head")
     return obj
 
@@ -363,7 +402,7 @@ ON_FLOOR = 0.56  # the share of the loop each foot is on the floor
 THIGH, SHIN = 0.19, 0.2  # hip to knee, knee to ankle (see BONES)
 ANKLE_Y = 0.06
 # His shoe's round edges, which it rolls over: how far behind and in front of
-# the ankle their middles are, and how high (see "slide" in build_body).
+# the ankle their middles are, and how high (see "wornSlide" in build_body).
 HEEL_BACK, TOE_FRONT, EDGE_UP = 0.08, 0.14, 0.02
 TOES_UP, HEEL_UP = 14, 28  # degrees: landing on his heel, leaving off his toes
 LANDING, LEAVING = 0.12, 0.22  # the shares of its time on the floor those take
@@ -757,7 +796,63 @@ CLIPS = {
         "RightLeg": [(0, 85, 0, 0), (0.4, 85, 0, 0), (0.7, 77, 0, 0), (0.9, 85, 0, 0), (1.4, 85, 0, 0), (1.7, 77, 0, 0), (1.9, 85, 0, 0), (2.4, 85, 0, 0), (2.7, 77, 0, 0), (2.9, 85, 0, 0), (5.4, 85, 0, 0), (5.7, 77, 0, 0), (5.9, 85, 0, 0), (6.4, 85, 0, 0), (6.7, 77, 0, 0), (6.9, 85, 0, 0), (8, 85, 0, 0)],
         "RightFoot": [(0, 0, 0, 0), (0.4, 0, 0, 0), (0.7, -24, 0, 0), (0.9, 0, 0, 0), (1.4, 0, 0, 0), (1.7, -24, 0, 0), (1.9, 0, 0, 0), (2.4, 0, 0, 0), (2.7, -24, 0, 0), (2.9, 0, 0, 0), (5.4, 0, 0, 0), (5.7, -24, 0, 0), (5.9, 0, 0, 0), (6.4, 0, 0, 0), (6.7, -24, 0, 0), (6.9, 0, 0, 0), (8, 0, 0, 0)],
     }),
+    "tossDough": (3.4, {
+        # At work, in the cloud (its dough, pizza and box move in time with these
+        # four clips: `CLOUD_SCENES` in visuals.ts). Slumped over the counter, chin
+        # in his left claws, he tosses the dough with the right ones, looking
+        # anywhere but at it, and sighs.
+        "Spine": [(0, 20, 0, -7), (0.35, 22, 0, -6), (0.6, 18, 0, -8), (1.35, 20, 0, -7), (1.5, 22, 0, -6), (1.8, 20, 0, -7), (2.4, 15, 0, -7), (3, 23, 0, -7), (3.4, 20, 0, -7)],
+        "Spine2": [(0, 5, 0, -3), (3.4, 5, 0, -3)],
+        "Head": [(0, -14, 6, -15), (0.6, -14, 0, -15), (0.95, -20, -8, -14), (1.4, -12, -4, -15), (2, -12, 10, -15), (2.4, -10, 10, -13), (3, -9, 8, -18), (3.4, -14, 6, -15)],
+        "RightArm": [(0, -40, -30, 34), (0.35, -24, -29, 43), (0.55, -61, -19, 24), (0.8, -50, -28, 30), (1.3, -47, -30, 30), (1.5, -25, -29, 42), (1.85, -38, -29, 35), (3.4, -40, -30, 34)],
+        "RightForeArm": [(0, 0, 108, 0), (0.35, 0, 106, 3), (0.55, 0, 99, -5), (0.8, 0, 104, 1), (1.3, 0, 107, 0), (1.5, 0, 106, 4), (1.85, 0, 107, -2), (3.4, 0, 108, 0)],
+        "LeftArm": [(0, -78, -28, -80), (2.4, -78, -28, -80), (3.4, -78, -28, -80)],
+        "LeftForeArm": [(0, 0, -107, 0), (2.4, 0, -103, 0), (3.4, 0, -107, 0)],
+    }),
+    "spinDough": (8, {
+        # The dough spins on one claw, held high. He turns to us, smug, his other
+        # fist on his hip, and keeps that up far too long. It lands on his head. He
+        # stays just as he was, then his arm sinks, and he takes it off.
+        "Spine": [(0, 20, 0, -7), (0.5, 14, 0, 0), (0.95, -5, -6, -4), (2.3, -6, -6, -5), (2.7, -6, 0, -7), (4.5, -6, 0, -7), (4.65, 6, 0, -3), (4.85, 1, 0, -4), (6, 1, 0, -4), (6.6, 14, 0, -2), (7.1, 10, 0, -2), (8, 20, 0, -7)],
+        "Spine2": [(0, 5, 0, -3), (0.95, 0, -4, 0), (6, 0, -4, 0), (8, 5, 0, -3)],
+        "Head": [(0, -14, 6, -15), (0.5, -4, -10, 0), (0.95, -12, -32, 8), (2.2, -12, -32, 8), (2.65, 2, 10, -9), (4.5, 0, 10, -9), (4.65, 14, 8, -2), (4.85, 6, 8, -3), (6, 6, 8, -3), (6.6, 10, 0, 0), (7.1, -4, 0, 4), (8, -14, 6, -15)],
+        "RightArm": [(0, -40, -30, 34), (0.5, -26, -6, 39), (0.95, -76, 51, 22), (1.6, -90, 48, 33), (2.3, -98, 40, 39), (4.5, -102, 32, 35), (5, -113, 26, 33), (6, -68, -3, 30), (6.5, -94, 68, 27), (6.8, -97, 65, 29), (7.2, -51, 7, 38), (8, -40, -30, 34)],
+        "RightForeArm": [(0, 0, 108, 0), (0.5, 0, 95, 4), (0.95, 0, 0, -11), (1.6, 0, 0, -10), (2.3, 0, 0, -10), (4.5, 0, 1, -9), (5, 0, 13, -6), (6, 0, 67, 3), (6.5, 0, 30, -5), (6.8, 0, 31, -3), (7.2, 0, 76, 0), (8, 0, 108, 0)],
+        "LeftArm": [(0, -78, -28, -80), (0.5, -11, 19, -30), (1, 43, 12, -43), (6.2, 49, 0, -42), (7.2, -1, 5, -28), (8, -78, -28, -80)],
+        "LeftForeArm": [(0, 0, -107, 0), (0.5, 0, -118, -3), (1, 0, -124, -9), (6.2, 0, -125, 2), (7.2, 0, -114, 8), (8, 0, -107, 0)],
+    }),
+    "throwDough": (8.4, {
+        # A deep crouch and a huge throw, right out of the picture. He waits for it,
+        # claws ready, a step to one side, a step to the other. He looks at us. He
+        # looks up once more, shrugs, and takes the next one from under the counter.
+        "Spine": [(0, 20, 0, -7), (0.45, 6, 0, 0), (0.85, 26, 0, 0), (1.05, -8, 0, 0), (1.9, -8, 0, 5), (2.5, -8, 0, -5), (2.9, -6, 0, 0), (3.4, 2, 0, 0), (4.6, 2, 0, 0), (5, -5, 0, 0), (5.5, -5, 0, 0), (5.8, -3, 0, 0), (6.7, -3, 0, 0), (7.15, 24, 0, 0), (7.6, 12, 0, -2), (8.4, 20, 0, -7)],
+        "Spine2": [(0, 5, 0, -3), (0.5, 0, 0, 0), (7.6, 0, 0, 0), (8.4, 5, 0, -3)],
+        "Head": [(0, -14, 6, -15), (0.45, 0, 0, 0), (0.85, 2, 0, 0), (1.05, -30, 0, 0), (1.9, -32, 0, 6), (2.5, -32, 0, -6), (2.9, -30, 0, 0), (3.4, 0, 4, 0), (4.6, 0, 4, 0), (4.95, -32, 0, 4), (5.45, -32, 0, 4), (5.8, 2, 4, 13), (6.7, 2, 4, 13), (7.15, 4, 0, 0), (7.6, -6, 4, -4), (8.4, -14, 6, -15)],
+        "RightArm": [(0, -40, -30, 34), (0.45, -41, 27, 69), (0.85, -25, 25, 68), (1.05, -85, 87, 39), (1.9, -80, 64, 50), (2.5, -74, 41, 51), (2.9, -80, 47, 50), (3.5, -55, 24, 44), (4.6, -54, 24, 43), (5, -69, 41, 43), (5.45, -65, 39, 41), (5.8, -79, -11, 32), (6.7, -81, -18, 32), (7.15, -7, 3, 44), (7.6, -37, -6, 32), (8.4, -40, -30, 34)],
+        "RightForeArm": [(0, 0, 108, 0), (0.45, 0, 78, 6), (0.85, 0, 97, 2), (1.05, 0, 0, -10), (1.9, 0, 33, -7), (2.5, 0, 47, -3), (2.9, 0, 46, 0), (3.5, 0, 82, 1), (4.6, 0, 82, 0), (5, 0, 56, -1), (5.45, 0, 61, 1), (5.8, 0, 60, -6), (6.7, 0, 63, -2), (7.15, 0, 83, 9), (7.6, 0, 97, -3), (8.4, 0, 108, 0)],
+        "LeftArm": [(0, -78, -28, -80), (0.45, -40, -30, -68), (0.85, -24, -26, -68), (1.05, -86, -87, -40), (1.9, -71, -44, -49), (2.5, -88, -59, -57), (2.9, -81, -46, -50), (3.5, -55, -23, -44), (4.6, -54, -24, -43), (5, -69, -41, -43), (5.45, -65, -39, -41), (5.8, -79, 11, -32), (6.7, -81, 18, -32), (7.15, -11, 8, -39), (7.6, -14, -1, -37), (8.4, -78, -28, -80)],
+        "LeftForeArm": [(0, 0, -107, 0), (0.45, 0, -78, -3), (0.85, 0, -97, -1), (1.05, 0, 0, 10), (1.9, 0, -47, 5), (2.5, 0, -33, 3), (2.9, 0, -46, 0), (3.5, 0, -82, -1), (4.6, 0, -82, 0), (5, 0, -56, 1), (5.45, 0, -61, -1), (5.8, 0, -60, 6), (6.7, 0, -63, 1), (7.15, 0, -112, -9), (7.6, 0, -105, -2), (8.4, 0, -107, 0)],
+    }),
+    "stealSlice": (10.8, {
+        # One slice into the box, with a nod. The next one stops half way: a look to
+        # the left, a look to the right, and it's in his mouth. He chews, looking
+        # away, sees us, and stops dead. Then one very slow chew, and he swallows.
+        "Spine": [(0, 20, 0, -7), (0.5, 24, 0, 0), (1, 10, 0, 0), (1.4, 16, -8, 0), (2.1, 14, 12, 0), (2.6, 14, 12, 0), (3.1, 16, -8, 0), (3.6, 6, 0, 0), (5.3, 6, 0, 0), (5.55, -2, 0, 0), (6, 4, 0, 0), (8.8, 4, 0, 0), (9.4, 2, 0, 0), (10, 24, 0, 0), (10.8, 20, 0, -7)],
+        "Spine2": [(0, 5, 0, -3), (0.5, 0, 0, 0), (10, 0, 0, 0), (10.8, 5, 0, -3)],
+        "Head": [(0, -14, 6, -15), (0.5, -4, 0, 0), (1, -2, 0, 0), (1.4, 4, -14, 0), (2.1, 4, 18, 0), (2.35, 12, 18, 0), (2.6, 2, 18, 0), (3.1, 4, -14, 0), (3.6, 2, 2, 0), (3.95, 0, 2, 0), (4.15, 0, 46, 0), (4.6, 0, 46, 0), (4.85, 0, -46, 0), (5.25, 0, -46, 0), (5.5, -14, 0, 0), (5.8, 4, -22, 6), (6.1, -4, -22, -4), (6.45, 5, -22, 6), (6.8, -4, -22, -4), (7.2, 0, -22, 2), (7.6, 0, 4, 0), (8.6, 0, 4, 0), (8.9, 8, 4, 0), (9.2, -4, 4, 0), (9.45, 6, 4, 0), (10, 0, 4, 0), (10.8, -14, 6, -15)],
+        "RightArm": [(0, -40, -30, 34), (0.5, -11, 8, 48), (1, -19, 13, 39), (1.4, -33, 29, 42), (1.65, -46, 20, 26), (2.1, -32, 128, 9), (2.35, -9, 129, 5), (2.6, -5, 118, -9), (3.1, -17, 40, 32), (3.35, -41, 31, 30), (3.75, -18, 108, 16), (5.25, -8, 108, 7), (5.5, -13, 100, -6), (5.65, -9, 100, -10), (6, 3, 25, 34), (9.4, -4, 23, 38), (10, -5, 14, 46), (10.8, -40, -30, 34)],
+        "RightForeArm": [(0, 0, 108, 0), (0.5, 0, 73, 6), (1, 0, 80, 1), (1.4, 0, 67, 0), (1.65, 0, 87, -2), (2.1, 0, 0, -11), (2.35, 0, 0, -10), (2.6, 0, 12, -17), (3.1, 0, 67, -15), (3.35, 0, 78, -6), (3.75, 0, 19, -24), (5.25, 0, 19, -23), (5.5, 0, 23, -16), (5.65, 0, 23, -15), (6, 0, 77, -9), (9.4, 0, 74, -2), (10, 0, 74, -2), (10.8, 0, 108, 0)],
+        "LeftArm": [(0, -78, -28, -80), (0.5, -10, -7, -47), (1, -18, -4, -37), (1.5, -7, 22, -26), (5.4, -9, -6, -31), (6, -7, -18, -39), (9.4, -6, -21, -39), (10, -7, -10, -45), (10.8, -78, -28, -80)],
+        "LeftForeArm": [(0, 0, -107, 0), (0.5, 0, -72, -5), (1, 0, -79, 0), (1.5, 0, -97, 1), (5.4, 0, -70, -1), (6, 0, -77, -1), (9.4, 0, -73, 0), (10, 0, -70, 1), (10.8, 0, -107, 0)],
+    }),
 }
+
+# His gags at home: a file for each part of it. They get this file's clips and
+# helpers, to start from the pose of the action each is a moment of.
+for gags in GAG_FILES:
+    CLIPS.update(gags.gag_clips(sys.modules[__name__]))
+# And what he does in the cloud while he's out shopping.
+CLIPS.update(gag_clips_shopping.gag_clips(sys.modules[__name__]))
 
 # Heights the viewer lifts him by (visuals.ts: characters.mando).
 # sitBottom: the seat of his shorts, standing. Sitting, his thighs come
@@ -790,13 +885,24 @@ HIPS_MOVES = {
     "watch": (0, SIT_RAISE, 0),
     # Down as his knees bend, so his feet stay on the floor.
     "carry": [(0, 0, 0, 0), (1, 0, 0, 0), (1.3, 0, -0.04, 0), (1.6, 0, 0, 0), (3, 0, 0, 0)],
+    **gag_clips_shopping.hips_moves(sys.modules[__name__]),
 }
 
-# Breathing: how much his belly swells (sideways, along his body, forwards), as
-# a share of its size, in and out once a loop. Far more than life: he's small
-# on the screen, and this is 7 cm. (The viewer lifts his blanket in step:
-# `breath` in visuals.ts.)
-BREATH = {"lieDown": (0.1, 0, 0.32)}
+# Breathing: how much his belly swells with a full breath (sideways, along his
+# body, forwards), as a share of its size. Far more than life: he's small on the
+# screen, and this is 7 cm. (The viewer lifts his blanket in step: `breath` in
+# visuals.ts.)
+FULL_BREATH = (0.1, 0, 0.32)
+# How full of air he is, as (seconds, share of a full breath). Other clips leave his chest alone.
+BREATH = {"lieDown": [(0, 0), (2.5, 1), (5, 0)]}
+
+# Where his hips go and how he breathes in his gags at home: a file that needs
+# it has a `hips_moves(base)` or a `breaths(base)`, written as the two above
+# are. Every clip he sits in needs its hips at (0, base.SIT_RAISE, 0).
+for gags in GAG_FILES:
+    for table, name in ((HIPS_MOVES, "hips_moves"), (BREATH, "breaths")):
+        if hasattr(gags, name):
+            table.update(getattr(gags, name)(sys.modules[__name__]))
 
 
 def build_clips(arm):
@@ -847,9 +953,9 @@ def build_clips(arm):
             # Spine2, which his head and arms hang from, shrinks by as much as
             # the belly below it swells, so they stay the size they are. (At
             # rest both bones' sides are his: sideways, along, forwards.)
-            full = [1 + share for share in BREATH[clip]]
-            for bone_name, at_full in (("Spine1", full), ("Spine2", [1 / size for size in full])):
-                for t, size in ((0, (1, 1, 1)), (seconds / 2, at_full), (seconds, (1, 1, 1))):
+            for t, air in BREATH[clip]:
+                swollen = [1 + share * air for share in FULL_BREATH]
+                for bone_name, size in (("Spine1", swollen), ("Spine2", [1 / each for each in swollen])):
                     bones[PREFIX + bone_name].scale = size
                     bones[PREFIX + bone_name].keyframe_insert("scale", frame=t * FPS)
         # Smooth in and out of each key; but straight from one to the next in

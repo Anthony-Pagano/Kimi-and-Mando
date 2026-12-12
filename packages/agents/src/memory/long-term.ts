@@ -40,13 +40,12 @@ export function rememberReflection(memory: LongTermMemory, reflection: Reflectio
   return { ...memory, reflections: [...memory.reflections, reflection] };
 }
 
-/** Big events, in either agent's words: big actions (not sleep: it happens every night), viral posts and rent day. */
+/** Big events, in either agent's words: big actions (not sleep: it happens every night), posted videos and rent day. */
 function isBigMoment(event: WorldEvent): boolean {
   switch (event.type) {
     case "actionFinished":
       return isBig(event.action) && event.action !== "sleep";
     case "contentPosted":
-      return event.outcome === "viral";
     case "rentPaid":
     case "evicted":
       return true;
@@ -55,15 +54,19 @@ function isBigMoment(event: WorldEvent): boolean {
   }
 }
 
+/** A post, worded to cover the filming too, since it takes its place in memory. Other events are left as they are. */
+const coveringFilming = (event: WorldEvent, text: string | null): string | null =>
+  event.type === "contentPosted" && text !== null ? text.replace("posted", "filmed and posted") : text;
+
 /** The event as a big moment for Mando, or null if it isn't one. Working out that Kimi hid something is one. */
 export function bigMomentForMando(event: WorldEvent, world: WorldState): string | null {
   const caught = event.type === "itemFound" && event.caughtKimi;
-  return isBigMoment(event) || caught ? eventForMando(event, world) : null;
+  return isBigMoment(event) || caught ? coveringFilming(event, eventForMando(event, world)) : null;
 }
 
 /** The event as a big moment for Kimi, or null if it isn't one. */
 export function bigMomentForKimi(event: WorldEvent): string | null {
-  return isBigMoment(event) ? eventForKimi(event) : null;
+  return isBigMoment(event) ? coveringFilming(event, eventForKimi(event)) : null;
 }
 
 /** Kimi's words that count as a fight (by her action's name), as Mando remembers hearing them. */
@@ -88,8 +91,35 @@ export function fightMomentForKimi(action: string, spoken: string): string | nul
   return FIGHTS_FOR_KIMI[action]?.(spoken) ?? null;
 }
 
-/** Whether a stored event is routine: a big action finishing. */
-export const isRoutine = (event: WorldEvent): boolean => event.type === "actionFinished";
+/** Whether a stored event is routine: a big action finishing, or a post that didn't go viral. */
+const isRoutine = (event: WorldEvent): boolean =>
+  event.type === "actionFinished" || (event.type === "contentPosted" && event.outcome !== "viral");
+
+/**
+ * Adds an event to a long-term memory, if it's big enough to keep. `inWords`
+ * says it as this agent remembers it, or gives null if it isn't.
+ *
+ * A post takes the place of the oldest filming still in memory. So "finished
+ * filmContent" always means a video that's still waiting to be posted, and
+ * nobody remembers a video as filmed without remembering that it went up.
+ */
+function rememberEvent(memory: LongTermMemory, event: WorldEvent, inWords: (event: WorldEvent) => string | null): LongTermMemory {
+  const text = inWords(event);
+  if (text === null) return memory;
+  const entry: BigMoment = isRoutine(event) ? { at: event.at, text, routine: true } : { at: event.at, text };
+  if (event.type !== "contentPosted") return rememberBig(memory, entry);
+  const filming = inWords({ type: "actionFinished", at: event.at, action: "filmContent" });
+  const filmed = memory.events.findIndex((e) => e.text === filming);
+  return rememberBig({ ...memory, events: memory.events.filter((_, i) => i !== filmed) }, entry);
+}
+
+/** Mando's long-term memory after an event. `world` is the world after it. */
+export const rememberEventForMando = (memory: LongTermMemory, event: WorldEvent, world: WorldState): LongTermMemory =>
+  rememberEvent(memory, event, (e) => bigMomentForMando(e, world));
+
+/** Kimi's long-term memory after an event. */
+export const rememberEventForKimi = (memory: LongTermMemory, event: WorldEvent): LongTermMemory =>
+  rememberEvent(memory, event, bigMomentForKimi);
 
 /** Shown on one line, so a reflection written over several lines can't break the list. */
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();

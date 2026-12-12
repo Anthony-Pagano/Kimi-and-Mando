@@ -11,7 +11,26 @@
 - **For 9b:** a page that hangs while drawing must not stall the queue. **For 9d:** the server needs an emoji font, and `npm audit`'s two warnings (through `kokoro-js`) need another look.
 - **Next:** 9b, part 2: filming in the world makes a draft from what he writes, and posting checks it and makes the video without sending it anywhere. Merge `main` in first: it changed how he remembers videos (`design/instagram.md`).
 
-## The 3D viewer's actions (2026-12-12, the afternoon and evening): start here
+## The night of 12 to 13 December, in the viewer: start here
+
+- **What's new, and how to see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173 (reload the page if it was open).
+  - **Little gags:** about 155 short funny moments, 4 to 6 for each thing Mando does, and more for Kimi, 20 to 40 seconds apart. The list is in `visuals.ts` under `gags`; `/studio.html?gag=NAME` plays one, for example `?gag=giantZ`.
+  - **Where he is when he's out:** a cloud behind the house, with him at the pizza shop (7 gags) or in the supermarket (6).
+  - **The beach** behind the home, with sunset, night, stars and a little boat.
+  - **Softer furniture:** the couch, fridge, window, TV, lamps, table, stools, sink, stove, toilet and shower. New: two pictures, a shelf, a plant, a bath mat and a towel.
+  - **A small History button** beside "Who's who": it opens what they thought, said and did, by keyboard too.
+  - **Smoother:** clean shadows by day, without dots or stripes, and less for the computer to draw in each picture.
+  - From before: the needs, coins, followers and rent along the top, the neon sign, the who's-who card, and no clothes in the shower.
+- **Checked:** one review of the code, one of the page by eye, and two that rated every gag, with what they found fixed: about 30 gags mended and 4 weak ones taken out. One of evenings, nights and phones: evenings and nights are good; what it found on phones is being mended on the branch `phones`. All gags' clips are tested: they start and end where the action does, and his arms and claws stay out of the furniture and of Kimi.
+- **Yours to decide** (provisional, in `decisions.md`):
+  - Yellow taps and shower, or grey? A wooden toilet seat, or a white one?
+  - The words on the who's-who card ("Both are AIs, living out their own day") and on the sign ("off to work", "doing nothing").
+  - Whether visitors should see his needs, coins and followers at all.
+  - How often gags come: now 20 to 40 seconds apart at home, and none in an action shorter than 30 seconds.
+- **Known, left alone:** `mando.glb` is 7.5 MB (about 3.5 MB zipped), as every gag is a clip of its own. Most gags were looked at in strips of still pictures, not watched in motion. It hasn't been tried on a real phone.
+- **Waiting for you, not merged:** the branch `outings`, with three things Mando can do outside for fun: the beach, shopping for fun, and the arcade, each with its own place in the cloud and 4 gags. It changes the game's rules, so look first: `docs/plans/2026-12-13-outings.md`. To see it, run the viewer in the checkout `.claude/worktrees/outings`.
+
+## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 
 - **Done and merged into `main`** (fast-forward only, nothing pushed, each batch reviewed first). Each round: find what doesn't read, write the spec, build it, review it. The details are in the Frontend section, rounds 4 to 6.
   - Every action has its own movement and things in hand, and the room answers: night and day, mess, the TV, steam, what Kimi prepped.
@@ -25,14 +44,9 @@
   | 3, his phone actions and a few others | 12 of 12 | not tested | 4 of 4 |
 
   In test 3, two of the twelve were guesses: posting a video in the bedroom, and watching TV with the TV outside the picture.
-- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. `?stats` shows his numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted`, then `?live&controls`.
+- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. His needs, coins and followers are along the top; `?stats` adds the hidden numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted`, then `?live&controls`.
 - **Yours to confirm** (provisional, in `decisions.md`): the new layout and camera; his walking speed (1 m/s, up to 1.4 in a hurry); the time of day, with the lamps and the window; one bubble at a time; the work clothes and Kimi's hellos at the door.
-- **Ideas that need your say**, not built:
-  - a quiet line with the time and what he's doing ("19:10, watching TV");
-  - a sign on the door while he's out ("At work, back at 17:20"): in fast-forward he was out in 29 of 48 looks;
-  - a card saying who's who, for a first visit;
-  - a livelier first minute;
-  - whether he should shower without his clothes.
+- **Added since, at your say:** a graph of the last game day when you point at a need; the rent under his coins, with what's missing, the time left and what happens if he's short; the needs, coins and followers along the top; the neon sign with the time and what he's doing; the who's-who card on a first visit; a livelier first minute; a shower without clothes.
 - **Known, left alone:** an arm goes into the counter at the stove and the sink; the cheer looks much like waiting; his blanket is a stiff hump; as he calls, his phone looks stuck to his cheek; his phone is a different shape for the chart, for posting and for scrolling; he holds his screen to the audience, where he couldn't see it himself.
 - **Known, in fast-forward:** short actions can be over before they've played. In a recorded game, her list was fully out in 0 of 31 talks at 1 real second per update, 12 at 3 and all 31 at 8; his posting swipe finished only at 8. He still cheers or slumps at the news.
 - **Not checked:** a real graphics card, a real phone, or a live day with the AI. No AI money was spent on this.
@@ -56,6 +70,21 @@
   - **Questions the reviewers left for you:** whether Kimi should ever learn what kind of week it is; whether a shift crossing midnight on Sunday should count toward rent; once the apartment is public, whether audience viewers may change the speed; and whether catch-up after long downtime needs a cost cap (today it replays every missed tick with the AI).
 - **Spent on live runs:** $2.39 of $3. The key's usage was $1.42 at the start and is now $3.81.
 - **Stuck on:** nothing.
+
+## Fix: videos that don't exist (2026-12-12, branch `fix-phantom-videos`, waiting for review)
+
+- **What was wrong:** Mando reacted to a video he'd already posted. Kimi had written a content idea about it ("It just needs posting"), and ideas stay until he next films. Separately, long-term memory kept every filming but only viral posts.
+- **What changed:** Kimi can't write an idea while he's filming or has a video to post. Once a video is posted, the post replaces the filming in both agents' long-term memory.
+- **Not checked:** no live run with the AI yet.
+- **Known:** her plan for the day can still say "post the video" until midnight. No phantom came from a plan in the saved runs, so it's left alone.
+
+## Looking back over the last day (2026-12-13)
+
+A slider to go back over the last 24 game hours; the page opens on now. Design: `plans/2026-12-12-look-back-design.md`. Three parts:
+
+- [x] **1. The server remembers the day** (reviewed, merged into local `main`): it keeps the world at every step, sends it to each viewer who connects, and keeps it through a restart. Only the need graphs use it so far. It only goes back to when this server first runs: restart a running server to start recording.
+- [ ] **2. The viewer can show any moment.** Next. It starts once `live-need-graphs` is merged, which fills a live page's need graphs from the server's `past`.
+- [ ] **3. The slider.**
 
 ## Current step
 
@@ -238,12 +267,13 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - A test checks the file: pieces, face, size, pivots, resting pose, where her snout is, and that her motion moves her.
   - Review: no problems; added tests for falling back to the placeholder (no file, no answer, a file missing a piece) and that each piece hangs from her body.
 
-- Mando's stats panel (2026-12-12), for the author:
-  - Add `?stats` to the address (with the mock day or `?live`) to see Mando's stats bottom left, updated with every world update. Visitors don't see it.
-  - His four needs as bars with their numbers. Boredom is labelled "Boredom (high = bad)". Each bar is green, yellow when he starts to feel it, or coral when it's bad, at the design's thresholds (hungry below 40, starving below 15, and so on), with the feeling's word beside the number; boredom above 90 says "unbearable".
-  - Beside each bar, a little line of that need over the last 24 game hours. The page keeps what it has seen since it opened, so the lines start empty and fill in.
-  - What he's doing and how long it has left in game time, and the other numbers: belief, coins, followers, unposted videos, mess, shifts today, Kimi's points, fortune, weeks survived, evictions, and fridge meals ("8 (2 prepped)").
-  - Checked by eye on the mock day and the scripted server (free, no AI). On a narrow screen it steps aside while the history is open.
+- The display along the top (2026-12-12), in place of the first stats panel:
+  - Top left, how Mando is: food, energy, cleanliness and fun, each a little picture with a bar. A full bar is always good. Click one, or point at it, for its number, how he feels about it, and a graph of the last 24 game hours (already there as the page opens, as far back as the server has kept it).
+  - Top right, his followers and coins. A change floats off them ("+15").
+  - The bars turn yellow when he starts to feel a need and coral when it's bad, at the design's thresholds, and the picture of a bad one rocks.
+  - With `?stats` in the address, one slim line at the bottom left for the author: what he's doing and until when, belief, unposted videos, mess, shifts today, Kimi's points, fortune, weeks survived, evictions, and fridge meals. Visitors don't see it.
+  - The pictures are made by `packages/viewer/blender/build_icons.py`.
+  - On a narrow screen it's smaller, and steps aside while the history is open.
   - The thresholds are copied from `design/needs-and-actions.md` into `visuals.ts`: if the design changes them, change them there too.
 
 - Actions, milestone 1a: the foundation for making actions look like what they are (2026-12-12). The design is `packages/viewer/plans/2026-12-12-viewer-actions-design.md`, passed by a reviewer; this milestone's plan is `plans/2026-12-12-viewer-actions-1a.md`.
@@ -346,6 +376,21 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - After a second test (35 of 37): posting a video is a swipe that sends Kimi's video card off his screen, and a bar that fills while he waits.
   - He answers the line he hears, and the closer view goes past a room he only cuts the corner of.
   - When he has lost followers, the chart on his phone turns red and falls.
+
+- Two wishes of the author's (2026-12-12).
+  - He showers without his clothes: plain fur, with the clothes in a heap on the floor (`src/characters/mando-clothes.ts`). He changes in a puff of steam on the tray. Tests jump the world about 150 times and check every frame that he's never undressed anywhere else.
+  - The made-up day opens at 07:33, as he misses his phone: Kimi says good morning by name within 5 s, and he asks her about it by 15 s. The live view is as it was.
+- The neon sign and the who's-who card (2026-12-12).
+  - The sign hangs over the kitchen's island, where the wall lamp was: the time and what he's doing, or where he is and when he's back. Its words are in `src/ui/sign-words.ts`, its looks in `neonSign` in the config.
+  - The studio page keeps the sign dark; add `sign` to its address to see it.
+  - The card shows on a first visit, with a small "Who's who" button to bring it back. To see it as new again, clear the site's data in the browser.
+
+- The little gags, first part (2026-12-12, waiting for review; `plans/2026-12-12-viewer-gags.md` has the whole list).
+  - While he's out on a shift, he's in a soft cloud in the sky (`src/scene/cloud.ts`): waist up behind a pizza counter, in a red cap and an apron, tossing dough without looking. It has its own place in the window, so it stays put as the camera turns: right of the neon sign's place, or over the home on a phone. After dark it's lit from inside.
+  - It puffs in after he has gone out of the door, and puffs away before he comes back in. Tests check every frame that he's never in both places.
+  - His three starred gags at work: the dough spins on one claw and lands on his head; he throws it up and it never comes down; a slice for the box, a slice for him.
+  - `src/characters/gag-turns.ts` picks whose turn it is and which one, for both of them: shuffled, one at a time, never during a line.
+  - Kimi, home alone with nothing to do: a proud loop under the cloud, his spot on the couch (too big for her), and playing him in a shirt like his. She drops it at once when she gets something to do or he's on his way back.
 
 **Next:** your call, from the ideas at the top of this file. All the milestones in `plans/2026-12-12-viewer-actions-design.md` are built. Mixamo isn't needed: both characters were made and animated without it.
 

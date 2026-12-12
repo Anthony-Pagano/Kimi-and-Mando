@@ -48,7 +48,11 @@ export function checkKimiAction(world: WorldState, request: KimiRequest): string
     case "leaveNote":
       return world.mando.location === "away" ? null : "Mando's home: talk to him instead of leaving a note.";
     case "prepareContentIdea":
-      return help.contentIdea === null ? null : "He already has your idea; wait until he films it.";
+      if (help.contentIdea !== null) return "He already has your idea; wait until he films it.";
+      // Her idea stays in front of him until he next films. Written about a video that's already
+      // filmed ("it just needs posting"), it would outlive the post and send him after a video that's gone.
+      if (world.mando.activity?.action === "filmContent") return "He's filming right now; your idea is for his next video.";
+      return world.content.unpostedVideos > 0 ? "He has a filmed video to post first; your idea is for the next one." : null;
     case "setUpCamera":
       return help.cameraSetUp ? "The camera's already set up." : null;
     case "layOutWorkStuff":

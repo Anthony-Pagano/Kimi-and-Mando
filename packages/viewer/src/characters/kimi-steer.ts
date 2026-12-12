@@ -20,16 +20,22 @@ export interface KimiSteering {
   over(from: Vector3, to: Vector3, out: Vector3): Vector3;
   /** Whether a point is clear of everything but Mando. */
   free(point: Vector3): boolean;
-  /** Moves a point beside Mando clear of everything: over his head, if what's in the way would push it into him. */
+  /** How high the top of what's straight under a point is: where her feet would touch down. Infinity if that's Mando, or something as high as she is. */
+  under(point: Vector3): number;
+  /** Whether she may go to a point in a move of hers: with at least this share of her size round her there, or no nearer to anything (Mando too) than she is at `from`. */
+  roomAt(point: Vector3, from: Vector3, share: number): boolean;
+  /** Moves a point beside Mando clear of everything, and out from under a lamp she'd seem to wear: over his head, if what's in the way would push it into him. */
   clear(point: Vector3): void;
   /** Moves a point out of whatever has moved onto it: a door, or Mando. Returns whether anything had. */
   dodge(point: Vector3): boolean;
+  /** She's at something new: whichever side of things she was on doesn't matter any more. */
+  startAfresh(): void;
 }
 
 const AXES = ["x", "y", "z"] as const;
 
 export function createKimiSteering(apartment: Apartment, visuals: Visuals): KimiSteering {
-  const { size, margin, tries, clearance, himself, swingRoom } = visuals.characters.kimi.steering;
+  const { size, margin, tries, clearance, himself, hats, swingRoom, sticksTo } = visuals.characters.kimi.steering;
   const floor = visuals.apartment.floorThickness;
 
   // --- What's solid ------------------------------------------------------------
@@ -173,6 +179,14 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
   const keeps = (box: Box3): number => (doorBoxes.includes(box) || (box === him && upright) ? 1 : clearance);
 
   /**
+   * Which side of each box she went to last. It stays the one unless another is
+   * clearly shorter: beside him as his head sways, she'd fly from one side of
+   * the TV to the other and back. Once she's at something new, `startAfresh`
+   * forgets them.
+   */
+  const sides = new Map<Box3, number>();
+
+  /**
    * Moves a point out of a box, sideways or up: the shortest way that isn't
    * into something else, as when he stands at the fridge and its door opens
    * with her between them. If there's none, the shortest way.
@@ -187,14 +201,41 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
       ["z", box.min.z - grow.min.z * share],
       ["z", box.max.z + grow.max.z * share],
       ["y", box.max.y + grow.max.y * share],
-    ] as const).toSorted((one, other) => Math.abs(one[1] - at[one[0]]) - Math.abs(other[1] - at[other[0]]));
+    ] as const).map(([axis, to], side) => [axis, to, side, Math.abs(to - at[axis]) - (sides.get(box) === side ? sticksTo : 0)] as const).toSorted((one, other) => one[3] - other[3]);
     const free = ([axis, to]: (typeof ways)[number]): boolean => {
       point.copy(at)[axis] = to;
       return solid.every((other) => other === box || room(point, other) >= keeps(other) - 1e-6);
     };
-    const [axis, to] = ways.find(free) ?? ways[0]!;
+    const [axis, to, side] = ways.find(free) ?? ways[0]!;
+    sides.set(box, side);
     at[axis] = to;
     return true;
+  }
+
+  // --- What she'd seem to wear -----------------------------------------------------
+  // Each from the camera's first place: where it is, the way to it, and the way to the right and up in the picture.
+  const eye = new Vector3(...visuals.camera.position);
+  const worn = hats.things.map((name) => {
+    const way = new Box3().setFromObject(apartment.pieces[name]!).getCenter(new Vector3()).sub(eye);
+    const right = new Vector3(-way.z, 0, way.x).normalize();
+    return { way, right, up: new Vector3().crossVectors(right, way).normalize() };
+  });
+  const head = new Vector3();
+  /** The way out from under it: to the right in the picture, as when she comes round to talk. */
+  const off = new Vector3(...visuals.characters.kimi.beside.talking.direction).normalize();
+
+  /** Moves a point beside Mando further from him, if one of those would be right over her head there. */
+  function takeOff(at: Vector3): void {
+    for (const { way, right, up } of worn) {
+      head.copy(at).sub(eye).y += hats.head;
+      const near = head.dot(way) / way.lengthSq();
+      // It's in front of her, not behind.
+      if (near >= 1) continue;
+      head.addScaledVector(way, -near);
+      const [aside, under] = [head.dot(right), -head.dot(up)];
+      const share = Math.min(1, aside / hats.eases + 1, (hats.over + hats.eases - Math.abs(under)) / hats.eases);
+      if (share > 0 && aside < hats.aside) at.addScaledVector(off, ((hats.aside - aside) / off.dot(right)) * share);
+    }
   }
 
   const point = new Vector3();
@@ -218,6 +259,7 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
         if (!known) [moving, solid].forEach((list) => list.push(him));
       } else if (known) [moving, solid].forEach((list) => list.splice(list.indexOf(him), 1));
     },
+    startAfresh: () => sides.clear(),
     headFor(from, to, out) {
       out.copy(to);
       for (let attempt = 0; attempt < tries; attempt++) {
@@ -240,7 +282,20 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
     free(at) {
       return solid.every((box) => box === him || room(at, box) >= keeps(box));
     },
+    under(at) {
+      let top = floor;
+      for (const box of solid) {
+        const beside = Math.max(box.min.x - at.x, at.x - box.max.x, box.min.z - at.z, at.z - box.max.z);
+        // Beside it, with nearly all the room she needs.
+        if (beside >= size.side * clearance) continue;
+        if (box === him || box.max.y > at.y) return Infinity;
+        top = Math.max(top, box.max.y);
+      }
+      return top;
+    },
+    roomAt: (at, from, share) => solid.every((box) => room(at, box) >= share || room(at, box) >= room(from, box) - 1e-3),
     clear(at) {
+      takeOff(at);
       let moved = false;
       for (const box of solid) if (box !== him && leave(at, box)) moved = true;
       // Only over him if that's what put her place in him, not if he just leans towards her: she'd bob up and down with him.

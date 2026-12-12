@@ -1,6 +1,7 @@
 // The history panel: everything a character thought, said and did, oldest at
 // the top, so a visitor arriving late can catch up. It slides in from the
-// right when a character (or their bubble) is clicked, and follows new
+// right when a character (or their bubble) is clicked, or with its button
+// (history-button.ts), and follows new
 // entries as they arrive unless the visitor has scrolled up to read.
 //
 // As with the bubbles, the AIs' words are only ever set as plain text.
@@ -13,8 +14,8 @@ import { inTab, type HistoryStore, type HistoryTab } from "./history-store";
 export interface HistoryPanel {
   /** The panel itself: add it to the page. */
   readonly element: HTMLElement;
-  /** Opens the panel on a tab. */
-  open(tab: HistoryTab): void;
+  /** Opens the panel on a tab. `from` is the button it was opened with, if it was: the keyboard goes into the panel, and back there once it's closed. */
+  open(tab: HistoryTab, from?: HTMLElement): void;
   close(): void;
   readonly isOpen: boolean;
   readonly tab: HistoryTab;
@@ -97,9 +98,13 @@ export function createHistoryPanel(store: HistoryStore, visuals: Visuals): Histo
     tabs.append(button);
   }
   const list = el("ol", "entries");
+  // So the arrow keys can scroll it.
+  list.tabIndex = 0;
   element.append(header, tabs, list);
 
   let tab: HistoryTab = "both";
+  /** The button it was opened with. */
+  let openedFrom: HTMLElement | null = null;
 
   /** Fills the list for the current tab. Jumps to the newest entries, or keeps up with them if already there. */
   function render(jumpToEnd: boolean): void {
@@ -120,7 +125,10 @@ export function createHistoryPanel(store: HistoryStore, visuals: Visuals): Histo
   }
 
   function hide(): void {
+    const inside = element.contains(document.activeElement);
     element.hidden = true;
+    if (inside) openedFrom?.focus({ preventScroll: true });
+    openedFrom = null;
   }
   close.addEventListener("click", hide);
   document.addEventListener("keydown", (event) => {
@@ -133,9 +141,11 @@ export function createHistoryPanel(store: HistoryStore, visuals: Visuals): Histo
 
   return {
     element,
-    open(next) {
+    open(next, from) {
       element.hidden = false;
       show(next, true);
+      openedFrom = from ?? null;
+      if (from) close.focus({ preventScroll: true });
     },
     close: hide,
     get isOpen() {

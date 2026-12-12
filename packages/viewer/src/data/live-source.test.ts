@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, type Clock } from "@kimi-mando/shared";
+import { PROTOCOL_VERSION, type Clock, type PastMoment } from "@kimi-mando/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { kimiTurn, mandoTurn } from "../ui/test-entries";
@@ -83,6 +83,32 @@ describe("the live world source", () => {
     last().says(hello(backlog));
     expect(updates).toEqual([{ state, clock, log: [], backlog, pace: expect.any(Number), until: expect.any(Number) }]);
     expect(source.connection).toBe("live");
+  });
+
+  it("passes on how his needs went over the last game day, oldest first, from the hello's past", () => {
+    const { source, updates, last } = setUp();
+    source.start();
+    last().opens();
+    const moment = (minutesAgo: number, energy: number): PastMoment => ({
+      state: { ...state, time: state.time - minutesAgo * 60_000, mando: { ...state.mando, needs: { ...state.mando.needs, energy } } },
+      clock,
+      log: [],
+    });
+    const past = [moment(10, 80), moment(5, 70), moment(0, 60)];
+    last().says(JSON.stringify({ ...JSON.parse(hello()), past }));
+    expect(updates[0]!.needsBefore).toEqual(past.map((each) => ({ at: each.state.time, needs: each.state.mando.needs })));
+    // Only with the hello: after it, each update says how he is now.
+    last().says(update([]));
+    expect(updates[1]!.needsBefore).toBeUndefined();
+  });
+
+  it("tells a world with no past yet (a new game) from a server that sends none", () => {
+    const { source, updates, last } = setUp();
+    source.start();
+    last().opens();
+    last().says(hello());
+    last().says(JSON.stringify({ ...JSON.parse(hello()), past: [] }));
+    expect(updates.map(({ needsBefore }) => needsBefore)).toEqual([undefined, []]);
   });
 
   it("passes on each update's world, clock and log, and nothing before the hello", () => {

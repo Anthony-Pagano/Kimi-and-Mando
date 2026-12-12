@@ -6,7 +6,7 @@ Status: agreed with the viewer session on 2026-12-12. The server (`packages/serv
 
 ## The connection
 
-- One WebSocket, JSON text frames, one message per frame.
+- One WebSocket, JSON text frames, one message per frame. Messages are compressed if the viewer can take it, as every browser does: a scripted day's `hello` is about 310 KB, and 10 KB on the wire.
 - Address: `ws://127.0.0.1:8787/` while developing (`SERVER_SETTINGS` in `packages/server/src/settings.ts`, not a game dial). It listens on this machine only.
 - The server talks; the viewer mostly listens. The only thing a viewer can send is a speed change.
 - If the connection drops, the viewer reconnects and gets a fresh `hello`. There is no resume: the `hello` backlog covers what it missed.
@@ -22,13 +22,14 @@ Thoughts stay private on the wire all the same. Nothing the viewer sends reaches
 ### `hello`: once, on connect
 
 ```json
-{ "type": "hello", "protocol": 1, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ] }
+{ "type": "hello", "protocol": 1, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
 ```
 
 - `protocol`: the version number. If it isn't the one the viewer was built for, show an error rather than guess.
 - `state`: the whole world now (`WorldState` in `packages/shared/src/world.ts`; `world.json` is a new one).
 - `clock`: see below.
 - `backlog`: the last game day of history (`viewer.backlogHours` in `dials.ts`, 24), oldest first, so a viewer who joins late can fill its history logs.
+- `past`: the whole world at every step of that same game day, oldest first, for looking back. Each is `{ "state", "clock", "log" }`, exactly what that step's `update` said. A full day is 289 of them, since both ends count. It can reach less far back than `backlog`: it starts when the server first kept it. A speed change isn't a step, so it's not in it.
 
 ### `update`: after every tick
 
@@ -112,6 +113,7 @@ npm run server -- --new --scripted --speed fastForward --step-ms 500   # no AI, 
 | `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched (default `DIALS.time.fastForwardMsPerTick`, 0) |
 
 - **Saving:** after every step, to `data/game.json` (git-ignored), written whole or not at all. Ctrl+C finishes the step, saves and stops; starting again carries on exactly where it stopped, dice included.
+- **The last game day:** saved just before the game each time, to `data/past-day.json`. It's a separate file so the game never depends on it. If it's damaged, can't be read or saved, or belongs to another game (you put `game.json.bak` back), the server says so and carries on with nothing to look back at yet. `--new` empties it, and it has no backup.
 - **Real time:** a tick happens when the real clock reaches the world's next tick. If the server was off, it catches up tick by tick, AI included, so nothing in the gap (a rent day, say) is skipped.
 - **A damaged or old save** stops the server with a message; `--new` starts over.
 - **When the AI fails** (rate limit, provider down), the server waits 5 s before the next step, doubling up to 5 min while it keeps failing, and prints one line saying why. The first turn that succeeds resets the wait.

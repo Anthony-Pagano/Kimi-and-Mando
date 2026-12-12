@@ -86,6 +86,7 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
     piece.wanted = amount;
     // One that shrinks away as it goes is hidden once it's gone.
     if (spec.on === "show" || spec.on === "grow") object.visible = amount > 0 || (spec.comes !== undefined && piece.size > 0);
+    if (spec.on === "always") object.visible = true;
     if (spec.on === "grow") {
       const shown = Math.ceil(amount * object.children.length);
       object.children.forEach((part, index) => (part.visible = index < shown));

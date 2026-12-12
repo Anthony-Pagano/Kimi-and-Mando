@@ -1,5 +1,5 @@
 /*
- * Bubbles, the history panel, the live status, the closer view's button and the stats panel. Every
+ * Bubbles, the history panel, the live status, the closer view's button and the display along the top. Every
  * colour and size comes from the config (visuals.ts) through CSS variables
  * set by theme.ts; this file only says which goes where. Smaller details are
  * proportions of those sizes (in em, or multiples of the bubble padding), so
@@ -37,12 +37,13 @@
   cursor: pointer;
   font: var(--bubble-font-size) / 1.35 system-ui, sans-serif;
 }
-/* Mando's grow up and to the left of his head, Kimi's up and to the right, so they don't cover each other. */
-.bubble-anchor.mando .bubble-stack {
+/* Mando's grow up and to the left of his head, Kimi's up and to the right, so they don't cover each other.
+   (With him out, hers may go to the left too: bubbles.ts.) */
+.bubble-anchor[data-grows="left"] .bubble-stack {
   right: 0;
   align-items: flex-end;
 }
-.bubble-anchor.kimi .bubble-stack {
+.bubble-anchor[data-grows="right"] .bubble-stack {
   left: 0;
   align-items: flex-start;
 }
@@ -88,10 +89,10 @@
   background: var(--fill);
   border: var(--bubble-edge-width) solid var(--edge);
 }
-.mando .bubble.speech::after {
+[data-grows="left"] .bubble.speech::after {
   right: var(--bubble-padding);
 }
-.kimi .bubble.speech::after {
+[data-grows="right"] .bubble.speech::after {
   left: var(--bubble-padding);
 }
 /* Written down (Kimi's note): a dashed edge, like a page torn from a pad. */
@@ -153,16 +154,16 @@
   height: calc(var(--bubble-padding) * 0.6);
   bottom: calc(var(--bubble-padding) * -2.4);
 }
-.mando .bubble.thought::before {
+[data-grows="left"] .bubble.thought::before {
   right: calc(var(--bubble-padding) * 2);
 }
-.mando .bubble.thought::after {
+[data-grows="left"] .bubble.thought::after {
   right: calc(var(--bubble-padding) * 1.2);
 }
-.kimi .bubble.thought::before {
+[data-grows="right"] .bubble.thought::before {
   left: calc(var(--bubble-padding) * 2);
 }
-.kimi .bubble.thought::after {
+[data-grows="right"] .bubble.thought::after {
   left: calc(var(--bubble-padding) * 1.2);
 }
 
@@ -193,9 +194,11 @@
   font: var(--history-font-size) / 1.4 system-ui, sans-serif;
   box-shadow: -0.3em 0 1.3em rgb(0 0 0 / 12%);
   border-radius: var(--history-round) 0 0 var(--history-round);
-  transition: transform var(--history-slide) ease, visibility var(--history-slide);
+  transition: transform var(--history-slide) ease;
 }
 .history[hidden] {
+  /* Out of sight only once it has slid away; on its way in it's there at once, for the keyboard. */
+  transition: transform var(--history-slide) ease, visibility var(--history-slide);
   display: flex;
   transform: translateX(105%);
   visibility: hidden;
@@ -373,126 +376,558 @@
   }
 }
 
-/* Mando's stats, bottom left (only with ?stats): sizes in em, proportions of its font size. */
-.stats {
+/* The who's-who card, bottom left, and in the same place the small button that brings it back, with the history's beside it. */
+.who-card,
+.corner-buttons {
   position: absolute;
-  left: var(--stats-inset);
-  bottom: var(--stats-inset);
-  box-sizing: border-box;
-  width: min(var(--stats-width), calc(100% - 2 * var(--stats-inset)));
-  padding: 0.8em 1em 0.9em;
+  left: var(--who-edge);
+  bottom: var(--who-edge);
+}
+.corner-buttons {
+  display: flex;
+  gap: 0.5em;
+}
+.who-card,
+.who-button,
+.history-button {
+  font: var(--history-font-size) / 1.4 system-ui, sans-serif;
   background: var(--history-background);
   color: var(--history-text);
-  font: var(--stats-font-size) / 1.35 system-ui, sans-serif;
-  border-radius: var(--history-round);
   box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 12%);
-  /* Nothing on it to click: drags over it still turn the camera. */
-  pointer-events: none;
 }
-.stats h2 {
-  margin: 0;
-  font-size: 1.1em;
-}
-.stats .activity {
-  margin: 0.15em 0 0.7em;
-  color: var(--history-muted);
-}
-.stats .needs {
+.who-card {
+  box-sizing: border-box;
+  width: min(var(--who-width), calc(100% - 2 * var(--who-edge)));
   display: flex;
   flex-direction: column;
-  gap: 0.4em;
+  /* Never up to the needs, even on a phone held sideways: the words scroll. */
+  max-height: min(var(--who-tallest-beside), calc(100% - var(--who-edge) - var(--stats-inset) * 2 - var(--stats-picture) * 2));
+  padding: 0.75em 1em 0.8em;
+  border-radius: var(--history-round);
+  font-size: calc(var(--history-font-size) * 0.95);
+  line-height: 1.3;
+}
+.who-card[hidden],
+.who-button[hidden] {
+  display: none;
+}
+#who-words {
+  min-height: 0;
+  overflow-y: auto;
+}
+.who-card h2,
+.who-card h3,
+.who-card p {
   margin: 0;
+}
+.who-card h2 {
+  font-size: 1.1em;
+}
+.who-card h3 {
+  font-size: 1em;
+}
+.who-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  margin: 0.4em 0 0;
   padding: 0;
   list-style: none;
 }
-/* Each need: its name, feeling and number on one line; under it the bar, with its little line beside it. */
-.stats .need {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0.15em 0.7em;
-}
-.stats .need.good {
-  --band: var(--stats-good);
-}
-.stats .need.warning {
-  --band: var(--stats-warning);
-}
-.stats .need.bad {
-  --band: var(--stats-bad);
-}
-.stats .head {
-  grid-column: 1 / -1;
+.who-card li {
   display: flex;
-  align-items: baseline;
-  gap: 0.5em;
+  align-items: center;
+  gap: 0.7em;
 }
-.stats .name {
-  flex: 1;
+.who-card svg {
+  flex: none;
+  width: var(--who-face);
+  height: var(--who-face);
 }
-.stats .feeling {
-  color: var(--history-muted);
-  font-size: 0.9em;
+.who-card .goal {
+  margin-top: 0.2em;
 }
-.stats .value,
-.stats dd {
+/* The last line, with the way out beside it. */
+.who-card footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: 0.5em;
+}
+.who-card button,
+.who-button,
+.history-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.45em 1em;
+  cursor: pointer;
+}
+.who-card button {
+  flex: none;
+  font: inherit;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-/* The bar: a faint full-length track, filled as far as the value in its band's colour. */
-.stats .bar {
-  height: var(--stats-bar-height);
-  border-radius: 999px;
+  color: inherit;
   background: rgb(0 0 0 / 8%);
-  overflow: hidden;
 }
-.stats .fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--band);
+.history-button {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding-left: 0.75em;
 }
-/* The little line in muted grey; only today's dot wears the band's colour. */
-.stats .trend {
-  display: block;
-  overflow: visible;
-}
-.stats .trend .day {
-  fill: rgb(0 0 0 / 4%);
-}
-.stats .trend polyline {
+.history-button svg {
+  width: 1.25em;
+  height: 1.25em;
   fill: none;
-  stroke: var(--history-muted);
+  stroke: currentColor;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.stats .trend circle {
-  fill: var(--band);
+/* The card has the whole corner, but on a tall window, where it's higher up. */
+@media (orientation: landscape) {
+  .who-card:not([hidden]) ~ .corner-buttons {
+    display: none;
+  }
 }
-/* The other numbers: two label-and-value pairs to a line. */
-.stats .values {
+.who-card button:focus-visible,
+.history-button:focus-visible,
+.who-button:focus-visible {
+  outline: 0.2em solid var(--kimi-speech-edge);
+  outline-offset: 0.15em;
+}
+/* Focused by the page itself, for someone with a mouse (who-card.ts). */
+.who-card button.quiet,
+.who-button.quiet {
+  outline: none;
+}
+/* A window taller than it's wide has no free room beside the home: the card goes below it, over the Closer
+   button. Above it would cover what they say. */
+@media (orientation: portrait) {
+  .who-card {
+    bottom: var(--who-over-closer);
+    width: min(var(--who-width-below), calc(100% - 2 * var(--who-edge)));
+    max-height: var(--who-tallest-below);
+    padding-block: 0.55em 0.6em;
+  }
+  .who-card ul {
+    gap: 0.25em;
+    margin-block: 0.15em 0;
+  }
+  .who-card footer {
+    margin-top: 0.2em;
+  }
+}
+/* A phone held sideways: a little closer together, so all of it fits. */
+@media (max-height: 26em) {
+  .who-card {
+    padding-block: 0.5em;
+  }
+  .who-card ul {
+    gap: 0.25em;
+    margin-top: 0.2em;
+  }
+  .who-card footer {
+    margin-top: 0.3em;
+  }
+}
+/* Up to a tablet's width there's no room for them beside the open history: they step aside, like the counts. */
+@media (max-width: 60em) {
+  .history:not([hidden]) ~ .who-card,
+  .history:not([hidden]) ~ .corner-buttons {
+    display: none;
+  }
+}
+
+/* The display along the top: how Mando is (left), what he has (right). Each is a picture on the
+   end of a round paper tag, like a toy's label. Drags between them still turn the camera. */
+.needs,
+.counts {
+  --picture: var(--stats-picture);
+  --bar: var(--stats-bar);
+  position: absolute;
+  top: var(--stats-inset);
+  display: flex;
+  gap: 0.7em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--history-text);
+  font: var(--stats-font-size) / 1.35 system-ui, sans-serif;
+  pointer-events: none;
+}
+/* Two by two, in the empty corner: in one row they'd reach the bed, and what he says there. */
+.needs {
+  left: var(--stats-inset);
   display: grid;
-  grid-template-columns: 1fr auto 1fr auto;
-  gap: 0.15em 0.6em;
-  margin: 0.7em 0 0;
+  grid-template-columns: auto auto;
+  gap: 0.35em 0.7em;
 }
-.stats dt {
-  white-space: nowrap;
-  color: var(--history-muted);
+/* His followers and coins side by side, and the rent under them. */
+.counts {
+  --rent-bar: var(--stats-rent-bar);
+  right: var(--stats-inset);
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: end;
+  gap: 0.35em 0.7em;
+  transition: right var(--history-slide) ease;
 }
-.stats dd {
+.needs .need,
+.counts .count,
+.counts .rent {
+  position: relative;
+}
+/* The tag: the picture hangs over its left end, a little bigger than it. */
+.needs .gauge,
+.counts .count {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: calc(var(--picture) * 0.68);
+  margin: calc(var(--picture) * 0.16) 0 0 calc(var(--picture) * 0.4);
+  padding: 0 0.8em 0 calc(var(--picture) * 0.66);
+  border: 0;
+  border-radius: 999px;
+  background: var(--history-background);
+  color: inherit;
+  font: inherit;
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 14%);
+}
+.needs .gauge {
+  position: relative;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.needs .gauge:focus-visible,
+.counts .goal:focus-visible {
+  outline: 0.2em solid var(--kimi-speech-edge);
+  outline-offset: 0.15em;
+}
+.needs .picture,
+.counts .picture {
+  position: absolute;
+  left: calc(var(--picture) * -0.4);
+  top: 50%;
+  width: var(--picture);
+  height: var(--picture);
+  translate: 0 -50%;
+}
+:is(.needs, .counts) .good {
+  --band: var(--stats-good);
+}
+:is(.needs, .counts) .warning {
+  --band: var(--stats-warning);
+}
+:is(.needs, .counts) .bad {
+  --band: var(--stats-bad);
+}
+/* The rent: a bigger tag with the same look, its bar between its number and what's missing. */
+.counts .rent {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+.counts .goal {
+  position: relative;
+  display: grid;
+  gap: 0.25em;
+  width: calc(var(--rent-bar) + var(--picture) * 0.66 + 1em);
+  box-sizing: border-box;
+  margin: calc(var(--picture) * 0.16) 0 0 calc(var(--picture) * 0.4);
+  padding: 0.45em 1em 0.5em calc(var(--picture) * 0.66);
+  border: 0;
+  border-radius: var(--history-round);
+  background: var(--history-background);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 14%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.counts .goal .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  line-height: 1.2;
+}
+.counts .goal .name {
+  font-weight: 700;
+}
+.counts .goal .bar {
+  width: 100%;
+}
+.counts .goal .due {
+  font-size: 0.85em;
+  line-height: 1.2;
+}
+/* If it doesn't fit on one line, it breaks between the two, not inside "4 days 16 h". */
+.counts .goal .part {
+  display: inline-block;
+}
+/* The bar: a faint full-length track, filled as far as the need in its band's colour. */
+:is(.needs, .counts) .bar {
+  width: var(--bar);
+  height: var(--stats-bar-height);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 10%);
+  overflow: hidden;
+}
+:is(.needs, .counts) .fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--band);
+  transition: width 0.6s ease;
+}
+/* A bad one rocks gently. */
+:is(.needs, .counts) .bad .picture {
+  animation: rock var(--stats-rock) ease-in-out infinite;
+}
+@keyframes rock {
+  25% {
+    rotate: -9deg;
+  }
+  75% {
+    rotate: 9deg;
+  }
+}
+/* The card under a need: how he feels about it, its number, and the last game day. */
+:is(.needs, .counts) .card {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 0.6em);
+  left: 0;
+  padding: 0.6em 0.9em 0.8em;
+  border-radius: var(--history-round);
+  background: var(--history-background);
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 14%);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.needs .gauge:hover + .card,
+.needs .gauge[aria-expanded="true"] + .card,
+.counts .goal:hover + .card,
+.counts .goal[aria-expanded="true"] + .card {
+  visibility: visible;
+  opacity: 1;
+}
+/* While one is open, it's over whatever they're saying. */
+:is(.needs, .counts):has(:is(.gauge, .goal):is(:hover, [aria-expanded="true"])) {
+  z-index: 1;
+}
+/* The rent's card is as wide as its tag: what happens if he's short, and how they've done so far. */
+.counts .card {
+  right: 0;
+  left: calc(var(--picture) * 0.4);
+  line-height: 1.35;
+}
+.counts .card p {
   margin: 0;
 }
-/* A long value takes the rest of its line. */
-.stats dd.wide {
-  grid-column: span 3;
+.counts .card .stakes {
+  margin-bottom: 0.4em;
 }
-/* On a narrow screen the open history panel would land on top of the stats:
-   they step aside. 44em is about the history panel's and the stats panel's
-   widths together (history.width and stats.width in visuals.ts); a media
-   query can't read the theme's variables. */
+.counts .card .record {
+  color: var(--history-muted);
+}
+.needs .head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  margin-bottom: 0.3em;
+}
+.needs .name {
+  font-weight: 700;
+}
+/* His number now, big: it's what most people look for. */
+.needs .value {
+  font-size: 1.7em;
+  line-height: 1;
+}
+/* How he feels about it, if it isn't good. */
+.needs .feeling {
+  flex: 1;
+  color: var(--history-muted);
+  white-space: nowrap;
+}
+.needs .value,
+.counts .value,
+.behind-scenes dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* The graph: the bar's colour for the line (a little darker, to show on the paper), and faintly under it; everything behind it in grey. */
+.needs .trend {
+  --line: color-mix(in srgb, var(--band) var(--stats-trend-ink), var(--history-text));
+  display: block;
+}
+.needs .trend text {
+  fill: var(--history-muted);
+  font-size: var(--stats-trend-font-size);
+  font-variant-numeric: tabular-nums;
+}
+.needs .trend .grid {
+  stroke: rgb(0 0 0 / 8%);
+}
+.needs .trend polygon {
+  fill: var(--band);
+  opacity: var(--stats-trend-fill);
+}
+.needs .trend polyline {
+  fill: none;
+  stroke: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.needs .trend circle {
+  fill: var(--line);
+  stroke: var(--history-background);
+}
+.counts .value {
+  font-size: 1.2em;
+}
+/* The picture says what it is; the word is for a screen reader. */
+.counts .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* A change floats down off the number, over the rent, and fades. */
+.counts .change {
+  position: absolute;
+  top: 100%;
+  right: 0.7em;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  background: var(--history-background);
+  font-weight: 700;
+  animation: float var(--stats-change) ease-out forwards;
+}
+.counts .change.up {
+  color: var(--stats-good);
+}
+.counts .change.down {
+  color: var(--stats-bad);
+}
+@keyframes float {
+  0% {
+    opacity: 0;
+    translate: 0 -0.4em;
+  }
+  15%,
+  60% {
+    opacity: 1;
+    translate: 0 0.35em;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 1.1em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.needs, .counts) .bad .picture {
+    animation: none;
+  }
+  :is(.needs, .counts) .fill {
+    transition: none;
+  }
+}
+/* Beside the open history (which comes after them on the page). */
+:has(> .history:not([hidden])) > .counts {
+  right: calc(var(--history-width) + var(--stats-inset));
+}
+/* The live status goes under the needs. */
+.live-status {
+  top: calc(var(--stats-inset) * 2 + var(--stats-picture) * 2);
+}
+
+/* What's behind the scenes, for the author (only with ?stats): one slim line, bottom left, over the who's-who button. */
+.behind-scenes {
+  position: absolute;
+  left: var(--stats-inset);
+  bottom: var(--who-over-closer);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1em 1em;
+  max-width: calc(100% - 2 * var(--stats-inset));
+  box-sizing: border-box;
+  padding: 0.4em 1em;
+  border-radius: var(--history-round);
+  background: color-mix(in srgb, var(--history-background) 80%, transparent);
+  color: var(--history-text);
+  font: calc(var(--stats-font-size) * 0.9) / 1.4 system-ui, sans-serif;
+  pointer-events: none;
+}
+/* Beside the open history it wraps onto more lines. */
+.history:not([hidden]) ~ .behind-scenes {
+  max-width: calc(100% - var(--history-width) - 2 * var(--stats-inset));
+}
+/* The open who's-who card has its place: it waits until that's closed. */
+.who-card:not([hidden]) ~ .behind-scenes {
+  display: none;
+}
+.behind-scenes p,
+.behind-scenes dl,
+.behind-scenes dd {
+  margin: 0;
+}
+.behind-scenes .values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1em 1em;
+}
+.behind-scenes .pair {
+  display: flex;
+  gap: 0.35em;
+}
+
+/* Up to a tablet's width there's only room for the needs and the counts beside the open history if they're as small as on a phone… */
+@media (max-width: 60em) {
+  :has(> .history:not([hidden])) > :is(.needs, .counts) {
+    --picture: var(--stats-picture-narrow);
+    --bar: var(--stats-bar-narrow);
+    --rent-bar: var(--stats-rent-bar-narrow);
+    gap: 0.4em;
+  }
+}
+/* …and in a window narrower than that, none for the counts: they step aside. */
+@media (max-width: 47.9em) {
+  :has(> .history:not([hidden])) > .counts {
+    display: none;
+  }
+}
+/* On a narrow screen the history's button is only its picture. */
 @media (max-width: 44em) {
-  .history:not([hidden]) ~ .stats {
+  .history-button {
+    padding: 0.45em 0.6em;
+  }
+  .history-button span {
+    display: none;
+  }
+}
+/* On a narrow screen everything along the top is smaller, and the open history covers it all. 44em is too wide for the row: a media query can't read the
+   theme's variables. */
+@media (max-width: 44em) {
+  .needs,
+  .counts {
+    --picture: var(--stats-picture-narrow);
+    --bar: var(--stats-bar-narrow);
+    --rent-bar: var(--stats-rent-bar-narrow);
+    gap: 0.4em;
+  }
+  /* Under the rent too, which is taller here. */
+  .live-status {
+    top: calc(var(--stats-inset) * 4 + var(--stats-picture) * 2);
+  }
+  :has(> .history:not([hidden])) > .needs,
+  .history:not([hidden]) ~ .behind-scenes {
     display: none;
   }
 }

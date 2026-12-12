@@ -4,7 +4,8 @@
 // sized to the window, and redraws every frame. Everything visual comes from
 // VISUALS.
 
-import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
+import type { WorldState } from "@kimi-mando/shared";
+import { NeutralToneMapping, PCFShadowMap, Scene, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "./characters/director";
 import { findKimi } from "./characters/load-kimi";
@@ -12,25 +13,31 @@ import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
 import type { WorldSource } from "./data/feed";
 import { createLiveSource } from "./data/live-source";
-import { createMockSource } from "./data/mock-source";
-import { MOCK_DAY } from "./data/mock-script";
+import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
+import { createBeach } from "./scene/beach";
 import { createCloserView } from "./scene/closer-view";
 import { createOrbit } from "./scene/orbit";
+import { createNeonSign } from "./scene/neon-sign";
 import { createStage } from "./scene/create-stage";
 import { createDaylight } from "./scene/daylight";
 import { fitCamera } from "./scene/fit-camera";
 import { frameSeconds } from "./scene/frame-seconds";
+import { placeShown } from "./scene/place-shown";
+import { joinStill } from "./scene/join-still";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { createCloserButton } from "./ui/closer-button";
 import { followWorld } from "./ui/follow-world";
+import { createHistoryButton } from "./ui/history-button";
 import { createHistoryPanel } from "./ui/history-panel";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
 import { listenForPicks } from "./ui/pick";
-import { addStatsPanel } from "./ui/stats-panel";
+import { addBehindScenes } from "./ui/behind-scenes";
+import { addTopDisplay } from "./ui/top-display";
 import { applyTheme } from "./ui/theme";
+import { addWhoCard } from "./ui/who-card";
 import "./ui/ui.css";
 
 function findContainer(): HTMLElement {
@@ -62,23 +69,33 @@ stage.scene.add(apartment.group);
 // The real Mando and Kimi if their model files are there, else the
 // placeholders (the console says which). Everything that moves waits for them.
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
-const director = createDirector(apartment, VISUALS, { mando, kimi });
+// Someone who asked their browser for less motion gets a beach and a cloud that stand still, and no gags.
+const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const calm = (): boolean => lessMotion.matches;
+const director = createDirector(apartment, VISUALS, { mando, kimi, calm });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
+const beach = createBeach(stage, VISUALS, calm);
+const sign = createNeonSign(VISUALS);
+stage.scene.add(sign.group);
+/** The latest world, for the sign. */
+let world: WorldState | null = null;
 // Everything that has happened, the history panel showing it, and the
 // bubbles. Clicking a character or their bubbles opens their history.
 const history = createHistoryStore(VISUALS.history.limit);
 const panel = createHistoryPanel(history, VISUALS);
 container.appendChild(panel.element);
 const bubbles = createBubbles(director, VISUALS, (who) => panel.open(who));
-stage.scene.add(bubbles.group);
-listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) =>
-  panel.open(who),
-);
+// On a stage of their own: looking for them in all of the home takes a while, every frame.
+const bubbleScene = new Scene();
+bubbleScene.add(bubbles.group);
+listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) => panel.open(who), director.cloud, apartment.group);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
 const closerView = createCloserView(controls, stage.camera, VISUALS);
 container.appendChild(createCloserButton(closerView, document));
+// Who they are, for someone here for the first time. (Just asking for the browser's storage fails if it's blocked.)
+addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen, beside: [createHistoryButton(panel, document)] });
 
 function fitToWindow(): void {
   // Read the pixel density each time: it changes if the window moves to
@@ -88,9 +105,14 @@ function fitToWindow(): void {
   bubbleLayer.setSize(container.clientWidth, container.clientHeight);
   fitCamera(stage.camera, container.clientWidth, container.clientHeight, VISUALS);
 }
+// The furniture has been measured by all who need to.
+joinStill(apartment, VISUALS);
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
+director.cloud.warmUp(renderer);
+// From now on `placeShown` says where everything is, once a frame.
+stage.scene.matrixWorldAutoUpdate = false;
 
 const timer = new Timer();
 renderer.setAnimationLoop((now) => {
@@ -98,12 +120,16 @@ renderer.setAnimationLoop((now) => {
   const seconds = frameSeconds(timer.getDelta(), VISUALS);
   director.tick(seconds);
   daylight.show(director.time, seconds);
+  beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight }, director.cloud.there);
+  sign.follow(world, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);
   bubbles.fit(stage.camera, bubbleLayer.getSize());
+  placeShown(stage.scene);
   renderer.render(stage.scene, stage.camera);
-  bubbleLayer.render(stage.scene, stage.camera);
+  director.cloud.draw(renderer, container.clientWidth, container.clientHeight);
+  bubbleLayer.render(bubbleScene, stage.camera);
 });
 
 // Where the world comes from: the made-up day by default, or the world
@@ -114,11 +140,7 @@ const address = new URLSearchParams(location.search);
 const liveUrl = address.get("live");
 let source: WorldSource;
 if (liveUrl === null) {
-  source = createMockSource({
-    script: MOCK_DAY,
-    firstMidnight: Date.parse(VISUALS.mock.firstMidnight),
-    beatIntervalMs: VISUALS.mock.secondsPerBeat * 1000,
-  });
+  source = createMadeUpDay(VISUALS);
 } else {
   const live = createLiveSource({
     url: liveUrl || VISUALS.live.url,
@@ -130,7 +152,9 @@ if (liveUrl === null) {
 }
 // Every update goes through the history to the characters and bubbles.
 followWorld(source, history, { director, bubbles });
-// `?stats` adds Mando's stats, bottom left, for the author: it follows
-// every update too, from either source.
-addStatsPanel(container, source, address, VISUALS);
+source.subscribe(({ state }) => (world = state));
+// How he is and what he has, along the top, follow every update too, from
+// either source; and with `?stats`, what's behind the scenes, for the author.
+addTopDisplay(bubbleLayer.domElement, source, VISUALS);
+addBehindScenes(container, source, address, VISUALS);
 source.start();

@@ -214,6 +214,20 @@ describe("runBoth: long-term memory", () => {
   });
 });
 
+describe("runBoth: a posted video", () => {
+  it("once he's posted it, neither prompt's lasting memories still say he only filmed it", async () => {
+    const mandoClient = fakeClient(reply("filmContent"), reply("postContent"), reply("scrollPhone", 30));
+    const kimiClient = fakeClient(kimiReply("wait"));
+    await runBoth(createWorld(START), { ...prompts, minutes: 4 * 60, mandoClient, kimiClient });
+
+    for (const { prompts: seen } of [mandoClient, kimiClient]) {
+      const lasting = (seen.at(-1)?.user ?? "").split("From before:")[1] ?? "";
+      expect(lasting).toContain("filmed and posted a video:");
+      expect(lasting).not.toContain("finished filmContent");
+    }
+  });
+});
+
 describe("runBoth: lies uncovered", () => {
   it("he asks about the missing controller, she answers, he catches her: her words go into his long-term memory", async () => {
     const start = createWorld(START);

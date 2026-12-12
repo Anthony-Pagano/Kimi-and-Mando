@@ -109,6 +109,7 @@ Posting is separate from filming, so Mando can film something and never post it.
   - A note: until he gets home and reads it.
   - A plan: the Sydney day it was made.
   - An idea or the camera set-up: until he films.
+- **A content idea is for his next video.** She can't write one while he's filming or still has a video to post. It stays in his prompt until he films, so one about the video he already has ("it just needs posting") would outlive the post.
   - Laid-out clothes: until his next shift or late-night grind.
   - Prepped meals are eaten first.
 - **Hiding:** the controller can't be hidden while he's gaming, and the phone only while it isn't on him or he's asleep.

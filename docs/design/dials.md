@@ -20,7 +20,7 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Starting fortune | 0.6 | Where points, persuadability and the luck cap begin |
 | Mando's persuadability | 1.5 − fortune (0.9× at start) | Recovery strength (must outweigh lost points) |
 | Short-term memory | About 10 actions, 50 thoughts | What they remember right now |
-| Viewer backlog | 24 game hours | How much history a viewer gets when it connects late |
+| Viewer backlog | 24 game hours | How much history a viewer gets when it connects late, and how far back it can look |
 | Long-term memory in a prompt | The last 8 weekly reflections, 15 key moments and 5 routine ones (all are kept) | How far back they look each turn |
 | Weekly reflection length | Up to 600 characters (2 to 3 sentences) | Longer replies are rejected |
 | Heartbeat | Every 15 minutes | Cost vs responsiveness |

@@ -31,7 +31,7 @@ const SMALLEST = 1e-3;
  * the part of the card still on the screen is there, so it's drawn flatter at
  * the edge.
  */
-function showSending(phone: Object3D, { away, fills, back, screen, card: half }: Sending, seconds: number | null): void {
+function showSending(phone: Object3D, { away, fills, fillsTo = 1, back, screen, card: half }: Sending, seconds: number | null): void {
   const [card, fill] = [phone.getObjectByName("card")!, phone.getObjectByName("fill")!];
   const coming = seconds === null ? 0 : through(back, seconds);
   const middle = coming > 0 ? 0 : (seconds === null ? 1 : through(away, seconds)) * (screen + half);
@@ -39,15 +39,15 @@ function showSending(phone: Object3D, { away, fills, back, screen, card: half }:
   card.visible = top - bottom > SMALLEST;
   card.position.y = (bottom + top) / 2;
   card.scale.set(coming > 0 ? coming : 1, coming > 0 ? coming : Math.max(SMALLEST, (top - bottom) / (2 * half)), 1);
-  fill.scale.x = Math.max(SMALLEST, seconds === null ? 1 : through(fills, seconds));
+  fill.scale.x = Math.max(SMALLEST, fillsTo * (seconds === null ? 1 : through(fills, seconds)));
 }
 
 /** No distance from the grip, and no turn: how a thing is held if its hold says nothing else. */
 const AT_GRIP: Vec3 = [0, 0, 0];
 
 export interface HeldProps {
-  /** Shows exactly these props, each in its hand; the rest go. They grow and shrink as they come and go, all but the first ones he's ever given. */
-  show(holds: readonly PropHold[]): void;
+  /** Shows exactly these props, each in its hand; the rest go. They grow and shrink as they come and go, all but the first ones he's ever given, and those swapped `atOnce`. */
+  show(holds: readonly PropHold[], atOnce?: boolean): void;
   /**
    * Puts what he holds the way its hold says. Upright and facing the way he
    * faces, however his hand is turned, so a plate never tips; then turned
@@ -121,10 +121,10 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
         prop.quaternion.multiply(turn);
       }
     },
-    show(holds) {
+    show(holds, atOnce = false) {
       // Asked every frame, mostly for the same things.
       if (shown?.length === holds.length && holds.every((hold, index) => hold === shown![index])) return;
-      const first = shown === null;
+      const whole = shown === null || atOnce;
       shown = holds;
       for (const each of showing.values()) each.leaving = true;
       for (const hold of holds) {
@@ -135,7 +135,13 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
         const [x, y, z] = hold.turn ?? AT_GRIP;
         const turn = new Quaternion().setFromEuler(new Euler(degrees(x), degrees(y), degrees(z)));
         // Still there, only held another way: it keeps its size.
-        showing.set(prop, { hold, turn, size: showing.get(prop)?.size ?? (first ? 1 : 0), leaving: false });
+        showing.set(prop, { hold, turn, size: showing.get(prop)?.size ?? (whole ? 1 : 0), leaving: false });
+      }
+      if (!atOnce) return;
+      for (const [prop, each] of showing) {
+        each.size = each.leaving ? 0 : 1;
+        prop.visible = !each.leaving;
+        if (each.leaving) showing.delete(prop);
       }
     },
   };
@@ -144,11 +150,11 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
 export interface RoomProps {
   /** Add this to the scene. */
   readonly group: Group;
-  /** Shows the phone on its rest (or nowhere, for null), and the controller on the coffee table or not. */
-  show(now: { readonly phoneRest: PhoneRest | null; readonly controllerOnTable: boolean }): void;
+  /** Shows the phone on its rest (or nowhere, for null), the controller on the coffee table or not, and his clothes on the bathroom floor or not. */
+  show(now: { readonly phoneRest: PhoneRest | null; readonly controllerOnTable: boolean; readonly clothesOff?: boolean }): void;
 }
 
-/** The phone (on the nightstand or the couch's arm) and the controller (on the coffee table), when nobody holds them. */
+/** The phone (on the nightstand or the couch's arm) and the controller (on the coffee table), when nobody holds them, and his clothes while he showers. */
 export function createRoomProps(visuals: Visuals): RoomProps {
   const group = new Group();
   group.name = "roomProps";
@@ -167,9 +173,11 @@ export function createRoomProps(visuals: Visuals): RoomProps {
   const controller = place("controllerOnTable", buildGroup(visuals.props.controller, {}, visuals), "coffeeTable");
   const onNightstand = place("phoneOnNightstand", phoneShape(), "nightstand");
   const onCouchArm = place("phoneOnCouchArm", phoneShape(), "couchArm");
+  const clothes = place("clothesOnFloor", buildGroup(visuals.characters.mando.clothesOff, {}, visuals), "bathroomFloor");
   return {
     group,
-    show({ phoneRest, controllerOnTable }) {
+    show({ phoneRest, controllerOnTable, clothesOff = false }) {
+      clothes.visible = clothesOff;
       controller.visible = controllerOnTable;
       onNightstand.visible = phoneRest === "nightstand";
       onCouchArm.visible = phoneRest === "couchArm";

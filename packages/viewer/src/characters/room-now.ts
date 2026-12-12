@@ -29,6 +29,8 @@ export interface Whereabouts {
   readonly time?: EpochMs | null;
   /** Kimi has got the ring light on, setting the camera up. */
   readonly kimiRingLight?: boolean;
+  /** The neon sign is off, so it gives no light either (the studio page). */
+  readonly signOff?: boolean;
 }
 
 export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, kimiMood: KimiMoodName, visuals: Visuals): RoomNow {
@@ -57,7 +59,10 @@ export function roomNow(world: WorldState, mando: MandoNow, where: Whereabouts, 
   if (lamps > 0) {
     reactions.lampByBed = lamps;
     // With him asleep or out, the one by his bed is enough.
-    if (where.mando !== null && !(where.settled && mando.asleep)) reactions.otherLamps = lamps;
+    const asleep = where.settled && mando.asleep;
+    if (where.mando !== null && !asleep) reactions.otherLamps = lamps;
+    // The neon sign says when he's back while he's out, so it stays on. It only turns down for the night.
+    if (!asleep && !where.signOff) reactions.neonSign = lamps;
   }
   effects.push(...(where.kimiEffects ?? []));
   const mood = visuals.characters.kimi.moodEffects[kimiMood];

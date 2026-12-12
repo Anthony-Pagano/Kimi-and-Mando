@@ -8,6 +8,8 @@ export const SERVER_SETTINGS = {
   host: "127.0.0.1",
   /** Where the game is saved, from the repo root. Git-ignored. */
   savePath: "data/game.json",
+  /** Where the last game day is kept for viewers looking back, beside the game. */
+  pastPath: "data/past-day.json",
   /** The longest the loop sleeps at once, so a speed change or a stop is noticed quickly. */
   idleCheckMs: 1000,
   /** The biggest message a viewer may send; a setSpeed is about 50 bytes. */

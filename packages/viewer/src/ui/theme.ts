@@ -3,9 +3,9 @@
 
 import type { Visuals } from "../config/visuals";
 
-/** The CSS variables for the bubbles, the history panel and the stats panel, by name. */
+/** The CSS variables for the bubbles, the history panel and the display along the top, by name. */
 export function themeVariables(visuals: Visuals): Record<string, string> {
-  const { bubbles, history, stats } = visuals;
+  const { bubbles, history, stats, whoCard } = visuals;
   const px = (value: number): string => `${value}px`;
   const variables: Record<string, string> = {
     "--bubble-font-size": px(bubbles.fontSize),
@@ -24,10 +24,27 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--history-background": history.background,
     "--history-text": history.text,
     "--history-muted": history.muted,
+    "--who-width": px(whoCard.width),
+    "--who-width-below": px(whoCard.widthBelow),
+    "--who-edge": px(whoCard.edge),
+    "--who-over-closer": px(whoCard.overCloser),
+    "--who-tallest-beside": px(whoCard.tallest.beside),
+    "--who-tallest-below": px(whoCard.tallest.below),
+    "--who-face": px(whoCard.face),
     "--stats-inset": px(stats.inset),
-    "--stats-width": px(stats.width),
     "--stats-font-size": px(stats.fontSize),
-    "--stats-bar-height": px(stats.barHeight),
+    "--stats-picture": px(stats.picture.wide),
+    "--stats-picture-narrow": px(stats.picture.narrow),
+    "--stats-bar": px(stats.bar.wide),
+    "--stats-bar-narrow": px(stats.bar.narrow),
+    "--stats-bar-height": px(stats.bar.height),
+    "--stats-rent-bar": px(stats.rent.bar.wide),
+    "--stats-rent-bar-narrow": px(stats.rent.bar.narrow),
+    "--stats-trend-font-size": px(stats.trend.fontSize),
+    "--stats-trend-ink": `${stats.trend.ink * 100}%`,
+    "--stats-trend-fill": String(stats.trend.fill),
+    "--stats-change": `${stats.changeSeconds}s`,
+    "--stats-rock": `${stats.rockSeconds}s`,
     "--stats-good": stats.colors.good,
     "--stats-warning": stats.colors.warning,
     "--stats-bad": stats.colors.bad,

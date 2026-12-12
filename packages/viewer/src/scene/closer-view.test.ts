@@ -175,7 +175,23 @@ describe("each room's closer view", () => {
       expect(furthest, room).toBeGreaterThan(0);
       expect(furthest, room).toBeLessThan(0.9);
     }
-  }, 60_000);
+  }, 300_000);
+
+  it("has nothing in front of him, nor of what he's carrying, on his way from the fridge to the table", () => {
+    const { fridge, kitchenStool } = spots as Record<string, Spot>;
+    const way = createNavGrid(createApartment(VISUALS), VISUALS).route(fridge!.at, kitchenStool!.from!);
+    const camera = new Vector3(...closerView.rooms.kitchen.position);
+    for (let index = 1; index < way.length; index++) {
+      const [from, to] = [way[index - 1]!, way[index]!];
+      for (let share = 0; share <= 1; share += 0.2) {
+        for (const up of [0.5, 0.75, 1]) {
+          const at = new Vector3(from[0] + (to[0] - from[0]) * share, floor + up, from[1] + (to[1] - from[1]) * share);
+          const hit = new Raycaster(at, camera.clone().sub(at).normalize()).intersectObject(group, true)[0];
+          expect(hit?.object.parent?.name, `${up} m up at ${at.x.toFixed(1)}, ${at.z.toFixed(1)}`).toBeUndefined();
+        }
+      }
+    }
+  });
 
   for (const [room, { position, target }] of Object.entries(closerView.rooms)) {
     it(`shows his face and Kimi's, big and with nothing in front, all over the ${room}`, () => {

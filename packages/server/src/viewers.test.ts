@@ -63,6 +63,18 @@ describe("the viewer server", () => {
     b.socket.close();
   });
 
+  it("agrees with the viewer to compress messages, and a hello with a whole game day in it arrives as it was sent", async () => {
+    const state = createWorld(T);
+    const clock = { speed: "realTime", rentDueAt: T, week: 1 } as const;
+    const hello: ServerMessage = { type: "hello", protocol: 1, state, clock, backlog: [], past: Array.from({ length: 288 }, () => ({ state, clock, log: [] })) };
+    server = await startViewerServer({ port: 0, hello: () => hello, onSetSpeed: () => {} });
+    const a = await viewer(server.port);
+    await a.until(1);
+    expect(a.socket.extensions).toContain("permessage-deflate");
+    expect(a.got[0]).toEqual(hello);
+    a.socket.close();
+  });
+
   it("accepts a setSpeed, and ignores junk without crashing or dropping anyone", async () => {
     const speeds: Speed[] = [];
     server = await startViewerServer({ port: 0, hello: () => ({ type: "hello" }) as never, onSetSpeed: (s) => speeds.push(s) });

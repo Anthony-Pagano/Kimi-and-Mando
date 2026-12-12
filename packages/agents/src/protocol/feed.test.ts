@@ -114,3 +114,42 @@ describe("createFeed: the backlog holds only what was already sent", () => {
     expect(feed.hello(world).backlog).toEqual(update?.log);
   });
 });
+
+describe("createFeed: the last game day, step by step", () => {
+  const HOUR = 3_600_000;
+  const world = createWorld(START);
+  const at = (hours: number) => ({ ...world, time: START + hours * HOUR });
+  const finished: WorldEvent = { type: "actionFinished", at: START, action: "shower" };
+
+  it("gives a new viewer the world, the clock and the log of every update sent, oldest first", () => {
+    const feed = createFeed("fastForward");
+    feed.tick(at(0), [finished]);
+    feed.tick(at(1), []);
+    feed.flush();
+    expect(feed.hello(at(1)).past).toEqual([
+      { state: at(0), clock: clockFor(at(0), "fastForward"), log: [{ kind: "event", event: finished }] },
+      { state: at(1), clock: clockFor(at(1), "fastForward"), log: [] },
+    ]);
+  });
+
+  it("lets go of moments more than a game day old, and keeps one exactly a day old", () => {
+    const feed = createFeed("fastForward");
+    for (const hours of [0, 1, 25]) feed.tick(at(hours), []);
+    feed.flush();
+    expect(feed.past().map((moment) => moment.state.time)).toEqual([at(1).time, at(25).time]);
+  });
+
+  it("starts from the moments it's given, without those that are too old by now", () => {
+    const given = [at(0), at(2)].map((state) => ({ state, clock: clockFor(state, "realTime"), log: [] }));
+    expect(createFeed("realTime", [], given).hello(at(2)).past).toEqual(given);
+    expect(createFeed("realTime", [], given).hello(at(25)).past).toEqual([given[1]]);
+  });
+
+  it("leaves out a step that's still going: it comes in the next update", () => {
+    const feed = createFeed("fastForward");
+    feed.tick(at(0), [finished]);
+    expect(feed.hello(at(0)).past).toEqual([]);
+    feed.flush();
+    expect(feed.hello(at(0)).past).toHaveLength(1);
+  });
+});

@@ -101,6 +101,21 @@ describe("what the room does for what he's doing", () => {
     expect(lampsAt("scrollPhone", { time: night - 10 * HOUR })).toEqual([]);
   });
 
+  it("lights the kitchen with the neon sign after dark, while he's out too, but not while he sleeps, or if the sign is off", () => {
+    const night = Date.parse(VISUALS.mock.firstMidnight) + 22 * HOUR;
+    const signAt = (action: MandoActionName, { time = night, settled = true, out = false, signOff = false } = {}): number | undefined => {
+      const world: WorldState = { ...START, mando: { ...START.mando, location: out ? "away" : "bedroom", activity: { action, startedAt: 0, endsAt: HOUR } } };
+      return roomNow(world, mandoNow(world.mando, world.items, 0, null, VISUALS), { settled, onFoot: !settled, time, mando: out ? null : [0, 0], kimi: [0, 0], signOff }, "calm", VISUALS).reactions.neonSign;
+    };
+    expect(signAt("scrollPhone")).toBe(1);
+    expect(signAt("workShift", { out: true })).toBe(1);
+    expect(signAt("sleep")).toBeUndefined();
+    expect(signAt("sleep", { settled: false })).toBe(1);
+    expect(signAt("scrollPhone", { signOff: true })).toBeUndefined();
+    // By day nothing needs lighting.
+    expect(signAt("scrollPhone", { time: night - 10 * HOUR })).toBeUndefined();
+  });
+
   it("piles up the clean plates as the dishes go on", () => {
     expect(ask("kitchen", "doDishes", { done: 0.25 }).reactions.cleanPlates).toBeCloseTo(0.25);
     expect(ask("kitchen", "doDishes", { done: 0.75 }).reactions.cleanPlates).toBeCloseTo(0.75);

@@ -40,6 +40,18 @@ function makeFloor(room: Room, visuals: Visuals): Group["children"][number] {
   return floor;
 }
 
+/** The slab under the whole home, from its first room's edge to its last one's. */
+function makeBase(visuals: Visuals): Group["children"][number] {
+  const { rooms, floorBase } = visuals.apartment;
+  const { color, thickness, round } = floorBase;
+  const all = Object.values(rooms);
+  const [left, right] = [Math.min(...all.map(({ x }) => x[0])), Math.max(...all.map(({ x }) => x[1]))];
+  const [back, front] = [Math.min(...all.map(({ z }) => z[0])), Math.max(...all.map(({ z }) => z[1]))];
+  const base = makePart({ shape: "box", size: [right - left, thickness, front - back], round, at: [(left + right) / 2, thickness / 2, (back + front) / 2], color }, visuals);
+  base.name = "base";
+  return base;
+}
+
 /**
  * One wall: the stretches between its doorways, each a rounded box standing
  * on the ground. The wall runs half a thickness past each end, so walls that
@@ -119,6 +131,7 @@ export function createApartment(visuals: Visuals): Apartment {
   const group = new Group();
   group.name = "apartment";
 
+  group.add(makeBase(visuals));
   const rooms = {} as Record<Room, Group>;
   for (const room of Object.keys(visuals.apartment.rooms) as Room[]) {
     const roomGroup = new Group();

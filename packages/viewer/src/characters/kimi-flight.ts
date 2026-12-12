@@ -6,11 +6,14 @@
 
 import type { EpochMs, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3 } from "three";
-import { degrees, type EffectName, type KimiHoldName, type KimiMoodName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
+import { degrees, type EffectName, type KimiActionGag, type KimiGestureName, type KimiHoldName, type KimiMoodName, type KimiSpotName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
+import { herGagsFor, offToGagAt, showsHis, withGag, withStep } from "./home-gags";
+import { reachOf, roomFor, type KimiGagPlace } from "./kimi-gag";
 import { createKimiAnimator } from "./kimi-motion";
 import { flickerAt, hopAt, kimiLook, stageFor } from "./kimi-now";
 import { createKimiSteering } from "./kimi-steer";
+import type { KimiGagNow } from "./kimi-props";
 import type { CharacterModel } from "./models";
 import { facingAlong, turnTowards } from "./walker";
 
@@ -44,6 +47,10 @@ export interface KimiView {
   readonly lying: Readonly<Record<"phone" | "controller", boolean>>;
   /** He has just found what she hid: whether he worked that out, and how many seconds ago. Null otherwise. */
   readonly found: { readonly caughtKimi: boolean; readonly seconds: number } | null;
+  /** The gag it's her turn for, home alone or inside her action; null or left out: none. */
+  readonly gag?: string | null;
+  /** What a gag of his has her do meanwhile, if she's beside him, and how many seconds into it he is; null or left out: nothing. */
+  readonly answers?: { readonly gesture: KimiGestureName; readonly seconds: number } | null;
   /** Who said a line she's still paying attention to, or null. */
   readonly speaker: "mando" | "kimi" | null;
   readonly mood: KimiMoodName;
@@ -57,12 +64,34 @@ export interface KimiFlight {
   readonly things: readonly KimiThingName[];
   /** She has the ring light on. */
   readonly ringLight: boolean;
-  /** She's got to where this part of her action is (wandering, anywhere will do). */
+  /** She's got to where this part of her action is (wandering, or off to a gag, anywhere will do). */
   readonly there: boolean;
+  /** She's home alone with nothing to do, and not at the door for him: she may have a gag. */
+  readonly alone: boolean;
+  /** The gag she's in her place for, or null. */
+  readonly atGag: string | null;
+  /** Her action, for a gag inside it; null while there's no room for one (nothing to do, at the door, found out). */
+  readonly work: KimiWork | null;
+  /** The gag inside her action that's on, and how many seconds into it she is, or null. */
+  readonly inGag: KimiGagNow | null;
   /** What of his she has taken from its place: it's with her, or hidden already, so it lies nowhere else. */
   readonly taken: "phone" | "controller" | null;
   /** Moves her on by `seconds` (call every frame, once the world is known). */
   update(seconds: number, view: KimiView): void;
+}
+
+/** The part of her action she's at, as far as a gag inside it goes. */
+export interface KimiWork {
+  /** Which action (what, and since when) and which part of it: any other, and a gag in it is over. */
+  readonly doing: string;
+  /** How far through the action this part ends, from 0 to 1. */
+  readonly until: number;
+  /** The gags that fit right now; while one is on, only that one. Worked out only when it's asked for: going through all their moves to see if there's room takes a moment. */
+  readonly gags: readonly string[];
+  /** She's in her place for it. */
+  readonly inPlace: boolean;
+  /** She's between two movements there, so a gag may start. */
+  readonly mayStart: boolean;
 }
 
 /** How long ago the part she's at began, when a page is opened in the middle of it: long enough for anything she does once to be over. */
@@ -123,9 +152,11 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     if (mando.home) goneFor = 0;
     else if (!mando.inSight) goneFor += frame;
     if (!mando.home) backFor = 0;
-    else backFor += frame;
+    else if (mando.inSight) backFor += frame;
     if (world.kimi.activity) door = null;
     else if (!mando.home) door = mando.inSight || goneFor < staysAfter ? "goodbye" : mando.backIn <= waitsFor ? "wait" : null;
+    // The world has him home, but the cloud he was in has to go first: she waits on, if she's there already.
+    else if (!mando.inSight) door = door === "wait" && there ? "wait" : null;
     // Only if she was there already as he came: still on her way, she goes straight beside him.
     else door = ((door === "wait" && there) || door === "hello") && backFor <= hello.seconds ? "hello" : null;
   }
@@ -135,6 +166,102 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     if (what === "wait") return { from: 0, at: "atFrontDoor", gesture: "awake" };
     const { gesture, turned } = what === "hello" ? config.door.hello.byMood[mood] : { gesture: "none" as const, turned: 0 };
     return { from: 0, at: "atFrontDoor", gesture, turned };
+  }
+
+  // --- Home alone ---------------------------------------------------------------
+  let alone = false;
+  let atGag: string | null = null;
+  let offToGag = false;
+
+  /** Works out whether she's alone with nothing to do (waiting is nothing), and so which gag she's at, if any. Comes after `seeToDoor`. */
+  function gagNow({ mando, world, gag = null }: KimiView): string | null {
+    const { activity } = world.kimi;
+    alone = door === null && !mando.home && !mando.inSight && (activity === null || activity.action === "wait");
+    return alone && gag !== null && visuals.gags.kimi[gag] ? gag : null;
+  }
+
+  // --- Her gags inside an action -----------------------------------------------
+  let work: KimiWork | null = null;
+  let onNow: KimiGagNow | null = null;
+  /** The part of her action the one that's on began in, and how many seconds into it she is. */
+  let gagIn: string | null = null;
+  let gagSeconds = 0;
+
+  /** The gag that's on inside her action, or null: none, or she's on to something else since it began. `doing` is what she's at now. */
+  function workGag(doing: string | null, name: string | null | undefined): KimiActionGag | null {
+    const gag = name ? visuals.gags.kimiHome[name] : undefined;
+    if (!gag) [gagIn, gagSeconds] = [null, 0];
+    else gagIn ??= doing;
+    return gag && doing !== null && gagIn === doing ? gag : null;
+  }
+
+  /**
+   * Whether what a gag has her show of his (his phone, the controller) is hers
+   * to show: she's hiding it, and it's still lying where she takes it from, or
+   * with her on the way. Once it's hidden, found or with him, such a gag would
+   * claim to know where it is.
+   */
+  function hasItsThing(gag: KimiActionGag, stage: KimiStage, view: KimiView): boolean {
+    const hides = kimiLook(view.world.kimi.activity?.action, visuals).stages.find(({ takes }) => takes)?.takes;
+    return (["phone", "controller"] as const).every((item) => {
+      if (!showsHis(item, gag)) return true;
+      const letGo = stage.takes === item && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
+      return item === hides && view.world.items[item] !== "hidden" && view.lying[item] && !letGo;
+    });
+  }
+
+  /** The names of her gags that fit right now. Every condition for one to be had belongs here (or, if it only goes by the config, in `herGagsFor`). */
+  function gagsThatFit(stage: KimiStage, view: KimiView): string[] {
+    const { mando, world } = view;
+    // With him out, there's nobody to do it beside.
+    if (placeOf(stage, view) !== stage.at) return [];
+    const besideHim = Math.hypot(mando.head.x - position.x, mando.head.z - position.z) <= rounds.clearOfMando;
+    // Working somewhere, she'd be in his way and he in hers.
+    if (stage.at !== "mando" && mando.inSight && besideHim) return [];
+    return herGagsFor({ action: world.kimi.activity?.action, part, his: world.mando.activity?.action }, visuals).filter((name) => {
+      const gag = visuals.gags.kimiHome[name]!;
+      if (!hasItsThing(gag, stage, view)) return false;
+      // Beside him she can be anywhere in the home: is there room? The places she works at never change, and at some she's right up against things: a test sees to those. Only he mustn't be there.
+      if (stage.at === "mando") return hasRoomFor(name, stage, view);
+      if (!gag.at || !mando.inSight) return true;
+      const [x, z] = visuals.characters.kimiSpots[gag.at].at;
+      return [mando.head, mando.feet].every((end) => Math.hypot(end.x - x, end.z - z) > rounds.clearOfMando);
+    });
+  }
+
+  /** For each gag, whether there was room for it, and until when that holds: going through all its moves is too much to do again every frame. */
+  const rooms = new Map<string, { readonly fits: boolean; readonly until: number }>();
+  let time = 0;
+  function hasRoomFor(name: string, stage: KimiStage, view: KimiView): boolean {
+    const known = rooms.get(name);
+    if (known && time < known.until) return known.fits;
+    const gag = visuals.gags.kimiHome[name]!;
+    const fits = roomFor(gag, gagPlace(withGag(stage, gag), view), steering, visuals);
+    rooms.set(name, { fits, until: time + config.gagRoom.holds });
+    return fits;
+  }
+
+  /** The own place of the gag she's at or on her way to, or null. */
+  let gagAt: KimiSpotName | null = null;
+  /** She's on her way back from there. */
+  let comingBack = false;
+
+  /** Notices her setting off to a gag's own place, and back from it: she isn't in her place until she gets there. */
+  function seeToGagPlace(at: KimiSpotName | null): void {
+    if (at === gagAt) return;
+    comingBack = at === null;
+    gagAt = at;
+    there = false;
+  }
+
+  /** Where she has a gag: from where she is, turned the way it has her. */
+  const gagPlace = (stage: KimiStage, view: KimiView): KimiGagPlace => ({ at: position, facing: wantedFacing(stage, stage.at, view) });
+  const reaching = new Vector3();
+
+  /** Whether she's between two movements: standing at one of the points she hops between, and done putting down what she brought. */
+  function betweenMoves({ hops, letsGoAfter = 0 }: KimiStage): boolean {
+    const { stays, moves } = config.hop;
+    return partSeconds >= letsGoAfter && (!hops || seconds % (stays + moves) < stays);
   }
 
   // --- Wandering -------------------------------------------------------------
@@ -277,7 +404,8 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     // Working at a spot she keeps facing her work, even as she hops about it.
     const working = there && stage.hops !== undefined;
     if (!working && Math.hypot(dx, dz) > config.arriveDistance) return facingAlong(dx, dz);
-    if (there && at !== "mando" && at !== "wander" && at !== "rounds") {
+    // At a gag's own place she turns the way it has her before it begins.
+    if ((there || gagAt !== null) && at !== "mando" && at !== "wander" && at !== "rounds") {
       const spot = visuals.characters.kimiSpots[at];
       if (spot.towards) return facingAlong(spot.towards[0] - position.x, spot.towards[1] - position.z);
       if (spot.facing !== undefined) return spot.facing;
@@ -308,23 +436,40 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       return ringLight;
     },
     get there() {
-      return there || wandering;
+      return there || wandering || offToGag;
+    },
+    get alone() {
+      return alone;
+    },
+    get atGag() {
+      return atGag;
+    },
+    get work() {
+      return work;
+    },
+    get inGag() {
+      return onNow;
     },
     get taken() {
       return taken;
     },
     update(frame, view) {
+      time += frame;
       const { activity } = view.world.kimi;
       const look = kimiLook(activity?.action, visuals);
       seeToDoor(frame, view);
-      const stages = door ? [doorStage(door, view.mood)] : ((view.mando.onCouch ? look.onCouch : undefined) ?? look.stages);
+      const gag = gagNow(view);
+      const stages = gag !== null ? [{ from: 0, ...visuals.gags.kimi[gag]!.stage }] : door ? [doorStage(door, view.mood)] : ((view.mando.onCouch ? look.onCouch : undefined) ?? look.stages);
       const next = stages[part + 1];
       const wanted = stageFor(stages, activity, view.time, visuals);
-      const key = activity ? `${activity.action} ${activity.startedAt}` : (door ?? "none");
+      const key = gag !== null ? `gag ${gag}` : activity ? `${activity.action} ${activity.startedAt}` : (door ?? "none");
       if (key !== action) {
         action = key;
         part = 0;
         there = false;
+        [gagAt, comingBack] = [null, false];
+        rooms.clear();
+        steering.startAfresh();
         place = nearestPlace();
         if (nextTo(place, view)) place = nextPlace(view);
       }
@@ -337,7 +482,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
         position.copy(goal);
         placed = true;
       } else if (there && wanted > part && (!next?.takes || view.lying[next.takes])) {
-        there = next!.at === stages[part]!.at;
+        // Off at a gag's own place, she has to come back for it first.
+        there = gagAt === null && next!.at === stages[part]!.at;
+        [gagAt, comingBack] = [null, false];
         part += 1;
         partSeconds = 0;
       }
@@ -346,10 +493,26 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       let stage = stages[part]!;
       let gestureSeconds: number | null = null;
       // Her own work comes first; but beside him, she has been found out.
-      if (view.found && stage.at === "mando" && view.mando.home) {
+      const foundOut = view.found && stage.at === "mando" && view.mando.home;
+      const doing = activity && door === null && !alone && !foundOut ? `${key} ${part}` : null;
+      const inGag = workGag(doing, view.gag);
+      seeToGagPlace(inGag?.at ?? null);
+      // A gag with a place of its own only begins once she's there.
+      let begun = inGag !== null && (there || !inGag.at);
+      if (inGag?.at) stage = offToGagAt(stage, inGag.at);
+      const inAction = stage;
+      if (inGag && begun) {
+        stage = withStep(withGag(inAction, inGag), inGag, gagSeconds);
+        gestureSeconds = gagSeconds;
+      }
+      if (view.found && foundOut) {
         const { caughtKimi, seconds: ago } = view.found;
         stage = config.foundOut[caughtKimi ? "caught" : "unseen"].findLast((each) => each.from <= ago)!;
         gestureSeconds = ago - stage.from;
+      }
+      if (view.answers && !inGag && !foundOut && stage.at === "mando") {
+        stage = { ...stage, gesture: view.answers.gesture };
+        gestureSeconds = view.answers.seconds;
       }
       const at = placeOf(stage, view);
       wandering = at === "wander";
@@ -357,12 +520,28 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       if (at !== "wander") [wanderPoint, wanderWait] = [null, 0];
       findGoal(stage, view);
       const away = goal.distanceTo(position);
-      if (!there && away < config.gestureWithin) [there, seconds, partSeconds] = [true, 0, 0];
-      else if (there && away > config.gestureLostAt) there = false;
-      if (there) {
+      // To a gag's own place she has to get all the way, and turn: its things are placed by where she is.
+      const arrived = gagAt === null ? away < config.gestureWithin : away < config.atGagPlace.within && Math.cos(degrees(wantedFacing(stage, at, view) - facing)) >= Math.cos(degrees(config.atGagPlace.turnedWithin));
+      if (!there && arrived) {
+        there = true;
+        // To a gag's own place and back, her action waits: she goes on where she was.
+        if (!gagAt && !comingBack) [seconds, partSeconds] = [0, 0];
+        comingBack = false;
+      } else if (there && away > config.gestureLostAt) there = false;
+      if (there && inGag) {
+        // Her action waits meanwhile: she hops no further, and goes on where she was.
+        gagSeconds += frame;
+        gestureSeconds = gagSeconds;
+        begun = true;
+        // What changes with its steps goes by the same moment as the things in it, or one could go a frame before the other comes.
+        stage = withStep(withGag(inAction, inGag), inGag, gagSeconds);
+      } else if (there) {
         seconds += frame;
         partSeconds += frame;
       }
+
+      atGag = there ? gag : null;
+      offToGag = gag !== null;
 
       const speed = fly(frame, stage.pace ?? 1, there && stage.hops ? config.hop.catchUp : config.catchUp);
       const turn = wantedFacing(stage, at, view);
@@ -381,21 +560,36 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       settled = inPlace ? settled + frame : 0;
       // Away as soon as he sets off; but his head may sway as he searches.
       tookOut = !view.mando.onFoot && (settled > after || (tookOut && acting && away < putsAwayAt));
-      const letGo = there && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
+      const letGo = (there || gagAt !== null || comingBack) && stage.letsGoAfter !== undefined && partSeconds >= stage.letsGoAfter;
       taken = stage.takes ?? null;
       // What she took is back with him if he has started using it.
-      const gone = letGo || (taken !== null && !view.lying[taken]);
-      holds = at !== stage.at || gone || (stage.onlyThere && !tookOut) ? null : (stage.holds ?? null);
+      const his = taken !== null && !view.lying[taken];
+      // What she let go of is there, not with her. What a gag gives her is.
+      const gagHolds = begun && (inGag?.holds !== undefined || stage.holds !== stages[part]!.holds);
+      holds = at !== stage.at || his || (letGo && !gagHolds) || (stage.onlyThere && !tookOut) ? null : (stage.holds ?? null);
       ringLight = stage.ringLight === "on" || (stage.ringLight === "flickers" && there && flickerAt(partSeconds, visuals));
       things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];
+      // On her way to the gag's own place, nothing of it shows yet.
+      onNow = begun ? { name: view.gag!, seconds: gagSeconds } : null;
+      work = doing === null ? null : {
+        doing,
+        until: stages[part + 1]?.from ?? 1,
+        get gags() {
+          // One that's on goes on, unless he has just picked up what she's showing.
+          return !inGag ? gagsThatFit(stage, view) : hasItsThing(inGag, stages[part]!, view) ? [view.gag!] : [];
+        },
+        inPlace: acting,
+        mayStart: settled > 0 && betweenMoves(stage),
+      };
       animator.update(frame, {
         speed,
         lookAt: attending ? view.mando.head : null,
         speaker: attending ? view.speaker : null,
         gesture: { name: gesture, seconds: gestureSeconds ?? seconds },
+        reachFor: inGag && reachOf(inGag, gagPlace(stage, view), steering, reaching),
       });
 
-      if (at === "rounds" && there && seconds > rounds.stays) {
+      if (at === "rounds" && there && !inGag && seconds > rounds.stays) {
         place = nextPlace(view);
         there = false;
       }

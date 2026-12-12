@@ -92,6 +92,8 @@ export interface MandoBeat {
   readonly rejected?: string;
   /** Real seconds this beat plays before the next, if not the usual (long actions that move about need longer). */
   readonly realSeconds?: number;
+  /** Real seconds his action plays over, if that's longer than until the next beat: one where Kimi only thinks something meanwhile. */
+  readonly playsOver?: number;
   /** Changes to the world this beat makes (the mock's stand-in for the rules): see `StatePatch`. */
   readonly set?: BeatChanges;
 }
@@ -328,9 +330,11 @@ export const MOCK_DAY: readonly Beat[] = [
     who: "kimi",
     action: "talkToMando",
     minutes: 5,
-    thought: "No phone, so no scrolling in bed. He'll find it. Point him at the day.",
+    // The page opens here (`mock.opens` in visuals.ts), so both of them say the other's name, and soon.
+    realSeconds: 9,
+    thought: "I hid his phone. No scrolling in bed today.",
     mood: "calm",
-    speech: "Morning! Your work things are by the door. The shift starts at nine.",
+    speech: "Morning, Mando! Your work things are by the door.",
   },
   {
     // A round of the flat: bedroom, kitchen, living area, where it turns up.
@@ -342,11 +346,32 @@ export const MOCK_DAY: readonly Beat[] = [
     endRoom: "livingArea",
     thought: "It was right here. Phones don't just walk off.",
     mood: "guilty",
-    speech: "Has anyone seen my phone? Anyone?",
+    speech: "Kimi? Have you seen my phone?",
     onFinish: [{ type: "itemFound", item: "phone", searching: true, caughtKimi: false }],
-    realSeconds: 54,
+    realSeconds: 18,
+    playsOver: 54,
     // Back in his hand, and he's turned the place over looking.
     set: { atFinish: { items: { phone: "withMando" }, apartment: { mess: 24 } } },
+  },
+  {
+    // He's off to the kitchen.
+    at: "07:45",
+    who: "kimi",
+    action: "wait",
+    minutes: 0,
+    realSeconds: 18,
+    thought: "The fridge? Cold. Very cold.",
+    speech: "",
+  },
+  {
+    // And on to the living area.
+    at: "07:55",
+    who: "kimi",
+    action: "wait",
+    minutes: 0,
+    realSeconds: 18,
+    thought: "Warmer. He's nearly got it. Act surprised.",
+    speech: "",
   },
   {
     at: "08:05",

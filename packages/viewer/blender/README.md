@@ -6,7 +6,7 @@ It builds:
 
 - his rounded pieces, each pinned whole to one bone;
 - a skeleton with Mixamo's bone names, in a T-pose;
-- his clips (standing, sitting, walking, and one for each thing he does: `CLIPS` in the script), looping and in place;
+- his clips (standing, sitting, walking, one for each thing he does, and his gags in the cloud: `CLIPS` in the script), in place;
 - a painted face for each mood (bored, smug, guilty, excited), and one for when he's asleep.
 
 ## Rebuilding it
@@ -51,6 +51,20 @@ blender --background --factory-startup --python build_kimi.py -- ../public/model
 angles and size match the placeholder (`KIMI_MODEL` in `src/config/visuals.ts`);
 keep them matching, and keep `body` and `head` unturned and at full size,
 since her motion sets those outright.
+
+## The little pictures
+
+`build_icons.py` makes the pictures for the display along the top of the
+window (the coin, the drumstick, the soap and so on) and writes them to
+`public/icons`. Each is a little toy, photographed with the same light and
+camera. Give it the folder:
+
+```
+blender --background --factory-startup --python build_icons.py -- ../public/icons
+```
+
+Git shows the files as changed after every run, even with nothing to see:
+Blender writes how long the picture took into them.
 
 ## Shared parts
 

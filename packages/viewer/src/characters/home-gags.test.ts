@@ -441,6 +441,8 @@ describe("gags at home", () => {
     const all = play(director, 60);
     expect(new Set(all.map(({ name }) => name))).toEqual(new Set(["slumps"]));
     expect(all.length).toBeGreaterThan(3);
+    // It starts with a little of the action, too.
+    expect(all[0]!.from).toBeGreaterThanOrEqual(VISUALS.gags.between - 0.1);
     all.slice(1).forEach(({ from }, index) => expect(from - all[index]!.to).toBeGreaterThanOrEqual(VISUALS.gags.between - 0.1));
   }, 60_000);
 });

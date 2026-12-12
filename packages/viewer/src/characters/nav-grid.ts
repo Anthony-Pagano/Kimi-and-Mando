@@ -1,7 +1,9 @@
 // Finding Mando's way around the apartment. The floor is cut into small
 // squares; a square is blocked if its centre is within his body's radius of
-// furniture or a wall. A point counts as free when its square is. A search (A*, "A star") finds the shortest chain of free
-// squares, and then the chain is pulled tight into a few straight legs.
+// furniture or a wall. A point counts as free when its square is. A search
+// (A*, "A star") finds the shortest chain of free squares, where a square he
+// has little room in counts as longer, and then the chain is pulled into a
+// few straight legs, where that's no longer.
 
 import { Box3, type Object3D } from "three";
 import { degrees, type FloorPoint, type Visuals } from "../config/visuals";
@@ -10,6 +12,8 @@ import type { Apartment } from "../scene/apartment";
 export interface NavGrid {
   /** True if he can stand at this point. */
   isFree(point: FloorPoint): boolean;
+  /** How little room he has at this point: from 0 (enough to swing his arms) to 1 (he only just fits). Infinity where he can't stand at all. */
+  tightness(point: FloorPoint): number;
   /**
    * A walkable route: `from`, the corners to walk via, then `to`. If `from`
    * or `to` is inside furniture (a seat), the first or last leg steps
@@ -52,7 +56,7 @@ function openDoors(apartment: Apartment, visuals: Visuals): Box3[] {
 }
 
 export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
-  const { gridCell: cell, bodyRadius, gridMargin, walkThrough, outside } = visuals.characters.walking;
+  const { gridCell: cell, bodyRadius, roomyRadius, crowded, gridMargin, walkThrough, outside } = visuals.characters.walking;
   const rooms = Object.values(visuals.apartment.rooms);
   const minX = Math.min(...rooms.map((room) => room.x[0]), outside[0]) - gridMargin;
   const maxX = Math.max(...rooms.map((room) => room.x[1]), outside[0]) + gridMargin;
@@ -76,11 +80,20 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
         x > box.min.x - bodyRadius && x < box.max.x + bodyRadius && z > box.min.z - bodyRadius && z < box.max.z + bodyRadius,
     );
 
+  /** How little room there is at a point he can stand at, from 0 to 1. */
+  const tightAt = (x: number, z: number): number => {
+    const room = Math.min(...obstacles.map((box) => Math.max(box.min.x - x, x - box.max.x, box.min.z - z, z - box.max.z)));
+    return Math.max(0, Math.min(1, (roomyRadius - room) / (roomyRadius - bodyRadius)));
+  };
+
   // Mark each square by its centre point.
   const blocked = new Uint8Array(columns * rows);
+  const tight = new Float64Array(columns * rows);
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
-      blocked[row * columns + column] = blockedAt(minX + (column + 0.5) * cell, minZ + (row + 0.5) * cell) ? 1 : 0;
+      const [x, z] = [minX + (column + 0.5) * cell, minZ + (row + 0.5) * cell];
+      blocked[row * columns + column] = blockedAt(x, z) ? 1 : 0;
+      tight[row * columns + column] = tightAt(x, z);
     }
   }
 
@@ -95,6 +108,10 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
     minZ + (Math.floor(index / columns) + 0.5) * cell,
   ];
   const isFree = (point: FloorPoint): boolean => freeSquare(...squareOf(point));
+  const tightness = (point: FloorPoint): number => {
+    const [column, row] = squareOf(point);
+    return freeSquare(column, row) ? tight[row * columns + column]! : Infinity;
+  };
 
   /**
    * A free square near a point (its own square if free), searching outwards
@@ -120,7 +137,7 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
     throw new Error("The walking grid has no free squares.");
   }
 
-  /** A*: the shortest chain of free squares from one square to another, as square numbers. */
+  /** A*: the shortest chain of free squares from one square to another, as square numbers; tight ones count as longer. */
   function search(start: number, goal: number): number[] {
     const cost = new Float64Array(columns * rows).fill(Infinity);
     const cameFrom = new Int32Array(columns * rows).fill(-1);
@@ -143,7 +160,7 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
         // No cutting corners: a diagonal step needs both squares beside it free.
         if (dx !== 0 && dz !== 0 && (!freeSquare(column + dx, row) || !freeSquare(column, row + dz))) continue;
         const next = (row + dz) * columns + column + dx;
-        const nextCost = cost[current]! + (dx !== 0 && dz !== 0 ? Math.SQRT2 : 1);
+        const nextCost = cost[current]! + (dx !== 0 && dz !== 0 ? Math.SQRT2 : 1) * (1 + (crowded - 1) * tight[next]!);
         if (nextCost < cost[next]!) {
           cost[next] = nextCost;
           cameFrom[next] = current;
@@ -197,6 +214,19 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
     return true;
   }
 
+  /** How long the straight way from a to b counts as, with its tight places counting as longer. */
+  function lengthOf(a: FloorPoint, b: FloorPoint): number {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const pieces = Math.max(1, Math.ceil((2 * length) / cell));
+    let sum = 0;
+    for (let piece = 0; piece < pieces; piece++) {
+      const share = (piece + 0.5) / pieces;
+      const tightHere = tightness([a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share]);
+      sum += 1 + (crowded - 1) * Math.min(1, tightHere);
+    }
+    return (sum * length) / pieces;
+  }
+
   function route(from: FloorPoint, to: FloorPoint): FloorPoint[] {
     const start = nearestFree(from);
     const goal = nearestFree(to);
@@ -204,25 +234,27 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
     // No way through (a config mistake: a spot walled in). Walk straight rather than freeze; tests keep every spot reachable.
     if (chain.length === 0) return [from, to];
 
-    // Pull the chain tight: from each point, jump to the farthest later point in a clear straight line.
+    // Pull the chain straight: from each point, jump to the farthest later point in a clear straight line that isn't longer, tight places and all.
     const points: FloorPoint[] = [from, ...chain.map(centreOf), to];
-    const tight: FloorPoint[] = [from];
+    const soFar = [0];
+    for (let index = 1; index < points.length; index++) soFar.push(soFar[index - 1]! + lengthOf(points[index - 1]!, points[index]!));
+    const straight: FloorPoint[] = [from];
     let i = 0;
     while (i < points.length - 1) {
       let next = i + 1;
       for (let j = points.length - 1; j > i + 1; j--) {
-        if (clear(points[i]!, points[j]!)) {
+        if (clear(points[i]!, points[j]!) && lengthOf(points[i]!, points[j]!) < soFar[j]! - soFar[i]! + cell / 2) {
           next = j;
           break;
         }
       }
-      tight.push(points[next]!);
+      straight.push(points[next]!);
       i = next;
     }
-    return tight;
+    return straight;
   }
 
-  return { isFree, route };
+  return { isFree, tightness, route };
 }
 
 /** A queue that always hands back the item with the lowest priority first (for A*). */

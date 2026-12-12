@@ -63,6 +63,21 @@ describe("the walking grid", () => {
     expect(route.length).toBeLessThanOrEqual(6);
   });
 
+  it("goes through the middle of the doorways, and keeps his arms clear of what he passes where there's room", () => {
+    /** Where the route crosses a line across the floor (`axis` at `value`), along the other axis. */
+    const crossing = (route: readonly FloorPoint[], axis: 0 | 1, value: number): number => {
+      const leg = route.findIndex((point, index) => index > 0 && (route[index - 1]![axis] - value) * (point[axis] - value) <= 0);
+      const [a, b] = [route[leg - 1]!, route[leg]!];
+      return a[1 - axis]! + (b[1 - axis]! - a[1 - axis]!) * ((value - a[axis]) / (b[axis] - a[axis]));
+    };
+    // The bathroom's door, in the wall along z = 1, and the bedroom's, in the one along x = -1 (see WALLS in the config).
+    expect(Math.abs(crossing(grid.route(spots.bathroomIdle.at, spots.bedroomIdle.at), 1, 1) - -2.2)).toBeLessThan(0.15);
+    expect(Math.abs(crossing(grid.route(spots.livingIdle.at, spots.bedroomIdle.at), 0, -1) - -0.25)).toBeLessThan(0.15);
+    // Along the back of the kitchen island: he steps back from it first, and squeezes past the stool after.
+    const route = grid.route(spots.stove.from!, spots.kitchenIdle.at);
+    for (let x = 0.8; x < 2; x += 0.1) expect(grid.tightness([x, crossing(route, 0, x)]), `at x ${x.toFixed(1)}`).toBeLessThan(0.5);
+  });
+
   it("steps out of furniture first when starting inside it", () => {
     const route = grid.route(spots.couch.at, spots.livingIdle.at);
     expect(route[0]).toEqual(spots.couch.at);

@@ -3121,6 +3121,9 @@ const CHARACTERS = {
     cornerMerge: 0.12,
     /** How close he keeps the middle of his body to furniture and walls, in metres. */
     bodyRadius: 0.2,
+    /** And how close he likes to: his arms swing this wide. Nearer than that, a step counts as up to `crowded` times longer as he looks for the shortest way, so he goes through the middle of a doorway, and round a counter at arm's length. */
+    roomyRadius: 0.42,
+    crowded: 5,
     /** Size of the squares the floor is cut into to find a way around furniture, in metres. */
     gridCell: 0.1,
     /** How far beyond the apartment the walking grid reaches, in metres (enough to step outside). */

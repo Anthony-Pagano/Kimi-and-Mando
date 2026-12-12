@@ -135,6 +135,9 @@ describe("Kimi beside him on the way", () => {
         director.tick(FRAME);
         director.mando.root.updateMatrixWorld(true);
         director.mando.pieces.head!.localToWorld(head.set(0, VISUALS.characters.mando.headMiddle, 0));
+        // With his back to the audience there's no face to hide.
+        const toCamera = Math.atan2(camera.position.x - head.x, camera.position.z - head.z);
+        if (Math.cos(toCamera - director.mando.root.rotation.y) < Math.cos(degrees(100))) continue;
         // Her middle, from her feet.
         her.copy(director.kimi.root.position).sub(head);
         her.y += 0.22;

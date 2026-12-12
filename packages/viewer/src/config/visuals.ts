@@ -6943,7 +6943,7 @@ const MANDO_COUCH_GAGS: Readonly<Record<string, MandoGag>> = {
     during: "checkFollowerStats",
     seconds: 7,
     clip: "statsCount",
-    faces: [{ at: 3.85, face: "guilty" }, { at: 5.6, face: "bored" }],
+    face: "bored",
     holds: [],
     things: { phone: { parts: CHART_PHONE, keys: [CHART_HELD, { ...CHART_HELD, at: 0.2 }, { at: 0.5, ...knees }, { at: 6.22, ...knees }, { ...CHART_HELD, at: 6.7 }] } },
   })),
@@ -9132,7 +9132,7 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
     during: "checkFollowerStats",
     seconds: 7,
     clip: "armsLength",
-    faces: [{ at: 0.9, face: "guilty" }, { at: 5.2, face: "bored" }],
+    face: "bored",
     holds: [],
     things: {
       phone: {
@@ -9159,7 +9159,7 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
     during: "checkFollowerStats",
     seconds: 7.4,
     clip: "wipesScreen",
-    faces: [{ at: 3.2, face: "guilty" }, { at: 5.7, face: "smug" }, { at: 6.7, face: "bored" }],
+    face: "bored",
     holds: [],
     things: {
       phone: {

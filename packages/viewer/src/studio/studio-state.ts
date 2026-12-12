@@ -13,7 +13,7 @@ import {
   type WorldState,
 } from "@kimi-mando/shared";
 import { CLIP_NAMES, EVENT_POP_NAMES, VISUALS, type EventPopName, type Visuals } from "../config/visuals";
-import { hisGagsFor } from "../characters/home-gags";
+import { hisGagsFor, showsHis } from "../characters/home-gags";
 import { mandoNow, type Target } from "../characters/look-now";
 import type { LogEntry } from "../data/feed";
 import { clockMinutes, MINUTE_MS, mockStartState, type ClockTime } from "../data/mock-script";
@@ -63,6 +63,8 @@ export function withGagsAction(asked: URLSearchParams, visuals: Visuals = VISUAL
     const part = hers.part ?? 0;
     fill("kimi", hers.during);
     if (hers.whileHe) fill("mando", hers.whileHe[0]!);
+    // She takes his phone from where it lies, and it only lies by him as he sleeps.
+    if (showsHis("phone", hers)) fill("mando", "sleep");
     fill("kimiAt", String((stages[part]!.from + (stages[part + 1]?.from ?? 1)) / 2));
     return address;
   }

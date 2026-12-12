@@ -1,7 +1,9 @@
 import { KIMI_ACTIONS, MANDO_ACTIONS } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
+import { createDirector } from "../characters/director";
 import { foundIn, popsFor } from "../characters/event-pops";
 import { EVENT_POP_NAMES, VISUALS, type Visuals } from "../config/visuals";
+import { createApartment } from "../scene/apartment";
 import { hourOf } from "../scene/daylight";
 import { studioLog, studioPop, studioState, withGagsAction } from "./studio-state";
 
@@ -66,6 +68,17 @@ describe("the studio's world", () => {
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) expect(() => withGagsAction(new URLSearchParams({ gag: name })), name).not.toThrow();
   });
+
+  it("has her gags with his phone come while he sleeps, as that's when it lies there for her to take", () => {
+    for (const name of ["phoneLightsUp", "tucksPhoneIn", "surfsPhone"]) {
+      const director = createDirector(createApartment(VISUALS), VISUALS, { random: () => 0.5 });
+      director.apply({ state: studioState(withGagsAction(new URLSearchParams({ gag: name }))), log: [], pace: 0 });
+      director.playGag(name);
+      for (let t = 0; t < 15 && !director.gag; t += 1 / 30) director.tick(1 / 30);
+      expect(director.gag?.name, name).toBe(name);
+    }
+    expect(withGagsAction(new URLSearchParams("gag=surfsPhone&mando=watchTv")).get("mando")).toBe("watchTv");
+  }, 60_000);
 
   it("has them think and say what's asked, aloud, and nothing otherwise", () => {
     const words = (query: string) => studioLog(new URLSearchParams(query));

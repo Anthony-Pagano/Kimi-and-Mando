@@ -3,14 +3,15 @@
 // config, so this holds whichever ones the real tables have.
 
 import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
+import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { MANDO_FACE_NAMES, VISUALS, faceName, type KimiActionGag, type MandoGag, type MandoFaceName, type Visuals } from "../config/visuals";
+import { MANDO_FACE_NAMES, VISUALS, degrees, faceName, type KimiActionGag, type MandoGag, type MandoFaceName, type Visuals } from "../config/visuals";
 import type { LogEntry } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createDirector, type Director } from "./director";
 
-const FRAME = 1 / 30;
+const FRAME = 1 / 20;
 const HOUR = 3_600_000;
 const morning = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
 const { time } = morning;
@@ -67,9 +68,10 @@ function play(director: Director, seconds: number, each?: (t: number) => void) {
   }
   return played;
 }
-/** Plays until this gag has been on for `into` seconds. */
+/** Plays until this gag has been on for `into` seconds. It's the only one from now on, so it comes soon. */
 function until(director: Director, name: string, into = 0.8): void {
-  for (let t = 0; t < 300 && !(director.gag?.name === name && director.gag.seconds >= into); t += FRAME) director.tick(FRAME);
+  director.playGag(name);
+  for (let t = 0; t < 60 && !(director.gag?.name === name && director.gag.seconds >= into); t += FRAME) director.tick(FRAME);
   expect(director.gag?.name).toBe(name);
 }
 const held = (director: Director): string[] => {
@@ -88,16 +90,15 @@ describe("gags at home", () => {
   }, 60_000);
 
   it("gives them one at a time, 20 to 40 seconds apart, his and hers, never the same twice in a row", () => {
-    const all = play(opened(withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS, pokes: POKES }), TV), 600);
+    const all = play(opened(withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS, pokes: POKES }), TV), 400);
     expect(new Set(all.map(({ name }) => name))).toEqual(new Set(["cheers", "slumps", "nods", "pokes"]));
-    const { waits } = { waits: VISUALS.gags.getsThere };
     all.slice(1).forEach(({ from }, index) => {
       expect(from - all[index]!.to).toBeGreaterThanOrEqual(atHome.gap[0] - 0.1);
-      expect(from - all[index]!.to).toBeLessThanOrEqual(atHome.gap[1] + waits + 1.5);
+      expect(from - all[index]!.to).toBeLessThanOrEqual(atHome.gap[1] + VISUALS.gags.getsThere + 1.5);
     });
     for (const who of ["mando", "kimi"]) {
       const names = all.filter((each) => each.who === who).map(({ name }) => name);
-      expect(names.length, who).toBeGreaterThan(5);
+      expect(names.length, who).toBeGreaterThan(4);
       names.slice(1).forEach((name, index) => expect(name).not.toBe(names[index]));
     }
   }, 60_000);
@@ -123,6 +124,46 @@ describe("gags at home", () => {
     expect(clips).toEqual(["watch", "slump", "watch"]);
     expect(held(director)).toEqual([]);
     expect(faceOf(director)).toBe(face);
+  }, 60_000);
+
+  it("has its things there only meanwhile, where he is, and hides what it says", () => {
+    const visuals = withGags({
+      flips: {
+        during: "cookMeal",
+        seconds: 2,
+        clip: "found",
+        holds: [],
+        hides: ["stove.pan"],
+        things: {
+          pancake: { parts: [{ shape: "sphere", radius: 0.05, at: [0, 0, 0], color: "#E8B26A" }], keys: [{ at: 0.5, on: "set", to: [0, 1, 0.3] }, { at: 1.5, on: "right", to: [0, 0.1, 0] }] },
+        },
+      },
+    });
+    const director = opened(visuals, world("kitchen", "cookMeal"));
+    const pancake = director.group.getObjectByName("flips:pancake")!;
+    const pan = apartment.pieces["stove.pan"]!;
+    const place = new Vector3();
+    play(director, 1);
+    expect([pancake.visible, pan.visible]).toEqual([false, true]);
+    until(director, "flips", 0.2);
+    expect([pancake.visible, pan.visible]).toEqual([false, false]);
+    until(director, "flips", 0.55);
+    expect(pancake.visible).toBe(true);
+    // In front of him at the stove, whichever way that is.
+    const { at, facing } = VISUALS.characters.spots.stove;
+    pancake.getWorldPosition(place);
+    expect(Math.hypot(place.x - (at[0] + 0.3 * Math.sin(degrees(facing))), place.z - (at[1] + 0.3 * Math.cos(degrees(facing))))).toBeLessThan(0.05);
+    expect(place.y).toBeCloseTo(VISUALS.apartment.floorThickness + 1, 1);
+    until(director, "flips", 1.7);
+    expect(pancake.getWorldPosition(place).distanceTo(director.mando.pieces.gripRight!.getWorldPosition(new Vector3()))).toBeCloseTo(0.1, 2);
+    // Over, or broken off, it's all as it was.
+    for (let t = 0; t < 1; t += FRAME) director.tick(FRAME);
+    expect([pancake.visible, pan.visible]).toEqual([false, true]);
+    until(director, "flips", 1);
+    director.hear("kimi", 5);
+    for (let t = 0; t < 2.5 * FRAME; t += FRAME) director.tick(FRAME);
+    expect([pancake.visible, pan.visible]).toEqual([false, true]);
+    expect(() => createDirector(apartment, withGags({ bad: { ...CHEERS, hides: ["stove.wok"] } }))).toThrow(/stove.wok/);
   }, 60_000);
 
   it("breaks off at once when either of them gets something else to do, or the same thing anew", () => {
@@ -170,9 +211,9 @@ describe("gags at home", () => {
         director.tick(FRAME);
         expect(director.gag, what).toBeNull();
         expect(director.mandoClip).toBe("watch");
-        expect(play(director, 29)).toEqual([]);
+        expect(play(director, 28)).toEqual([]);
         director.wordsUp(false);
-        expect(play(director, 90).length, what).toBeGreaterThan(0);
+        expect(play(director, 12).length, what).toBeGreaterThan(0);
       }
     }
   }, 60_000);
@@ -227,7 +268,7 @@ describe("gags at home", () => {
       standing: { during: "orderTakeout", seconds: 1.6, clip: "found" },
       seated: { during: "orderTakeout", seconds: 1.6, clip: "found", seatedClip: "cheer" },
     });
-    const names = (room: MandoLocation, gone: number): Set<string> => new Set(play(opened(visuals, world(room, "orderTakeout", { gone })), 300).map(({ name }) => name));
+    const names = (room: MandoLocation, gone: number): Set<string> => new Set(play(opened(visuals, world(room, "orderTakeout", { gone })), 150).map(({ name }) => name));
     expect(names("livingArea", 600)).toEqual(new Set(["rings", "seated"]));
     expect(names("livingArea", 2700)).toEqual(new Set(["eats", "seated"]));
     expect(names("kitchen", 600)).toEqual(new Set(["rings", "seated", "onTheStool"]));

@@ -3843,6 +3843,10 @@ export interface MandoGag {
   readonly faces?: readonly { readonly at: number; readonly face: MandoFaceName }[];
   /** What he holds during it, if it isn't what the action has him hold. An empty list: nothing. */
   readonly holds?: readonly PropHold[];
+  /** Things that are only there during it: their shapes, and where each is when, as in the cloud (`CloudKey`). "set" is the floor straight under him, turned the way he faces. */
+  readonly things?: Readonly<Record<string, { readonly parts: readonly Part[]; readonly keys: readonly CloudKey[] }>>;
+  /** Switchable pieces of the furniture that are out of sight meanwhile, by "furniture.piece" ("stove.pan"). */
+  readonly hides?: readonly string[];
 }
 
 /** His gags on the couch and in bed: gaming, TV, his phone, naps and sleep. */

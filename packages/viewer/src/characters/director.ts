@@ -15,6 +15,7 @@ import { createParticles } from "../scene/particles";
 import { createReactions } from "../scene/reactions";
 import { foundIn, popsFor } from "./event-pops";
 import { createGagTurns, type Chance, type GagTurns } from "./gag-turns";
+import { createGagStage } from "./gag-stage";
 import { gagClip, gagFace, hisGagsFor } from "./home-gags";
 import { createKimiFlight } from "./kimi-flight";
 import { thingsLeft } from "./kimi-now";
@@ -142,6 +143,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let controllerOnTable = false;
   // The furniture that answers what they do (the TV, the stove…): all off until something uses it.
   const reactions = createReactions(apartment, visuals);
+  const gagStage = createGagStage(mando, apartment, visuals);
+  group.add(gagStage.group);
 
   let mandoAt: MandoPlace = null;
 
@@ -314,18 +317,18 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     mando.root.position.set(position[0], floor, position[1]);
     mando.root.rotation.y = degrees(facing);
     mando.pieces.body!.position.y = height;
-    showDoing(now);
+    showDoing(now, seconds);
     mandoAt = visible ? roomToShow() : "away";
     if (kept !== null && settled()) {
       takeIn(kept.news);
-      showDoing(now);
+      showDoing(now, seconds);
     }
     mandoAnimator.pace(moves.speed);
     gaze.takeOff();
     mandoAnimator.update(seconds);
     gaze.putOn(seconds, looksAtHer() ? kimi.pieces.head!.getWorldPosition(herHead) : null);
     // What's on his phone's screen goes by the action's own clip: during a gag it waits at its start.
-    held.update(seconds, hisGag() ? undefined : mandoAnimator);
+    held.update(seconds, gagShown ? undefined : mandoAnimator);
   }
 
   /** Whether he's walking, or turning on the spot before or after it. */
@@ -357,7 +360,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   }
 
   /** Plays the clip, and puts out the things, that go with how far he has got: on his way, hopping onto his seat, or there. */
-  function showDoing(look: MandoNow): void {
+  function showDoing(look: MandoNow, frame: number): void {
     const { doing, pose } = moves;
     // On from his stop he carries what he got there, if anything, in both arms.
     const laden = moves.madeStop && look.fromStop.length > 0;
@@ -373,6 +376,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     // For a gag, and after it, things are in his claws at once: there's no time for them to grow.
     const swaps = gag !== gagShown;
     gagShown = gag;
+    gagInto = gag ? turns.on!.seconds + frame : 0;
     held.show(atIt && found ? [found.hold] : atIt ? (gag?.holds ?? holds) : laden ? look.fromStop : look.walkHolds, swaps);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
@@ -412,6 +416,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const hisClips = new Set(mando.clips.map(({ name }) => name));
   /** The gag he was last seen at, to notice it beginning and ending. */
   let gagShown: MandoGag | null = null;
+  /** How many seconds into it he is in this frame: as far as its clip. */
+  let gagInto = 0;
   /** Whether there are words up to read. */
   let reading = false;
   /** How many times the shown time has leapt: what they were at before one is over. */
@@ -506,8 +512,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   /** The face for his mood, unless he's lying there asleep, or a gag has one of its own. */
   function showFace(): void {
-    const gag = hisGag();
-    face.show((gag && gagFace(gag, turns.on!.seconds)) ?? (settled() && now?.asleep ? "asleep" : moods.mando));
+    face.show((gagShown && gagFace(gagShown, gagInto)) ?? (settled() && now?.asleep ? "asleep" : moods.mando));
   }
 
   // --- Kimi ----------------------------------------------------------------
@@ -657,8 +662,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       moveKimi(seconds);
       if (world !== null) moveCloud(seconds);
       showLying();
+      gagStage.putBack();
       showRoom();
       reactions.update(seconds);
+      gagStage.show(gagShown, gagInto, moves.position, moves.facing);
       particles.update(seconds);
     },
   };

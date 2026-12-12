@@ -2566,6 +2566,8 @@ const KIMI_SPOTS = {
   byPillow: { room: "bedroom", at: [-4.5, -2.72], up: 0.8, facing: 165 },
   // Beside the lamp on the low wall, high enough to go right round it.
   besideLamp: { room: "livingArea", at: [-1.36, 3.01], up: 1, facing: 126 },
+  // Beside the meal on the island, as she works on it (a gag of hers), side-on to the audience.
+  besideMeal: { room: "kitchen", at: [0.5, -1.97], up: 0.78, facing: 92 },
   // Before the left of the TV, side-on to the audience, with what's in the middle of its dark screen in front of her.
   beforeTv: { room: "livingArea", at: [3.36, -0.5], up: 0.62, facing: 125 },
 } as const satisfies Record<string, KimiSpot>;
@@ -2584,6 +2586,7 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   "ideaFlame", "actsItOut", "findsHerself", "dazzled", "tiptoesInTheAir", "flatLikeASpy", "phoneLightsUp", "tucksPhoneIn",
   // More of her gags home alone (`KIMI_GAGS`), and a second helping for what she does at home (`KIMI_MORE_GAGS`).
   "listensAtDoor", "straightensPillow", "chasesTail", "heartOnTv",
+  "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3389,6 +3392,156 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
     ],
   },
   // --- A second helping for what she does at home (`KIMI_MORE_GAGS`) ---
+  // Her stamp on the note is her own foot. Up she goes, hangs there, and comes down on it with all her weight. She grinds it in, hops back, and looks at it with her head on one side: official.
+  stampsNote: {
+    wingSpeed: 1.3,
+    bob: 0.2,
+    moves: [
+      { part: "up", by: 0.42, shape: "hold", lasts: 1.2, snap: 0.45 },
+      { part: "wingLift", by: 50, shape: "hold", lasts: 1.1, snap: 0.3, after: 0.1 },
+      { part: "up", by: -0.1, shape: "hold", lasts: 1.2, snap: 0.1, after: 1.15 },
+      { part: "forward", by: 0.14, shape: "hold", lasts: 1.9, snap: 0.5, after: 0.5 },
+      { part: "wingLift", by: -45, shape: "hold", lasts: 1.2, snap: 0.1, after: 1.15 },
+      { part: "spin", by: 34, shape: "swing", lasts: 0.8, times: 2, after: 1.45 },
+      { part: "up", by: 0.14, shape: "hold", lasts: 1.6, snap: 0.2, after: 2.3 },
+      { part: "forward", by: -0.14, shape: "hold", lasts: 1.6, snap: 0.25, after: 2.3 },
+      { part: "pitch", by: 14, shape: "hold", lasts: 1.4, snap: 0.25, after: 2.4 },
+      { part: "roll", by: 22, shape: "hold", lasts: 1.2, snap: 0.25, after: 2.6 },
+    ],
+  },
+  // She moves her pieces over the plan like a general, the coral one above all. It falls over. She stares at it, and stands it up again. She turns her back, satisfied, and down it goes.
+  pushesPiece: {
+    bob: 0.2,
+    moves: [
+      { part: "up", by: 0.1, shape: "hold", lasts: 0.7, snap: 0.2 },
+      { part: "pitch", by: 30, shape: "hold", lasts: 0.9, snap: 0.2, after: 0.5 },
+      { part: "side", by: 0.1, shape: "swing", lasts: 0.9, after: 0.5 },
+      { part: "up", by: 0.12, shape: "hold", lasts: 1, snap: 0.12, after: 1.5 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 1, snap: 0.12, after: 1.5 },
+      { part: "roll", by: 20, shape: "hold", lasts: 0.8, snap: 0.2, after: 1.7 },
+      { part: "pitch", by: 34, shape: "loop", lasts: 0.5, after: 2.4 },
+      { part: "spin", by: 170, shape: "hold", lasts: 1.2, snap: 0.25, after: 2.8 },
+      { part: "nod", by: -18, shape: "hold", lasts: 0.7, snap: 0.15, after: 2.95 },
+      { part: "wingLift", by: 35, shape: "hold", lasts: 0.7, snap: 0.15, after: 2.95 },
+      { part: "stretch", by: -0.14, shape: "hold", lasts: 0.5, snap: 0.08, after: 3.3 },
+    ],
+  },
+  // No. No. Two balls of paper go over her shoulder, and she doesn't look where. The third goes straight up, and comes down on her head.
+  binsIdeas: {
+    bob: 0.2,
+    moves: [
+      ...[0.2, 1.1].flatMap((after): KimiMove[] => [
+        { part: "pitch", by: 32, shape: "loop", lasts: 0.5, after },
+        { part: "pitch", by: -24, shape: "loop", lasts: 0.45, after: after + 0.4 },
+        { part: "up", by: 0.1, shape: "loop", lasts: 0.45, after: after + 0.4 },
+        { part: "wingsApart", by: 60, shape: "loop", lasts: 0.45, after: after + 0.4 },
+      ]),
+      { part: "pitch", by: 32, shape: "loop", lasts: 0.5, after: 2 },
+      { part: "wingLift", by: 60, shape: "loop", lasts: 0.4, after: 2.35 },
+      { part: "up", by: -0.16, shape: "loop", lasts: 0.35, after: 3 },
+      { part: "stretch", by: -0.2, shape: "loop", lasts: 0.35, after: 3 },
+      { part: "nod", by: -24, shape: "hold", lasts: 0.8, snap: 0.15, after: 3.2 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 0.9, snap: 0.1, after: 3.05 },
+    ],
+  },
+  // Round and round she goes with the cable, until it has her wings. She can't. She wriggles. One great spin the other way, and it flies off her; the room takes a moment longer to stop.
+  tangles: {
+    wingSpeed: 1.4,
+    bob: 0.2,
+    moves: [
+      { part: "spin", by: -1080, shape: "turn", lasts: 1.2, after: 0.1 },
+      { part: "wingFold", by: 70, shape: "hold", lasts: 1.9, snap: 0.5, after: 0.7 },
+      { part: "wingLift", by: -50, shape: "hold", lasts: 1.9, snap: 0.5, after: 0.7 },
+      { part: "up", by: -0.08, shape: "hold", lasts: 1.4, snap: 0.2, after: 1.3 },
+      { part: "roll", by: 26, shape: "swing", lasts: 0.9, times: 3, after: 1.6 },
+      { part: "spin", by: 1080, shape: "turn", lasts: 0.8, after: 2.6 },
+      { part: "up", by: 0.12, shape: "loop", lasts: 0.8, after: 2.6 },
+      { part: "roll", by: 22, shape: "swing", lasts: 1, times: 1, after: 3.3 },
+      { part: "headTilt", by: 24, shape: "swing", lasts: 1, times: 1, after: 3.3 },
+    ],
+  },
+  // A sniff at his shirt. It throws her right back, stiff as a board. She comes back, brave, and goes over it with warm smoke, like an iron.
+  sniffsShirt: {
+    bob: 0.2,
+    moves: [
+      { part: "pitch", by: 46, shape: "hold", lasts: 1, snap: 0.25, after: 0.1 },
+      { part: "nod", by: 14, shape: "loop", lasts: 0.6, times: 2, after: 0.35 },
+      { part: "up", by: 0.5, shape: "hold", lasts: 1.3, snap: 0.14, after: 0.95 },
+      { part: "forward", by: -0.3, shape: "hold", lasts: 1.3, snap: 0.14, after: 0.95 },
+      { part: "pitch", by: -38, shape: "hold", lasts: 1.2, snap: 0.12, after: 0.97 },
+      { part: "wingLift", by: 60, shape: "hold", lasts: 1.2, snap: 0.1, after: 0.97 },
+      { part: "pitch", by: 40, shape: "hold", lasts: 1.6, snap: 0.25, after: 2.2 },
+      { part: "up", by: 0.1, shape: "hold", lasts: 1.6, snap: 0.25, after: 2.2 },
+      { part: "side", by: 0.2, shape: "swing", lasts: 1.3, times: 2, after: 2.4 },
+    ],
+  },
+  // The last touch: a flower on top. A little that way. She backs off. No: a little this way, where it was. Perfect. And then she'd rather have it herself.
+  laysFlower: {
+    bob: 0.2,
+    moves: [
+      { part: "pitch", by: 24, shape: "hold", lasts: 0.7, snap: 0.2, after: 0.1 },
+      { part: "forward", by: 0.07, shape: "hold", lasts: 0.7, snap: 0.2, after: 0.1 },
+      { part: "forward", by: -0.14, shape: "hold", lasts: 0.7, snap: 0.2, after: 0.75 },
+      { part: "roll", by: 24, shape: "hold", lasts: 0.6, snap: 0.15, after: 0.85 },
+      { part: "pitch", by: 24, shape: "hold", lasts: 0.6, snap: 0.15, after: 1.35 },
+      { part: "forward", by: 0.07, shape: "hold", lasts: 0.6, snap: 0.15, after: 1.35 },
+      { part: "forward", by: -0.16, shape: "hold", lasts: 0.9, snap: 0.2, after: 1.9 },
+      { part: "roll", by: -24, shape: "hold", lasts: 0.8, snap: 0.2, after: 2 },
+      { part: "pitch", by: 26, shape: "loop", lasts: 0.5, after: 2.65 },
+      { part: "spin", by: -56, shape: "hold", lasts: 1, snap: 0.2, after: 3 },
+      { part: "up", by: 0.18, shape: "hold", lasts: 0.95, snap: 0.2, after: 3.05 },
+      { part: "wingLift", by: 45, shape: "hold", lasts: 0.9, snap: 0.2, after: 3.05 },
+    ],
+  },
+  // She leans into it, harder and harder, until it's her that goes round, and the cloth that stays where it is. Then she has to wait for the floor to stop.
+  scrubsHerself: {
+    wingSwing: 0.2,
+    bob: 0,
+    moves: [
+      { part: "pitch", by: 26, shape: "hold", lasts: 0.9, snap: 0.15 },
+      { part: "side", by: 0.07, shape: "swing", lasts: 0.8, times: 3, after: 0.1 },
+      { part: "spin", by: -360, shape: "turn", lasts: 0.5, after: 0.8 },
+      { part: "spin", by: -1440, shape: "turn", lasts: 1.1, after: 1.3 },
+      { part: "wingLift", by: 30, shape: "hold", lasts: 1.8, snap: 0.4, after: 0.8 },
+      { part: "up", by: 0.05, shape: "hold", lasts: 1.6, snap: 0.2, after: 0.85 },
+      { part: "roll", by: 34, shape: "swing", lasts: 1.4, times: 2, after: 2.4 },
+      { part: "side", by: 0.08, shape: "swing", lasts: 1.4, times: 2, after: 2.4 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 1.5, snap: 0.2, after: 2.4 },
+    ],
+  },
+  // Down to it, ever so slowly, and it clicks. Up she shoots, and there she stays, without a wingbeat, for far too long. Nobody. She breathes out.
+  clicksButton: {
+    wingSpeed: 0.6,
+    bob: 0.1,
+    moves: [
+      { part: "up", by: -0.06, shape: "hold", lasts: 0.9, snap: 0.6 },
+      { part: "pitch", by: 34, shape: "hold", lasts: 0.95, snap: 0.6 },
+      { part: "up", by: 0.34, shape: "hold", lasts: 2.5, snap: 0.1, after: 0.88 },
+      { part: "pitch", by: -14, shape: "hold", lasts: 2.2, snap: 0.08, after: 0.9 },
+      { part: "stretch", by: -0.2, shape: "hold", lasts: 2.2, snap: 0.08, after: 0.9 },
+      { part: "wingLift", by: 60, shape: "hold", lasts: 2.2, snap: 0.08, after: 0.9 },
+      { part: "headTurn", by: 60, shape: "hold", lasts: 0.6, snap: 0.12, after: 1.8 },
+      { part: "headTurn", by: -60, shape: "hold", lasts: 0.6, snap: 0.12, after: 2.35 },
+      { part: "wingLift", by: -40, shape: "hold", lasts: 0.8, snap: 0.2, after: 3.1 },
+      { part: "nod", by: 22, shape: "hold", lasts: 0.7, snap: 0.2, after: 3.2 },
+    ],
+  },
+  // She has it for a moment, and it's just the size of a surfboard. One wave, a second one; then she sees herself, stock still, and puts it back.
+  surfsPhone: {
+    wingSwing: 0.15,
+    bob: 0,
+    moves: [
+      { part: "up", by: 0.34, shape: "hold", lasts: 3.2, snap: 0.4, after: 0.25 },
+      { part: "forward", by: 0.2, shape: "hold", lasts: 3.1, snap: 0.4, after: 0.3 },
+      { part: "wingLift", by: 25, shape: "hold", lasts: 2, snap: 0.2, after: 0.5 },
+      { part: "side", by: 0.32, shape: "swing", lasts: 1.7, after: 0.7 },
+      { part: "up", by: 0.12, shape: "swing", lasts: 1.7, times: 2, after: 0.7 },
+      { part: "roll", by: 30, shape: "swing", lasts: 1.7, times: 2, after: 0.7 },
+      { part: "wingLift", by: -60, shape: "hold", lasts: 0.9, snap: 0.08, after: 2.45 },
+      { part: "stretch", by: -0.14, shape: "hold", lasts: 0.8, snap: 0.08, after: 2.45 },
+      { part: "headTurn", by: -60, shape: "hold", lasts: 0.8, snap: 0.12, after: 2.5 },
+    ],
+  },
 };
 
 /** The things Mando can hold while he does something (their shapes are in `PROPS`). */
@@ -6116,9 +6269,168 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   },
 };
 
+/** A ring of little lines flying out from where something hits. */
+const THUMP: readonly Part[] = [0, 45, 90, 135, 180, 225, 270, 315].map((turn) => ({ shape: "capsule", radius: 0.012, length: 0.06, at: [0.16 * Math.sin(degrees(turn)), 0, 0.16 * Math.cos(degrees(turn))], turn: [90, turn, 0], color: "#FFFFFF", glow: "#8A8478" }));
+/** A piece from a board game, standing: a foot, a body and a round head. */
+const gamePiece = (color: string, size: number): Part[] => [
+  { shape: "cylinder", radius: 0.04 * size, height: 0.02 * size, at: [0, 0.01 * size, 0], color },
+  { shape: "capsule", radius: 0.024 * size, length: 0.05 * size, at: [0, 0.055 * size, 0], color },
+  { shape: "sphere", radius: 0.036 * size, at: [0, 0.12 * size, 0], color },
+];
+/** A sheet of paper, crumpled up. */
+const PAPER_BALL: readonly Part[] = [[0, 0, 0, 0.08], [0.04, 0.03, 0.03, 0.06], [-0.04, 0.015, 0.035, 0.06], [0.01, -0.03, -0.045, 0.06]].map(([x, y, z, radius]) => ({ shape: "sphere", radius: radius!, at: [x!, y!, z!], color: PAPER.yellow, glow: PAPER.yellowGlow }));
 
 /** A second helping of hers, for all she does. */
 const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
+  // --- Useful, or sneaky ---
+  // She stamps the note with her foot.
+  stampsNote: {
+    during: "leaveNote", seconds: 4, gesture: "stampsNote", holds: null,
+    things: {
+      // A blue footprint on the paper, and what flies up round it.
+      print: {
+        parts: [{ shape: "sphere", radius: 0.055, stretch: [1, 0.1, 1.2], at: [0, 0, 0], color: PAPER.blue }, ...[-0.045, 0, 0.045].map((x): Part => ({ shape: "sphere", radius: 0.02, stretch: [1, 0.3, 1], at: [x, 0, 0.08], color: PAPER.blue }))],
+        keys: [
+          { at: 1.2, on: "place", to: [0, -0.105, 0.14] },
+          { at: 3.75, on: "place", to: [0, -0.105, 0.14] },
+          { at: 3.95, on: "place", to: [0, -0.105, 0.14], size: NONE },
+        ],
+      },
+      thump: { parts: THUMP, keys: [
+        { at: 1.2, on: "place", to: [0, -0.08, 0.14], size: [0.4, 0.6, 0.4] },
+        { at: 1.55, on: "place", to: [0, -0.06, 0.14], size: [1.5, 1, 1.5], by: "up" },
+        { at: 1.7, on: "place", to: [0, -0.05, 0.14], size: NONE },
+      ] },
+    },
+  },
+  // Her pieces on the plan. The coral one won't stay up.
+  pushesPiece: {
+    during: "makePlan", seconds: 4.1, gesture: "pushesPiece", holds: null,
+    things: {
+      him: { parts: gamePiece("#F28C5B", 1.25), keys: [
+        { at: 0.05, on: "place", to: [-0.13, -0.105, 0.17], size: NONE },
+        { at: 0.3, on: "place", to: [-0.13, -0.105, 0.17] },
+        { at: 0.7, on: "place", to: [-0.13, -0.105, 0.17] },
+        { at: 1.2, on: "place", to: [-0.01, -0.105, 0.17] },
+        { at: 1.45, on: "place", to: [-0.01, -0.105, 0.17] },
+        { at: 1.65, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90], by: "down" },
+        { at: 2.5, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90] },
+        { at: 2.7, on: "place", to: [-0.01, -0.105, 0.17] },
+        { at: 3.1, on: "place", to: [-0.01, -0.105, 0.17] },
+        { at: 3.3, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90], by: "down" },
+        { at: 3.85, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90] },
+        { at: 4.05, on: "place", to: [-0.01, -0.085, 0.17], turn: [0, 0, -90], size: NONE },
+      ] },
+      ...Object.fromEntries(([[0.15, 0.1], [-0.13, 0.27]] as const).map(([x, z], index) => [`other${index}`, { parts: gamePiece(PAPER.blue, 0.8), keys: [
+        { at: 0.15 + index * 0.1, on: "place" as const, to: vec3(x, -0.105, z), size: NONE },
+        { at: 0.4 + index * 0.1, on: "place" as const, to: vec3(x, -0.105, z) },
+        { at: 3.85, on: "place" as const, to: vec3(x, -0.105, z) },
+        { at: 4.05, on: "place" as const, to: vec3(x, -0.105, z), size: NONE },
+      ] }])),
+    },
+  },
+  // Over her shoulder, over her shoulder, and on her head.
+  binsIdeas: {
+    during: "prepareContentIdea", part: 0, seconds: 4.1, gesture: "binsIdeas", holds: null,
+    things: {
+      ...Object.fromEntries([0.5, 1.4].map((at, index) => [`ball${index}`, { parts: PAPER_BALL, keys: [
+        { at: at - 0.2, on: "place" as const, to: vec3(0, 0.1, 0.2), size: NONE },
+        { at, on: "place" as const, to: vec3(0.08, 0.16, 0.2) },
+        { at: at + 0.35, on: "place" as const, to: vec3(0.2, 0.75, -0.2), turn: vec3(-200, 0, 0), by: "up" as const },
+        { at: at + 0.75, on: "place" as const, to: vec3(0.3 - index * 0.25, -0.8, -0.55), turn: vec3(-420, 0, 0), by: "down" as const },
+        { at: 3.8, on: "place" as const, to: vec3(0.3 - index * 0.25, -0.8, -0.55), turn: vec3(-420, 0, 0) },
+        { at: 4, on: "place" as const, to: vec3(0.3 - index * 0.25, -0.8, -0.55), size: NONE },
+      ] }])),
+      lastBall: { parts: PAPER_BALL, keys: [
+        { at: 2.1, on: "her", to: [0, 0.1, 0.2], size: NONE },
+        { at: 2.35, on: "her", to: [0, 0.2, 0.18] },
+        { at: 2.7, on: "her", to: [0, 1.05, 0.04], turn: [-200, 0, 0], by: "up" },
+        { at: 3.05, on: "her", to: [0, 0.52, 0], turn: [-360, 0, 0], by: "down" },
+        { at: 3.75, on: "her", to: [0, 0.52, 0], turn: [-360, 0, 0] },
+        { at: 4, on: "her", to: [0.25, 0.1, -0.1], turn: [-360, 0, -200], size: NONE, by: "down" },
+      ] },
+    },
+  },
+  // The cable has her.
+  tangles: {
+    during: "setUpCamera", part: 0, at: "cameraBack", seconds: 4.3, gesture: "tangles",
+    things: Object.fromEntries(([[0.45, 0.06, 0.155], [0.75, 0.15, 0.17], [1.05, 0.24, 0.155]] as const).map(([at, up, across], index) => [`loop${index}`, {
+      parts: [{ shape: "torus", radius: across, tube: 0.02, at: [0, 0, 0], turn: [90 + (index - 1) * 14, 0, 0], color: "#FFB52E", glow: "#7A4E08" }],
+      keys: [
+        { at, on: "her" as const, to: vec3(0, up, 0), size: vec3(1.6, 1, 1.6) },
+        { at: at + 0.25, on: "her" as const, to: vec3(0, up, 0) },
+        { at: 2.7 + index * 0.1, on: "her" as const, to: vec3(0, up, 0) },
+        { at: 3.15 + index * 0.1, on: "her" as const, to: vec3(0, up - 0.12, 0), size: vec3(1.9, 1, 1.9), by: "up" as const },
+        { at: 3.25 + index * 0.1, on: "her" as const, to: vec3(0, up - 0.2, 0), size: NONE },
+      ],
+    }])),
+  },
+  // A sniff, and then the iron.
+  sniffsShirt: {
+    during: "layOutWorkStuff", part: 1, seconds: 4, gesture: "sniffsShirt",
+    things: Object.fromEntries([0, 1, 2, 3, 4].map((puff) => [`puff${puff}`, {
+      parts: [{ shape: "sphere", radius: 0.1, stretch: [1, 0.8, 1], at: [0, 0, 0], color: "#D6D0E3", glow: "#5A5568" }],
+      keys: [
+        { at: 2.4 + puff * 0.25, on: "her" as const, to: vec3(0, 0.1, 0.3), size: vec3(0.3, 0.3, 0.3) },
+        { at: 2.7 + puff * 0.25, on: "place" as const, to: vec3([0.16, -0.14, 0.05, -0.18, 0.1][puff]!, -0.02, 0.2) },
+        { at: 3.1 + puff * 0.2, on: "place" as const, to: vec3([0.2, -0.18, 0.05, -0.22, 0.14][puff]!, 0.25, 0.2), size: NONE },
+      ],
+    }])),
+  },
+  // A flower for the meal. Or for her.
+  laysFlower: {
+    during: "prepMeal", part: 1, at: "besideMeal", seconds: 4.1, gesture: "laysFlower",
+    things: { flower: {
+      parts: [
+        ...[0, 72, 144, 216, 288].map((turn): Part => ({ shape: "sphere", radius: 0.04, stretch: [1, 0.45, 1], at: [0.05 * Math.sin(degrees(turn)), 0, 0.05 * Math.cos(degrees(turn))], color: "#FF7FA8" })),
+        { shape: "sphere", radius: 0.032, stretch: [1, 0.7, 1], at: [0, 0.015, 0], color: "#F2C14E" },
+      ],
+      keys: [
+        { at: 0.05, on: "her", to: [0, 0.12, 0.2], size: NONE },
+        { at: 0.25, on: "her", to: [0, 0.12, 0.22] },
+        { at: 0.55, on: "place", to: [-0.07, 0.05, 0.32] },
+        { at: 1.5, on: "place", to: [-0.07, 0.05, 0.32] },
+        { at: 1.75, on: "place", to: [0.06, 0.05, 0.42] },
+        { at: 2.8, on: "place", to: [0.06, 0.05, 0.42] },
+        { at: 3.1, on: "her", to: [0, 0.42, 0.05], turn: [14, 0, -12], size: [1.1, 1.1, 1.1], by: "up" },
+        { at: 3.85, on: "her", to: [0, 0.42, 0.05], turn: [14, 0, -12], size: [1.1, 1.1, 1.1] },
+        { at: 4.05, on: "her", to: [0, 0.42, 0.05], turn: [14, 0, -12], size: NONE },
+      ],
+    } },
+  },
+  // She goes round, and the cloth doesn't.
+  scrubsHerself: { during: "tidyApartment", seconds: 4, gesture: "scrubsHerself" },
+  // It only lies there, on the table. It's what she hears that has her so stiff.
+  clicksButton: {
+    during: "hideController", part: 0, seconds: 4, gesture: "clicksButton",
+    things: { click: { parts: [-40, 0, 40].map((turn): Part => ({ shape: "capsule", radius: 0.014, length: 0.07, at: [-0.16 * Math.sin(degrees(turn)), 0.16 * Math.cos(degrees(turn)), 0], turn: [0, 0, turn], color: "#FFD23F", glow: "#E0A010" })), keys: [
+      { at: 0.82, on: "place", to: [0, -0.02, 0], size: [0.6, 0.6, 0.6] },
+      { at: 0.95, on: "place", to: [0, 0, 0], size: [1.4, 1.4, 1.4], by: "up" },
+      { at: 1.25, on: "place", to: [0, 0.02, 0], size: [1.4, 1.4, 1.4] },
+      { at: 1.35, on: "place", to: [0, 0.02, 0], size: NONE },
+    ] } },
+  },
+  // His phone for a surfboard, and back where it lay.
+  surfsPhone: {
+    during: "hidePhone", part: 0, seconds: 4, gesture: "surfsPhone",
+    steps: [{ after: 0 }, { after: 0.35, takes: "phone" }, { after: 3.6 }],
+    things: { phoneBoard: { parts: [
+      { shape: "box", size: [0.42, 0.03, 0.2], round: 0.013, at: [0, 0, 0], color: GADGET },
+      { shape: "box", size: [0.37, 0.012, 0.16], round: 0.005, at: [0, 0.013, 0], color: "#7FC6F2", glow: "#3E7698" },
+    ], keys: [
+      { at: 0.35, on: "her", to: [0, -0.02, 0], size: [0.6, 1, 0.6] },
+      { at: 0.6, on: "her", to: [0, -0.02, 0] },
+      // It banks with her, one way and the other, twice.
+      ...[0, 1, 2, 3].flatMap((turn): KimiThingMoment[] => [
+        { at: 0.7 + turn * 0.425, on: "her", to: [0, -0.02, 0], by: "evenly" },
+        { at: 0.91 + turn * 0.425, on: "her", to: [0, -0.02, 0], turn: [0, 0, turn % 2 ? -28 : 28] },
+      ]),
+      { at: 2.4, on: "her", to: [0, -0.02, 0] },
+      { at: 3.2, on: "her", to: [0, -0.02, 0] },
+      { at: 3.6, on: "her", to: [0, -0.02, 0], size: [0.6, 1, 0.6] },
+      { at: 3.61, on: "her", to: [0, -0.02, 0], size: NONE, by: "jump" },
+    ] } },
+  },
 };
 
 /** Taking turns with the gags (characters/gag-turns.ts), in real seconds: how soon the first one comes, how long between two of the same one's, the pause after any of them, and how long Kimi may take to get to hers. */

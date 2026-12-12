@@ -34,6 +34,8 @@ interface Scene {
   readonly spot: SpotName;
   readonly clip: ClipName;
   readonly holds: readonly PropHold[];
+  /** What he's doing as he plays it there. */
+  readonly doing: Set<MandoActionName | null>;
   /** Kimi gets out of his way herself (a gag of his where she ducks). */
   readonly sheDodges?: boolean;
   /** It's a gag: Kimi stays beside where his head was as it began. */
@@ -57,37 +59,42 @@ function everyScene(): Scene[] {
             if (now.target === "away") continue;
             const clip = clipFor(now.clip, spots[now.target].pose, false, "walk", VISUALS);
             const scene = { spot: now.target, clip, holds: now.holds };
-            found.set(JSON.stringify(scene), scene);
+            // Several actions can look the same: played once, for all of them.
+            const key = JSON.stringify(scene);
+            if (!found.has(key)) found.set(key, { ...scene, doing: new Set() });
+            found.get(key)!.doing.add(action);
           }
         }
       }
     }
   }
   // How he takes the news of a post, his phone still in his claws as he held it to post or to read his numbers. (These come from `popReactions`, not from the look table.)
-  for (const { spot, clip } of [...found.values()]) {
+  for (const { spot, clip, doing } of [...found.values()]) {
     const { postContent, checkFollowerStats } = characters.mando.looks;
     const phone = clip === "phoneUp" ? postContent.phone : clip === "phoneClose" ? checkFollowerStats.phone : undefined;
     if (!phone) continue;
-    for (const news of ["cheer", "slump"] as const) found.set(`${news} ${spot} ${clip}`, { spot, clip: news, holds: [phone] });
-    found.set(`lost ${spot}`, { spot, clip: "slump", holds: [VISUALS.popReactions.lost.phone!] });
+    for (const news of ["cheer", "slump"] as const) found.set(`${news} ${spot} ${clip}`, { spot, clip: news, holds: [phone], doing });
+    found.set(`lost ${spot}`, { spot, clip: "slump", holds: [VISUALS.popReactions.lost.phone!], doing });
   }
   // Holding up what he found, at each place he searches.
   for (const spot of ["searchBedroom", "searchKitchen", "searchLiving"] as const) {
-    for (const hold of Object.values(VISUALS.found.holds)) found.set(`found ${spot} ${hold.prop}`, { spot, clip: VISUALS.found.clip, holds: [hold] });
+    for (const hold of Object.values(VISUALS.found.holds)) found.set(`found ${spot} ${hold.prop}`, { spot, clip: VISUALS.found.clip, holds: [hold], doing: new Set(["searchForItem"]) });
   }
   return [...found.values(), ...gagScenes([...found.values()])];
 }
 
 /** His gags inside what he does, at each place he does it. (What else moves about in them is left out: most of it is meant to touch things.) */
-function gagScenes(doing: readonly Scene[]): Scene[] {
+function gagScenes(scenes: readonly Scene[]): Scene[] {
   const found = new Map<string, Scene>();
   for (const gag of Object.values(VISUALS.gags.mandoHome)) {
     const { during, spots: only, within, clip, seatedClip, kimi: answer } = gag;
     const look: MandoLook = characters.mando.looks[during];
     const own = within ?? look.clip;
     // At his stop on the way.
-    if (look.via && only?.includes(look.via)) found.set(`${look.via} ${clip}`, { spot: look.via, clip, holds: gagHolds(gag, []), gag: true });
-    for (const scene of doing) {
+    if (look.via && only?.includes(look.via)) found.set(`${look.via} ${clip}`, { spot: look.via, clip, holds: gagHolds(gag, []), doing: new Set([during]), gag: true });
+    for (const scene of scenes) {
+      // Other actions can use the same clip, with other things in his claws.
+      if (!scene.doing.has(during)) continue;
       const seated = scene.clip === look.seatedClip;
       if (scene.clip !== own && !seated) continue;
       if (only && !only.includes(scene.spot)) continue;
@@ -96,7 +103,7 @@ function gagScenes(doing: readonly Scene[]): Scene[] {
       const played = seated && seatedClip ? seatedClip : clip;
       if (characters.mando.clips.poses[played] !== spots[scene.spot].pose) continue;
       const each = { spot: scene.spot, clip: played, holds: gagHolds(gag, scene.holds), sheDodges: answer === "ducks", gag: true };
-      found.set(JSON.stringify(each), each);
+      found.set(JSON.stringify(each), { ...each, doing: new Set([during]) });
     }
   }
   return [...found.values()];
@@ -255,7 +262,7 @@ function deepest(): Map<string, { depth: number; seconds: number }> {
             for (const solid of close) {
               const depth = depthIn(point, solid);
               const key = `${name} ${clip}: ${what} in ${solid.name}`;
-              if (depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, seconds: (step / STEPS) * played.duration });
+              if (depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, seconds: (step / steps) * played.duration });
             }
           }
         }
@@ -278,6 +285,10 @@ const MEANT_TO: Readonly<Record<string, number>> = {
   // His claws round the pan's handle, and by the pan.
   "stove flipPan: right arm in stove": 0.035,
   "stove allTheSalt: right arm in stove": 0.035,
+  // Stirring on, as above, while his other claws do something else.
+  "stove warmClaws: right arm in stove": 0.035,
+  "stove steamFluff: right arm in stove": 0.035,
+  "stove steamFluff: spatula in stove": 0.035,
   // Pressed into the rug.
   "cleanLiving mop: mop in rug": 0.02,
   "cleanLiving mopDance: mop in rug": 0.02,

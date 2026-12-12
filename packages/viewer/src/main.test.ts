@@ -51,7 +51,7 @@ it("has the closer view's button on the page, and it takes the camera to the roo
   expect(away()).toBeLessThan(0.01);
 });
 
-it("has the slider back through the last game day, which takes the whole page with it", () => {
+it("has the slider back through the last game day, which takes the whole page with it", async () => {
   const text = (selector: string): string => document.querySelector(`#app ${selector}`)!.textContent!;
   const bar = document.querySelector("#app .look-back")!;
   // The style sheet goes by what's open before it on the page.
@@ -60,7 +60,8 @@ it("has the slider back through the last game day, which takes the whole page wi
   const coins = text(".counts");
   bar.querySelector<HTMLInputElement>("input")!.value = "23";
   bar.querySelector("input")!.dispatchEvent(new Event("input"));
-  expect(text(".looking-back p")).toMatch(/^Looking back · /);
+  // It goes there with the next frame.
+  await vi.waitFor(() => expect(text(".looking-back p")).toMatch(/^Looking back · /));
   expect(text(".counts")).not.toBe(coins);
   bar.querySelector<HTMLButtonElement>(".to-live")!.click();
   expect(text(".counts")).toBe(coins);

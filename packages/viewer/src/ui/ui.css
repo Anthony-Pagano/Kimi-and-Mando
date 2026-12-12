@@ -1114,8 +1114,8 @@
     --left: var(--who-edge);
   }
 }
-/* With little width, the words get two lines, or what they were doing would be cut off. */
-@media (orientation: portrait), (max-width: 60em) {
+/* With little width, the words get two lines, or what they were doing would be cut off. (Up to 75em the open history leaves little too.) */
+@media (orientation: portrait), (max-width: 75em) {
   .look-back .looking-back {
     height: var(--look-back-row-tall);
     border-radius: var(--history-round);
@@ -1165,14 +1165,38 @@
     --under: 0px;
   }
 }
-/* Beside the open history a small window has too little width left next to the Closer button: it goes over that. On a phone the history covers it all. */
-@media (max-width: 50em) and (orientation: landscape) {
+/* Beside the open history there's too little width left between the corner buttons: the slider goes over them. */
+@media (max-width: 75em) and (orientation: landscape) {
   .history:not([hidden]) ~ .look-back {
+    --left: var(--who-edge);
     --right: calc(var(--history-width) + var(--who-edge));
     bottom: var(--who-over-closer);
   }
 }
+@media (min-width: 60em) and (max-width: 75em) and (orientation: landscape) {
+  .history:not([hidden]) ~ .who-card:not([hidden]) ~ .look-back {
+    --left: calc(var(--who-width) + 2 * var(--who-edge));
+  }
+}
+/* The line behind the scenes goes over the slider and its row, wherever they are. */
+@media (orientation: landscape) {
+  .behind-scenes:has(~ .look-back .looking-back:not([hidden])) {
+    bottom: calc(var(--look-back-height) + var(--look-back-row-tall) + var(--who-edge) * 1.5);
+  }
+}
+@media (max-width: 75em) and (orientation: landscape) {
+  .history:not([hidden]) ~ .behind-scenes {
+    bottom: calc(var(--who-over-closer) + var(--look-back-height) + var(--who-edge) / 2);
+  }
+  .history:not([hidden]) ~ .behind-scenes:has(~ .look-back .looking-back:not([hidden])) {
+    bottom: calc(var(--who-over-closer) + var(--look-back-height) + var(--look-back-row-tall) + var(--who-edge));
+  }
+}
+/* On a narrow screen the open history covers the whole page, so none of the past shows beside it without a word. */
 @media (max-width: 40em) {
+  .history {
+    width: 100%;
+  }
   .history:not([hidden]) ~ .look-back {
     display: none;
   }

@@ -174,7 +174,7 @@ const opened = new Map(
     fresh.director.apply(jumpTo(worldAt(-120, doing)));
     const first = look(fresh);
     run(fresh.director, 1);
-    return [to, { first, clip: fresh.director.mandoClip, at: placeOf(fresh.director.mando.root) }];
+    return [to, { first, clip: fresh.director.mandoClip, at: placeOf(fresh.director.mando.root), hers: placeOf(fresh.director.kimi.root) }];
   }),
 );
 
@@ -191,9 +191,22 @@ describe("a jump to another moment", () => {
         run(jumped.director, 1);
         expect(jumped.director.mandoClip, `after ${to}`).toBe(opened.get(to)!.clip);
         expect(placeOf(jumped.director.mando.root), `after ${to}`).toEqual(opened.get(to)!.at);
+        expect(placeOf(jumped.director.kimi.root), `after ${to}`).toEqual(opened.get(to)!.hers);
       }
     });
   }
+
+  it("looks at once as a page does that was opened there the usual way, a few seconds on", () => {
+    const { seconds } = VISUALS.lookBack.settles;
+    for (const [to, doing] of Object.entries(TO)) {
+      const usual = make();
+      usual.director.apply({ state: worldAt(-120, doing), log: [], backlog: [], pace: 0 });
+      run(usual.director, seconds);
+      // Her hovering and wandering are a matter of the exact second.
+      const { kimi: _, ...rest } = look(usual);
+      expect(opened.get(to)!.first, to).toMatchObject(rest);
+    }
+  });
 
   it("has both of them in their places at once, looking settled: nobody walks there", () => {
     const { director } = make();

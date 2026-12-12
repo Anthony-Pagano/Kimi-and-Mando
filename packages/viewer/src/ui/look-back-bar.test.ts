@@ -21,7 +21,9 @@ function setUp() {
   const listeners = new Set<UpdateListener>();
   const send = (update: WorldUpdate): void => listeners.forEach((listener) => listener(update));
   const source = createLookBack({ subscribe: (listener) => (listeners.add(listener), () => listeners.delete(listener)), start: () => {}, stop: () => {} }, { hours: VISUALS.lookBack.hours, historyLimit: 500 });
-  const { element } = createLookBackBar(source, VISUALS);
+  // The next frame comes when the test says so.
+  const waiting: (() => void)[] = [];
+  const { element } = createLookBackBar(source, VISUALS, (go) => void waiting.push(go));
   document.body.replaceChildren(element);
   const find = <T extends HTMLElement>(selector: string): T => element.querySelector<T>(selector)!;
   const slider = find<HTMLInputElement>("input[type=range]");
@@ -38,7 +40,14 @@ function setUp() {
     slideTo(step: number) {
       slider.value = String(step);
       slider.dispatchEvent(new Event("input"));
+      waiting.splice(0).forEach((go) => go());
     },
+    /** Slides without a frame in between. */
+    drag(step: number) {
+      slider.value = String(step);
+      slider.dispatchEvent(new Event("input"));
+    },
+    frame: () => waiting.splice(0).forEach((go) => go()),
     marks: () => [...element.querySelectorAll<HTMLElement>(".marks span")].map((mark) => [mark.className, mark.style.left]),
     ends: () => [find(".from").textContent, find(".to").textContent],
   };
@@ -179,6 +188,48 @@ describe("going back", () => {
   });
 });
 
+describe("dragging", () => {
+  it("goes somewhere once a frame at most, and then to where the thumb is by then", () => {
+    const { drag, frame, source, from } = evening();
+    let jumps = 0;
+    source.subscribe(({ jump }) => void (jump && jumps++));
+    for (const step of [10, 9, 7, 4]) drag(step);
+    expect(jumps).toBe(0);
+    frame();
+    expect(jumps).toBe(1);
+    expect(source.at).toBe(from + 20 * MIN);
+  });
+
+  it("still gets there if the world goes on before the frame", () => {
+    const { drag, frame, send, source, from, slider } = evening();
+    drag(4);
+    send({ state: world(from + 65 * MIN), log: [], pace: 1 });
+    expect(slider.value).toBe("4");
+    frame();
+    expect(source.at).toBe(from + 20 * MIN);
+  });
+
+  it("is over if the visitor goes back to live first", () => {
+    const { slideTo, drag, frame, toLive, source } = evening();
+    slideTo(4);
+    drag(6);
+    toLive.click();
+    frame();
+    expect(source.at).toBeNull();
+  });
+});
+
+describe("what a screen reader is told", () => {
+  it("comes from the slider as it slides, and from the caption for the buttons: never both", () => {
+    const { element, slideTo, back } = evening();
+    const caption = element.querySelector(".looking-back p")!;
+    slideTo(4);
+    expect(caption.getAttribute("aria-live")).toBe("off");
+    back.click();
+    expect(caption.getAttribute("aria-live")).toBe("polite");
+  });
+});
+
 describe("back to live", () => {
   it("is one click away the whole time, and leaves the slider in hand", () => {
     const { slideTo, toLive, source, caption, slider } = evening();
@@ -198,6 +249,15 @@ describe("back to live", () => {
     on.focus();
     for (let step = 0; step < 3; step++) on.click();
     expect(on.disabled).toBe(true);
+    expect(document.activeElement).toBe(slider);
+  });
+
+  it("by itself hands over the focus too, if it was on that button", () => {
+    const { slideTo, send, toLive, slider, from } = evening();
+    slideTo(4);
+    toLive.focus();
+    send({ state: world(midnight), log: [], backlog: [], past: [{ state: world(midnight - HOUR), log: [] }], pace: 1 });
+    expect(from).toBeGreaterThan(midnight);
     expect(document.activeElement).toBe(slider);
   });
 

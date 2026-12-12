@@ -39,8 +39,8 @@ export function createLookBack(source: WorldSource, { hours, historyLimit, realN
   const watchers = new Set<() => void>();
   let moments: Moment[] = [];
   let history: LogEntry[] = [];
-  /** How his needs went before the page opened, as the source told it. */
-  let needsBefore: readonly NeedSample[] = [];
+  /** How his needs went, oldest first: as the source told it before the page opened, and then as each moment was. Kept for twice as long as the moments, since the graphs show the day before whichever one the visitor is at. */
+  let needs: NeedSample[] = [];
   /** The newest update from the source, and the real time it came. */
   let newest: { readonly update: WorldUpdate; readonly cameAt: number } | null = null;
   /** What the page was last sent. */
@@ -58,26 +58,24 @@ export function createLookBack(source: WorldSource, { hours, historyLimit, realN
 
   /** Keeps what an update says: the world then, and what happened. */
   function keep({ state, clock, log, backlog, past, needsBefore: before }: WorldUpdate): void {
+    const { time } = state;
     const last = moments.at(-1);
     // Just connected, or time has gone back (a new game): what was kept may be another world's.
-    if (backlog || (last && state.time < last.state.time)) {
+    if (backlog || (last && time < last.state.time)) {
       moments = [...(past ?? [])];
       history = [...(backlog ?? [])];
-      needsBefore = before ?? [];
+      needs = [...(before ?? [])];
     }
-    // The same moment again (the speed changed, or it's the last of the past): the newer one wins.
-    if (moments.at(-1)?.state.time === state.time) moments.pop();
-    moments.push({ state, ...(clock ? { clock } : {}), log });
-    moments = moments.filter((moment) => moment.state.time >= state.time - hours * HOUR_MS);
+    // The same world again (the speed changed, or it's the last of the past): the newer one wins, with all that happened in it.
+    const same = moments.at(-1)?.state.time === time ? moments.pop() : undefined;
+    moments.push({ state, ...(clock ? { clock } : {}), log: [...(same?.log ?? []), ...log] });
+    moments = moments.filter((moment) => moment.state.time >= time - hours * HOUR_MS);
+    needs = [...needs.filter(({ at }) => at >= time - 2 * hours * HOUR_MS && at < time), { at: time, needs: state.mando.needs }];
     history = [...history, ...log].slice(-historyLimit);
   }
 
-  /** How his needs went before a moment: as the source told it, and then as each moment was. */
-  function needsUntil(time: EpochMs): NeedSample[] {
-    const told = needsBefore.at(-1)?.at ?? -Infinity;
-    const since = moments.filter(({ state }) => state.time > told).map(({ state }) => ({ at: state.time, needs: state.mando.needs }));
-    return [...needsBefore, ...since].filter((sample) => sample.at < time);
-  }
+  /** How his needs went before a moment. */
+  const needsUntil = (time: EpochMs): NeedSample[] => needs.filter(({ at }) => at < time);
 
   function goLive(): void {
     if (at === null || newest === null) return;

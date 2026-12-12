@@ -267,3 +267,54 @@ describe("how far back it goes", () => {
     expect(Number(/backlogHours: (\d+)/.exec(dials)![1])).toBe(VISUALS.lookBack.hours);
   });
 });
+
+describe("what happened in the newest moment", () => {
+  const cooks = mandoTurn(T(0), "Food.", "", null, { action: "cookMeal" });
+  const logs = (lookBack: { moments: readonly Moment[] }) => lookBack.moments.map(({ log }) => log);
+
+  it("is kept as the page connects: the source gives it with the past, and then that same world as now", () => {
+    const { lookBack, send } = setUp();
+    send(update(0, [], { backlog: [cooks], past: [moment(-5), { ...moment(0), log: [cooks] }] }));
+    expect(logs(lookBack)).toEqual([[], [cooks]]);
+    expect(lookBack.history).toEqual([cooks]);
+  });
+
+  it("is kept as the same world comes again with another speed, or with more that happened in it", () => {
+    const { lookBack, send } = setUp();
+    send(update(0, [cooks]));
+    send(update(0, [], { pace: 0 }));
+    expect(logs(lookBack)).toEqual([[cooks]]);
+    const tidies = kimiTurn(T(0), "Socks.", "", null, { action: "tidyApartment" });
+    send(update(0, [tidies]));
+    expect(logs(lookBack)).toEqual([[cooks, tidies]]);
+  });
+
+  it("isn't carried into a new game that starts at that very time", () => {
+    const { lookBack, send } = setUp();
+    send(update(0, [cooks]));
+    send(update(0, [], { backlog: [], past: [] }));
+    expect(logs(lookBack)).toEqual([[]]);
+  });
+});
+
+describe("his needs before a moment, on a page that has been open for more than a day", () => {
+  it("are all there for the whole day before it, with no hole between what the source told and what the page kept", () => {
+    const { lookBack, send, last } = setUp();
+    const HOUR = 60;
+    const past = Array.from({ length: 25 }, (_, index) => moment((index - 24) * HOUR));
+    send(update(0, [], { backlog: [], past, needsBefore: past.slice(0, -1).map(({ state }) => ({ at: state.time, needs: state.mando.needs })) }));
+    for (let hour = 1; hour <= 30; hour++) send(update(hour * HOUR));
+    // 12 hours ago: the day before that began 36 hours ago.
+    lookBack.goTo(T(18 * HOUR));
+    const times = last().needsBefore!.map(({ at }) => (at - start.time) / MIN / HOUR);
+    for (let hour = -6; hour < 18; hour++) expect(times).toContain(hour);
+    expect(times).toEqual([...new Set(times)].sort((a, b) => a - b));
+  });
+
+  it("aren't kept for longer than any moment can ask for", () => {
+    const { lookBack, send, last } = setUp();
+    for (let hour = 0; hour <= 100; hour++) send(update(hour * 60));
+    lookBack.goTo(T(100 * 60));
+    expect(last().needsBefore!.length).toBeLessThanOrEqual(49);
+  });
+});

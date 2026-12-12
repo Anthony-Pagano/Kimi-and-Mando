@@ -85,8 +85,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const moves = createMandoMoves(createNavGrid(apartment, visuals), doorHinge, visuals);
   /** The action he was last seen at, and since when, to notice a new one. */
   let lastAction = "none";
-  /** Until when he stays as he is, looking at what came of his video: the world has moved on, only the picture waits. */
+  /** Until when he stays where he is, taking in what came of his video: the world has moved on, only the picture waits. */
   let watchingUntil = -Infinity;
+  /** What he does about it meanwhile: a cheer, a slump, or (null) he just looks. */
+  let reaction: ClipName | null = null;
   /** How he should look now: where, what he plays, what he holds. */
   let now: MandoNow | null = null;
   /** The latest world, and the game time to show (it runs on between updates). */
@@ -112,25 +114,49 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
    * him get up and go comes through here, and nothing else does.
    */
   function refresh(): void {
-    if (world === null || elapsed < watchingUntil) return;
+    if (world === null || (elapsed < watchingUntil && !shortOfTime())) return;
+    watchingUntil = -Infinity;
+    reaction = null;
     now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals);
-    const { activity } = world.mando;
-    const action = activity ? `${activity.action} ${activity.startedAt}` : "none";
+    const action = actionNow();
     // Only an action he starts in front of us takes him by its stop on the way: a page opened in the middle finds him there.
     const started = action !== lastAction;
     const via = started ? now.via : null;
     lastAction = action;
     if (moves.target === null) moves.placeAt(now.target);
     // A new action also drops a stop still ahead for the one before it, even if it ends at the same spot.
-    else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via, secondsToGetThere(now));
+    else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via, secondsToGetThere(now, started));
   }
 
-  /** The real seconds his way to where he should be may take before he hurries: a share of the time he has there, as fast as game time runs. */
-  function secondsToGetThere(look: MandoNow): number {
+  /** Which action he's on: what, and since when. */
+  function actionNow(): string {
     const activity = world?.mando.activity;
-    if (!activity || clock.pace === 0) return Infinity;
-    const seconds = (activity.endsAt - activity.startedAt) / clock.pace / 1000;
-    return seconds * look.share * config.walking.hurriesAfter;
+    return activity ? `${activity.action} ${activity.startedAt}` : "none";
+  }
+
+  /** How long what he's doing takes in real seconds, as fast as game time runs, and how much of that is gone. Null if he's doing nothing, or time stands still. */
+  function realSeconds(): { readonly total: number; readonly gone: number } | null {
+    const activity = world?.mando.activity;
+    if (!activity || clock.pace === 0) return null;
+    const perSecond = clock.pace * 1000;
+    return { total: (activity.endsAt - activity.startedAt) / perSecond, gone: (clock.now(elapsed * 1000)! - activity.startedAt) / perSecond };
+  }
+
+  /** Whether he has no time left to stay and look: the new thing he should be doing by now has used up the share of its time that getting there may take. */
+  function shortOfTime(): boolean {
+    const time = realSeconds();
+    return actionNow() !== lastAction && time !== null && time.gone > time.total * config.walking.hurriesAfter;
+  }
+
+  /**
+   * The real seconds his way to where he should be may take before he
+   * hurries: a share of the time he has there. If he has only just `started`
+   * on it, what's already gone of it counts: he may have been looking at his phone.
+   */
+  function secondsToGetThere(look: MandoNow, started: boolean): number {
+    const time = realSeconds();
+    if (time === null) return Infinity;
+    return time.total * look.share * config.walking.hurriesAfter - (started ? time.gone : 0);
   }
 
   function moveMando(seconds: number): void {
@@ -163,7 +189,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const atIt = doing === "there" || (moves.settlingIn && pose === "sit");
     // Turning on the spot he steps round, unless his arms are full: then he shuffles round with them.
     const stepClip = doing === "turning" && walkClip === "walk" ? "turnStep" : walkClip;
-    mandoAnimator.play(clipFor(atIt ? look.clip : null, pose, onFoot(), stepClip, visuals));
+    mandoAnimator.play(clipFor(atIt ? (reaction ?? look.clip) : null, pose, onFoot(), stepClip, visuals));
     held.show(atIt ? look.holds : laden ? look.fromStop : look.walkHolds);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
@@ -323,7 +349,13 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       // Nothing bursts out for what happened before the page opened, or while he's out.
       const pops = world !== null && moves.visible ? popsFor(log) : [];
       for (const pop of pops) particles.burst(visuals.eventPops[pop]);
-      if (pops.length > 0 && settled() && now?.phone === "hand") watchingUntil = elapsed + visuals.popSeconds;
+      const news = pops.at(-1);
+      if (news && settled() && now?.phone === "hand") {
+        const { clip, seconds } = visuals.popReactions[news];
+        watchingUntil = elapsed + seconds;
+        // Both his reactions are made for sitting.
+        reaction = moves.pose === "sit" ? clip : null;
+      }
       world = state;
       clock.receive(update, elapsed * 1000);
       // A new spot, or the same place with a new action (he starts talking to Kimi from the couch).

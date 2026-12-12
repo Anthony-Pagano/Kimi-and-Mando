@@ -10,7 +10,7 @@
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
 //   help=note,plan,contentIdea,cameraSetUp,workStuffLaidOut
 //   think=…&say=…    his bubbles, kimiThink=…&kimiSay=… hers
-//   pop=viral        what bursts from his phone (decent, flop, gained, noGain):
+//   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost):
 //                    each time the action ends, or with still, on `studio.pop()`
 //   still            time waits for `studio.advance(seconds)` (for screenshots);
 //                    otherwise the action plays from start to end, over and over

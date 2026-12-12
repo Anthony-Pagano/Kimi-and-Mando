@@ -57,7 +57,7 @@ function everyScene(): Scene[] {
       }
     }
   }
-  // How he takes the news of a post, his phone still in his claws as he held it to post or to read his numbers. Nothing in the look table plays these yet.
+  // How he takes the news of a post, his phone still in his claws as he held it to post or to read his numbers. (These come from `popReactions`, not from the look table.)
   for (const { spot, clip } of [...found.values()]) {
     const { postContent, checkFollowerStats } = characters.mando.looks;
     const phone = clip === "phoneUp" ? postContent.phone : clip === "phoneClose" ? checkFollowerStats.phone : undefined;

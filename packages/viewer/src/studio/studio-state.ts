@@ -47,12 +47,12 @@ export function studioLog(address: URLSearchParams): LogEntry[] {
   ];
 }
 
-/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, decent, flop, gained or noGain. */
+/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, decent, flop, gained, noGain or lost. */
 export function studioPop(address: URLSearchParams): LogEntry[] {
   const name = actionNamed<EventPopName>(address.get("pop"), EVENT_POP_NAMES);
   if (name === null) return [];
   const at = studioState(address).time;
-  if (name === "gained" || name === "noGain") return [{ kind: "event", event: { type: "statsChecked", at, followers: 100, gained: name === "gained" ? 12 : 0 } }];
+  if (name === "gained" || name === "noGain" || name === "lost") return [{ kind: "event", event: { type: "statsChecked", at, followers: 100, gained: { gained: 12, noGain: 0, lost: -5 }[name] } }];
   return [{ kind: "event", event: { type: "contentPosted", at, outcome: name, coins: 1, followers: 2 } }];
 }
 

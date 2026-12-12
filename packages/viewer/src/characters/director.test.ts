@@ -1,12 +1,13 @@
 import type { ContentOutcome, KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
 import { Box3, Vector3, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
-import { EFFECT_NAMES, MANDO_FACE_NAMES, VISUALS, degrees, faceName, type FloorPoint, type SpotName } from "../config/visuals";
+import { EFFECT_NAMES, MANDO_FACE_NAMES, VISUALS, degrees, faceName, type ClipName, type FloorPoint, type SpotName } from "../config/visuals";
 import type { LogEntry, Words, WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
 import { createNavGrid } from "./nav-grid";
 import { createDirector, type Director } from "./director";
+import { popsFor } from "./event-pops";
 import { distanceToLeg } from "./mando-moves";
 
 const { spots, walking, kimi: kimiConfig } = VISUALS.characters;
@@ -603,6 +604,7 @@ describe("the director", () => {
         [posted("flop"), { popPuff: 1 }],
         [checked(4), { popArrows: 4 }],
         [checked(0), { popPuff: 1 }],
+        [checked(-4), { popPuff: 1 }],
       ];
       for (const [entry, expected] of cases) {
         director.apply(withLog(update("livingArea", "postContent"), [entry]));
@@ -620,18 +622,75 @@ describe("the director", () => {
       expect(comeOut()).toEqual({});
     });
 
-    it("keeps him as he is, phone up, to see it, and only then lets him go", () => {
+    /** Every kind of news, and what he should do about it. */
+    const NEWS: readonly [LogEntry, ClipName | null][] = [
+      [posted("viral"), "cheer"],
+      [posted("decent"), "cheer"],
+      [posted("flop"), "slump"],
+      [checked(4), "cheer"],
+      [checked(-4), "slump"],
+      [checked(0), null],
+    ];
+    const staysFor = (entry: LogEntry): number => VISUALS.popReactions[popsFor([entry])[0]!].seconds;
+
+    it("cheers or slumps from the moment of the burst, or just looks if there's nothing to react to, and only then goes on", () => {
+      for (const [entry, reaction] of NEWS) {
+        director = createDirector(createApartment(VISUALS), VISUALS);
+        director.apply(update("livingArea", "postContent"));
+        run(director, 0.5);
+        const from = floorPointOf(director);
+        director.apply(withLog(update("kitchen", "cookMeal"), [entry]));
+        const name = JSON.stringify(entry);
+        expect(director.mandoClip, name).toBe(reaction ?? "phoneUp");
+        run(director, staysFor(entry) - 0.1);
+        expect(floorPointOf(director), name).toEqual(from);
+        expect(director.mandoClip, name).toBe(reaction ?? "phoneUp");
+        expect(visibleProps(director), name).toEqual(["phone@gripRight"]);
+        run(director, 1);
+        expect(director.mandoClip, name).toBe("walk");
+        expect(floorPointOf(director), name).not.toEqual(from);
+      }
+    });
+
+    it("stops reacting if he stays where he is", () => {
       director.apply(update("livingArea", "postContent"));
       run(director, 0.5);
-      const from = floorPointOf(director);
-      director.apply(withLog(update("kitchen", "cookMeal"), [posted("viral")]));
-      run(director, VISUALS.popSeconds - 0.1);
-      expect(floorPointOf(director)).toEqual(from);
-      expect(director.mandoClip).toBe("phoneUp");
-      expect(visibleProps(director)).toEqual(["phone@gripRight"]);
-      run(director, 1);
-      expect(director.mandoClip).toBe("walk");
-      expect(floorPointOf(director)).not.toEqual(from);
+      director.apply(withLog(update("livingArea", "scrollPhone"), [posted("flop")]));
+      expect(director.mandoClip).toBe("slump");
+      run(director, staysFor(posted("flop")) + 0.1);
+      expect(director.mandoClip).toBe("sitPhone");
+    });
+
+    it("reacts in full to news that comes as the posting itself runs out", () => {
+      const posting = update("livingArea", "postContent");
+      const ending = { ...posting, state: { ...posting.state, time: 1 }, pace: 1, until: 1 };
+      director.apply(posting);
+      run(director, 0.5);
+      director.apply(withLog(ending, [posted("flop")]));
+      run(director, staysFor(posted("flop")) - 0.1);
+      expect(director.mandoClip).toBe("slump");
+    });
+
+    it("stays for less of it when what's next is short, and hurries there", () => {
+      // Cooking takes three real seconds here: he has a third of that to look.
+      const start = update("kitchen", "cookMeal");
+      const activity = start.state.mando.activity!;
+      const pace = (activity.endsAt - activity.startedAt) / 3000;
+      const state = { ...start.state, time: activity.startedAt };
+      director.apply(update("livingArea", "postContent"));
+      run(director, 0.5);
+      director.apply({ state, log: [posted("flop")], pace, until: activity.endsAt });
+      run(director, 0.9);
+      expect(director.mandoClip).toBe("slump");
+      run(director, 0.4);
+      expect(director.mandoClip).not.toBe("slump");
+      let [last, fastest] = [floorPointOf(director), 0];
+      run(director, 2, () => {
+        const at = floorPointOf(director);
+        fastest = Math.max(fastest, Math.hypot(at[0]! - last[0]!, at[1]! - last[1]!) * 60);
+        last = at;
+      });
+      expect(fastest).toBeGreaterThan(VISUALS.characters.walking.speed * 1.2);
     });
   });
 

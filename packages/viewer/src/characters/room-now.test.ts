@@ -90,7 +90,7 @@ describe("what the room does for what he's doing", () => {
     const night = Date.parse(VISUALS.mock.firstMidnight) + 22 * HOUR;
     const lampsAt = (action: MandoActionName, { time = night, settled = true, out = false } = {}): ReactionName[] => {
       const world: WorldState = { ...START, mando: { ...START.mando, location: out ? "away" : "bedroom", activity: { action, startedAt: 0, endsAt: HOUR } } };
-      const now = roomNow(world, mandoNow(world.mando, world.items, 0, null, VISUALS), { settled, time, mando: out ? null : [0, 0], kimi: [0, 0] }, "calm", VISUALS);
+      const now = roomNow(world, mandoNow(world.mando, world.items, 0, null, VISUALS), { settled, onFoot: !settled, time, mando: out ? null : [0, 0], kimi: [0, 0] }, "calm", VISUALS);
       return on(now).filter((name) => name.includes("amp"));
     };
     expect(lampsAt("scrollPhone")).toEqual(["lampByBed", "otherLamps"]);

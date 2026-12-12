@@ -346,7 +346,7 @@ const MESS: readonly MessHeap[] = [
     name: "messTakeout",
     level: 14,
     room: "livingArea",
-    at: [1.72, 1.95],
+    at: [1.68, 1.95],
     turn: 20,
     restsOn: "rug",
     height: 0.03,
@@ -1103,9 +1103,11 @@ const SNOUT: EffectSource = { of: "kimi", name: "head", at: [0, 0.07, 0.13] };
  * What bursts from his phone when his followers answer. It goes sideways,
  * to the audience's right, past his face and under Kimi: straight up, it
  * covered his whole face, and straight at the audience, it hung before his belly.
+ * It all starts in front of his chest, where his phone is as the news comes:
+ * cheering, he punches it up beside his face, and the rest would cross it.
  */
 const FROM_HIS_PHONE = {
-  from: { of: "mando", name: "gripRight", at: [0.12, 0.05, 0.1] },
+  from: { of: "mando", name: "body", at: [-0.1, 0.9, 0.42] },
   spread: [0.05, 0.05, 0.05],
   life: 1.5,
   velocity: [0.95, 0.12, 0.2],
@@ -1327,7 +1329,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
 };
 
 /** What can burst from his phone, and the effects it's made of. */
-export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain"] as const;
+export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain", "lost"] as const;
 export type EventPopName = (typeof EVENT_POP_NAMES)[number];
 const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   viral: ["popHearts", "popStars"],
@@ -1335,6 +1337,22 @@ const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   flop: ["popPuff"],
   gained: ["popArrows"],
   noGain: ["popPuff"],
+  lost: ["popPuff"],
+};
+
+/**
+ * What he does about it, if he's sitting there with his phone in his hand,
+ * and how many seconds he stays for it before he goes on (only the picture
+ * waits). A clip gets its full length, so he's back as he was by the end.
+ * With none he just looks: nobody new is nothing to cheer or slump about.
+ */
+const POP_REACTIONS: Readonly<Record<EventPopName, { readonly clip: ClipName | null; readonly seconds: number }>> = {
+  viral: { clip: "cheer", seconds: 1.6 },
+  decent: { clip: "cheer", seconds: 1.6 },
+  flop: { clip: "slump", seconds: 3 },
+  gained: { clip: "cheer", seconds: 1.6 },
+  noGain: { clip: null, seconds: 1.6 },
+  lost: { clip: "slump", seconds: 3 },
 };
 
 /** The moving pictures a screen can show. */
@@ -3369,8 +3387,8 @@ export const VISUALS = {
   effects: EFFECTS,
   /** What bursts from his phone, once each, when the log says how his video did or what his numbers are. */
   eventPops: EVENT_POPS,
-  /** If he's settled with his phone then, he stays as he is this long to see it, in seconds, before he goes on. Only the picture waits. */
-  popSeconds: 1.6,
+  /** What he does about it, and how long he stays for it. */
+  popReactions: POP_REACTIONS,
   particleShapes: PARTICLE_SHAPES,
   particleDetail: { curveSegments: 14, rimSegments: 4 },
   /** The picture on a soft puff, in pixels each way. */

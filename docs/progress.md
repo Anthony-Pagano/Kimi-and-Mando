@@ -264,17 +264,16 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - A closer view when someone asks for it (button or C key): `src/scene/closer-view.ts` and `src/ui/closer-button.ts`. Tests check that at every spot of every room his face and Kimi are in the window with nothing in front.
   - He hurries when he's short of time, in fast-forward say: up to 1.4 m/s instead of 1. Kimi keeps clear of him, the doors and the furniture at that speed too.
   - He makes his noodles at the stove first, then carries the steaming cup to the table.
-  - Known: as he lies back, Kimi crosses in front of his face for a moment on her way to her place above him. On the stools his back is to the audience for about half a second. Walking close by the couch or the coffee table, a foot or thigh can brush it by a few centimetres.
+  - Kimi keeps out from in front of his face as he walks and gets onto things. A test measures it from where the camera starts, for walks all over the home.
+  - He keeps more room from what he walks past: an arm goes over 5 cm into something for 2% of his walking, down from 11%. The mop he carries stays just off the floor, its pole in his claws.
+  - He cheers when a post did well or he has new followers, and slumps when it flopped or he has fewer, from the moment his phone bursts (`popReactions` in `visuals.ts`).
+  - Known: on the stools his back is to the audience for about half a second. Where he steps up to the stove or the sink, or sets off from there, an arm still swings into the island for a moment.
 - Looks, round 4: the room (2026-12-12, waiting for review).
   - The room remembers: up to eight heaps of mess, by the world's mess number and off every way he walks, and the meals Kimi prepped, in the fridge.
   - Night, dawn, day and evening, by the shown game time (`src/scene/daylight.ts`), with three lamps and a window. The studio page takes `time=22:00`.
   - His phone bursts with hearts, arrows or a grey puff when his followers answer (`src/characters/event-pops.ts`), and he stays to see it. The made-up day has him check his stats at 21:20. The studio page takes `pop=viral` (or decent, flop, gained, noGain).
   - Small fixes: half as many dish bubbles, away from his face and the plate; Kimi's cloth right under her as she cleans.
   - Known: a burst is small from the audience's camera: its colour and shape read, not how many there are.
-  - Kimi keeps out from in front of his face as he walks and gets onto things. A test measures it from where the camera starts, for walks all over the home.
-  - He keeps more room from what he walks past: an arm goes over 5 cm into something for 2% of his walking, down from 11%. The mop he carries stays just off the floor, its pole in his claws.
-  - A cheer and a slump for how a post did are in his model, tested at every place he uses his phone, but nothing plays them yet: they wait for the pops and the short stop after a post.
-  - Known: on the stools his back is to the audience for about half a second. Where he steps up to the stove or the sink, or sets off from there, an arm still swings into the island for a moment.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

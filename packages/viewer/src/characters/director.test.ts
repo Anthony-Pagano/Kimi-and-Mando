@@ -1,5 +1,5 @@
-import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
-import { Box3, Vector3, type Mesh, type MeshStandardMaterial } from "three";
+import type { ContentOutcome, KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
+import { Box3, Vector3, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { EFFECT_NAMES, MANDO_FACE_NAMES, VISUALS, degrees, faceName, type FloorPoint, type SpotName } from "../config/visuals";
 import type { LogEntry, Words, WorldUpdate } from "../data/feed";
@@ -571,6 +571,68 @@ describe("the director", () => {
     // No one said anything just now: her head keeps doing what it was.
     run(director, 1);
     expect(Math.abs(head.rotation.y - before.y)).toBeLessThan(0.05);
+  });
+
+  describe("when his followers answer", () => {
+    const POPS = ["popHearts", "popStars", "popFewHearts", "popPuff", "popArrows"];
+    const posted = (outcome: ContentOutcome): LogEntry => ({ kind: "event", event: { type: "contentPosted", at: 1, outcome, coins: 1, followers: 2 } });
+    const checked = (gained: number): LogEntry => ({ kind: "event", event: { type: "statsChecked", at: 1, followers: 100, gained } });
+    const withLog = (base: WorldUpdate, log: LogEntry[]): WorldUpdate => ({ ...base, log });
+    const particlesOf = (name: string): Object3D[] => director.group.getObjectByName(name)!.children;
+    /** How many of each come out over the next few seconds. */
+    const comeOut = (): Record<string, number> => {
+      const count: Record<string, number> = {};
+      const out = new Set<Object3D>();
+      run(director, 4, () => {
+        for (const name of POPS) {
+          for (const each of particlesOf(name)) {
+            if (each.visible && !out.has(each)) count[name] = (count[name] ?? 0) + 1;
+            if (each.visible) out.add(each);
+            else out.delete(each);
+          }
+        }
+      });
+      return count;
+    };
+
+    it("bursts once for each event, as the event says", () => {
+      director.apply(update("livingArea", "postContent"));
+      const cases: [LogEntry, Record<string, number>][] = [
+        [posted("viral"), { popHearts: 7, popStars: 7 }],
+        [posted("decent"), { popFewHearts: 5 }],
+        [posted("flop"), { popPuff: 1 }],
+        [checked(4), { popArrows: 4 }],
+        [checked(0), { popPuff: 1 }],
+      ];
+      for (const [entry, expected] of cases) {
+        director.apply(withLog(update("livingArea", "postContent"), [entry]));
+        expect(comeOut()).toEqual(expected);
+      }
+    });
+
+    it("doesn't burst for anything that was there when the page opened, nor for a turn the world refused", () => {
+      director.catchUp([posted("viral")]);
+      director.apply(withLog(update("livingArea", "postContent"), [posted("viral")]));
+      expect(comeOut()).toEqual({});
+      director.catchUp([posted("viral")]);
+      const refused = { kind: "mind", mind: { at: 2, who: "mando", response: { thought: "…", speech: "", action: "postContent" }, trigger: "heartbeat", outcome: "rejected", reason: "No.", words: null } } as never;
+      director.apply(withLog(update("livingArea", "postContent"), [refused]));
+      expect(comeOut()).toEqual({});
+    });
+
+    it("keeps him as he is, phone up, to see it, and only then lets him go", () => {
+      director.apply(update("livingArea", "postContent"));
+      run(director, 0.5);
+      const from = floorPointOf(director);
+      director.apply(withLog(update("kitchen", "cookMeal"), [posted("viral")]));
+      run(director, VISUALS.popSeconds - 0.1);
+      expect(floorPointOf(director)).toEqual(from);
+      expect(director.mandoClip).toBe("phoneUp");
+      expect(visibleProps(director)).toEqual(["phone@gripRight"]);
+      run(director, 1);
+      expect(director.mandoClip).toBe("walk");
+      expect(floorPointOf(director)).not.toEqual(from);
+    });
   });
 
   it("waits quietly for the first update: frames before it don't move or break anything", () => {

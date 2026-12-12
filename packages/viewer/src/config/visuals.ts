@@ -976,11 +976,16 @@ export const EFFECT_NAMES = [
   "sleepZs",
   "napZs",
   "mopSparkle",
+  "popHearts",
+  "popStars",
+  "popFewHearts",
+  "popPuff",
+  "popArrows",
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
 /** The shapes a particle can have. */
-export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "cloud" | "sparkle";
+export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "cloud" | "sparkle" | "star" | "arrow";
 
 /**
  * A particle's shape, about 1 from its middle to its edge (an effect's
@@ -1006,6 +1011,26 @@ const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
     parts: [
       { shape: "capsule", radius: 0.2, length: 1.6, at: [0, 0, 0], color: "#FFFFFF" },
       { shape: "capsule", radius: 0.2, length: 1, at: [0, 0, 0], turn: [0, 0, 90], color: "#FFFFFF" },
+    ],
+  },
+  // A plump five-pointed star: five squares, each with a corner pointing out.
+  star: {
+    facesCamera: true,
+    parts: [0, 72, 144, 216, 288].map((angle) => ({
+      shape: "box",
+      size: [0.72, 0.72, 0.4],
+      round: 0.1,
+      at: [-0.48 * Math.sin(degrees(angle)), 0.48 * Math.cos(degrees(angle)), 0],
+      turn: [0, 0, angle + 45],
+      color: "#FFFFFF",
+    })),
+  },
+  // A thick arrow pointing up: a stem, and two strokes meeting at its tip.
+  arrow: {
+    facesCamera: true,
+    parts: [
+      { shape: "capsule", radius: 0.28, length: 1.2, at: [0, -0.2, 0], color: "#FFFFFF" },
+      ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.28, length: 0.85, at: [side * 0.32, 0.46, 0], turn: [0, 0, side * 45], color: "#FFFFFF" })),
     ],
   },
   // A round toy cloud, wider than it's tall.
@@ -1067,10 +1092,28 @@ export interface EffectSpec {
   readonly glow: number;
   /** When it stops, those still out fade away over this many seconds; left out, each lives out its life. */
   readonly clearsIn?: number;
+  /** For one that bursts out (`EVENT_POPS`): this many come out, and then no more. */
+  readonly burst?: number;
 }
 
 /** Just in front of Kimi's snout, in her head's frame. */
 const SNOUT: EffectSource = { of: "kimi", name: "head", at: [0, 0.07, 0.13] };
+
+/**
+ * What bursts from his phone when his followers answer. It goes sideways,
+ * to the audience's right, past his face and under Kimi: straight up, it
+ * covered his whole face, and straight at the audience, it hung before his belly.
+ */
+const FROM_HIS_PHONE = {
+  from: { of: "mando", name: "gripRight", at: [0.12, 0.05, 0.1] },
+  spread: [0.05, 0.05, 0.05],
+  life: 1.5,
+  velocity: [0.95, 0.12, 0.2],
+  drift: 0.4,
+  size: [0.06, 0.1],
+  opacity: [1, 0.7],
+  glow: 0.5,
+} as const;
 
 const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   // Kimi frustrated: lilac-grey puffs (art-style.md).
@@ -1258,6 +1301,39 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     opacity: [1, 0.6],
     glow: 0.8,
   },
+  // His video went viral: pink hearts and gold stars, 14 in 0.8 s.
+  popHearts: { ...FROM_HIS_PHONE, shape: "heart", colors: ["#F2719F", "#F48FB6"], every: 0.12, burst: 7 },
+  popStars: { ...FROM_HIS_PHONE, shape: "star", colors: ["#FFC928", "#FFD95C"], every: 0.12, burst: 7 },
+  // It did all right: a few hearts.
+  popFewHearts: { ...FROM_HIS_PHONE, shape: "heart", colors: ["#F2719F", "#F48FB6"], every: 0.15, burst: 5 },
+  // It flopped, or nobody new follows him: one grey puff, sinking.
+  popPuff: {
+    ...FROM_HIS_PHONE,
+    shape: "cloud",
+    spread: [0, 0, 0],
+    colors: ["#8B8699"],
+    every: 1,
+    burst: 1,
+    life: 2.2,
+    velocity: [0.3, -0.12, 0.02],
+    drift: 0,
+    size: [0.13, 0.2],
+    opacity: [1, 0.5],
+    glow: 0.15,
+  },
+  // New followers: green arrows up, one after another.
+  popArrows: { ...FROM_HIS_PHONE, shape: "arrow", spread: [0.02, 0.02, 0.02], colors: ["#2FA85C"], every: 0.35, burst: 4, velocity: [0.7, 0.2, 0.15], drift: 0.04, size: [0.09, 0.11] },
+};
+
+/** What can burst from his phone, and the effects it's made of. */
+export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain"] as const;
+export type EventPopName = (typeof EVENT_POP_NAMES)[number];
+const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
+  viral: ["popHearts", "popStars"],
+  decent: ["popFewHearts"],
+  flop: ["popPuff"],
+  gained: ["popArrows"],
+  noGain: ["popPuff"],
 };
 
 /** The moving pictures a screen can show. */
@@ -3243,6 +3319,10 @@ export const VISUALS = {
 
   /** Particles: what each effect lets out, the shapes they can have, and how finely those are drawn. */
   effects: EFFECTS,
+  /** What bursts from his phone, once each, when the log says how his video did or what his numbers are. */
+  eventPops: EVENT_POPS,
+  /** If he's settled with his phone then, he stays as he is this long to see it, in seconds, before he goes on. Only the picture waits. */
+  popSeconds: 1.6,
   particleShapes: PARTICLE_SHAPES,
   particleDetail: { curveSegments: 14, rimSegments: 4 },
   /** The picture on a soft puff, in pixels each way. */

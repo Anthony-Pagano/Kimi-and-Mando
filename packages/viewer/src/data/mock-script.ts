@@ -608,6 +608,17 @@ export const MOCK_DAY: readonly Beat[] = [
     set: { atStart: { coins: 30 }, atFinish: { apartment: { mess: 12 } } },
   },
   {
+    // Those two from the evening's video, counted again.
+    at: "21:20",
+    who: "mando",
+    action: "checkFollowerStats",
+    minutes: 5,
+    room: "livingArea",
+    thought: "One look at the numbers. Be kind, numbers.",
+    speech: "",
+    onFinish: [{ type: "statsChecked", followers: 100, gained: 2 }],
+  },
+  {
     at: "21:25",
     who: "mando",
     action: "scrollPhone",

@@ -1,7 +1,9 @@
 import { KIMI_ACTIONS, MANDO_ACTIONS } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
+import { popsFor } from "../characters/event-pops";
+import { EVENT_POP_NAMES } from "../config/visuals";
 import { hourOf } from "../scene/daylight";
-import { studioLog, studioState } from "./studio-state";
+import { studioLog, studioPop, studioState } from "./studio-state";
 
 const ask = (query: string) => studioState(new URLSearchParams(query));
 
@@ -34,6 +36,13 @@ describe("the studio's world", () => {
     expect(his).toMatchObject({ kind: "mind", mind: { who: "mando", words: "aloud", response: { thought: "Hmm", speech: "Dude." } } });
     expect(hers).toMatchObject({ kind: "mind", mind: { who: "kimi", words: "aloud", response: { speech: "Rent!" } } });
     expect(words("think=Hmm")[0]).toMatchObject({ mind: { words: null, response: { thought: "Hmm", speech: "" } } });
+  });
+
+  it("has the news that makes his phone burst, if asked", () => {
+    const pops = (query: string) => popsFor(studioPop(new URLSearchParams(query)));
+    for (const name of EVENT_POP_NAMES) expect(pops(`pop=${name}`)).toEqual([name]);
+    expect(pops("mando=postContent")).toEqual([]);
+    expect(() => pops("pop=corn")).toThrow(/corn/);
   });
 
   it("puts Kimi partway through hers", () => {

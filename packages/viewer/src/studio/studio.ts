@@ -10,6 +10,8 @@
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
 //   help=note,plan,contentIdea,cameraSetUp,workStuffLaidOut
 //   think=…&say=…    his bubbles, kimiThink=…&kimiSay=… hers
+//   pop=viral        what bursts from his phone (decent, flop, gained, noGain):
+//                    each time the action ends, or with still, on `studio.pop()`
 //   still            time waits for `studio.advance(seconds)` (for screenshots);
 //                    otherwise the action plays from start to end, over and over
 //   over=40          with still: the action runs as time is moved on, start to end
@@ -33,12 +35,12 @@ import { warmUp } from "../scene/warm-up";
 import { createBubbles } from "../ui/bubbles";
 import { applyTheme } from "../ui/theme";
 import "../ui/ui.css";
-import { studioLog, studioState } from "./studio-state";
+import { studioLog, studioPop, studioState } from "./studio-state";
 
 declare global {
   interface Window {
-    /** For the screenshot script: moves everything on by game-free real seconds, then draws. */
-    studio?: { advance(seconds: number): void; view(cam: readonly number[], look: readonly number[]): void };
+    /** For the screenshot script: moves everything on by game-free real seconds, then draws; and lets his phone burst out with the `pop` asked for. */
+    studio?: { advance(seconds: number): void; pop(): void; view(cam: readonly number[], look: readonly number[]): void };
   }
 }
 
@@ -114,7 +116,8 @@ if (still) {
   const over = Number(address.get("over") ?? 0);
   director.apply({ state: studioState(address), log, pace: over > 0 ? (VISUALS.studio.actionMinutes * MINUTE_MS) / (over * 1000) : 0 });
   bubbles.show(log);
-  window.studio = { advance, view };
+  const pop = (): void => director.apply({ state: studioState(address), log: studioPop(address) });
+  window.studio = { advance, pop, view };
 } else {
   // From its start to its end over a few seconds, then again.
   const { actionMinutes, actionSeconds } = VISUALS.studio;
@@ -124,7 +127,8 @@ if (still) {
   fromStart.set("kimiAt", "0");
   const log = studioLog(address);
   const play = (): void => {
-    director.apply({ state: studioState(fromStart), log, pace });
+    // As the action ends and starts again, its news comes in (the page's first start has none).
+    director.apply({ state: studioState(fromStart), log: [...log, ...studioPop(address)], pace });
     bubbles.show(log);
   };
   play();

@@ -11,11 +11,11 @@ import {
   type Room,
   type WorldState,
 } from "@kimi-mando/shared";
-import { VISUALS } from "../config/visuals";
+import { EVENT_POP_NAMES, VISUALS, type EventPopName } from "../config/visuals";
 import type { LogEntry } from "../data/feed";
 import { clockMinutes, MINUTE_MS, mockStartState, type ClockTime } from "../data/mock-script";
 
-/** Finds the action named in the address, or stops with a message naming the bad one. */
+/** Finds the action (or burst) named in the address, or stops with a message naming the bad one. */
 function actionNamed<Name extends string>(name: string | null, known: readonly Name[]): Name | null {
   if (name === null) return null;
   const found = known.find((action) => action === name);
@@ -45,6 +45,15 @@ export function studioLog(address: URLSearchParams): LogEntry[] {
     ...turn("mando", address.get("think"), address.get("say")),
     ...turn("kimi", address.get("kimiThink"), address.get("kimiSay")),
   ];
+}
+
+/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, decent, flop, gained or noGain. */
+export function studioPop(address: URLSearchParams): LogEntry[] {
+  const name = actionNamed<EventPopName>(address.get("pop"), EVENT_POP_NAMES);
+  if (name === null) return [];
+  const at = studioState(address).time;
+  if (name === "gained" || name === "noGain") return [{ kind: "event", event: { type: "statsChecked", at, followers: 100, gained: name === "gained" ? 12 : 0 } }];
+  return [{ kind: "event", event: { type: "contentPosted", at, outcome: name, coins: 1, followers: 2 } }];
 }
 
 export function studioState(address: URLSearchParams): WorldState {

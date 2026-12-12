@@ -11,6 +11,7 @@ import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
 import { createParticles } from "../scene/particles";
 import { createReactions } from "../scene/reactions";
+import { popsFor } from "./event-pops";
 import { createKimiFlight } from "./kimi-flight";
 import { thingsLeft } from "./kimi-now";
 import { createKimiProps } from "./kimi-props";
@@ -81,6 +82,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   const moves = createMandoMoves(createNavGrid(apartment, visuals), doorHinge, visuals);
   /** The action he was last seen at, and since when, to notice a new one. */
   let lastAction = "none";
+  /** Until when he stays as he is, looking at what came of his video: the world has moved on, only the picture waits. */
+  let watchingUntil = -Infinity;
   /** How he should look now: where, what he plays, what he holds. */
   let now: MandoNow | null = null;
   /** The latest world, and the game time to show (it runs on between updates). */
@@ -104,7 +107,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
    * him get up and go comes through here, and nothing else does.
    */
   function refresh(): void {
-    if (world === null) return;
+    if (world === null || elapsed < watchingUntil) return;
     now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals);
     const { activity } = world.mando;
     const action = activity ? `${activity.action} ${activity.startedAt}` : "none";
@@ -264,6 +267,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
         }
       }
       feel(nextMoods(moods, log));
+      // Nothing bursts out for what happened before the page opened, or while he's out.
+      const pops = world !== null && moves.visible ? popsFor(log) : [];
+      for (const pop of pops) particles.burst(visuals.eventPops[pop]);
+      if (pops.length > 0 && settled() && now?.phone === "hand") watchingUntil = elapsed + visuals.popSeconds;
       world = state;
       clock.receive(update, elapsed * 1000);
       // A new spot, or the same place with a new action (he starts talking to Kimi from the couch).

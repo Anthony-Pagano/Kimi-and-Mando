@@ -20,6 +20,8 @@ export interface Particles {
   readonly group: Group;
   /** Lets out exactly these effects. Particles already out finish their lives, or fade away if their effect says so. */
   show(names: readonly EffectName[]): void;
+  /** Lets each of these out once: as many as its `burst` says, then no more. */
+  burst(names: readonly EffectName[]): void;
   /** Moves every particle on by `seconds`, and lets out new ones (call every frame). */
   update(seconds: number): void;
   /** How many of an effect's particles are out right now. For tests. */
@@ -38,6 +40,8 @@ interface Emitter {
   readonly source: Object3D;
   readonly particles: readonly Particle[];
   on: boolean;
+  /** How many more are to come out of a burst. */
+  toCome: number;
   /** Seconds saved up towards the next particle. */
   waiting: number;
   /** How much of them is left to see, from 1 down to 0: those that fade once it stops. */
@@ -126,7 +130,7 @@ export function createParticles(
       set.add(mesh);
       particles.push({ mesh, velocity: new Vector3(), age: 0 });
     }
-    emitters.set(name, { spec, source: findSource(spec.from), particles, on: false, waiting: 0, left: 1 });
+    emitters.set(name, { spec, source: findSource(spec.from), particles, on: false, toCome: 0, waiting: 0, left: 1 });
   }
 
   const color = new Color();
@@ -185,16 +189,26 @@ export function createParticles(
         emitter.on = on;
       }
     },
+    burst(names) {
+      for (const name of names) {
+        const emitter = emitters.get(name)!;
+        emitter.toCome = emitter.spec.burst ?? 0;
+        // The first comes out at once.
+        emitter.waiting = emitter.spec.every;
+      }
+    },
     update(seconds) {
       for (const emitter of emitters.values()) {
         moveOn(emitter, seconds);
-        if (!emitter.on) continue;
+        const bursting = emitter.toCome > 0;
+        if (!emitter.on && !bursting) continue;
         const { every, life } = emitter.spec;
         // After a long pause there's no point catching up on more than one lifetime.
         emitter.waiting = Math.min(emitter.waiting + seconds, life + every);
-        while (emitter.waiting >= every) {
+        while (emitter.waiting >= every && (emitter.on || emitter.toCome > 0)) {
           emitter.waiting -= every;
           letOut(emitter);
+          if (bursting) emitter.toCome -= 1;
         }
       }
     },

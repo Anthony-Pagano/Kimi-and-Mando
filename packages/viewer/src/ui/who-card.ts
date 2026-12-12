@@ -26,10 +26,12 @@ export interface WhoCardOptions {
   readonly storage: () => Storage;
   /** Whether something else is open over the card (the history): then Escape isn't meant for it. */
   readonly covered: () => boolean;
+  /** What goes beside its small button, in the corner. */
+  readonly beside?: readonly HTMLElement[];
 }
 
 /** Adds the card and its button to the page. Returns a function that stops it listening for Escape. */
-export function addWhoCard(container: HTMLElement, { visuals, storage, covered }: WhoCardOptions): () => void {
+export function addWhoCard(container: HTMLElement, { visuals, storage, covered, beside = [] }: WhoCardOptions): () => void {
   const page = container.ownerDocument;
 
   const card = page.createElement("section");
@@ -99,7 +101,10 @@ export function addWhoCard(container: HTMLElement, { visuals, storage, covered }
   // Heard before the history hears it: that closes on Escape too, and would already look closed.
   page.addEventListener("keydown", onKey, { capture: true });
 
-  container.append(card, reopen);
+  const corner = page.createElement("div");
+  corner.className = "corner-buttons";
+  corner.append(reopen, ...beside);
+  container.append(card, corner);
   quiet(true);
   if (seen()) [card.hidden, reopen.hidden] = [true, false];
   else show(true);

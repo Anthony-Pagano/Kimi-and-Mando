@@ -1,4 +1,4 @@
-import { Box3, Color, MeshStandardMaterial, Raycaster, Vector3, type BufferAttribute, type BufferGeometry, type Mesh } from "three";
+import { Box3, Color, FrontSide, MeshStandardMaterial, Raycaster, Vector3, type BufferAttribute, type BufferGeometry, type Mesh } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS, type Part } from "../config/visuals";
 import { asOne, buildGroup, makePart } from "./shapes";
@@ -41,6 +41,10 @@ describe("makePart", () => {
     expect(material.metalness).toBe(VISUALS.matte.metalness);
     expect(mesh.castShadow).toBe(true);
     expect(mesh.receiveShadow).toBe(true);
+  });
+
+  it("shades from its lit side, so no light comes out under a wall", () => {
+    expect((makePart(box, VISUALS).material as MeshStandardMaterial).shadowSide).toBe(FrontSide);
   });
 
   it("doesn't glow unless asked, and glows in its glow colour when asked", () => {
@@ -209,6 +213,8 @@ describe("asOne", () => {
     const colours = (after.children[1] as Mesh).geometry.getAttribute("color");
     const seen = new Set(Array.from({ length: colours.count }, (_, index) => new Color().fromBufferAttribute(colours as BufferAttribute, index).getHexString().toUpperCase()));
     expect(seen).toEqual(new Set(["F28C5B", "4FA37A"]));
+    // Or the joined walls would have a line of light along their foot.
+    expect(((after.children[1] as Mesh).material as MeshStandardMaterial).shadowSide).toBe(FrontSide);
   });
 });
 

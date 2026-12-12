@@ -791,16 +791,15 @@ const FURNITURE: readonly FurnitureSpec[] = [
     parts: [
       { shape: "box", size: [0.84, 0.03, 0.6], round: 0.014, corner: 0.07, at: [0, 0.715, 0], color: PORCELAIN },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, -0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, -0.13], color: "#3A3640" },
+      { shape: "cylinder", radius: 0.09, height: 0.02, at: [0.2, 0.735, -0.14], color: "#3A3640" },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, 0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, 0.13], color: "#3A3640" },
     ],
     pieces: [
       {
-        // The burner nearest his right hand, wider than the pan so its glow shows around it.
+        // The burner nearest his right hand, the big one: wider than the pan, so its glow shows around it.
         name: "burner",
         pivot: [0.2, 0.738, 0.13],
-        parts: [{ shape: "torus", radius: 0.14, tube: 0.018, at: [0, 0, 0], turn: [90, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
+        parts: [{ shape: "cylinder", radius: 0.158, height: 0.02, at: [0, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
         on: "glow",
         // Low over the pan, clear of his belly, or it bleaches his shirt.
         light: { at: [0, 0.2, -0.05], color: "#FF8A3D", intensity: 0.22, reach: 1.2 },
@@ -944,6 +943,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
             { shape: "box", size: [0.75, 0.04, 0.54], round: 0.018, corner: 0.15, at: [0.425, 1.55, 0.08], turn: [90, 0, 0], color: FRIDGE.panel },
             { shape: "box", size: [0.75, 0.04, 1.12], round: 0.018, corner: 0.15, at: [0.425, 0.68, 0.08], turn: [90, 0, 0], color: FRIDGE.panel },
             { shape: "box", size: [0.85, 0.028, 0.028], round: 0.012, at: [0.425, 1.26, 0.085], color: FRIDGE.line },
+            // Its seal, a little way into the opening: shut, there's no seeing in past its edge.
+            { shape: "box", size: [0.76, 0.034, 1.81], round: 0.012, corner: 0.16, at: [0.425, 0.95, -0.005], turn: [90, 0, 0], color: FRIDGE.panel },
           ]),
           // Bent handles to grip. They and the magnets are on their own, so nobody has to keep clear of the whole door as if it were that thick.
           joined([
@@ -11671,17 +11672,28 @@ export const VISUALS = {
       intensity: DAY.strength,
       position: DAY.from,
       /** Shadow blur in shadow-map pixels: higher = softer edges. */
-      shadowBlur: 4,
+      shadowBlur: 5,
       /** Shadow-map resolution (square). Higher = crisper, slower. */
       shadowMapSize: 2048,
       /**
-       * Half the width of the square the shadow covers, as seen from the
-       * light: the home and the ground its shadows fall on (a test checks).
-       * Past it the bare floor is simply lit.
+       * What the shadow map takes in, as seen from the light: half the width
+       * of its square, and how near to the light it begins and ends, in
+       * metres. Only the home has to be in it, for a shadow on the sand is
+       * right behind what casts it (a test checks). The closer it fits, the
+       * finer its pixels: here 8 mm.
        */
-      shadowHalfSize: 22,
-      /** Nudges shadows off the surfaces that cast them, to stop striping. */
-      shadowBias: -0.0005,
+      shadowHalfSize: 8,
+      shadowFrom: 4,
+      shadowTo: 36,
+      /**
+       * A point counts as in the shade by what's just off its surface: this
+       * many metres, as far as the blur reaches. Any less, and a surface
+       * would shade itself here and there, in dots and stripes. And a hair
+       * nearer to the light, as a share of the way from `shadowFrom` to
+       * `shadowTo`.
+       */
+      shadowOff: 0.045,
+      shadowBias: -0.0003,
     },
   },
 
@@ -11745,7 +11757,8 @@ export const VISUALS = {
       // All from much the same side as the camera starts, only lower, so going from room to room it slides along and hardly turns. The living area's is from a little further left, for the front door not to hide the TV.
       bedroom: { position: vec3(0.2, 3.45, 2.7), target: vec3(-2.8, 0.95, -1.75) },
       bathroom: { position: vec3(-0.78, 3.27, 6.44), target: vec3(-3.5, 1.15, 2.55) },
-      kitchen: { position: vec3(6.75, 3.7, 2.44), target: vec3(3.4, 1.1, -2.35) },
+      // Near enough to the TV to look down over it: he carries his food past behind it.
+      kitchen: { position: vec3(6.8, 4.2, 1.6), target: vec3(3.2, 1, -2.35) },
       livingArea: { position: vec3(5.34, 3.68, 7.16), target: vec3(2.35, 0.75, 1.3) },
     },
     /** He's in a room from this far inside its edges on, in metres. Nearer them he's still in the one he came from: standing in a doorway, he'd have the camera going back and forth. */

@@ -37,13 +37,16 @@ export function createStage(visuals: Visuals): Stage {
   key.castShadow = true;
   key.shadow.radius = keyConfig.shadowBlur;
   key.shadow.bias = keyConfig.shadowBias;
+  key.shadow.normalBias = keyConfig.shadowOff;
   key.shadow.mapSize.set(keyConfig.shadowMapSize, keyConfig.shadowMapSize);
-  // A directional light's shadow covers a box; make it span the floor.
+  // A directional light's shadow covers a box; make it just span the home.
   const shadowCamera = key.shadow.camera;
   shadowCamera.left = -keyConfig.shadowHalfSize;
   shadowCamera.right = keyConfig.shadowHalfSize;
   shadowCamera.bottom = -keyConfig.shadowHalfSize;
   shadowCamera.top = keyConfig.shadowHalfSize;
+  shadowCamera.near = keyConfig.shadowFrom;
+  shadowCamera.far = keyConfig.shadowTo;
   shadowCamera.updateProjectionMatrix();
   scene.add(key);
 

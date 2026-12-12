@@ -7,10 +7,12 @@ import {
   BufferAttribute,
   CapsuleGeometry,
   ExtrudeGeometry,
+  FrontSide,
   Group,
   LatheGeometry,
   Mesh,
   MeshStandardMaterial,
+  type MeshStandardMaterialParameters,
   Shape,
   SphereGeometry,
   TorusGeometry,
@@ -163,9 +165,14 @@ function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
   return geometry;
 }
 
+/** The matte look of everything in the home. It shades what's behind its lit side, not its far one, or there'd be a line of light along the foot of every wall. */
+function matte(visuals: Visuals, look: MeshStandardMaterialParameters): MeshStandardMaterial {
+  return new MeshStandardMaterial({ ...visuals.matte, shadowSide: FrontSide, ...look });
+}
+
 /** Builds one part as a matte mesh that casts and catches shadows (a knob or a pea only catches them: its own would be a speck, and cost as much to draw as the part). */
 export function makePart(part: Part, visuals: Visuals): Mesh {
-  const material = new MeshStandardMaterial({ color: part.color, ...visuals.matte, vertexColors: part.shape === "joined" });
+  const material = matte(visuals, { color: part.color, vertexColors: part.shape === "joined" });
   if (part.glow !== undefined) {
     material.emissive.set(part.glow);
     material.emissiveIntensity = visuals.glowIntensity;
@@ -193,6 +200,34 @@ export function buildGroup(spec: PartGroup, pieces: Record<string, Object3D>, vi
   return group;
 }
 
+/** The list of corners each triangle of a shape uses: its own, or (for a shape without) each corner once. */
+function cornersOf(shape: BufferGeometry): BufferAttribute {
+  return shape.index ?? new BufferAttribute(Uint32Array.from({ length: shape.getAttribute("position").count }, (_, index) => index), 1);
+}
+
+/** Parts made into one, each still in its own colour, measured from `frame` (everything's place in the room has to be up to date). They're taken out of what they were in. */
+export function joinParts(parts: readonly Mesh[], frame: Object3D, visuals: Visuals, material?: MeshStandardMaterial): Mesh {
+  const toFrame = frame.matrixWorld.clone().invert();
+  const pieces = parts.map((part) => {
+    // A copy: shapes are shared.
+    const shape = part.geometry.clone().setIndex(cornersOf(part.geometry));
+    for (const name of Object.keys(shape.attributes)) if (name !== "position" && name !== "normal" && name !== "color") shape.deleteAttribute(name);
+    // Only whole shapes can be joined, not shapes with parts of their own.
+    shape.clearGroups();
+    shape.applyMatrix4(toFrame.clone().multiply(part.matrixWorld));
+    const { r, g, b } = (part.material as MeshStandardMaterial).color;
+    // What was joined before has its colours already. The rest gets its one colour in every corner.
+    if (!shape.hasAttribute("color")) {
+      const colours = new Float32Array(shape.getAttribute("position").count * 3);
+      for (let at = 0; at < colours.length; at += 3) [colours[at], colours[at + 1], colours[at + 2]] = [r, g, b];
+      shape.setAttribute("color", new BufferAttribute(colours, 3));
+    }
+    part.removeFromParent();
+    return shape;
+  });
+  return new Mesh(mergeGeometries(pieces), material ?? matte(visuals, { vertexColors: true }));
+}
+
 /**
  * Makes a group's parts into one shape, each still in its own colour, so the
  * graphics card has one thing to draw in place of many. For things whose
@@ -201,27 +236,10 @@ export function buildGroup(spec: PartGroup, pieces: Record<string, Object3D>, vi
  */
 export function asOne<Holder extends Object3D>(group: Holder, visuals: Visuals, material?: MeshStandardMaterial): Holder {
   group.updateMatrixWorld(true);
-  const toGroup = group.matrixWorld.clone().invert();
-  const pieces: BufferGeometry[] = [];
   const parts: Mesh[] = [];
   group.traverse((part) => {
     if (part instanceof Mesh && (part.material as MeshStandardMaterial).emissive.getHex() === 0) parts.push(part);
   });
-  for (const part of parts) {
-    // A copy: shapes are shared. Without a list of corners used more than once, as some shapes have none.
-    const shape: BufferGeometry = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
-    for (const name of Object.keys(shape.attributes)) if (name !== "position" && name !== "normal" && name !== "color") shape.deleteAttribute(name);
-    shape.applyMatrix4(toGroup.clone().multiply(part.matrixWorld));
-    const { r, g, b } = (part.material as MeshStandardMaterial).color;
-    // What was joined before has its colours already. The rest gets its one colour in every corner.
-    if (!shape.hasAttribute("color")) {
-      const colours = new Float32Array(shape.getAttribute("position").count * 3);
-      for (let at = 0; at < colours.length; at += 3) [colours[at], colours[at + 1], colours[at + 2]] = [r, g, b];
-      shape.setAttribute("color", new BufferAttribute(colours, 3));
-    }
-    pieces.push(shape);
-    part.removeFromParent();
-  }
-  if (pieces.length > 0) group.add(new Mesh(mergeGeometries(pieces), material ?? new MeshStandardMaterial({ ...visuals.matte, vertexColors: true })));
+  if (parts.length > 0) group.add(joinParts(parts, group, visuals, material));
   return group;
 }

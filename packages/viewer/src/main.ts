@@ -25,10 +25,12 @@ import { createDaylight } from "./scene/daylight";
 import { fitCamera } from "./scene/fit-camera";
 import { frameSeconds } from "./scene/frame-seconds";
 import { placeShown } from "./scene/place-shown";
+import { joinStill } from "./scene/join-still";
 import { warmUp } from "./scene/warm-up";
 import { createBubbles } from "./ui/bubbles";
 import { createCloserButton } from "./ui/closer-button";
 import { followWorld } from "./ui/follow-world";
+import { createHistoryButton } from "./ui/history-button";
 import { createHistoryPanel } from "./ui/history-panel";
 import { createLookBackBar } from "./ui/look-back-bar";
 import { createHistoryStore } from "./ui/history-store";
@@ -95,7 +97,7 @@ const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer
 const closerView = createCloserView(controls, stage.camera, VISUALS);
 container.appendChild(createCloserButton(closerView, document));
 // Who they are, for someone here for the first time. (Just asking for the browser's storage fails if it's blocked.)
-addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen });
+addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen, beside: [createHistoryButton(panel, document)] });
 
 function fitToWindow(): void {
   // Read the pixel density each time: it changes if the window moves to
@@ -105,6 +107,8 @@ function fitToWindow(): void {
   bubbleLayer.setSize(container.clientWidth, container.clientHeight);
   fitCamera(stage.camera, container.clientWidth, container.clientHeight, VISUALS);
 }
+// The furniture has been measured by all who need to.
+joinStill(apartment, VISUALS);
 fitToWindow();
 window.addEventListener("resize", fitToWindow);
 warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);

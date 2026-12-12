@@ -39,6 +39,17 @@ describe("the light of the time of day", () => {
     expect(hourOf(at(0), "Australia/Sydney")).toBe(0);
   });
 
+  it("says what the clock says at every moment, also as summer time begins and ends", () => {
+    const clock = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" });
+    for (const day of ["2026-04-04T12:00:00Z", "2026-10-03T12:00:00Z"]) {
+      for (let minute = 0; minute < 24 * 60; minute += 1.37) {
+        const time = Date.parse(day) + minute * 60_000;
+        const [hours, minutes, seconds] = clock.format(time).split(":").map(Number);
+        expect(hourOf(time, "Australia/Sydney")).toBeCloseTo(hours! + minutes! / 60 + seconds! / 3600, 9);
+      }
+    }
+  });
+
   it("is the plain day look from 08:30 to 16:30", () => {
     const day = light(createStage(VISUALS));
     for (const hour of [8.5, 12, 16.5]) lightAt(hour).forEach((value, index) => expect(value, `${hour}`).toBeCloseTo(day[index]!));

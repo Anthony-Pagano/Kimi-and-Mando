@@ -5628,9 +5628,9 @@ const PIZZA_SHOP_MORE_GAGS: Readonly<Record<string, CloudAct>> = {
         wideOnClaw(3, 1.7, 2600),
         // Both arms for it now, and up.
         { at: 3.4, on: "right", to: [0.34, 0.06, 0.16], turn: [74, 2880, 0], size: [1.9, 1, 1.9] },
-        { at: 3.62, on: "right", to: [0.32, 0.12, 0.2], turn: [60, 2950, 0], size: [1.9, 1, 1.9] },
-        { at: 4.05, on: "set", to: [0, 2.15, 0.2], turn: [14, 3240, 0], size: [2.2, 1, 2.2], by: "up" },
-        { at: 4.3, on: "set", to: [0, 2.12, 0.12], turn: [6, 3420, 0], size: [2.2, 1, 2.2], by: "evenly" },
+        { at: 3.62, on: "right", to: [0.32, 0.1, 0.2], turn: [44, 2950, 0], size: [1.9, 1, 1.9] },
+        { at: 4.05, on: "set", to: [0, 1.7, 0.2], turn: [14, 3240, 0], size: [2.2, 1, 2.2], by: "up" },
+        { at: 4.3, on: "set", to: [0, 1.7, 0.12], turn: [6, 3420, 0], size: [2.2, 1, 2.2], by: "evenly" },
         { at: 4.66, on: "set", to: [0, 1.12, 0.02], turn: [0, 3600, 0], size: [2, 1, 1.8], by: "down" },
         { at: 4.67, on: "set", to: [0, 1.12, 0.02], size: NONE, by: "jump" },
         // Off over his head, and back into his claws.
@@ -5853,7 +5853,7 @@ const PIZZA_SHOP: CloudScene = {
           { at: 3.75, on: "right", to: [0.05, 0.1, 0.02], turn: [30, 3440, 16], by: "evenly" },
           { at: 4, on: "right", to: [0.11, 0.13, 0.02], turn: [38, 3580, -14], by: "evenly" },
           { at: 4.25, on: "right", to: [0.2, 0.2, 0], turn: [24, 3680, -22], by: "evenly" },
-          { at: 4.42, on: "head", to: [-0.08, 0.86, 0], turn: [8, 3720, -10], by: "up" },
+          { at: 4.42, on: "head", to: [-0.08, 0.84, 0], turn: [8, 3720, -10], by: "up" },
           { at: 4.65, on: "head", to: [0, 0.6, 0.02], turn: [0, 3740, 0], by: "down" },
           { at: 4.66, on: "head", to: [0, 0.6, 0.02], size: NONE, by: "jump" },
           // Off his head, and back into his claws.
@@ -6237,9 +6237,9 @@ const butBetween = (place: CloudKey, from: number, until: number): readonly Clou
 ];
 const floatsOff = (from: number): readonly CloudKey[] => [
   { at: from, on: "set", to: [0.12, 1.5, 0.5], size: NONE },
-  { at: from + 0.3, on: "set", to: [0.17, 1.6, 0.5], turn: [0, 0, -8], size: [1.2, 1.2, 1.2] },
-  { at: from + 1.3, on: "set", to: [0.33, 1.92, 0.5], turn: [0, 0, 8], size: [1.8, 1.8, 1.8], by: "evenly" },
-  { at: from + 1.6, on: "set", to: [0.37, 2, 0.5], size: NONE, by: "evenly" },
+  { at: from + 0.3, on: "set", to: [0.17, 1.57, 0.5], turn: [0, 0, -8], size: [1.2, 1.2, 1.2] },
+  { at: from + 1.3, on: "set", to: [0.36, 1.67, 0.5], turn: [0, 0, 8], size: [1.5, 1.5, 1.5], by: "evenly" },
+  { at: from + 1.6, on: "set", to: [0.41, 1.7, 0.5], size: NONE, by: "evenly" },
 ];
 /** Into the trolley for good: from where it lies on top, down among what he has bought already. */
 const sinksIn = (from: number, to: Vec3, turn: Vec3, size: number): readonly CloudKey[] => [
@@ -6489,10 +6489,10 @@ const SUPERMARKET: CloudScene = {
           { at: 5.9, on: "right", to: [0, 0.06, 0.04], size: [0, 0, 0] },
           { at: 6.05, on: "right", to: [0, 0.06, 0.04] },
           { at: 6.55, on: "right", to: [0, 0.06, 0.04] },
-          { at: 6.8, on: "set", to: [0, 1.95, 0.9], turn: [0, 0, -160], by: "up" },
+          { at: 6.8, on: "set", to: [0, 1.73, 0.9], turn: [0, 0, -160], by: "up" },
           { at: 7.05, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360], by: "down" },
           { at: 7.15, on: "set", to: onTop(PILE_WAY[1], -0.07), turn: [0, 0, -360] },
-          { at: 7.3, on: "set", to: onTop(PILE_WAY[1], 0.03), turn: [0, 0, -360] },
+          { at: 7.3, on: "set", to: onTop(PILE_WAY[1], 0.015), turn: [0, 0, -360] },
           { at: 7.45, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360] },
           { at: 8.4, on: "set", to: onTop(PILE_WAY[1]), turn: [0, 0, -360] },
           { at: 8.8, on: "set", to: [PILE_WAY[1][0] - 0.13, ON_TOP[1], 1.02], turn: [0, 0, -358] },

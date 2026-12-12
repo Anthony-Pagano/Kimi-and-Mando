@@ -209,6 +209,25 @@ describe("looking back", () => {
     expect(sent).toHaveLength(before);
   });
 
+  it("starts the page afresh at now when asked, but leaves a visitor who is looking back where they are", () => {
+    const { lookBack, send, sent, real, last } = setUp();
+    lookBack.startAfresh();
+    expect(sent).toHaveLength(0);
+    send(update(0, [], { backlog: [] }));
+    send(update(5, [mandoTurn(T(5), "Missed.")], { pace: 1, until: T(15) }));
+    real.now += 40_000;
+    lookBack.startAfresh();
+    expect(last()).toMatchObject({ state: worldAt(5), log: [], pace: 1, until: T(15), ago: 40_000, jump: { to: "now" } });
+    expect(last().backlog).toEqual(lookBack.history);
+    expect(lookBack.at).toBeNull();
+
+    lookBack.goTo(T(0));
+    const before = sent.length;
+    lookBack.startAfresh();
+    expect(sent).toHaveLength(before);
+    expect(lookBack.at).toBe(T(0));
+  });
+
   it("goes live when a new game starts", () => {
     const { lookBack, send, last, times } = aDay();
     lookBack.goTo(T(0));

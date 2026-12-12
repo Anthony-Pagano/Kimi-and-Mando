@@ -12188,6 +12188,8 @@ export const VISUALS = {
     hours: 24,
     /** After a jump to another moment, everything is moved on by this many seconds at once, in this many steps, before it's shown: lights, doors and steam are then as if it had been going on for a while. */
     settles: { seconds: 3, steps: 30 },
+    /** Live, and the page has been out of sight for this many seconds (another tab): it starts afresh at now, instead of playing what happened meanwhile. */
+    awaySeconds: 30,
     /**
      * The slider (ui/look-back-bar.ts), along the bottom. Its paper and text
      * are the history panel's, and its marks the colours of the bubbles and

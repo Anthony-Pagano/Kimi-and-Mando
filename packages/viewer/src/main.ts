@@ -12,6 +12,7 @@ import { findKimi } from "./characters/load-kimi";
 import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
 import type { WorldSource } from "./data/feed";
+import { onBack } from "./data/away";
 import { createLiveSource } from "./data/live-source";
 import { createLookBack } from "./data/look-back";
 import { createMadeUpDay } from "./data/mock-source";
@@ -182,3 +183,5 @@ addBehindScenes(container, source, address, VISUALS);
 // The slider back through that day. It comes last: the style sheet goes by what's open before it.
 container.appendChild(createLookBackBar(source, VISUALS).element);
 source.start();
+// Back from another tab: on with now, not with what was missed.
+onBack(document, VISUALS.lookBack.awaySeconds, () => source.startAfresh());

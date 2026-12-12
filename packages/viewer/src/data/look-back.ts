@@ -21,6 +21,8 @@ export interface LookBack extends WorldSource {
   goTo(time: EpochMs, turn?: Mind): void;
   /** Goes back to now, and on from there. */
   goLive(): void;
+  /** Watching live: sends now again, as a jump, so that nothing from before it is still to be played. Looking back, they stay where they are. */
+  startAfresh(): void;
   /** Calls `listener` whenever any of the above changes. Returns a function that stops it. */
   watch(listener: () => void): () => void;
 }
@@ -77,9 +79,9 @@ export function createLookBack(source: WorldSource, { hours, historyLimit, realN
   /** How his needs went before a moment. */
   const needsUntil = (time: EpochMs): NeedSample[] => needs.filter(({ at }) => at < time);
 
-  function goLive(): void {
-    if (at === null || newest === null) return;
-    at = null;
+  /** Sends the newest world as a jump, with its time run on since it came. */
+  function sendNow(): void {
+    if (newest === null) return;
     const { state, clock, pace, until } = newest.update;
     send({
       state,
@@ -93,6 +95,12 @@ export function createLookBack(source: WorldSource, { hours, historyLimit, realN
       ago: (newest.update.ago ?? 0) + realNow() - newest.cameAt,
       jump: { to: "now" },
     });
+  }
+
+  function goLive(): void {
+    if (at === null || newest === null) return;
+    at = null;
+    sendNow();
     tell();
   }
 
@@ -140,6 +148,9 @@ export function createLookBack(source: WorldSource, { hours, historyLimit, realN
       tell();
     },
     goLive,
+    startAfresh() {
+      if (at === null) sendNow();
+    },
     watch(listener) {
       watchers.add(listener);
       return () => watchers.delete(listener);

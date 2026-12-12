@@ -152,9 +152,11 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     if (mando.home) goneFor = 0;
     else if (!mando.inSight) goneFor += frame;
     if (!mando.home) backFor = 0;
-    else backFor += frame;
+    else if (mando.inSight) backFor += frame;
     if (world.kimi.activity) door = null;
     else if (!mando.home) door = mando.inSight || goneFor < staysAfter ? "goodbye" : mando.backIn <= waitsFor ? "wait" : null;
+    // The world has him home, but the cloud he was in has to go first: she waits on, if she's there already.
+    else if (!mando.inSight) door = door === "wait" && there ? "wait" : null;
     // Only if she was there already as he came: still on her way, she goes straight beside him.
     else door = ((door === "wait" && there) || door === "hello") && backFor <= hello.seconds ? "hello" : null;
   }

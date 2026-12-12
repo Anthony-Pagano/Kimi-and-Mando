@@ -9,9 +9,9 @@ All needs run from 0 to 100. Hunger, energy and cleanliness are 100 when fully s
 | Need | Awake | Asleep | Action effects | Thresholds |
 | --- | --- | --- | --- | --- |
 | Hunger | −10 per hour | −4 per hour | Eat from fridge +35, cook or takeout +60 | Hungry below 40, starving below 15 |
-| Cleanliness | −4 per hour | −1 per hour | Shift −20, deep clean −15, shower resets to 100 | Wants a shower below 40 |
-| Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −25, deep clean −15, gaming −10, grocery run −5, nap +15 | Tired below 30, exhausted below 15 |
-| Boredom | +12 per hour when idle | Resets to about 45 on waking | Per hour: shift +15, deep clean +20, gaming −25, TV −20, scrolling −15, filming −10. Dishes and cooking +5 once | Restless above 50, resists work above 75, unbearable above 90 |
+| Cleanliness | −4 per hour | −1 per hour | Shift −20, deep clean −15, beach −15, shower resets to 100 | Wants a shower below 40 |
+| Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −25, deep clean −15, gaming −10, beach −8, arcade −8, grocery run −5, shopping for fun −5, nap +15 | Tired below 30, exhausted below 15 |
+| Boredom | +12 per hour when idle | Resets to about 45 on waking | Per hour: shift +15, deep clean +20, shopping for fun −35, arcade −30, gaming −25, beach −20, TV −20, scrolling −15, filming −10. Dishes and cooking +5 once | Restless above 50, resists work above 75, unbearable above 90 |
 
 **How a typical day plays out:**
 
@@ -26,7 +26,7 @@ All needs run from 0 to 100. Hunger, energy and cleanliness are 100 when fully s
 - Hunger keeps dropping at its normal rate during shifts and gaming; that's the "hunger down" in the action table.
 - An action's own boredom rate replaces the idle +12 an hour while he does it. Small actions without one (eating, showering, talking) count as idle. Sleep, naps and grocery runs hold boredom steady.
 - Asleep rates apply during sleep and naps. A nap gives a flat +15 energy instead of the per-hour sleep gain, and doesn't reset boredom.
-- Costs (coins, fridge meals) are paid when an action starts; every other effect arrives when it finishes. After a shift or grocery run, he arrives home in the living area.
+- Costs (coins, fridge meals) are paid when an action starts; every other effect arrives when it finishes. After a shift, a grocery run or an outing, he arrives home in the living area.
 - Thresholds are strict: "below 40" means under 40, "above 50" means over 50. All needs stay between 0 and 100.
 
 **Morning grogginess:** for the first hour after waking, productive actions feel harder, and his prompt describes him as groggy. Scrolling in bed is the easy default, so mornings are Kimi's hardest and most important battle.
@@ -52,7 +52,12 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Sleep | Bedroom | 6 to 9h, Mando chooses | Energy up a lot |
 | Deep clean | Whole apartment | 1.5h | Mess −60, boredom up |
 | Grocery run | Away | 1h | Costs 8 coins, fills the fridge (12 meals) |
+| Go to the beach (`beachTrip`) | Away | 1 to 2h, Mando chooses | Free. Boredom −20 per hour, energy −8, cleanliness −15 (sand) |
+| Go shopping for fun (`shoppingSpree`) | Away | 1h | Costs 10 coins. Boredom −35 per hour, energy −5. He buys nothing that lasts |
+| Go to the arcade (`arcadeTrip`) | Away | 1 to 2h, Mando chooses | Costs 6 coins. Boredom −30 per hour, energy −8. Needs no controller |
 | Moving out (forced) | Living area | 4h | Never chosen: starts the moment he's free after an eviction (usually when he wakes on Monday). Energy −30, cleanliness −20, boredom +15 per hour |
+
+**Outings** (provisional: made while the author was asleep). The beach, shopping for fun and the arcade follow the same rules as a grocery run: he pays as he sets off and needs the coins, Kimi can't talk to him but can leave a note, no mess builds up at home, and he comes home to the living area. They're open at any hour, nothing about them is random, and they earn no money or followers.
 
 ### Mando: small actions
 

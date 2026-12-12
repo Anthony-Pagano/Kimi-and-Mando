@@ -9197,12 +9197,12 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
       },
     },
   },
-  // He refreshes. He refreshes. He refreshes.
+  // He refreshes. He refreshes. He refreshes. (With the same face all the while: anything else would hint at how his numbers went, and that's for the world to say.)
   refreshes: {
     during: "checkFollowerStats",
     seconds: 7.4,
     clip: "refreshes",
-    faces: [{ at: 2.7, face: "excited" }, { at: 4.7, face: "guilty" }, { at: 5.8, face: "smug" }, { at: 6.7, face: "bored" }],
+    face: "bored",
     holds: [],
     things: {
       phone: {

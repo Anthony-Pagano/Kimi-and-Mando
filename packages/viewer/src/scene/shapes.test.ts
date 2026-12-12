@@ -213,6 +213,8 @@ describe("asOne", () => {
     const colours = (after.children[1] as Mesh).geometry.getAttribute("color");
     const seen = new Set(Array.from({ length: colours.count }, (_, index) => new Color().fromBufferAttribute(colours as BufferAttribute, index).getHexString().toUpperCase()));
     expect(seen).toEqual(new Set(["F28C5B", "4FA37A"]));
+    // Or the joined walls would have a line of light along their foot.
+    expect(((after.children[1] as Mesh).material as MeshStandardMaterial).shadowSide).toBe(FrontSide);
   });
 });
 

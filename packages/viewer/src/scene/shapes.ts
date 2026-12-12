@@ -12,6 +12,7 @@ import {
   LatheGeometry,
   Mesh,
   MeshStandardMaterial,
+  type MeshStandardMaterialParameters,
   Shape,
   SphereGeometry,
   TorusGeometry,
@@ -164,10 +165,14 @@ function geometryFor(part: Part, visuals: Visuals): BufferGeometry {
   return geometry;
 }
 
+/** The matte look of everything in the home. It shades what's behind its lit side, not its far one, or there'd be a line of light along the foot of every wall. */
+function matte(visuals: Visuals, look: MeshStandardMaterialParameters): MeshStandardMaterial {
+  return new MeshStandardMaterial({ ...visuals.matte, shadowSide: FrontSide, ...look });
+}
+
 /** Builds one part as a matte mesh that casts and catches shadows (a knob or a pea only catches them: its own would be a speck, and cost as much to draw as the part). */
 export function makePart(part: Part, visuals: Visuals): Mesh {
-  // It shades what's behind its lit side, not its far one, or there'd be a line of light along the foot of every wall.
-  const material = new MeshStandardMaterial({ color: part.color, ...visuals.matte, vertexColors: part.shape === "joined", shadowSide: FrontSide });
+  const material = matte(visuals, { color: part.color, vertexColors: part.shape === "joined" });
   if (part.glow !== undefined) {
     material.emissive.set(part.glow);
     material.emissiveIntensity = visuals.glowIntensity;
@@ -220,7 +225,7 @@ export function joinParts(parts: readonly Mesh[], frame: Object3D, visuals: Visu
     part.removeFromParent();
     return shape;
   });
-  return new Mesh(mergeGeometries(pieces), material ?? new MeshStandardMaterial({ ...visuals.matte, vertexColors: true }));
+  return new Mesh(mergeGeometries(pieces), material ?? matte(visuals, { vertexColors: true }));
 }
 
 /**

@@ -432,7 +432,8 @@ describe("gags at home", () => {
   it("has hers while he's out too, if it isn't beside him that she does it", () => {
     const visuals = withGags({}, { admires: { during: "makePlan", seconds: 3, gesture: "admire" }, nods: { ...NODS, during: "talkToMando" } });
     expect(play(opened(visuals, world("away", "groceryRun", { kimi: "makePlan" })), 60).map(({ name }) => name)).toContain("admires");
-    expect(play(opened(visuals, world("away", "groceryRun", { kimi: "talkToMando" })), 60)).toEqual([]);
+    // (He has gags of his own meanwhile, in his cloud.)
+    expect(play(opened(visuals, world("away", "groceryRun", { kimi: "talkToMando" })), 60).filter(({ who }) => who === "kimi")).toEqual([]);
   }, 60_000);
 
   it("plays one over and over for the studio page, with a little of the action between", () => {

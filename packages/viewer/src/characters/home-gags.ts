@@ -48,14 +48,14 @@ export function hisGagsFor({ action, look, items, clips }: HisMoment, visuals: V
     .map(([name]) => name);
 }
 
-/** The names of her gags for this part of this action. Where she is, and who's in the way, is seen to in kimi-flight.ts (`gagsThatFit`). */
-export function herGagsFor({ action, part }: { readonly action: KimiActionName | undefined; readonly part: number }, visuals: Visuals): string[] {
+/** The names of her gags for this part of this action, with him at what he's doing. Where she is, and who's in the way, is seen to in kimi-flight.ts (`gagsThatFit`). */
+export function herGagsFor({ action, part, his }: { readonly action: KimiActionName | undefined; readonly part: number; readonly his: MandoActionName | undefined }, visuals: Visuals): string[] {
   return Object.entries(visuals.gags.kimiHome)
-    .filter(([, gag]) => gag.during === action && (gag.part === undefined || gag.part === part))
+    .filter(([, gag]) => gag.during === action && (gag.part === undefined || gag.part === part) && (!gag.whileHe || (his !== undefined && gag.whileHe.includes(his))))
     .map(([name]) => name);
 }
 
-/** The part of her action with her gag laid over it: the same place, with the gag's own gesture and (if it has any) things. */
+/** The part of her action with her gag laid over it: the same place, with the gag's own gesture and (if it has any) things, turned its way. */
 export function withGag(stage: KimiStage, gag: KimiActionGag): KimiStage {
-  return { ...stage, gesture: gag.gesture, holds: gag.holds ?? stage.holds };
+  return { ...stage, gesture: gag.gesture, holds: gag.holds === undefined ? stage.holds : (gag.holds ?? undefined), turned: gag.turned ?? stage.turned };
 }

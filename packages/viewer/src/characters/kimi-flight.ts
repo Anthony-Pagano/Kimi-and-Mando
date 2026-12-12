@@ -9,9 +9,11 @@ import { Box3, Vector3 } from "three";
 import { degrees, type EffectName, type KimiActionGag, type KimiGestureName, type KimiHoldName, type KimiMoodName, type KimiStage, type KimiThingName, type Pose, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
 import { herGagsFor, withGag } from "./home-gags";
+import { reachOf, roomFor, type KimiGagPlace } from "./kimi-gag";
 import { createKimiAnimator } from "./kimi-motion";
 import { flickerAt, hopAt, kimiLook, stageFor } from "./kimi-now";
 import { createKimiSteering } from "./kimi-steer";
+import type { KimiGagNow } from "./kimi-props";
 import type { CharacterModel } from "./models";
 import { facingAlong, turnTowards } from "./walker";
 
@@ -29,6 +31,8 @@ export interface KimiView {
     readonly head: Vector3;
     /** Where his feet are: the other end of him. */
     readonly feet: Vector3;
+    /** The claws of the hand that's nearest to her; left out: out of her reach. */
+    readonly hand?: Vector3;
     readonly pose: Pose;
     /** Which way he faces, in degrees. */
     readonly facing: number;
@@ -70,6 +74,8 @@ export interface KimiFlight {
   readonly atGag: string | null;
   /** Her action, for a gag inside it; null while there's no room for one (nothing to do, at the door, found out). */
   readonly work: KimiWork | null;
+  /** The gag inside her action that's on, and how many seconds into it she is, or null. */
+  readonly inGag: KimiGagNow | null;
   /** What of his she has taken from its place: it's with her, or hidden already, so it lies nowhere else. */
   readonly taken: "phone" | "controller" | null;
   /** Moves her on by `seconds` (call every frame, once the world is known). */
@@ -82,7 +88,7 @@ export interface KimiWork {
   readonly doing: string;
   /** How far through the action this part ends, from 0 to 1. */
   readonly until: number;
-  /** The gags that fit right now; while one is on, only that one. */
+  /** The gags that fit right now; while one is on, only that one. Worked out only when it's asked for: going through all their moves to see if there's room takes a moment. */
   readonly gags: readonly string[];
   /** She's in her place for it. */
   readonly inPlace: boolean;
@@ -176,6 +182,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
 
   // --- Her gags inside an action -----------------------------------------------
   let work: KimiWork | null = null;
+  let onNow: KimiGagNow | null = null;
   /** The part of her action the one that's on began in, and how many seconds into it she is. */
   let gagIn: string | null = null;
   let gagSeconds = 0;
@@ -196,8 +203,15 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     const besideHim = Math.hypot(mando.head.x - position.x, mando.head.z - position.z) <= rounds.clearOfMando;
     // Working somewhere, she'd be in his way and he in hers.
     if (stage.at !== "mando" && mando.inSight && besideHim) return [];
-    return herGagsFor({ action: world.kimi.activity?.action, part }, visuals);
+    return herGagsFor({ action: world.kimi.activity?.action, part, his: world.mando.activity?.action }, visuals).filter((name) => {
+      const gag = visuals.gags.kimiHome[name]!;
+      return roomFor(gag, gagPlace(withGag(stage, gag), view), steering, visuals);
+    });
   }
+
+  /** Where she has a gag: from where she is, turned the way it has her. */
+  const gagPlace = (stage: KimiStage, view: KimiView): KimiGagPlace => ({ at: position, facing: wantedFacing(stage, stage.at, view), hisHand: view.mando.hand });
+  const reaching = new Vector3();
 
   /** Whether she's between two movements: standing at one of the points she hops between, and done putting down what she brought. */
   function betweenMoves({ hops, letsGoAfter = 0 }: KimiStage): boolean {
@@ -387,6 +401,9 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     get work() {
       return work;
     },
+    get inGag() {
+      return onNow;
+    },
     get taken() {
       return taken;
     },
@@ -485,12 +502,22 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
       holds = at !== stage.at || (gone && !gagHolds) || (stage.onlyThere && !tookOut) ? null : (stage.holds ?? null);
       ringLight = stage.ringLight === "on" || (stage.ringLight === "flickers" && there && flickerAt(partSeconds, visuals));
       things = [...(stage.shows ?? []), ...(letGo && stage.leaves ? [stage.leaves] : [])];
-      work = doing === null ? null : { doing, until: stages[part + 1]?.from ?? 1, gags: inGag ? [view.gag!] : gagsThatFit(stage, view), inPlace: acting, mayStart: settled > 0 && betweenMoves(stage) };
+      onNow = inGag && { name: view.gag!, seconds: gagSeconds };
+      work = doing === null ? null : {
+        doing,
+        until: stages[part + 1]?.from ?? 1,
+        get gags() {
+          return inGag ? [view.gag!] : gagsThatFit(stage, view);
+        },
+        inPlace: acting,
+        mayStart: settled > 0 && betweenMoves(stage),
+      };
       animator.update(frame, {
         speed,
         lookAt: attending ? view.mando.head : null,
         speaker: attending ? view.speaker : null,
         gesture: { name: gesture, seconds: gestureSeconds ?? seconds },
+        reachFor: inGag && reachOf(inGag, gagPlace(stage, view), steering, reaching),
       });
 
       if (at === "rounds" && there && seconds > rounds.stays) {

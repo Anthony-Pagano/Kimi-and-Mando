@@ -14,13 +14,13 @@ export interface KimiGagPlace {
   /** Where her feet are, in the room, and which way she'll be turned for it, in degrees. */
   readonly at: Vector3;
   readonly facing: number;
-  /** The hand of his that's nearest to her. */
-  readonly hisHand: Vector3;
+  /** The hand of his that's nearest to her, if it's there to reach for. */
+  readonly hisHand?: Vector3;
 }
 
 /** The point in the room the gag takes her feet to, written into `out`; or null if there's none to be had (he's under her, or it reaches for nothing). */
 export function reachOf(gag: KimiActionGag, { at, hisHand }: KimiGagPlace, steering: KimiSteering, out: Vector3): Vector3 | null {
-  if (gag.reaches === "hisHand") return out.copy(hisHand);
+  if (gag.reaches === "hisHand") return hisHand ? out.copy(hisHand) : null;
   if (gag.reaches !== "below") return null;
   const top = steering.under(at);
   return top === Infinity ? null : out.copy(at).setY(top);

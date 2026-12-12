@@ -97,6 +97,7 @@ export interface DirectorOptions {
 const mandoHead = new Vector3();
 const mandoFeet = new Vector3();
 const herHead = new Vector3();
+const hisHands = [new Vector3(), new Vector3()] as const;
 
 export function createDirector(apartment: Apartment, visuals: Visuals, options: DirectorOptions = {}): Director {
   const config = visuals.characters;
@@ -420,6 +421,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let gagShown: MandoGag | null = null;
   /** How many seconds into it he is in this frame: as far as its clip. */
   let gagInto = 0;
+  /** The same for hers. */
+  let herGagShown: string | null = null;
   /** Whether there are words up to read. */
   let reading = false;
   /** How many times the shown time has leapt: what they were at before one is over. */
@@ -457,7 +460,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const { work } = flight;
     if (!work || (moves.visible && !settled()) || noGagsNow()) return null;
     const seconds = secondsUntil(work.until, "kimi");
-    return seconds === null ? null : { gags: work.gags, seconds, mayStart: work.mayStart, ready: work.inPlace, doing: `${work.doing} ${actionNow()} ${leaps}` };
+    return seconds === null ? null : { get gags() { return work.gags; }, seconds, mayStart: work.mayStart, ready: work.inPlace, doing: `${work.doing} ${actionNow()} ${leaps}` };
   }
 
   /** Seconds since he went out of the door. A page opened with him out: he's been gone a while. */
@@ -572,10 +575,14 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     mando.pieces.head!.localToWorld(mandoHead.set(0, config.mando.headMiddle, 0));
     mando.pieces.body!.getWorldPosition(mandoFeet);
     const pose = aheadOfHim(mandoHead, mandoFeet);
+    mando.pieces.gripRight!.getWorldPosition(hisHands[0]);
+    mando.pieces.gripLeft!.getWorldPosition(hisHands[1]);
+    const near = kimi.root.position;
+    const hand = hisHands[0].distanceToSquared(near) < hisHands[1].distanceToSquared(near) ? hisHands[0] : hisHands[1];
     flight.update(seconds, {
       world,
       time: clock.now(elapsed * 1000),
-      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, pose, facing: moves.facing, onFoot: onFoot(), onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
+      mando: { home: world.mando.location !== "away", inSight: moves.visible, head: mandoHead, feet: mandoFeet, hand, pose, facing: moves.facing, onFoot: onFoot(), onCouch: now?.target === "couchLie", backIn: secondsTillBack(), talking: talkingToHer() },
       found: found && { caughtKimi: found.caughtKimi, seconds: elapsed - found.since },
       gag: turns.on?.who === "kimi" ? turns.on.name : null,
       answers: gagShown?.kimi ? { gesture: gagShown.kimi, seconds: gagInto } : null,
@@ -583,7 +590,14 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
       mood: moods.kimi,
     });
-    kimiProps.show({ holds: flight.holds, things: new Set([...left, ...(pickingUp ? [pickingUp] : []), ...flight.things]) });
+    kimiProps.show({ holds: flight.holds, things: new Set([...left, ...(pickingUp ? [pickingUp] : []), ...flight.things]), gag: flight.inGag });
+    // His head's part in her gag, from its first moment; broken off, he looks back.
+    const gagOfHers = flight.inGag?.name ?? null;
+    if (gagOfHers !== herGagShown) {
+      const { hisHead } = kimiHome[gagOfHers ?? herGagShown!] ?? {};
+      if (hisHead) gaze.answer(gagOfHers ? hisHead : []);
+    }
+    herGagShown = gagOfHers;
     kimiProps.update(seconds);
   }
 

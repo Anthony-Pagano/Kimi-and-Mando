@@ -56,6 +56,7 @@ export function withGagsAction(asked: URLSearchParams, visuals: Visuals = VISUAL
     const { stages } = visuals.characters.kimi.looks[hers.during];
     const part = hers.part ?? 0;
     fill("kimi", hers.during);
+    if (hers.whileHe) fill("mando", hers.whileHe[0]!);
     fill("kimiAt", String((stages[part]!.from + (stages[part + 1]?.from ?? 1)) / 2));
     return address;
   }

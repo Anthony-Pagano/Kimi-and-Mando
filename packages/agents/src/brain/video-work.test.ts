@@ -1,5 +1,5 @@
 import type { Draft, WorldEvent, WorldState } from "@kimi-mando/shared";
-import { createWorld } from "@kimi-mando/sim";
+import { createWorld, DIALS } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { loadPromptSet } from "../prompt/prompt-set";
 import { fakeClient, fakeVideoTools, kimiReply, reply, videoReply } from "./fake-client";
@@ -15,7 +15,7 @@ interface Seen {
 }
 
 /** Plays `minutes` from `state`, with Mando doing `does` in turn and then scrolling. */
-async function play(state: RunState | WorldState, minutes: number, does: string[], videos: StepOptions["videos"], kimiClient = fakeClient(kimiReply("wait"))): Promise<Seen> {
+async function play(state: RunState | WorldState, minutes: number, does: string[], videos: StepOptions["videos"], kimiClient = fakeClient(kimiReply("wait")), onVideoTrouble: (reason: string) => void = () => {}): Promise<Seen> {
   const events: WorldEvent[] = [];
   const posted: Draft[] = [];
   const options: StepOptions = {
@@ -26,6 +26,7 @@ async function play(state: RunState | WorldState, minutes: number, does: string[
     random: () => 0.5, // a flop
     onEvent: (event) => events.push(event),
     onPosted: (video) => posted.push(video),
+    onVideoTrouble,
   };
   let run = "begun" in state ? state : await stepRun(startRun(state), options);
   for (let i = 0; i < minutes / 5; i++) run = await stepRun(run, options);
@@ -94,6 +95,23 @@ describe("when it goes wrong", () => {
     const back = await play(down.run, 5, [], fakeVideoTools(videoReply("Fridge")));
     expect(kinds(back.events)).toEqual(["contentPosted"]);
     expect(back.posted).toHaveLength(1);
+  });
+
+  it("gives up on a post nobody could check for a day, and on footage he couldn't write up, so he's never stuck", async () => {
+    const day = DIALS.video.waitsHours * 60;
+    const stuck = await play(createWorld(START), 125 + day + 10, [reply("filmContent"), reply("postContent")], fakeVideoTools(videoReply("Fridge"), videoReply("Fridge"), new Error("no reply text")));
+    expect(kinds(stuck.events)).toEqual(["videoFilmed", "videoRefused"]);
+    expect(stuck.posted).toEqual([]);
+    expect(stuck.run.world.content.posting).toBeNull();
+    const unwritten = await play(createWorld(START), 125 + day, [reply("filmContent")], fakeVideoTools(new Error("no reply text")));
+    expect(kinds(unwritten.events)).toEqual(["filmingFailed"]);
+    expect(unwritten.run.world.content.footage).toBeNull();
+  });
+
+  it("says why a video is waiting", async () => {
+    const trouble: string[] = [];
+    await play(createWorld(START), 125, [reply("filmContent")], fakeVideoTools(new Error("503")), undefined, (reason) => trouble.push(reason));
+    expect(trouble[0]).toContain("503");
   });
 
   it("a refused video isn't posted, pays nothing, and both remember it", async () => {

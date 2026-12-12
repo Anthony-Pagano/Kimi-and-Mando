@@ -5,6 +5,7 @@
 
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Draft } from "@kimi-mando/shared";
 import { sydneyDate, toSydneyTime } from "@kimi-mando/sim";
 import { z } from "zod";
@@ -41,7 +42,7 @@ const clock = (at: number): string => {
 };
 const inWords = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-export function openVideoQueue({ folder, make, tries, say }: { folder: string; make: Make; tries: number; say(line: string): void }): VideoQueue {
+export function openVideoQueue({ folder, make, waitsMs, say }: { folder: string; make: Make; waitsMs: readonly number[]; say(line: string): void }): VideoQueue {
   const stopping = new AbortController();
   const failures = new Map<string, number>();
   let busy = false;
@@ -70,10 +71,12 @@ export function openVideoQueue({ folder, make, tries, say }: { folder: string; m
       say(`His video is ready: ${path(name, ".mp4")}`);
     } catch (error) {
       if (stopping.signal.aborted) return;
-      const failed = (failures.get(name) ?? 0) + 1;
-      failures.set(name, failed);
-      say(`Couldn't make his video ${name}: ${inWords(error)}`);
-      if (failed >= tries) renameSync(list, path(name, FAILED));
+      const failed = failures.get(name) ?? 0;
+      failures.set(name, failed + 1);
+      const wait = waitsMs[failed];
+      say(`Couldn't make his video ${name}: ${inWords(error)} ${wait === undefined ? "It's set aside." : `Trying again in ${Math.round(wait / 60_000)} minutes.`}`);
+      if (wait === undefined) renameSync(list, path(name, FAILED));
+      else await sleep(wait, undefined, { signal: stopping.signal }).catch(() => {}); // stopping ends the wait
     } finally {
       clearHalfMade();
     }

@@ -123,6 +123,8 @@ export interface Draft {
   readonly mess: number;
   readonly fromKimisIdea: boolean;
   readonly list: ShotList;
+  /** When he chose to post it; missing while it's a draft. */
+  readonly postedAt?: EpochMs;
 }
 
 /** Which video an event is about. */

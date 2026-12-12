@@ -1,6 +1,6 @@
 # Mando's real Instagram
 
-**Status: approved by the author on 2026-12-12.** Build step 1, one video, is built; the author is happy with it and chose the voice (`am_puck`). The rest isn't built. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
+**Status: approved by the author on 2026-12-12.** Build steps 1, one video, and 2, his own videos, are built; the author is happy with the first and chose the voice (`am_puck`). The rest isn't built. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
 
 ## What it is and why
 
@@ -84,7 +84,7 @@ He needs three new prompts (one for choosing an idea and lessons, one for writin
 - **Mouth:** opens and closes with the loudness of his voice. He has no such movement today.
 - **Captions:** what he says, always on screen.
 
-**How long it takes:** in a test on the author's computer without a graphics card, one 720 × 1280 frame took about 3 seconds, so a 30-second video would take about 37 minutes. That's fine in the background: videos are made one at a time, only when posted, and go up when ready. **(proposed)** Aim for within 2 hours of him posting.
+**How long it takes:** in a test on the author's computer without a graphics card, one 720 × 1280 frame took about 3 seconds, so a 30-second video would take about 37 minutes. That's fine in the background: videos are made one at a time, only when posted, and go up when ready. **(proposed)** Aim for within 2 hours of him posting. One that takes over 4 hours is given up on.
 
 ## Posting is off until the server is up
 
@@ -124,7 +124,7 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
 - **Safety check before every upload**, since nobody reviews posts. It covers the title, caption, lines and words on screen:
   - fixed rules in code: lengths, a list of banned words, no links and no @ tags;
   - a separate AI call with a checklist: hate, sexual content, violence, self-harm, anything illegal, real people, attacks on real companies, politics, medical or money advice, asking for money, and claiming to be a real human.
-  - If it fails, the video isn't made. The draft goes back to Mando with the reason, as "Instagram wouldn't take it". If the check itself can't run, nothing is posted and it tries again later.
+  - If it fails, the video isn't made. The draft goes back to Mando with the reason, as "Instagram wouldn't take it" (until he can edit, in build step 3, it's gone instead, as he could only post the same one again). If the check can't be reached, nothing is posted and it tries again at every tick, for up to a game day. If it answers with nonsense twice, that's a no.
   - It lowers the risk but can't remove it. Some posts the author wouldn't have chosen may go up.
 - **The login** lasts 60 days. The server renews it every week.
 - **Failures:** each step is retried with growing waits for up to 24 hours, then the draft goes back to him as "the upload failed". The world never waits for any of it.

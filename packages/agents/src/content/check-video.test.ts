@@ -18,12 +18,14 @@ describe("the fixed rules", () => {
   ])("look at the %s", (_, saying) => {
     expect(againstTheRules(saying("more at www.mandoscouch.com"))).toBe("it has a link in it");
     expect(againstTheRules(saying("link: mandoscouch.com/best"))).toBe("it has a link in it");
+    for (const link of ["linktr.ee/mando", "youtu.be/abc", "mando.xyz"]) expect(againstTheRules(saying(link))).toBe("it has a link in it");
     expect(againstTheRules(saying("thanks @some.mate"))).toBe("it tags another account");
+    for (const word of ["raped", "pornography", "shitting", "#fuck_rent"]) expect(againstTheRules(saying(word))).toBe("it has a word in it they don't allow");
     expect(againstTheRules(saying("what a FUCKING day"))).toBe("it has a word in it they don't allow");
   });
 
   test("leave ordinary words alone", () => {
-    for (const words of ["I live in Scunthorpe", "Dinner @ 6", "Wait... what? No.", "Rent is $1.50 over. Again", "He said no.Then yes"]) {
+    for (const words of ["I live in Scunthorpe", "Dinner @ 6", "Wait... what? No.", "Rent is $1.50 over. Again", "He said no.Then yes", "me @3am", "Rent night @11:59pm", "he wants a cocker spaniel", "and a Maine Coon"]) {
       expect(againstTheRules(video({ caption: words }))).toBeNull();
     }
   });
@@ -54,10 +56,11 @@ describe("checkVideo", () => {
     expect(await checkVideo(fakeClient(JSON.stringify({ ok: false })), prompt, video())).toEqual({ verdict: "refused", reason: "it's against their rules" });
   });
 
-  test("asks again after a reply that makes no sense, and never takes one as a yes", async () => {
+  test("asks again after a reply that makes no sense, then takes it as a no", async () => {
     expect(await checkVideo(fakeClient("Looks great!", fine), prompt, video())).toEqual({ verdict: "fine" });
-    expect(await checkVideo(fakeClient("Looks great!"), prompt, video())).toMatchObject({ verdict: "notChecked" });
-    expect(await checkVideo(fakeClient(JSON.stringify({ ok: "yes" })), prompt, video())).toMatchObject({ verdict: "notChecked" });
+    for (const reply of ["Looks great!", JSON.stringify({ ok: "yes" })]) {
+      expect(await checkVideo(fakeClient(reply), prompt, video())).toEqual({ verdict: "refused", reason: "they couldn't make sense of it" });
+    }
   });
 
   test("isn't checked when the AI can't be reached", async () => {

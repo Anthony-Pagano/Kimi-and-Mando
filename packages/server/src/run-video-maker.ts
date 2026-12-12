@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { constants, setPriority } from "node:os";
-import { MODEL_SETTINGS } from "@kimi-mando/agents";
+import { SERVER_SETTINGS } from "./settings";
 import type { Make } from "./video-queue";
 
 export interface MakerOptions {
@@ -21,8 +21,7 @@ export function runVideoMaker({ longestMs, graceMs, program }: MakerOptions): Ma
   return (job, stop) =>
     new Promise((resolve, reject) => {
       if (stop.aborted) return reject(new Error("it was stopped"));
-      // It needs no AI, so it doesn't get the key.
-      const { [MODEL_SETTINGS.apiKeyEnv]: _key, ...env } = process.env;
+      const env = Object.fromEntries(SERVER_SETTINGS.video.environment.map((name) => [name, process.env[name]]));
       const args = [...program, job.list, "--out", job.out, "--time", job.time, "--mess", String(job.mess)];
       // `detached` puts it and what it starts (a browser, ffmpeg) in a group of
       // their own, so they can all be stopped together.

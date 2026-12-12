@@ -2,13 +2,13 @@
 
 ## Step 9, Mando's real Instagram (branch `step-9-instagram`)
 
-- **Now:** step 9a (one video) is done; the author is happy with it and picked the voice, Puck. Step 9b, part 1 is built: Mando picks up to 3 lessons from `prompts/content/`, then writes his own shot list. It isn't joined to his world yet, and nothing in it talks to Instagram.
-- **To see it:** `npm run compare-lessons` has his real AI model write four videos with and without the lessons, and saves them in `logs/` (12 short AI calls). `npm run video -- packages/video/examples/wrong-shop.json` films one he wrote. Three of his are filmed (`twelve-dollars`, `wrong-shop`, `fridge`, in `data/videos/`) and wait for the author to watch.
-- **Slow without a graphics card:** 7 to 11 minutes for 12 seconds of video with the computer busy; the three above, 24 to 28 seconds long, took 11 to 62 minutes each.
-- **Changed since those three:** Kimi is never in the picture, big words go on his forehead in a close-up (they covered his mouth), and `main`'s beach is his sky.
-- **Known, left alone:** Ctrl+C leaves a hidden `.making-` folder in `data/videos`; a wrong list or a missing browser is only reported once the voice has loaded; if the first voice download is interrupted, delete `data/voice-model`.
-- **For 9b:** a page that hangs while drawing must not stall the queue. **For 9d:** the server needs an emoji font, and `npm audit`'s two warnings (through `kokoro-js`) need another look.
-- **Now building** (plan: `plans/2026-12-13-step-9b-part-2-drafts.md`): 9b, part 2: filming in the world makes a draft from what he writes, and posting checks it and makes the video without sending it anywhere. `main` is merged in, with what it changed in how he remembers videos (`design/instagram.md`).
+- **Now:** step 9b is built and waits for the author's review. Mando films, writes the video himself (up to 3 lessons from `prompts/content/`), and it waits as a draft. He picks one to post; it's checked, the dice say how it did, and the server makes the real video into `data/videos/mando/`. Nothing in it talks to Instagram.
+- **Next:** 9c, editing and binning drafts (`design/instagram.md`, "Build order").
+- **To see it:** `npm run server -- --new --speed fastForward --videos` plays with the real AI until you press Ctrl+C, and makes what he posts. Without `--videos`, videos are only made in real time. A game saved before this needs `--new`.
+- **Prompts changed, for the author to read:** `video-check.md` (new: what may go up), `video-script.md` (Kimi is never on camera), and one line in `mando.md` (`"video"`: which one he posts).
+- **Slow without a graphics card:** about 25 seconds of video takes 10 to 60 minutes.
+- **Known, left alone:** a video refused by the check is gone until 9c; a post that ends exactly at the rent deadline pays after the rent; a wrong list or a missing browser is only reported once the voice has loaded; if the first voice download is interrupted, delete `data/voice-model`; a server that's killed outright (not stopped) leaves the video program running until that video is done; two servers at once would share the same save and videos.
+- **For 9d:** the server needs an emoji font, and `npm audit`'s two warnings (through `kokoro-js`) need another look.
 
 ## The night of 12 to 13 December, in the viewer: start here
 

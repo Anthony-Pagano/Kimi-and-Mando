@@ -20,12 +20,14 @@ export const SERVER_SETTINGS = {
   video: {
     /** Where they go, from the repo root. Git-ignored. */
     folder: "data/videos/mando",
-    /** A video can fail for a passing reason, like a full memory, so each gets this many goes. */
-    tries: 2,
+    /** How long to wait after each failure before trying that video again. They're long because the reason is often the computer (a full disk, no memory left), which would fail the next video too. After the last, it's set aside. */
+    waitsMs: [10 * 60_000, 60 * 60_000, 6 * 60 * 60_000],
     /** Give up on one after 4 hours. A 25-second one takes 10 to 60 minutes here. */
     longestMs: 4 * 60 * 60_000,
     /** How long it gets to close its browser when it's stopped. */
     graceMs: 10_000,
+    /** The only things from the server's surroundings that the video program gets to know: where its tools and files are. Never a key. */
+    environment: ["PATH", "HOME", "TMPDIR", "LANG", "XDG_CACHE_HOME", "PLAYWRIGHT_BROWSERS_PATH", "FFMPEG_BIN"],
     /** The most of a title that goes in the file's name. */
     nameMaxChars: 40,
   },

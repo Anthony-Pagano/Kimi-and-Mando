@@ -47,7 +47,7 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | --- | --- | --- | --- |
 | Work a shift | Away | 4h | +30 coins, energy down a lot, hunger down, boredom up a lot. At most 2 a Sydney day (a lunch and a dinner shift): after that the shop has nothing for him until tomorrow |
 | Late-night grind (side gig) | Bedroom | 2h | +15 coins, energy down heavily, boredom +15 per hour |
-| Film content | Bedroom or living area | 2h | Unlocks posting, energy down, boredom down (he enjoys it) |
+| Film content | Bedroom or living area | 2h | He writes the video he filmed, and it waits with the others (up to 5) to be posted; energy down, boredom down (he enjoys it) |
 | Gaming marathon | Living area | 3 to 5h | Boredom down a lot, energy down, hunger down |
 | Sleep | Bedroom | 6 to 9h, Mando chooses | Energy up a lot |
 | Deep clean | Whole apartment | 1.5h | Mess −60, boredom up |
@@ -66,7 +66,7 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Scroll phone | Anywhere | 15 to 30m | Boredom down slightly |
 | Watch TV | Living area | 30 to 60m | Boredom down |
 | Nap | Bedroom or couch | 30 to 60m | Energy up slightly |
-| Post content | Anywhere | 5m | Triggers the payout roll for filmed content |
+| Post content | Anywhere | 5m | He picks one of his videos. It's checked, then the payout is rolled; a refused one isn't posted and pays nothing |
 | Check follower stats | Anywhere | 5m | Mood swings with the numbers |
 | Do the dishes | Kitchen | 15m | Mess −25, boredom +5 |
 | Talk to Kimi | Anywhere | 5m | Reply or start a conversation |

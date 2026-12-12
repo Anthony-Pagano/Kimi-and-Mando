@@ -5,6 +5,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
+import { forViewers } from "@kimi-mando/agents";
 import type { PastMoment, WorldState } from "@kimi-mando/shared";
 import type { Game } from "./game";
 import type { GameStore } from "./store";
@@ -16,7 +17,7 @@ export const PAST_VERSION = 2;
 export interface PastStore {
   /**
    * The moments kept, oldest first, if they lead up to `world`: the last one
-   * has to be that very world. Otherwise they're another game's (an old save
+   * has to be that very world, as viewers see it. Otherwise they're another game's (an old save
    * was put back), and there are none.
    *
    * The past is saved just before the game, so after a crash between the two
@@ -60,7 +61,7 @@ export function pastFile(path: string, warn: (message: string) => void): PastSto
         return [];
       }
       const upToNow = moments.filter((moment) => moment.state.time <= world.time);
-      if (isDeepStrictEqual(upToNow.at(-1)?.state, world)) return upToNow;
+      if (isDeepStrictEqual(upToNow.at(-1)?.state, forViewers(world))) return upToNow;
       if (moments.length > 0) warn(`The last game day at ${path} doesn't lead up to the saved game, so it's left out. The game carries on; there's nothing to look back at yet.`);
       return [];
     },

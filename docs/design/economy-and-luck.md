@@ -54,7 +54,7 @@ What an eviction does, all at 12am Monday:
 
 **Rent day, step by step** (built in step 6) (provisional: made while the author was away):
 
-1. At 12am Monday the rent is taken, or he's evicted. An action that ends exactly at midnight finishes and pays first.
+1. At 12am Monday the rent is taken, or he's evicted. An action that ends exactly at midnight finishes and pays first, except a post: its money comes after the rent, as the video has to be checked first.
 2. Fortune moves with the week's result.
 3. Kimi's points reset from the new fortune, so her budget follows the result.
 4. The new week's luck is rolled.

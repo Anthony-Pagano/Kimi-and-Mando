@@ -134,6 +134,15 @@ describe("saveAll, and opening it all again", () => {
     past.save(game.past()); // and then it crashes
     expect(reopen().past()).toEqual([]);
   });
+
+  it("is still there after a restart when he has a video waiting, whose script it leaves out", async () => {
+    const { past, games, reopen } = setUp();
+    const game = openGame(newGame(worldWithDraft(T), 7, "fastForward"), scriptedAgents());
+    await game.step();
+    await game.step();
+    saveAll(game, past, games);
+    expect(reopen().past()).toHaveLength(2);
+  });
 });
 
 // The shape of the past, one fingerprint per PAST_VERSION. If this fails, it

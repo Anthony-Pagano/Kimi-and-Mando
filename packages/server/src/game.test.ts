@@ -85,7 +85,7 @@ describe("a game", () => {
   it("hands over a video once it's posted, script and all", async () => {
     const posted: Draft[] = [];
     const world = worldWithDraft(SUNDAY_MORNING);
-    const game = openGame(newGame({ ...world, content: { ...world.content, drafts: [], posting: DRAFT } }, 7, "fastForward"), { ...agents(), videos: loadVideoTools(fakeClient('{"ok":true}')) }, [], (video) => posted.push(video));
+    const game = openGame(newGame({ ...world, content: { ...world.content, drafts: [], posting: DRAFT } }, 7, "fastForward"), { ...agents(), videos: loadVideoTools(fakeClient('{"ok":true}')) }, [], { onPosted: (video) => posted.push(video) });
     await game.step();
     await game.step();
     expect(posted).toEqual([DRAFT]);

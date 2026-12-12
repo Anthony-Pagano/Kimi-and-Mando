@@ -110,10 +110,12 @@ npm run server -- --new --scripted --speed fastForward --step-ms 500   # no AI, 
 | `--seed N` | Seed for a new game's dice |
 | `--port N` | The viewers' port (default 8787). The server listens on 127.0.0.1 only: `ws://127.0.0.1:8787/` |
 | `--scripted` | Scripted agents instead of the AI: they go round a fixed list of replies |
+| `--videos` | Make every video he posts into a real one. Without it that happens only in real time with the AI |
 | `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched (default `DIALS.time.fastForwardMsPerTick`, 0) |
 
 - **Saving:** after every step, to `data/game.json` (git-ignored), written whole or not at all. Ctrl+C finishes the step, saves and stops; starting again carries on exactly where it stopped, dice included.
 - **The last game day:** saved just before the game each time, to `data/past-day.json`. It's a separate file so the game never depends on it. If it's damaged, can't be read or saved, or belongs to another game (you put `game.json.bak` back), the server says so and carries on with nothing to look back at yet. `--new` empties it, and it has no backup.
+- **His videos** are made into `data/videos/mando/` (git-ignored) while the world goes on, one at a time and at the lowest priority. The folder is the list: a `.json` is a video he posted, and it's done once its `.mp4` is beside it. Ctrl+C stops the one being made, and it starts again next time. One that fails, or takes over 4 hours, is tried again after 10 minutes, 1 hour and 6 hours, then set aside as `.failed.json` (take out the `.failed` to try once more). Nothing is sent anywhere.
 - **Real time:** a tick happens when the real clock reaches the world's next tick. If the server was off, it catches up tick by tick, AI included, so nothing in the gap (a rent day, say) is skipped.
 - **A damaged or old save** stops the server with a message; `--new` starts over.
 - **When the AI fails** (rate limit, provider down), the server waits 5 s before the next step, doubling up to 5 min while it keeps failing, and prints one line saying why. The first turn that succeeds resets the wait.

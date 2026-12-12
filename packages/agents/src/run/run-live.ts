@@ -205,6 +205,7 @@ async function main(): Promise<void> {
       say(`${time(w)}  · ${eventForLog(event)}`);
       stats = countEvent(stats, event);
     },
+    onVideoTrouble: (reason) => say(`      ${reason}`),
     onPosted: ({ list }) => {
       for (const { line } of list.shots) say(`      "${line}"`);
       say(`      ${list.caption}`);

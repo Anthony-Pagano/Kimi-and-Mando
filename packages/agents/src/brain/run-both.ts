@@ -55,6 +55,8 @@ export interface StepOptions {
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
   /** When one of his videos goes up, with all of it. */
   readonly onPosted?: (video: Draft) => void;
+  /** Whenever a video couldn't be written or checked, with the reason. */
+  readonly onVideoTrouble?: (reason: string) => void;
   /** After each weekly reflection call, saved or not. */
   readonly onReflection?: (record: ReflectionRecord, world: WorldState) => void;
   /** After each tick, before its events and anyone's turn. */
@@ -212,6 +214,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   world = work.world;
   work.events.forEach(notice);
   if (work.posted !== null) options.onPosted?.(work.posted);
+  if (work.trouble !== null) options.onVideoTrouble?.(work.trouble);
   lies = syncWatch(lies, world);
 
   // At the rent deadline each looks back on the week that just ended, before anyone's turn.

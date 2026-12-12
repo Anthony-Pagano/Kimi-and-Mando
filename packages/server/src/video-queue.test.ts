@@ -24,7 +24,7 @@ function setUp(folder = newFolder(), wrong: (title: string) => string | null = (
     if (reason !== null) throw new Error(reason);
     writeFileSync(job.out, "video");
   };
-  const queue = openVideoQueue({ folder, make, tries: 2, say: (line) => said.push(line) });
+  const queue = openVideoQueue({ folder, make, waitsMs: [0], say: (line) => said.push(line) });
   return { folder, jobs, said, queue };
 }
 
@@ -54,9 +54,20 @@ describe("the video queue", () => {
     expect(said.join("\n")).toContain("the browser broke");
   });
 
+  it("waits before trying again, and stopping doesn't wait for that", async () => {
+    const folder = newFolder();
+    let tries = 0;
+    const queue = openVideoQueue({ folder, waitsMs: [60_000], say: () => {}, make: async () => { tries++; throw new Error("the disk is full"); } });
+    queue.add(video("Fridge"));
+    await new Promise((done) => setTimeout(done, 50));
+    await queue.stop();
+    expect(tries).toBe(1);
+    expect(readdirSync(folder)).toEqual(["2026-12-13-1530-fridge.json"]);
+  });
+
   it("makes what was still waiting when the server last stopped, and clears up a half-made one", async () => {
     const folder = newFolder();
-    const stopped = openVideoQueue({ folder, tries: 2, say: () => {}, make: (_job, stop) => new Promise((_, no) => stop.addEventListener("abort", () => no(new Error("stopped")))) });
+    const stopped = openVideoQueue({ folder, waitsMs: [0], say: () => {}, make: (_job, stop) => new Promise((_, no) => stop.addEventListener("abort", () => no(new Error("stopped")))) });
     stopped.add(video("Fridge"));
     await stopped.stop();
     expect(readdirSync(folder)).toEqual(["2026-12-13-1530-fridge.json"]); // not counted as a failure
@@ -107,7 +118,7 @@ describe("the video queue", () => {
     await queue.idle();
     expect(readdirSync(folder)).toEqual(["2026-broken.failed.json"]);
     const inFile = join(folder, "2026-broken.failed.json", "sub"); // a folder that can't exist
-    const bad = openVideoQueue({ folder: inFile, make: async () => {}, tries: 2, say: (line) => said.push(line) });
+    const bad = openVideoQueue({ folder: inFile, make: async () => {}, waitsMs: [0], say: (line) => said.push(line) });
     expect(() => bad.add(video("Fridge"))).not.toThrow();
     await bad.idle();
     expect(said.join("\n")).toMatch(/Fridge/);

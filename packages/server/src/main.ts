@@ -84,8 +84,17 @@ async function main() {
 
   // The last game day for viewers. A new game has none: the old one's is another world.
   const pastStore = pastFile(join(REPO_ROOT, SERVER_SETTINGS.pastPath), console.log);
-  const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world), (video) => {
-    if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);
+  let videoTrouble = "";
+  const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world), {
+    onPosted: (video) => {
+      videoTrouble = "";
+      if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);
+    },
+    // Tried again at every step, so a lasting problem is only said once.
+    onVideoTrouble: (reason) => {
+      if (reason !== videoTrouble) console.log(reason);
+      videoTrouble = reason;
+    },
   });
   if (args.speed !== null) game.setSpeed(args.speed);
   // The port is taken before a new game is saved, so a failed start (port in use) never replaces the old save.
@@ -115,11 +124,11 @@ async function main() {
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
   console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 
-  // Opened only now, with the port taken, so two servers never make the same videos.
-  const { folder, tries, longestMs, graceMs } = SERVER_SETTINGS.video;
+  // Opened only now, with the port taken, so starting the server twice doesn't make the same videos twice.
+  const { folder, waitsMs, longestMs, graceMs } = SERVER_SETTINGS.video;
   const makesVideos = args.videos || !args.scripted;
   const make = runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
-  const videos = makesVideos ? openVideoQueue({ folder: join(REPO_ROOT, folder), make, tries, say: console.log }) : null;
+  const videos = makesVideos ? openVideoQueue({ folder: join(REPO_ROOT, folder), make, waitsMs, say: console.log }) : null;
 
   let stopping = false;
   let wake = () => {};
@@ -131,6 +140,7 @@ async function main() {
   };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
+  process.on("SIGHUP", stop); // the terminal was closed
 
   await runGame(game, {
     now: () => Date.now(),

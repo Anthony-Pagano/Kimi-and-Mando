@@ -45,7 +45,7 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
 
   const { content } = world;
   // The one he posts leaves his drafts at once; with just one, he needn't say which.
-  const chosen = action === "postContent" ? (request.video ?? 1) - 1 : null;
+  const chosen = action === "postContent" ? content.drafts[(request.video ?? 1) - 1] : undefined;
 
   const next: WorldState = {
     ...world,
@@ -64,7 +64,7 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
     },
     help: helpLeft,
     content:
-      chosen === null ? content : { ...content, posting: content.drafts[chosen] ?? null, drafts: content.drafts.filter((_, i) => i !== chosen) },
+      chosen === undefined ? content : { ...content, posting: { ...chosen, postedAt: world.time }, drafts: content.drafts.filter((draft) => draft !== chosen) },
     apartment: {
       ...world.apartment,
       fridge: {

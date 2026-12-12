@@ -45,4 +45,5 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Video length | 1 to 12 shots, 5 to 60 seconds | How much he can put in one video |
 | Video words | Title and words on screen up to 60 characters each; caption up to 2,200 characters and 5 hashtags | What fits on screen, and Instagram's limits |
 | Lessons per video | Up to 3 | How much advice he takes at once; more makes his videos alike and costs more |
+| Waiting for the AI | 24 hours | How long a video can wait to be written or checked before it's lost, so he's never stuck behind it |
 | Asking again | Once, when a reply can't be used | One bad reply doesn't waste a filming |

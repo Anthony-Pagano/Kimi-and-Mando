@@ -28,12 +28,14 @@ async function until(check: () => boolean): Promise<void> {
 }
 
 describe("runVideoMaker", () => {
-  it("runs the program with the list, the file, the time and the mess, and without the API key", async () => {
+  it("runs the program with the list, the file, the time and the mess, and none of the keys", async () => {
     process.env.OPENROUTER_API_KEY = "secret-for-this-test";
-    const { job, make, stop } = setUp(`writeFileSync(out, JSON.stringify({ args: process.argv.slice(2), key: process.env.OPENROUTER_API_KEY ?? null }));`);
+    process.env.INSTAGRAM_TOKEN = "another-secret";
+    const { job, make, stop } = setUp(`writeFileSync(out, JSON.stringify({ args: process.argv.slice(2), keys: Object.keys(process.env).filter((name) => /KEY|TOKEN/.test(name)), home: !!process.env.HOME }));`);
     await make(job, stop.signal);
     delete process.env.OPENROUTER_API_KEY;
-    expect(JSON.parse(readFileSync(job.out, "utf8"))).toEqual({ args: [job.list, "--out", job.out, "--time", "15:30", "--mess", "41.7"], key: null });
+    delete process.env.INSTAGRAM_TOKEN;
+    expect(JSON.parse(readFileSync(job.out, "utf8"))).toEqual({ args: [job.list, "--out", job.out, "--time", "15:30", "--mess", "41.7"], keys: [], home: true });
   });
 
   it("says why it failed, and counts no file as a failure", async () => {

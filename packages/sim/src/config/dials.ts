@@ -562,6 +562,8 @@ export const DIALS = {
     maxLessons: 3,
     /** How many times he's asked again when a reply can't be used. */
     retries: 1,
+    /** How long a video waits for an AI that can't be reached, to be written or checked, before it's given up on. */
+    waitsHours: 24,
   },
 
   // ---------------------------------------------------------------------------

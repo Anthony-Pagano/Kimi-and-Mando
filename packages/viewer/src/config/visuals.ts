@@ -9484,7 +9484,6 @@ const anotherHair = (at: number, root: Vec3, lean: number): { parts: readonly Pa
 });
 
 /** A drop of water that flies from one place to another in an arc, `lasts` seconds long. Measured from the floor under him. */
-const WATER_DROP: readonly Part[] = [{ shape: "sphere", radius: 0.032, stretch: [1, 1.25, 1], at: [0, 0, 0], color: "#9BD3F0", glow: "#3C5F70" }];
 const dropFlies = (at: number, from: Vec3, to: Vec3, lasts: number): { parts: readonly Part[]; keys: readonly CloudKey[] } => ({
   parts: WATER_DROP,
   keys: [

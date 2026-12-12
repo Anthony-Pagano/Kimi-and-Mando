@@ -45,21 +45,32 @@ export const DOING_WORDS: Readonly<Record<MandoActionName, string>> = {
   eatInstantNoodles: "eating noodles",
   movingOut: "moving out",
 };
+/**
+ * For the world he's away the moment he sets off. Until he's out of the
+ * door, the sign says where he's off to: "AT WORK" would be plainly wrong
+ * with him still in the kitchen.
+ */
+const OFF_TO: Partial<Readonly<Record<MandoActionName, string>>> = { workShift: "off to work", groceryRun: "off shopping" };
+/** On his way out, and the world doesn't say where to. */
+const OFF = "going out";
 const NOTHING = "doing nothing";
 /** Out, and the world doesn't say for what. */
 const SOMEWHERE = "OUT";
 
 /** A time on the apartment's clock, "17:05". */
-function clockOf(time: EpochMs, visuals: Visuals): string {
+export function clockOf(time: EpochMs, visuals: Visuals): string {
   // The hour comes as a fraction: to the nearest second first, or 17:20 could end up a hair under it.
   const minutes = Math.floor(Math.round(hourOf(time, visuals.history.timeZone) * 3600) / 60);
   const two = (value: number): string => String(value).padStart(2, "0");
   return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 }
 
-/** What the sign says about this world, at the shown time. */
-export function signWords({ mando }: WorldState, time: EpochMs, visuals: Visuals): SignWords {
+/** What the sign says about this world, at the shown time. `inSight`: he's still on the screen. */
+export function signWords({ mando }: WorldState, time: EpochMs, inSight: boolean, visuals: Visuals): SignWords {
   const { location, activity } = mando;
+  if (location === "away" && inSight) {
+    return { top: clockOf(time, visuals), bottom: (activity && OFF_TO[activity.action]) ?? OFF, clock: true, quiet: false };
+  }
   if (location === "away") {
     return { top: activity ? DOING_WORDS[activity.action].toUpperCase() : SOMEWHERE, bottom: activity ? `back at ${clockOf(activity.endsAt, visuals)}` : "", clock: false, quiet: false };
   }

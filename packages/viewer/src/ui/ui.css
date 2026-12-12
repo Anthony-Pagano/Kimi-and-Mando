@@ -456,7 +456,7 @@
 @media (orientation: portrait) {
   .who-card {
     bottom: var(--who-over-closer);
-    width: calc(100% - 2 * var(--who-edge));
+    width: min(var(--who-width-below), calc(100% - 2 * var(--who-edge)));
     max-height: var(--who-tallest-below);
     padding-block: 0.55em 0.6em;
   }
@@ -465,8 +465,8 @@
     margin-block: 0.2em 0.35em;
   }
 }
-/* On a narrow screen the open history would land on them: they step aside (see the display along the top). */
-@media (max-width: 44em) {
+/* Up to a tablet's width there's no room for them beside the open history: they step aside, like the counts. */
+@media (max-width: 60em) {
   .history:not([hidden]) ~ .who-card,
   .history:not([hidden]) ~ .who-button {
     display: none;
@@ -728,6 +728,12 @@
   gap: 0.35em;
 }
 
+/* Up to a tablet's width the counts have no room between the needs and the open history: they step aside. */
+@media (max-width: 60em) {
+  :has(> .history:not([hidden])) > .counts {
+    display: none;
+  }
+}
 /* On a narrow screen everything along the top is smaller, and the open history covers it all. 44em is too wide for the row: a media query can't read the
    theme's variables. */
 @media (max-width: 44em) {
@@ -738,7 +744,6 @@
     gap: 0.4em;
   }
   :has(> .history:not([hidden])) > .needs,
-  :has(> .history:not([hidden])) > .counts,
   .history:not([hidden]) ~ .behind-scenes {
     display: none;
   }

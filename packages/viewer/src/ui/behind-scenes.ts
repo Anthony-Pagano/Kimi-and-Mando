@@ -1,18 +1,16 @@
 // What's going on behind the scenes, for the author only (`?stats` in the
-// address): what Mando is doing and how long it has left, and the numbers he
-// doesn't know about, like his fortune. One slim line at the bottom left.
+// address): what Mando is doing and until when, and the numbers he doesn't
+// know about, like his fortune. It has no clock: it only changes with the
+// world, so a clock would fall behind the neon sign's. One slim line at the bottom left.
 // Visitors don't get it. The rest of how he is is at the top of the window
 // (top-display.ts).
 
 import type { WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { WorldSource } from "../data/feed";
-import { actionWords, clockTime } from "./describe";
+import { actionWords } from "./describe";
+import { clockOf } from "./sign-words";
 import { el } from "./top-display";
-
-/** Milliseconds in a minute and minutes in an hour: units, not settings. */
-const MINUTE_MS = 60 * 1000;
-const HOUR_MINUTES = 60;
 
 /** The Sydney date of a moment, "2026-12-09", the way the world writes it. */
 function dateIn(at: number, timeZone: string): string {
@@ -59,15 +57,6 @@ const VALUES: readonly {
   },
 ];
 
-/** Game time left, rounded up to the minute: "1 h 20 min", "2 h", "45 min". */
-export function timeLeft(ms: number): string {
-  const minutes = Math.max(0, Math.ceil(ms / MINUTE_MS));
-  const hours = Math.floor(minutes / HOUR_MINUTES);
-  const rest = minutes % HOUR_MINUTES;
-  if (hours === 0) return `${rest} min`;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
-}
-
 /**
  * Adds the line to the page if the address asks for it (`?stats`), and has
  * it follow every update from the source. Returns null (and adds nothing)
@@ -90,9 +79,8 @@ export function addBehindScenes(container: HTMLElement, source: WorldSource, add
   element.append(activity, list);
   container.append(element);
   source.subscribe(({ state }) => {
-    const { time, mando } = state;
-    const doing = mando.activity ? `${actionWords(mando.activity.action)}, ${timeLeft(mando.activity.endsAt - time)} left` : "idle";
-    activity.textContent = `${clockTime(time, visuals.history.timeZone)} · ${doing}`;
+    const doing = state.mando.activity;
+    activity.textContent = doing ? `${actionWords(doing.action)} until ${clockOf(doing.endsAt, visuals)}` : "idle";
     for (const { value, read } of shown) value.textContent = read(state, visuals);
   });
   return element;

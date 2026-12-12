@@ -16,7 +16,7 @@ function doing(action: MandoActionName | null, endsAt = at("17:20"), change: Par
   const location = action && OUT.includes(action) ? "away" : "livingArea";
   return { ...START, ...change, mando: { ...START.mando, location, activity: action && { action, startedAt: at("13:20"), endsAt } } };
 }
-const says = (state: WorldState, clock = "21:04") => signWords(state, at(clock), VISUALS);
+const says = (state: WorldState, clock = "21:04", inSight = state.mando.location !== "away") => signWords(state, at(clock), inSight, VISUALS);
 
 describe("the neon sign's words", () => {
   it("are the shown time, then what he's doing, at home", () => {
@@ -27,6 +27,14 @@ describe("the neon sign's words", () => {
   it("are where he is and when he's back, while he's out", () => {
     expect(says(doing("workShift"))).toEqual({ top: "AT WORK", bottom: "back at 17:20", clock: false, quiet: false });
     expect(says(doing("groceryRun", at("09:05")))).toMatchObject({ top: "SHOPPING", bottom: "back at 09:05" });
+  });
+
+  it("say he's off there, not there already, until he's out of the door", () => {
+    // For the world he's away the moment he sets off; on the screen he still has to walk to the door.
+    expect(says(doing("workShift"), "13:20", true)).toEqual({ top: "13:20", bottom: "off to work", clock: true, quiet: false });
+    expect(says(doing("groceryRun"), "13:20", true).bottom).toBe("off shopping");
+    const out = { ...doing(null), mando: { ...doing(null).mando, location: "away" as const } };
+    expect(says(out, "13:20", true).bottom).toBe("going out");
   });
 
   it("say so when he's doing nothing, and make nothing up if he's out for no reason given", () => {

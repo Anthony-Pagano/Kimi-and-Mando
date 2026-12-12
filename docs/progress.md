@@ -233,7 +233,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - Top left, how Mando is: food, energy, cleanliness and fun, each a little picture with a bar. A full bar is always good. Click one, or point at it, for its number, how he feels about it, and a little line of the last 24 game hours (the page keeps what it has seen since it opened).
   - Top right, his followers and coins. A change floats off them ("+15").
   - The bars turn yellow when he starts to feel a need and coral when it's bad, at the design's thresholds, and the picture of a bad one rocks.
-  - With `?stats` in the address, one slim line at the bottom left for the author: the time, what he's doing and how long it has left, belief, unposted videos, mess, shifts today, Kimi's points, fortune, weeks survived, evictions, and fridge meals. Visitors don't see it.
+  - With `?stats` in the address, one slim line at the bottom left for the author: what he's doing and until when, belief, unposted videos, mess, shifts today, Kimi's points, fortune, weeks survived, evictions, and fridge meals. Visitors don't see it.
   - The pictures are made by `packages/viewer/blender/build_icons.py`.
   - On a narrow screen it's smaller, and steps aside while the history is open.
   - The thresholds are copied from `design/needs-and-actions.md` into `visuals.ts`: if the design changes them, change them there too.

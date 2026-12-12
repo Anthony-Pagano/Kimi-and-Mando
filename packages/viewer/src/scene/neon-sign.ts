@@ -14,8 +14,8 @@ import { lampsAt } from "./daylight";
 export interface NeonSign {
   /** The letters and their glow on the wall: add this to the scene. */
   readonly group: Group;
-  /** Shows what the sign says about the world at the shown time (call every frame). Null: it's dark. */
-  follow(world: WorldState | null, time: EpochMs | null, seconds: number): void;
+  /** Shows what the sign says about the world at the shown time (call every frame). Null: it's dark. `inSight`: he's still on the screen. */
+  follow(world: WorldState | null, time: EpochMs | null, inSight: boolean, seconds: number): void;
   /** Shows these words, with the lamps this far on (0 by day, 1 at night), `seconds` after the last frame. */
   show(words: SignWords | null, lamps: number, seconds: number): void;
 }
@@ -162,9 +162,9 @@ export function createNeonSign(visuals: Visuals, newCanvas: () => HTMLCanvasElem
   return {
     group,
     show,
-    follow(world, time, seconds) {
+    follow(world, time, inSight, seconds) {
       if (world === null || time === null) show(null, 0, seconds);
-      else show(signWords(world, time, visuals), lampsAt(time, visuals), seconds);
+      else show(signWords(world, time, inSight, visuals), lampsAt(time, visuals), seconds);
     },
   };
 }

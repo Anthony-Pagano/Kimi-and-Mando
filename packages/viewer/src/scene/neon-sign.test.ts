@@ -2,13 +2,16 @@
 // and dark while there's nothing for it to say. The canvas is a pretend one
 // that remembers what was written on it.
 
+import type { WorldState } from "@kimi-mando/shared";
 import { Vector3, type Mesh, type MeshBasicMaterial, type PlaneGeometry } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import pageCode from "../main.ts?raw";
 import studioCode from "../studio/studio.ts?raw";
+import { createDirector } from "../characters/director";
 import { VISUALS } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { DOING_WORDS, type SignWords } from "../ui/sign-words";
+import { createApartment } from "./apartment";
 import { createStage } from "./create-stage";
 import { fitCamera } from "./fit-camera";
 import { createNeonSign, type NeonSign } from "./neon-sign";
@@ -122,11 +125,33 @@ describe("the neon sign", () => {
   it("says what the world says at the shown time, and nothing before there is one", () => {
     const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
     const time = Date.parse("2026-12-09T14:05:00+11:00");
-    sign.follow(null, null, FRAME);
+    sign.follow(null, null, false, FRAME);
     expect(drawn.paints()).toBe(0);
-    sign.follow({ ...start, mando: { ...start.mando, location: "livingArea", activity: { action: "watchTv", startedAt: time, endsAt: time + 1 } } }, time, FRAME);
+    sign.follow({ ...start, mando: { ...start.mando, location: "livingArea", activity: { action: "watchTv", startedAt: time, endsAt: time + 1 } } }, time, true, FRAME);
     expect(text()).toEqual(["14:05", "watching TV"]);
     expect(bright()).toBeGreaterThan(0);
+  });
+
+  it("says he's at work only once he's out of the door", () => {
+    const director = createDirector(createApartment(VISUALS), VISUALS);
+    const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+    const time = Date.parse("2026-12-09T08:50:00+11:00");
+    const home: WorldState = { ...start, time, mando: { ...start.mando, location: "kitchen", activity: null } };
+    const gone: WorldState = { ...home, mando: { ...home.mando, location: "away", activity: { action: "workShift", startedAt: time, endsAt: time + 4 * 3600_000 } } };
+    const frame = (world: WorldState): void => {
+      director.tick(FRAME);
+      sign.follow(world, director.time, director.mandoAt !== "away", FRAME);
+    };
+    director.apply({ state: home, log: [] });
+    for (let i = 0; i < 60; i++) frame(home);
+    director.apply({ state: gone, log: [] });
+    let onTheWay = 0;
+    for (frame(gone); director.mandoAt !== "away" && onTheWay < 60 / FRAME; frame(gone)) {
+      onTheWay++;
+      expect(text()[1]).toBe("off to work");
+    }
+    expect(onTheWay * FRAME).toBeGreaterThan(2);
+    expect(text()).toEqual(["AT WORK", "back at 12:50"]);
   });
 
   it("goes out again when there's nothing to say", () => {
@@ -140,7 +165,7 @@ describe("the neon sign", () => {
     pass({ ...tv(), bottom: "a great deal more than fits on one line of it" }, FRAME);
     for (const line of drawn.written) expect(wide(line)).toBeLessThanOrEqual(drawn.canvas.width * (1 - 2 * neonSign.margin) + 1e-6);
     const full = neonSign.lines.bottom.size;
-    for (const bottom of [...Object.values(DOING_WORDS), "back at 17:20", "doing nothing"]) {
+    for (const bottom of [...Object.values(DOING_WORDS), "back at 17:20", "off shopping", "doing nothing"]) {
       pass({ ...tv(), bottom }, FRAME);
       const metres = (drawn.written[1]!.size / drawn.canvas.width) * neonSign.size[0];
       expect(metres, bottom).toBeGreaterThan(full * 0.8);
@@ -172,7 +197,7 @@ describe("the neon sign", () => {
 
   it("is on the real page, and on the studio's only when the address asks for it", () => {
     // Neither page can run in a test (they draw), so this only reads them.
-    expect(pageCode).toContain("sign.follow(world, director.time, seconds);");
+    expect(pageCode).toContain('sign.follow(world, director.time, director.mandoAt !== "away", seconds);');
     expect(pageCode).toContain("source.subscribe(({ state }) => (world = state));");
     expect(studioCode).toContain('const signOn = address.has("sign");');
     expect(studioCode).toContain("createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn })");

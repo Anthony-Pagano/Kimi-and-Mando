@@ -107,7 +107,7 @@ function draw(): void {
 function tick(seconds: number): void {
   director.tick(seconds);
   daylight.show(director.time);
-  sign.follow(signWorld, director.time, seconds);
+  sign.follow(signWorld, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
 }
 function advance(seconds: number): void {

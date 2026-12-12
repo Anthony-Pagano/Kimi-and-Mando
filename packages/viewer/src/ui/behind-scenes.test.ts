@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import type { UpdateListener, WorldSource } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
-import { addBehindScenes, timeLeft } from "./behind-scenes";
+import { addBehindScenes } from "./behind-scenes";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -83,23 +83,13 @@ describe("what's behind the scenes", () => {
     expect(value("shiftsToday")).toBe("0");
   });
 
-  it("says the time, what he's doing and how long it has left in game time", () => {
+  it("says what he's doing and until when", () => {
     const { send, line } = withStats();
     const words = () => line.querySelector(".activity")!.textContent;
     const time = Date.parse("2026-12-09T03:05:00Z");
     send({ ...start, time, mando: { ...start.mando, activity: { action: "workShift", startedAt: time - HOUR, endsAt: time + 80 * MINUTE } } });
-    expect(words()).toBe("Wed 14:05 · work shift, 1 h 20 min left");
+    expect(words()).toBe("work shift until 15:25");
     send({ ...start, time, mando: { ...start.mando, activity: null } });
-    expect(words()).toBe("Wed 14:05 · idle");
-  });
-});
-
-describe("time left", () => {
-  it("is in hours and minutes, rounded up to the minute", () => {
-    expect(timeLeft(80 * MINUTE)).toBe("1 h 20 min");
-    expect(timeLeft(2 * HOUR)).toBe("2 h");
-    expect(timeLeft(45 * MINUTE)).toBe("45 min");
-    expect(timeLeft(30 * 1000)).toBe("1 min");
-    expect(timeLeft(-MINUTE)).toBe("0 min");
+    expect(words()).toBe("idle");
   });
 });

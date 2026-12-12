@@ -25,6 +25,7 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--history-text": history.text,
     "--history-muted": history.muted,
     "--who-width": px(whoCard.width),
+    "--who-width-below": px(whoCard.widthBelow),
     "--who-edge": px(whoCard.edge),
     "--who-over-closer": px(whoCard.overCloser),
     "--who-tallest-beside": px(whoCard.tallest.beside),

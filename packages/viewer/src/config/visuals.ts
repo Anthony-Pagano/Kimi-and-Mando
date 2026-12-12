@@ -3978,6 +3978,8 @@ export const VISUALS = {
    */
   whoCard: {
     width: 300,
+    /** Its width on a window taller than it's wide, if there's room for it. */
+    widthBelow: 480,
     /** Gap between it and the window's edge. */
     edge: 14,
     /** Where it has to go over the Closer button (on a phone): the gap under it. The line behind the scenes (`?stats`) starts this high too. */

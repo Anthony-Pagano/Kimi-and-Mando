@@ -1,5 +1,7 @@
 // Their two faces, drawn flat for the who's-who card, in the colours of
 // docs/design/art-style.md. Only decoration: their names are beside them.
+// Like the pictures along the top, they're finished drawings, so their
+// colours are in them and not in the config.
 
 const face = (inside: string): string => `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">${inside}</svg>`;
 

@@ -48,12 +48,12 @@
 - **Not checked:** no live run with the AI yet.
 - **Known:** her plan for the day can still say "post the video" until midnight. No phantom came from a plan in the saved runs, so it's left alone.
 
-## Looking back over the last day (2026-12-13, branch `look-back`)
+## Looking back over the last day (2026-12-13)
 
 A slider to go back over the last 24 game hours; the page opens on now. Design: `plans/2026-12-12-look-back-design.md`. Three parts:
 
-- [x] **1. The server remembers the day** (waiting for review): it keeps the world at every step, sends it to each viewer who connects, and keeps it through a restart. The page doesn't use it yet, so nothing looks different. It only goes back to when this server first runs.
-- [ ] **2. The viewer can show any moment.** Waits for `viewer-need-graphs` to be merged: both change the same files. The server's `past` can also fill the need graphs of a live page, which start empty today.
+- [x] **1. The server remembers the day** (reviewed, merged into local `main`): it keeps the world at every step, sends it to each viewer who connects, and keeps it through a restart. The page doesn't use it yet, so nothing looks different. It only goes back to when this server first runs: restart a running server to start recording.
+- [ ] **2. The viewer can show any moment.** Next. It starts once `live-need-graphs` is merged, which fills a live page's need graphs from the server's `past`.
 - [ ] **3. The slider.**
 
 ## Current step

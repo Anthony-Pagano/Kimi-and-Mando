@@ -22,12 +22,16 @@
   - How often gags come: now 20 to 40 seconds apart at home, and none in an action shorter than 30 seconds.
 - **Known, left alone:** `mando.glb` is 7.5 MB (about 3.5 MB zipped), as every gag is a clip of its own. Most gags were looked at in strips of still pictures, not watched in motion. It hasn't been tried on a real phone.
 - **Decided since:** a new apartment looks the same as the old one, and visitors may see his needs, coins and followers.
-- **Added on the 13th, at your say, and on local `main`** (none of it tried with the live AI yet):
+- **Added on the 13th, at your say, and on local `main`** (tried once with the live AI, see below):
   - **Outings for Mando, just for fun:** the beach, shopping and the arcade, each with its own place in the cloud and 4 gags. Daytime only: he sets off between 8:00 and 17:00. Shopping comes with lunch, the arcade with a snack (`plans/2026-12-13-outings.md`).
   - **Prices:** his list of actions says what each one costs him.
   - **Fun for Kimi while he's out:** she can play his game, dance around or nap on his bed, for free. It ends when he walks in, and he remembers that he walked in on it. Two lines in `prompts/kimi.md` changed, so she knows she's allowed to.
   - **Coming back to the tab:** what popped up while you were away (old bubbles, the rent banner) is gone, and the page starts again from now.
-- **To watch for in the next live run:** does he go out more than he works, do prices make him save, and does Kimi still help before she has her fun?
+- **Tried with the live AI** (3 game days, Tuesday to Friday morning, `logs/2026-12-13-081651-71h-seed1312.log`; it stopped at the spending limit, before rent night):
+  - **Mando never went out.** The beach, shopping and the arcade were open to him in the daytime, when he chose 36 times, and he never even thought about them. His phone, videos and the TV keep him happy for free: his fun was at 71% or more each time he left for a shift.
+  - **Prices don't make him save.** Once the fridge was empty he ordered takeout 5 times (75 coins), and never bought groceries (8 coins). The rent was covered twice, and takeout took it back under both times. He had 81 coins on Friday, with a shift under way.
+  - **Kimi helps first, then has fun.** 5 times in 3 days (4 dances, 1 nap), each time once her help was done or her points were gone. While he was out she waited 17 times, helped 5 and had fun 5. She never played his game.
+- **To watch for in the next live run:** rent night, and him walking in on her fun.
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 

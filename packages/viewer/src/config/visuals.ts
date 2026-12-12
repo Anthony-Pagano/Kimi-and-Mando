@@ -5187,6 +5187,15 @@ const MANDO_COUCH_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
 /** The same for the kitchen, talking and searching. */
 const MANDO_KITCHEN_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
 
+/** A second helping for the bed, posting and his followers. */
+const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+
+/** A second helping for the dishes, talking and searching. */
+const MANDO_TALK_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+
+/** A second helping for the desk, filming, cleaning, the shower and moving out. */
+const MANDO_BUSY_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+
 /** One of Kimi's gags inside what she's already doing. */
 export interface KimiActionGag {
   /** What she has to be doing for it. */
@@ -5641,7 +5650,7 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {};
 const GAGS = {
   kimi: KIMI_GAGS,
   /** The gags inside what they're doing at home, his and hers. */
-  mandoHome: { ...MANDO_COUCH_GAGS, ...MANDO_KITCHEN_GAGS, ...MANDO_BUSY_GAGS, ...MANDO_COUCH_MORE_GAGS, ...MANDO_KITCHEN_MORE_GAGS },
+  mandoHome: { ...MANDO_COUCH_GAGS, ...MANDO_KITCHEN_GAGS, ...MANDO_BUSY_GAGS, ...MANDO_COUCH_MORE_GAGS, ...MANDO_KITCHEN_MORE_GAGS, ...MANDO_BED_MORE_GAGS, ...MANDO_TALK_MORE_GAGS, ...MANDO_BUSY_MORE_GAGS },
   kimiHome: { ...KIMI_PERSUADING_GAGS, ...KIMI_HELPING_GAGS, ...KIMI_MORE_GAGS },
   first: { mando: [3, 5], kimi: [7, 12] } as const,
   gap: { mando: [9, 18], kimi: [20, 40] } as const,

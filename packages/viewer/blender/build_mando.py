@@ -39,11 +39,14 @@ from toy_shapes import (  # noqa: E402
 import gag_clips_busy  # noqa: E402
 import gag_clips_couch  # noqa: E402
 import gag_clips_kitchen  # noqa: E402
+import gag_clips_more_bed  # noqa: E402
+import gag_clips_more_busy  # noqa: E402
 import gag_clips_more_couch  # noqa: E402
 import gag_clips_more_kitchen  # noqa: E402
+import gag_clips_more_talk  # noqa: E402
 
 # Where the clips of his gags at home are written, a file for each group.
-GAG_FILES = (gag_clips_couch, gag_clips_kitchen, gag_clips_busy, gag_clips_more_couch, gag_clips_more_kitchen)
+GAG_FILES = (gag_clips_couch, gag_clips_kitchen, gag_clips_busy, gag_clips_more_couch, gag_clips_more_kitchen, gag_clips_more_bed, gag_clips_more_talk, gag_clips_more_busy)
 
 OUT = sys.argv[sys.argv.index("--") + 1]
 

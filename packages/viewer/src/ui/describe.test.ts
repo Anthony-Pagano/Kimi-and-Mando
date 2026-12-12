@@ -1,9 +1,9 @@
-import type { WorldEvent } from "@kimi-mando/shared";
+import { LUCK_EVENTS, type WorldEvent } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import type { Mind } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
-import { actionWords, clockTime, eventWords, refusalWords, turnWords, unheardWords } from "./describe";
+import { actionWords, clockTime, eventWords, noAnswerWords, refusalWords, turnWords, unheardWords } from "./describe";
 import { kimiTurn, mandoTurn, noAnswerTurn } from "./test-entries";
 
 const noAnswer = (outcome: "failed" | "invalid", reason: string): Mind => mindOf(noAnswerTurn(0, "mando", outcome, reason));
@@ -49,8 +49,25 @@ describe("plain words", () => {
     ]);
   });
 
+  it("tells how rent day went", () => {
+    expect(eventWords({ type: "rentPaid", at: 0, rent: 100, coinsLeft: 12 })).toBe("Rent paid: 100 coins. He has 12 left");
+    expect(eventWords({ type: "evicted", at: 0, coinsTaken: 91, followersLost: 21 })).toBe("Evicted: he couldn't pay the rent. It cost him 91 coins and 21 followers");
+    expect(eventWords({ type: "evicted", at: 0, coinsTaken: 1, followersLost: 0 })).toBe("Evicted: he couldn't pay the rent. It cost him 1 coin and 0 followers");
+  });
+
+  it("tells what just happened to him, and never calls it luck", () => {
+    expect(eventWords({ type: "luckEvent", at: 0, name: "findsMoneyInCouch", coins: 8 })).toBe("Mando found money in the couch: +8 coins");
+    expect(eventWords({ type: "luckEvent", at: 0, name: "parkingFine", coins: -1 })).toBe("Mando got a parking fine: −1 coin");
+    for (const name of LUCK_EVENTS) {
+      const words = eventWords({ type: "luckEvent", at: 0, name, coins: 5 });
+      expect(words).not.toMatch(/luck|Something happened|[a-z][A-Z]/);
+    }
+    // One newer than this viewer.
+    expect(eventWords({ type: "luckEvent", at: 0, name: "findsARing" as never, coins: 5 })).toBe("Something happened to Mando: +5 coins");
+  });
+
   it("names an event kind it doesn't know yet instead of breaking", () => {
-    expect(eventWords({ type: "rentPaid", at: 0 } as never)).toBe("Rent paid");
+    expect(eventWords({ type: "catArrived", at: 0 } as never)).toBe("Cat arrived");
   });
 
   it("gives a turn's thought, speech and what became of it, and the action", () => {
@@ -75,6 +92,9 @@ describe("plain words", () => {
   it("has no words for a turn without an answer (the AI call failed, or its reply was garbled)", () => {
     expect(turnWords(noAnswer("failed", "the AI didn't answer"))).toBeNull();
     expect(turnWords(noAnswer("invalid", "the reply wasn't JSON"))).toBeNull();
+    // What's shown then is in plain words, whatever the AI service or the check of the reply said.
+    expect(noAnswerWords(noAnswer("failed", "429 rate_limit_error"))).toBe("the AI couldn't be reached");
+    expect(noAnswerWords(noAnswer("invalid", "Your reply didn't match the format: ✖ Invalid option → at action"))).toBe("the AI's reply was garbled");
   });
 });
 
@@ -105,6 +125,32 @@ describe("why his turn didn't work, for the audience", () => {
     expect(refusalWords("Not enough coins: groceryRun costs 30, he has 12.")).toBe("Not enough coins: it costs 30, he has 12.");
     expect(refusalWords("You've been talking a while: do something instead.")).toBe("They've talked enough for now.");
     expect(refusalWords("You chose to talk to Kimi but didn't say anything.")).toBe("He didn't say anything.");
+  });
+
+  it("puts hers in plain words too", () => {
+    expect(refusalWords("Mando is busy with movingOut and won't listen until it's done.")).toBe("He's busy and won't listen.");
+    expect(refusalWords("You're busy with makePlan until it's done.")).toBe("She's still busy with something else.");
+    expect(refusalWords("Not enough points: makePlan costs 2, you have 0.")).toBe("Not enough points: it costs 2, she has 0.");
+    expect(refusalWords("Talking costs a point: choose talkToMando to say that, or wait in silence.")).toBe("She can't say something and wait in silence.");
+    expect(refusalWords("leaveNote needs words: put them in speech.")).toBe("She didn't put it into words.");
+    expect(refusalWords("You've been talking a while: do something instead, or wait.")).toBe("They've talked enough for now.");
+    expect(refusalWords("Mando's home: talk to him instead of leaving a note.")).toBe("Mando's home, so she can just tell him.");
+    expect(refusalWords("He already has your idea; wait until he films it.")).toBe("He already has her idea.");
+    expect(refusalWords("He's filming right now; your idea is for his next video.")).toBe("He's filming right now; her idea is for his next video.");
+    expect(refusalWords("He has a filmed video to post first; your idea is for the next one.")).toBe("He has a filmed video to post first; her idea is for the next one.");
+    for (const reason of [
+      "Mando is out.",
+      "Mando is asleep.",
+      "The camera's already set up.",
+      "His work clothes are already laid out.",
+      "There's no unprepped meal in the fridge.",
+      "The controller's already hidden.",
+      "He's using the controller right now.",
+      "His phone's already hidden.",
+      "He has his phone on him.",
+    ]) {
+      expect(refusalWords(reason)).toBe(reason);
+    }
   });
 
   it("at least writes out the names of actions in a reason it doesn't know", () => {

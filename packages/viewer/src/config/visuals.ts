@@ -12027,8 +12027,8 @@ export const VISUALS = {
     followSlack: 40,
     /** Times are shown in the apartment's time zone. */
     timeZone: "Australia/Sydney",
-    /** Events left out because the turn above them already says the same (he started scrolling his phone). */
-    hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished"] as readonly string[],
+    /** Events left out: the turn above them already says the same (he started scrolling his phone), or it's only for the log (how lucky the week will be). */
+    hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished", "luckWeekRolled"] as readonly string[],
   },
 
   /**

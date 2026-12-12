@@ -216,8 +216,10 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
       return out;
     },
     clear(at) {
-      for (const box of solid) if (box !== him) leave(at, box);
-      if (!moving.includes(him) || !upright || room(at, him) >= keeps(him)) return;
+      let moved = false;
+      for (const box of solid) if (box !== him && leave(at, box)) moved = true;
+      // Only over him if that's what put her place in him, not if he just leans towards her: she'd bob up and down with him.
+      if (!moved || !moving.includes(him) || !upright || room(at, him) >= keeps(him)) return;
       at.y = him.max.y + grow.max.y;
       // And over whatever reaches higher than he does there (an open door).
       for (const box of solid) if (room(at, box) < keeps(box)) at.y = Math.max(at.y, box.max.y + grow.max.y);

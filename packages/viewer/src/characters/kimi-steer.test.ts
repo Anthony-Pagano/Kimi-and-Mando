@@ -10,6 +10,7 @@ import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
 import { createDirector } from "./director";
 import { createKimiFlight, type KimiView } from "./kimi-flight";
+import { createKimiSteering } from "./kimi-steer";
 import { liftFor } from "./mando-clips";
 import { createKimi } from "./models";
 
@@ -212,6 +213,18 @@ describe("Kimi beside him as he comes and goes", () => {
     });
     expect([...through]).toEqual([]);
     expect(director.mando.root.visible, "he got out").toBe(false);
+  });
+
+  it("stays level beside him as he leans over his phone", () => {
+    setDoors("shut");
+    const steer = createKimiSteering(apartment, VISUALS);
+    // Out on clear floor, his head 12 cm nearer her than his feet.
+    const feet = new Vector3(2.7, 0.6, 1.1);
+    const head = feet.clone().add(new Vector3(0.12, 0.62, 0));
+    steer.look({ head, feet });
+    const place = head.clone().add(new Vector3(0.36, 0, 0));
+    steer.clear(place);
+    expect(place.y).toBe(head.y);
   });
 
   it("keeps out of his head as he walks between his spots, whatever he walks past", () => {

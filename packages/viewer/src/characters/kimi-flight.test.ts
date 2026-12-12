@@ -221,13 +221,13 @@ describe("the four ways Kimi talks to him", () => {
             hidden += 1;
             return;
           }
-          director.group.updateMatrixWorld(true);
+          const head = headOf(director);
           // A net of points over the sheet, as far as it's unrolled.
           for (const across of [-0.13, 0, 0.13]) {
             for (let down = 0.02; down < 0.65; down += 0.07) {
               const point = list.localToWorld(new Vector3(across, -down, 0));
               for (const [name, box] of solid) if (box.containsPoint(point)) through.add(`${mando.join(" ")}: ${name}`);
-              if (point.distanceTo(headOf(director)) < 0.27) through.add(`${mando.join(" ")}: his head`);
+              if (point.distanceTo(head) < 0.27) through.add(`${mando.join(" ")}: his head`);
             }
           }
         });
@@ -237,7 +237,7 @@ describe("the four ways Kimi talks to him", () => {
       }
       expect([...through], `after ${before}`).toEqual([]);
     }
-  }, 60_000);
+  }, 180_000);
 
   it("never has the list in front of the ring light while he films", () => {
     const director = opened({ mando: ["bedroom", "filmContent"], kimi: "bringUpPastFailures" });

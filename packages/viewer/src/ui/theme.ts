@@ -38,6 +38,8 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--stats-bar": px(stats.bar.wide),
     "--stats-bar-narrow": px(stats.bar.narrow),
     "--stats-bar-height": px(stats.bar.height),
+    "--stats-rent-bar": px(stats.rent.bar.wide),
+    "--stats-rent-bar-narrow": px(stats.rent.bar.narrow),
     "--stats-change": `${stats.changeSeconds}s`,
     "--stats-rock": `${stats.rockSeconds}s`,
     "--stats-good": stats.colors.good,

@@ -26,7 +26,7 @@ export type Reflection = ReflectionEntry;
 export interface WorldUpdate {
   /** The whole world as it is now. The latest update is always the truth. */
   readonly state: WorldState;
-  /** The world's clock (speed, next rent, week), when the source has one: the server does, the mock doesn't. */
+  /** The world's clock (speed, next rent, week), when the source has one. */
   readonly clock?: Clock;
   /**
    * Only on the first update after connecting: the history so far, oldest

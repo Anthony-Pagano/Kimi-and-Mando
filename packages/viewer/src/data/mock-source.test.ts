@@ -441,5 +441,18 @@ describe("createMockSource", () => {
       expect(back.apartment.fridge).toEqual(updates[0]!.state.apartment.fridge);
     });
   });
-});
 
+  it("counts down to the rent, week after week, only if it's told when the first is due", () => {
+    expect(play(1).clock).toBeUndefined();
+    const rented = createMockSource({ script: SCRIPT, firstMidnight: MIDNIGHT, beatIntervalMs: BEAT_MS, firstRentDue: MIDNIGHT + DAY });
+    const seen: WorldUpdate[] = [];
+    rented.subscribe((update) => seen.push(update));
+    rented.start();
+    expect(seen[0]!.clock).toMatchObject({ rentDueAt: MIDNIGHT + DAY, week: 1 });
+    // Into the second day: that deadline has passed.
+    vi.advanceTimersByTime((SCRIPT.length + 1) * BEAT_MS);
+    expect(seen.at(-1)!.state.time).toBeGreaterThan(MIDNIGHT + DAY);
+    expect(seen.at(-1)!.clock).toMatchObject({ rentDueAt: MIDNIGHT + 8 * DAY, week: 2 });
+    rented.stop();
+  });
+});

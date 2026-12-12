@@ -4,15 +4,20 @@
 // one rocks. Clicking one (or pointing at it) says how he feels about it, its
 // number, and the last game day as a little line.
 //
+// Under his coins is what they're for: the rent, as a bar that fills with
+// them, how much is missing and how long is left. Its card says what happens
+// if he's short.
+//
 // It only shows what each update's world state says; the one thing it keeps
 // is the needs it has been shown, for the little lines. The pictures are made
 // by blender/build_icons.py; colours and sizes come from VISUALS.stats
 // (through theme.ts and ui.css).
 
-import type { Needs, WorldState } from "@kimi-mando/shared";
+import type { Clock, Needs, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { WorldSource } from "../data/feed";
 import { createNeedSamples, type NeedSample } from "./need-samples";
+import { rentBand, rentWords } from "./rent-words";
 
 /** How good a need is: good, starting to be felt, or bad. */
 export type Band = "good" | "warning" | "bad";
@@ -129,14 +134,24 @@ function littleLine(need: keyof Needs, visuals: Visuals) {
   };
 }
 
+/** Makes a click on the button open the card beside it (the style sheet shows it), and another close it. */
+function opensItsCard(button: HTMLButtonElement): void {
+  button.type = "button";
+  const open = (on: boolean): void => button.setAttribute("aria-expanded", String(on));
+  open(false);
+  button.addEventListener("click", () => open(button.getAttribute("aria-expanded") !== "true"));
+  // Closed again by Escape, or by going on to something else.
+  button.addEventListener("keydown", (event) => event.key === "Escape" && open(false));
+  button.addEventListener("blur", () => open(false));
+}
+
 /** One need: its picture on the end of its bar, and a card that opens under it: how he feels about it, its number and its little line. */
 function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
   const { label } = visuals.stats.needs[need];
   const item = el("li", "need");
   item.dataset.need = need;
   const button = el("button", "gauge");
-  button.type = "button";
-  button.setAttribute("aria-expanded", "false");
+  opensItsCard(button);
   const bar = el("span", "bar");
   const fill = el("span", "fill");
   bar.append(fill);
@@ -149,12 +164,6 @@ function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
   const line = littleLine(need, visuals);
   card.append(head, line.svg);
   item.append(button, card);
-
-  const open = (on: boolean): void => button.setAttribute("aria-expanded", String(on));
-  button.addEventListener("click", () => open(button.getAttribute("aria-expanded") !== "true"));
-  // Closed again by Escape, or by going on to something else.
-  button.addEventListener("keydown", (event) => event.key === "Escape" && open(false));
-  button.addEventListener("blur", () => open(false));
 
   return {
     item,
@@ -198,13 +207,52 @@ function counter(key: string, label: string) {
   };
 }
 
+/** The rent: how much of it his coins cover, what's missing and the time left, and a card with what happens if he's short. */
+function rentTag(visuals: Visuals) {
+  const rent = visuals.stats.rent.coins;
+  const item = el("li", "rent");
+  item.dataset.count = "rent";
+  const button = el("button", "goal");
+  opensItsCard(button);
+  const value = el("span", "value");
+  const head = el("span", "head");
+  head.append(el("span", "name", "Rent"), value);
+  const bar = el("span", "bar");
+  const fill = el("span", "fill");
+  bar.append(fill);
+  const due = el("span", "due");
+  button.append(picture("rent"), head, bar, due);
+  const card = el("div", "card");
+  const survived = el("p", "record");
+  const evictions = el("p", "record");
+  card.append(el("p", "stakes", "Taken at 12am every Monday. If he's short, they're evicted. Only he can earn it."), survived, evictions);
+  item.append(button, card);
+  return {
+    item,
+    show(state: WorldState, clock: Clock | undefined): void {
+      const msLeft = clock ? clock.rentDueAt - state.time : null;
+      // Anything over the rent is his: his coins are right above.
+      const has = Math.min(state.coins, rent);
+      const words = rentWords(state.coins, msLeft, visuals);
+      item.classList.remove("good", "warning", "bad");
+      item.classList.add(rentBand(state.coins, msLeft, visuals));
+      value.textContent = `${has} / ${rent}`;
+      fill.style.width = `${(has / rent) * 100}%`;
+      due.replaceChildren(...words.flatMap((part, i) => [i > 0 ? " " : "", el("span", "part", part)]));
+      button.setAttribute("aria-label", `Rent: ${has} of ${rent} coins. ${words.join(" ")}`);
+      survived.textContent = `Weeks survived: ${state.record.weeksSurvived}`;
+      evictions.textContent = `Evictions: ${state.record.evictions}`;
+    },
+  };
+}
+
 export interface TopDisplay {
   /** Top left: how he is. */
   readonly needs: HTMLElement;
-  /** Top right: what he has. */
+  /** Top right: what he has, and the rent he needs it for. */
   readonly counts: HTMLElement;
-  /** Shows a world state, and adds its needs to the little lines. */
-  show(state: WorldState): void;
+  /** Shows a world state, and adds its needs to the little lines. The clock says when the rent is due. */
+  show(state: WorldState, clock?: Clock): void;
 }
 
 export function createTopDisplay(visuals: Visuals): TopDisplay {
@@ -215,17 +263,20 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
   const gauges = NEEDS.map(([need, icon]) => ({ need, gauge: needGauge(need, icon, visuals) }));
   needs.append(...gauges.map(({ gauge }) => gauge.item));
   const counts = el("ul", "counts");
-  counts.setAttribute("aria-label", "What Mando has");
+  counts.setAttribute("aria-label", "What Mando has, and the rent");
   const counters = COUNTS.map(({ key, label, read }) => ({ read, counter: counter(key, label) }));
-  counts.append(...counters.map(({ counter }) => counter.item));
+  const rent = rentTag(visuals);
+  // The rent shows under the numbers but comes before them here, so a change floating off his coins is drawn over it.
+  counts.append(rent.item, ...counters.map(({ counter }) => counter.item));
   return {
     needs,
     counts,
-    show(state) {
+    show(state, clock) {
       const { time, mando } = state;
       samples.add(time, mando.needs);
       for (const { need, gauge } of gauges) gauge.show(time, mando.needs[need], samples.list());
       for (const { read, counter } of counters) counter.show(read(state));
+      rent.show(state, clock);
     },
   };
 }
@@ -237,6 +288,6 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
 export function addTopDisplay(bubbleLayer: HTMLElement, source: WorldSource, visuals: Visuals): TopDisplay {
   const display = createTopDisplay(visuals);
   bubbleLayer.before(display.needs, display.counts);
-  source.subscribe(({ state }) => display.show(state));
+  source.subscribe(({ state, clock }) => display.show(state, clock));
   return display;
 }

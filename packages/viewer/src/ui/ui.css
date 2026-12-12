@@ -387,7 +387,8 @@
 .who-card {
   box-sizing: border-box;
   width: min(var(--who-width), calc(100% - 2 * var(--who-edge)));
-  max-height: var(--who-tallest-beside);
+  /* Never up to the needs, even on a phone held sideways: it scrolls. */
+  max-height: min(var(--who-tallest-beside), calc(100% - var(--who-edge) - var(--stats-inset) * 2 - var(--stats-picture) * 2));
   overflow-y: auto;
   padding: 0.75em 1em 0.8em;
   border-radius: var(--history-round);
@@ -427,6 +428,9 @@
   width: var(--who-face);
   height: var(--who-face);
 }
+.who-card .goal {
+  margin-top: 0.2em;
+}
 .who-card .both {
   margin-right: 5.5em;
 }
@@ -461,8 +465,8 @@
     padding-block: 0.55em 0.6em;
   }
   .who-card ul {
-    gap: 0.3em;
-    margin-block: 0.2em 0.35em;
+    gap: 0.25em;
+    margin-block: 0.15em 0.25em;
   }
 }
 /* Up to a tablet's width there's no room for them beside the open history: they step aside, like the counts. */
@@ -497,12 +501,19 @@
   grid-template-columns: auto auto;
   gap: 0.35em 0.7em;
 }
+/* His followers and coins side by side, and the rent under them. */
 .counts {
+  --rent-bar: var(--stats-rent-bar);
   right: var(--stats-inset);
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: end;
+  gap: 0.35em 0.7em;
   transition: right var(--history-slide) ease;
 }
 .needs .need,
-.counts .count {
+.counts .count,
+.counts .rent {
   position: relative;
 }
 /* The tag: the picture hangs over its left end, a little bigger than it. */
@@ -526,7 +537,8 @@
   cursor: pointer;
   pointer-events: auto;
 }
-.needs .gauge:focus-visible {
+.needs .gauge:focus-visible,
+.counts .goal:focus-visible {
   outline: 0.2em solid var(--kimi-speech-edge);
   outline-offset: 0.15em;
 }
@@ -539,24 +551,68 @@
   height: var(--picture);
   translate: 0 -50%;
 }
-.needs .good {
+:is(.needs, .counts) .good {
   --band: var(--stats-good);
 }
-.needs .warning {
+:is(.needs, .counts) .warning {
   --band: var(--stats-warning);
 }
-.needs .bad {
+:is(.needs, .counts) .bad {
   --band: var(--stats-bad);
 }
+/* The rent: a bigger tag with the same look, its bar between its number and what's missing. */
+.counts .rent {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+.counts .goal {
+  position: relative;
+  display: grid;
+  gap: 0.25em;
+  width: calc(var(--rent-bar) + var(--picture) * 0.66 + 1em);
+  box-sizing: border-box;
+  margin: calc(var(--picture) * 0.16) 0 0 calc(var(--picture) * 0.4);
+  padding: 0.45em 1em 0.5em calc(var(--picture) * 0.66);
+  border: 0;
+  border-radius: var(--history-round);
+  background: var(--history-background);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 14%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.counts .goal .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  line-height: 1.2;
+}
+.counts .goal .name {
+  font-weight: 700;
+}
+.counts .goal .bar {
+  width: 100%;
+}
+.counts .goal .due {
+  font-size: 0.85em;
+  line-height: 1.2;
+}
+/* If it doesn't fit on one line, it breaks between the two, not inside "4 days 16 h". */
+.counts .goal .part {
+  display: inline-block;
+}
 /* The bar: a faint full-length track, filled as far as the need in its band's colour. */
-.needs .bar {
+:is(.needs, .counts) .bar {
   width: var(--bar);
   height: var(--stats-bar-height);
   border-radius: 999px;
   background: rgb(0 0 0 / 10%);
   overflow: hidden;
 }
-.needs .fill {
+:is(.needs, .counts) .fill {
   display: block;
   height: 100%;
   border-radius: 999px;
@@ -564,7 +620,7 @@
   transition: width 0.6s ease;
 }
 /* A bad one rocks gently. */
-.needs .bad .picture {
+:is(.needs, .counts) .bad .picture {
   animation: rock var(--stats-rock) ease-in-out infinite;
 }
 @keyframes rock {
@@ -576,7 +632,7 @@
   }
 }
 /* The card under a need: how he feels about it, its number, and the last game day. */
-.needs .card {
+:is(.needs, .counts) .card {
   position: absolute;
   z-index: 1;
   top: calc(100% + 0.6em);
@@ -590,9 +646,26 @@
   transition: opacity 0.15s ease;
 }
 .needs .gauge:hover + .card,
-.needs .gauge[aria-expanded="true"] + .card {
+.needs .gauge[aria-expanded="true"] + .card,
+.counts .goal:hover + .card,
+.counts .goal[aria-expanded="true"] + .card {
   visibility: visible;
   opacity: 1;
+}
+/* The rent's card is as wide as its tag: what happens if he's short, and how they've done so far. */
+.counts .card {
+  right: 0;
+  left: calc(var(--picture) * 0.4);
+  line-height: 1.35;
+}
+.counts .card p {
+  margin: 0;
+}
+.counts .card .stakes {
+  margin-bottom: 0.4em;
+}
+.counts .card .record {
+  color: var(--history-muted);
 }
 .needs .head {
   display: flex;
@@ -639,7 +712,7 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-/* A change floats down off the number and fades. */
+/* A change floats down off the number, over the rent, and fades. */
 .counts .change {
   position: absolute;
   top: 100%;
@@ -672,10 +745,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .needs .bad .picture {
+  :is(.needs, .counts) .bad .picture {
     animation: none;
   }
-  .needs .fill {
+  :is(.needs, .counts) .fill {
     transition: none;
   }
 }
@@ -741,7 +814,12 @@
   .counts {
     --picture: var(--stats-picture-narrow);
     --bar: var(--stats-bar-narrow);
+    --rent-bar: var(--stats-rent-bar-narrow);
     gap: 0.4em;
+  }
+  /* Under the rent too, which is taller here. */
+  .live-status {
+    top: calc(var(--stats-inset) * 4 + var(--stats-picture) * 2);
   }
   :has(> .history:not([hidden])) > .needs,
   .history:not([hidden]) ~ .behind-scenes {

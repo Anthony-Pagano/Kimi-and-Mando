@@ -103,7 +103,9 @@ describe("getting on and off his seats", () => {
     }
   });
 
-  it("is never inside the couch or the bed at floor height, from any spot to any other", () => {
+  it("is never inside the couch or the bed at floor height, nor within 40 cm of a heap of mess, from any spot to any other", () => {
+    const heaps = VISUALS.apartment.furniture.filter(({ name }) => name.startsWith("mess"));
+    expect(heaps).toHaveLength(8);
     const solid = (["couch", "bed"] as const).map((name) => [name, new Box3().setFromObject(apartment.furniture[name]!)] as const);
     for (const from of names) {
       for (const to of names) {
@@ -115,6 +117,10 @@ describe("getting on and off his seats", () => {
           for (const [name, { min, max }] of solid) {
             const inside = x > min.x && x < max.x && z > min.z && z < max.z;
             if (inside) expect(moves.height, `in the ${name}, from ${from} to ${to}`).toBeGreaterThan(0.1);
+          }
+          for (const { name, at } of heaps) {
+            const gap = Math.hypot(x - at[0], z - at[1]);
+            if (gap < 0.4) expect(gap, `${name}, from ${from} to ${to}`).toBeGreaterThanOrEqual(0.4);
           }
         });
       }

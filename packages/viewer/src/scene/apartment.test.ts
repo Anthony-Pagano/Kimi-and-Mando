@@ -12,7 +12,7 @@ const roomNames = Object.keys(rooms) as Room[];
 /** The box an object fills in the world, from its actual meshes. */
 const boundsOf = (object: Parameters<Box3["setFromObject"]>[0]): Box3 => new Box3().setFromObject(object);
 
-/** The same for a piece of furniture, leaving out what's only there while it's switched on (a laptop on the desk), unless that's all there is (his moving boxes). */
+/** The same for a piece of furniture, leaving out what's only there while it's switched on (a laptop on the desk), unless that's all there is (his moving boxes, a heap of mess). */
 function boundsOfAlways(spec: FurnitureSpec): Box3 {
   const sometimes = new Set((spec.pieces ?? []).filter((each) => each.on === "show" || each.on === "grow").map((each) => each.name));
   const box = new Box3();

@@ -129,6 +129,38 @@ describe("the furniture's reactions", () => {
     expect(shown()).toBe(0);
   });
 
+  it("lay out the mess a heap at a time: exactly those whose level it has reached", () => {
+    const { pieces } = VISUALS.reactions.mess;
+    const shown = (): string[] => pieces.filter((name) => piece(name).visible).map((name) => name.replace(/^mess|\.heap$/g, ""));
+    const heaps = ["Dishes", "Takeout", "Shirt", "Cans", "Towel", "Pizza", "Laundry", "Bag"];
+    [8, 14, 20, 27, 36, 48, 62, 78].forEach((level, index) => {
+      settleOn({ mess: (level - 1) / 100 });
+      expect(shown(), `just under ${level}`).toEqual(heaps.slice(0, index));
+      settleOn({ mess: level / 100 });
+      expect(shown(), `at ${level}`).toEqual(heaps.slice(0, index + 1));
+    });
+    settleOn({ mess: 0.8 });
+    expect(shown()).toEqual(heaps);
+    settleOn({});
+    expect(shown()).toEqual([]);
+  });
+
+  it("grow a heap up from where it lies, and shrink it away again", () => {
+    const heap = piece("messShirt.heap");
+    const { seconds } = VISUALS.apartment.furniture.find(({ name }) => name === "messShirt")!.pieces![0]!.comes!;
+    reactions.show({ mess: 1 });
+    reactions.update(seconds / 2);
+    expect(heap.scale.x).toBeCloseTo(0.5);
+    reactions.update(seconds);
+    expect(heap.scale.x).toBe(1);
+    reactions.show({});
+    reactions.update(seconds / 2);
+    expect(heap.visible).toBe(true);
+    expect(heap.scale.x).toBeCloseTo(0.5);
+    reactions.update(seconds);
+    expect(heap.visible).toBe(false);
+  });
+
   it("lift his blanket and let it sink again with each breath, from as it lies", () => {
     const { seconds } = VISUALS.reactionMotion.breath;
     const blanket = piece("bed.blanket");

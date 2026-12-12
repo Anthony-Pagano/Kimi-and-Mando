@@ -262,6 +262,8 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - He takes things with him: his food from the fridge, the mop from room to room, the controller from the table. Moving out, each box lands on a pile by the front door.
   - The made-up day gives the shower, the fridge meal and the noodles more time, so he's seen doing them after the walk.
   - Known: as he lies back, Kimi crosses in front of his face for a moment on her way to her place above him. On the stools his back is to the audience for about half a second. Walking close by the couch or the coffee table, a foot or thigh can brush it by a few centimetres.
+- Looks, round 4: the room (2026-12-12, waiting for review).
+  - The room remembers: up to eight heaps of mess, by the world's mess number and off every way he walks, and the meals Kimi prepped, in the fridge.
 
 **Next:** a review of Mando's clips and Kimi's looks. Then the actions milestones 2 to 5, in `plans/2026-12-12-viewer-actions-design.md`. Mixamo isn't needed: both characters were made and animated without it.
 

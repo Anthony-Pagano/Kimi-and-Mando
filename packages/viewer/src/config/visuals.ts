@@ -147,12 +147,14 @@ export interface PartGroup {
  * - "show": it's there only while it's on;
  * - "glow": its parts with a `glow` light up; dark while off;
  * - "hinge": it swings to `openAngle` degrees about the upright axis;
- * - "grow": its parts appear one after another, the more it's on.
- * Every piece starts off. `light` is light it throws on what's around it
+ * - "grow": its parts appear one after another, the more it's on;
+ * Every piece starts off. `from` keeps it off until its reaction is on by
+ * at least that much. `light` is light it throws on what's around it
  * while it's on: from `at` (measured like its parts), reaching `reach` metres.
  */
 export interface FurniturePiece extends PartGroup {
   readonly on: "show" | "glow" | "hinge" | "grow";
+  readonly from?: number;
   readonly openAngle?: number;
   /**
    * For one that's there only while it's on: it grows to its full size as it
@@ -273,6 +275,17 @@ const UNDER_BLANKET: readonly ClothBump[] = [
 /** His moving boxes, and the tape round them. */
 const CARDBOARD = { box: "#C9A27A", tape: "#B88F6B" };
 const FRIDGE = { shell: "#BFE0E6", line: "#A9CDD4" };
+/** Kimi's own blue, on things of hers too. */
+const KIMI_BLUE = "#5C7FE8";
+/** The meal she preps: a box of food with her blue lid, on or still beside it. */
+const MEAL_BOX: readonly Part[] = [{ shape: "box", size: [0.3, 0.1, 0.2], round: 0.03, at: [0, 0.05, 0], color: "#FFF6E8" }];
+const MEAL_OPEN: readonly Part[] = [
+  ...MEAL_BOX,
+  { shape: "sphere", radius: 0.07, stretch: [1, 0.6, 1], at: [-0.07, 0.1, 0], color: "#E9A93A" },
+  { shape: "sphere", radius: 0.06, stretch: [1, 0.7, 1], at: [0.05, 0.1, 0.03], color: "#4FA37A" },
+  { shape: "sphere", radius: 0.045, at: [0.08, 0.1, -0.04], color: "#E0603A" },
+];
+const MEAL_SHUT: readonly Part[] = [...MEAL_BOX, { shape: "box", size: [0.32, 0.045, 0.22], round: 0.018, at: [0, 0.115, 0], color: KIMI_BLUE }];
 
 /** Four rounded legs under a table top, `x` and `z` out from the middle. */
 function legs(x: number, z: number, height: number, radius: number, color: string): Part[] {
@@ -289,6 +302,147 @@ function legs(x: number, z: number, height: number, radius: number, color: strin
     color,
   }));
 }
+
+/**
+ * His mess: each heap lies there while `apartment.mess` is at its level or
+ * more. They're off every way he walks (a test checks), so he never goes
+ * round them. The mock day runs from 6 to 24, and the world calls it "messy"
+ * above 50 and "filthy" above 80.
+ */
+interface MessHeap {
+  readonly name: string;
+  /** The mess it shows at, out of 100. */
+  readonly level: number;
+  readonly room: Room;
+  readonly at: FloorPoint;
+  readonly turn?: number;
+  readonly restsOn?: string;
+  /** How high what it lies on is: 0 = the floor. */
+  readonly height?: number;
+  /** Measured from where it lies. */
+  readonly parts: readonly Part[];
+}
+const MESS: readonly MessHeap[] = [
+  {
+    // Dirty plates, a red mug on top, beside the sink.
+    name: "messDishes",
+    level: 8,
+    room: "kitchen",
+    at: [2.24, -1.97],
+    restsOn: "counter",
+    height: 0.7,
+    parts: [
+      { shape: "sphere", radius: 0.15, stretch: [1, 0.16, 1], at: [0, 0.02, 0], color: "#E9DCC4" },
+      { shape: "sphere", radius: 0.14, stretch: [1, 0.16, 1], at: [0.02, 0.06, 0.01], color: "#BFD7EA" },
+      { shape: "sphere", radius: 0.15, stretch: [1, 0.16, 1], at: [-0.02, 0.1, 0], color: "#E9DCC4" },
+      { shape: "cylinder", radius: 0.06, height: 0.12, at: [0, 0.17, 0], turn: [0, 0, 8], color: "#E0603A" },
+      { shape: "capsule", radius: 0.012, length: 0.2, at: [0.12, 0.14, 0.03], turn: [0, 0, 60], color: METAL },
+    ],
+  },
+  {
+    // A takeout box of noodles, open, chopsticks still in it, and the lid of another.
+    name: "messTakeout",
+    level: 14,
+    room: "livingArea",
+    at: [1.72, 1.95],
+    turn: 20,
+    restsOn: "rug",
+    height: 0.03,
+    parts: [
+      { shape: "box", size: [0.24, 0.15, 0.2], at: [0, 0.075, 0], color: "#FFF8EE" },
+      { shape: "box", size: [0.25, 0.05, 0.21], at: [0, 0.075, 0], color: "#E0603A" },
+      { shape: "box", size: [0.24, 0.02, 0.2], round: 0.008, at: [0, 0.23, -0.15], turn: [60, 0, 0], color: "#FFF8EE" },
+      { shape: "sphere", radius: 0.1, stretch: [1, 0.4, 0.8], at: [0, 0.15, 0], color: "#F2C14E" },
+      { shape: "capsule", radius: 0.009, length: 0.26, at: [0.08, 0.24, 0.03], turn: [10, 0, -50], color: WOOD.dark },
+      { shape: "capsule", radius: 0.009, length: 0.26, at: [0.08, 0.23, 0.06], turn: [18, 0, -56], color: WOOD.dark },
+      { shape: "box", size: [0.3, 0.02, 0.16], round: 0.008, at: [0.28, 0.01, 0.12], turn: [0, 25, 0], color: "#FFF6E8" },
+    ],
+  },
+  {
+    // A teal shirt dropped on the floor, his kind: flat, with short sleeves, a flower on it and a fold across it.
+    name: "messShirt",
+    level: 20,
+    room: "bedroom",
+    at: [-4.55, -0.75],
+    turn: 25,
+    parts: [
+      { shape: "box", size: [0.42, 0.07, 0.5], round: 0.03, at: [0, 0.035, 0.05], color: "#3E8E9B" },
+      { shape: "box", size: [0.26, 0.065, 0.2], round: 0.03, at: [0.27, 0.035, -0.07], turn: [0, -35, 0], color: "#3E8E9B" },
+      { shape: "box", size: [0.26, 0.065, 0.2], round: 0.03, at: [-0.27, 0.035, -0.07], turn: [0, 35, 0], color: "#3E8E9B" },
+      { shape: "torus", radius: 0.09, tube: 0.02, at: [0, 0.065, -0.14], turn: [90, 0, 0], color: "#9CCBC4" },
+      { shape: "capsule", radius: 0.05, length: 0.3, at: [0.02, 0.06, 0.2], turn: [0, 15, 90], color: "#3E8E9B" },
+      { shape: "sphere", radius: 0.05, stretch: [1, 0.4, 1], at: [0.1, 0.075, 0.04], color: "#FFE3D3" },
+    ],
+  },
+  {
+    // Three cans by the couch, one knocked over.
+    name: "messCans",
+    level: 27,
+    room: "livingArea",
+    at: [0.4, 3.3],
+    parts: [
+      { shape: "cylinder", radius: 0.06, height: 0.17, at: [0, 0.085, 0], color: "#E0603A" },
+      { shape: "cylinder", radius: 0.06, height: 0.17, at: [0.26, 0.06, 0.08], turn: [0, 35, 90], color: "#4FA37A" },
+      { shape: "cylinder", radius: 0.06, height: 0.17, at: [-0.2, 0.085, 0.12], color: "#F2C14E" },
+    ],
+  },
+  {
+    // A pink towel by the shower, half folded over, with white stripes at its ends.
+    name: "messTowel",
+    level: 36,
+    room: "bathroom",
+    at: [-3.9, 1.4],
+    turn: 15,
+    parts: [
+      { shape: "box", size: [0.6, 0.05, 0.34], round: 0.022, at: [0, 0.025, 0], color: "#F7C6D9" },
+      { shape: "box", size: [0.07, 0.054, 0.344], round: 0.022, at: [0.21, 0.027, 0], color: "#FFF6E8" },
+      { shape: "box", size: [0.34, 0.06, 0.33], round: 0.028, at: [-0.14, 0.075, 0.05], turn: [0, 22, 0], color: "#F3B3CC" },
+      { shape: "box", size: [0.05, 0.064, 0.334], round: 0.026, at: [-0.05, 0.077, 0.015], turn: [0, 22, 0], color: "#FFF6E8" },
+    ],
+  },
+  {
+    // A pizza box, open, the pizza still in it. Left of where Kimi cleans, so its lid never hides her.
+    name: "messPizza",
+    level: 48,
+    room: "livingArea",
+    at: [1.3, 3.6],
+    turn: 15,
+    parts: [
+      { shape: "box", size: [0.46, 0.05, 0.46], round: 0.015, at: [0, 0.025, 0], color: "#D9B98C" },
+      { shape: "box", size: [0.46, 0.04, 0.46], round: 0.012, at: [0, 0.255, -0.33], turn: [65, 0, 0], color: "#D9B98C" },
+      { shape: "cylinder", radius: 0.19, height: 0.02, at: [0, 0.06, 0], color: "#F2C14E" },
+      { shape: "sphere", radius: 0.03, stretch: [1, 0.4, 1], at: [0.06, 0.075, 0.05], color: "#E0603A" },
+      { shape: "sphere", radius: 0.03, stretch: [1, 0.4, 1], at: [-0.07, 0.075, -0.03], color: "#E0603A" },
+    ],
+  },
+  {
+    // Laundry in a heap by the bed: khaki, coral and teal, and a sock.
+    name: "messLaundry",
+    level: 62,
+    room: "bedroom",
+    at: [-5.1, -1.5],
+    parts: [
+      { shape: "sphere", radius: 0.26, stretch: [1.1, 0.6, 0.9], at: [0, 0.15, 0], color: "#D9C7A0" },
+      { shape: "sphere", radius: 0.2, stretch: [1, 0.6, 1], at: [0.2, 0.14, 0.1], color: "#F28C5B" },
+      { shape: "sphere", radius: 0.16, stretch: [1.2, 0.6, 1], at: [-0.12, 0.27, 0.05], color: "#9CCBC4" },
+      { shape: "capsule", radius: 0.05, length: 0.16, at: [0.34, 0.05, 0.24], turn: [0, 50, 90], color: "#FFF8F0" },
+    ],
+  },
+  {
+    // A full rubbish bag, tied with two ears. Pale and squashed: round and dark, it looked like a cartoon bomb.
+    name: "messBag",
+    level: 78,
+    room: "kitchen",
+    at: [5.2, -2.85],
+    parts: [
+      { shape: "sphere", radius: 0.27, stretch: [1, 0.78, 0.95], at: [0, 0.205, 0], color: "#C3BBD0" },
+      { shape: "sphere", radius: 0.16, stretch: [1, 0.7, 1], at: [0.05, 0.375, 0.02], color: "#C3BBD0" },
+      { shape: "cylinder", radius: 0.06, height: 0.03, at: [0.05, 0.465, 0.01], color: "#F28C5B" },
+      { shape: "capsule", radius: 0.035, length: 0.1, at: [-0.03, 0.515, 0], turn: [0, 0, 35], color: "#C3BBD0" },
+      { shape: "capsule", radius: 0.035, length: 0.1, at: [0.12, 0.515, 0], turn: [0, 0, -35], color: "#C3BBD0" },
+    ],
+  },
+];
 
 const FURNITURE: readonly FurnitureSpec[] = [
   // --- Living area -------------------------------------------------------
@@ -481,10 +635,18 @@ const FURNITURE: readonly FurnitureSpec[] = [
           { shape: "box", size: [0.14, 0.26, 0.12], round: 0.03, at: [-0.16, 1.5, 0.05], color: PORCELAIN },
           { shape: "box", size: [0.145, 0.07, 0.125], round: 0.03, at: [-0.16, 1.52, 0.05], color: "#7FB3AE" },
           { shape: "sphere", radius: 0.08, at: [0.12, 1.45, 0.08], color: "#F28C5B" },
-          { shape: "sphere", radius: 0.1, stretch: [1.2, 0.9, 1], at: [-0.1, 1.04, 0.08], color: "#4FA37A" },
-          { shape: "cylinder", radius: 0.06, height: 0.18, at: [0.15, 1.04, 0.08], color: "#E0603A" },
+          // Towards the back, with room in front for a prepped meal.
+          { shape: "sphere", radius: 0.1, stretch: [1.2, 0.9, 1], at: [-0.16, 1.04, -0.11], color: "#4FA37A" },
+          { shape: "cylinder", radius: 0.06, height: 0.18, at: [0.2, 1.04, -0.11], color: "#E0603A" },
           { shape: "box", size: [0.3, 0.12, 0.25], round: 0.04, at: [0.05, 0.58, 0.05], color: "#F2C14E" },
         ],
+        on: "show",
+      },
+      {
+        // A meal Kimi prepped, in her box with the blue lid, at the front of the middle shelf.
+        name: "prepped",
+        pivot: [0, 0.953, 0.13],
+        parts: MEAL_SHUT,
         on: "show",
       },
       {
@@ -720,6 +882,18 @@ const FURNITURE: readonly FurnitureSpec[] = [
       { shape: "box", size: [0.4, 0.4, 0.18], round: 0.06, at: [0, 0.55, 0.28], color: PORCELAIN },
     ],
   },
+  // --- The mess ------------------------------------------------------------------
+  ...MESS.map(
+    ({ name, level, room, at, turn, restsOn, height = 0, parts }): FurnitureSpec => ({
+      name,
+      room,
+      at,
+      ...(turn !== undefined && { turn }),
+      ...(restsOn && { restsOn }),
+      parts: [],
+      pieces: [{ name: "heap", pivot: [0, height, 0], on: "show", from: level / 100, comes: { seconds: 0.3, from: [0, 0, 0], along: [1, 1, 1] }, parts }],
+    }),
+  ),
 ];
 
 /** The particle effects (what each looks like is in `EFFECTS`). */
@@ -1098,9 +1272,11 @@ export const REACTION_NAMES = [
   "laptop",
   "fridgeOpen",
   "fridgeFood",
+  "fridgePrepped",
   "blanket",
   "firstBox",
   "secondBox",
+  "mess",
 ] as const;
 export type ReactionName = (typeof REACTION_NAMES)[number];
 
@@ -1124,10 +1300,12 @@ const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
   laptop: { pieces: ["desk.laptop"] },
   fridgeOpen: { pieces: ["fridge.door", "fridge.inside"] },
   fridgeFood: { pieces: ["fridge.food"] },
+  fridgePrepped: { pieces: ["fridge.prepped"] },
   blanket: { pieces: ["bed.blanket"] },
   // Moving out: one for each trip he has made to the door.
   firstBox: { pieces: ["movingBoxes.first"] },
   secondBox: { pieces: ["movingBoxes.second"] },
+  mess: { pieces: MESS.map(({ name }) => `${name}.heap`) },
 };
 
 // --- Characters -------------------------------------------------------------
@@ -1338,7 +1516,7 @@ const MANDO_MODEL: PartGroup = {
 
 /** Kimi's palette (art-style.md). */
 const KIMI_COLORS = {
-  body: "#5C7FE8",
+  body: KIMI_BLUE,
   belly: "#C9B8F5",
   snout: "#7E9BF0",
   wings: "#8B6BDA",
@@ -2143,16 +2321,6 @@ const WORK_PILE: readonly Part[] = [
   { shape: "sphere", radius: 0.05, stretch: [1, 1, 0.4], at: [0.02, 0.2, 0.245], color: "#F2C14E" },
 ];
 
-/** The meal she preps: a box of food with her blue lid, on or still beside it. */
-const MEAL_BOX: readonly Part[] = [{ shape: "box", size: [0.3, 0.1, 0.2], round: 0.03, at: [0, 0.05, 0], color: "#FFF6E8" }];
-const MEAL_OPEN: readonly Part[] = [
-  ...MEAL_BOX,
-  { shape: "sphere", radius: 0.07, stretch: [1, 0.6, 1], at: [-0.07, 0.1, 0], color: "#E9A93A" },
-  { shape: "sphere", radius: 0.06, stretch: [1, 0.7, 1], at: [0.05, 0.1, 0.03], color: "#4FA37A" },
-  { shape: "sphere", radius: 0.045, at: [0.08, 0.1, -0.04], color: "#E0603A" },
-];
-const MEAL_SHUT: readonly Part[] = [...MEAL_BOX, { shape: "box", size: [0.32, 0.045, 0.22], round: 0.018, at: [0, 0.115, 0], color: KIMI_COLORS.body }];
-
 /** Paper, the blue of what Kimi writes on it, and a faint glow that keeps it bright in the shade (it's small, and has to be found at a glance). */
 const PAPER = { white: "#FFFFFF", whiteGlow: "#57534E", yellow: "#FFD84A", yellowGlow: "#6B5410", blue: KIMI_COLORS.body };
 
@@ -2743,8 +2911,8 @@ const CHARACTERS = {
     gridCell: 0.1,
     /** How far beyond the apartment the walking grid reaches, in metres (enough to step outside). */
     gridMargin: 0.6,
-    /** Furniture he can walk over or through: the rug is flat; the front door swings open; his moving boxes come and go, off his routes. */
-    walkThrough: ["rug", "frontDoor", "movingBoxes"],
+    /** Furniture he can walk over or through: the rug is flat; the front door swings open; his moving boxes come and go, off his routes; the mess is off every way he walks, so it never changes one. */
+    walkThrough: ["rug", "frontDoor", "movingBoxes", ...MESS.map(({ name }) => name)],
     /** Where he goes when he leaves (outside the front door), and comes back from. */
     outside: [6.4, 2.6] as FloorPoint,
   },

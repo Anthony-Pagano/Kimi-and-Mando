@@ -80,9 +80,10 @@ export function createReactions(apartment: Apartment, visuals: Visuals): Reactio
     light.visible = lit > 0;
   }
 
-  function set(piece: Switchable, amount: number): void {
-    piece.wanted = amount;
+  function set(piece: Switchable, reactionAmount: number): void {
     const { spec, object } = piece;
+    const amount = reactionAmount >= (spec.from ?? 0) ? reactionAmount : 0;
+    piece.wanted = amount;
     // One that shrinks away as it goes is hidden once it's gone.
     if (spec.on === "show" || spec.on === "grow") object.visible = amount > 0 || (spec.comes !== undefined && piece.size > 0);
     if (spec.on === "grow") {

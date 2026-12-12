@@ -10,11 +10,11 @@ import { roomNow, type RoomNow } from "./room-now";
 
 const HOUR = 3_600_000;
 const MORNING = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
-// An empty fridge, so what's in it doesn't count as something on.
+// An empty fridge and no mess, so neither counts as something on.
 const START: WorldState = {
   ...MORNING,
   items: { phone: "withMando", controller: "livingArea" },
-  apartment: { ...MORNING.apartment, fridge: { meals: 0, preppedMeals: 0 } },
+  apartment: { mess: 0, fridge: { meals: 0, preppedMeals: 0 } },
 };
 
 interface Ask {
@@ -64,6 +64,13 @@ describe("what the room does for what he's doing", () => {
 
   it("is nothing while he does nothing, or is out", () => {
     for (const now of [ask("livingArea", null), ask("away", "workShift")]) expect(now).toEqual({ reactions: {}, effects: [] });
+  });
+
+  it("is as messy as the world says, whatever he's doing", () => {
+    const messAt = (mess: number, settled = true): number | undefined => ask("livingArea", "watchTv", { settled, change: { apartment: { ...START.apartment, mess } } }).reactions.mess;
+    expect(messAt(0)).toBeUndefined();
+    expect(messAt(24)).toBe(0.24);
+    expect(messAt(80, false)).toBe(0.8);
   });
 
   it("is nothing until he has settled at the spot", () => {
@@ -139,6 +146,13 @@ describe("the fridge", () => {
       (ask("livingArea", null, { change: { apartment: { ...START.apartment, fridge: { meals, preppedMeals: 0 } } } }).reactions.fridgeFood ?? 0) > 0;
     expect(stocked(0)).toBe(false);
     expect(stocked(3)).toBe(true);
+  });
+
+  it("has a prepped meal in it only while there's one left", () => {
+    const prepped = (preppedMeals: number): boolean =>
+      (ask("livingArea", null, { change: { apartment: { ...START.apartment, fridge: { meals: 3, preppedMeals } } } }).reactions.fridgePrepped ?? 0) > 0;
+    expect(prepped(0)).toBe(false);
+    expect(prepped(1)).toBe(true);
   });
 
   it("stays shut for anyone near it who doesn't need it", () => {

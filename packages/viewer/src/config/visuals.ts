@@ -2978,8 +2978,7 @@ const KIMI_SPOTS = {
   beforePlan: { room: "bedroom", at: [-1.48, -2.98], up: 0.8, facing: 85 },
   // Where he sits to film: straight before the camera.
   beforeCamera: { room: "bedroom", at: [-1.97, -2.4], up: 0.88, facing: 90 },
-  // A little way off the coffee table, to creep up on it; and her back to the front of the kitchen counter.
-  creepingUp: { room: "livingArea", at: [1.8, 1.23], up: 0.75, facing: 306 },
+  // Her back to the front of the kitchen counter.
   counterFront: { room: "livingArea", at: [1.45, -1.28], up: 0.2, facing: 0 },
   // A dash away from the front door, where the audience still sees past it.
   nearFrontDoor: { room: "livingArea", at: [4.2, 2.75], up: 0.95, facing: 90 },
@@ -3004,7 +3003,7 @@ export type KimiSpotName = keyof typeof KIMI_SPOTS;
 export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", "guilt", "failures", "scribble", "carry", "putDown", "sneak", "tiptoe", "dive", "poke", "admire", "reach", "dash", "scrub", "hello", "sigh", "snub", "frozen", "innocent", "proudLoop", "hisSpot", "playsHim", "ducks", "waitsForIt",
   // Her gags while she does something useful, or sneaky (`KIMI_HELPING_GAGS`).
   "skatesOnCloth", "findsASock", "ridesPencil", "writesItAgain", "shirtWalks", "foldsItAgain", "sneezesOnIt", "heavyLid", "rolledInThePlan", "stepsBackTooFar",
-  "ideaFlame", "actsItOut", "findsHerself", "dazzled", "tiptoesInTheAir", "flatLikeASpy", "phoneLightsUp", "tucksPhoneIn",
+  "ideaFlame", "actsItOut", "findsHerself", "dazzled", "flatLikeASpy", "phoneLightsUp", "tucksPhoneIn",
   // More of her gags home alone (`KIMI_GAGS`), and a second helping for what she does at home (`KIMI_MORE_GAGS`).
   "listensAtDoor", "straightensPillow", "chasesTail", "heartOnTv",
   "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
@@ -3635,28 +3634,6 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "wingLift", by: -50, shape: "hold", lasts: 0.95, snap: 0.15, after: 2.15 },
       { part: "roll", by: 20, shape: "swing", lasts: 0.8, after: 2.25 },
       { part: "headTilt", by: 34, shape: "swing", lasts: 0.5, times: 3, after: 2.95 },
-    ],
-  },
-  // On tiptoe. In the air. Up, and down, and up, and down, each step higher than the last, wings held up out of the way. One more and she's there. Something creaked! Not a move. And back again, twice as fast, on tiptoe all the same.
-  tiptoesInTheAir: {
-    pose: {},
-    wingSwing: 0.1,
-    sway: 0.1,
-    bob: 0,
-    moves: [
-      { part: "wingLift", by: 50, shape: "hold", lasts: 3.7, snap: 0.2 },
-      { part: "pitch", by: 14, shape: "hold", lasts: 2.2, snap: 0.2 },
-      ...[0.2, 0.75, 1.3].flatMap((after, step): KimiMove[] => [
-        { part: "forward", by: 0.19, shape: "hold", lasts: 3.35 - 0.95 * after, snap: 0.3, after },
-        { part: "up", by: 0.17, shape: "loop", lasts: 0.5, after },
-        { part: "roll", by: step % 2 === 0 ? 20 : -20, shape: "loop", lasts: 0.5, after },
-      ]),
-      { part: "headTurn", by: 65, shape: "hold", lasts: 0.35, snap: 0.08, after: 1.85 },
-      { part: "headTurn", by: -65, shape: "hold", lasts: 0.35, snap: 0.08, after: 2.15 },
-      { part: "stretch", by: -0.25, shape: "hold", lasts: 0.75, snap: 0.06, after: 1.82 },
-      { part: "up", by: 0.12, shape: "loop", lasts: 1.05, times: 5, after: 2.55 },
-      { part: "roll", by: 16, shape: "swing", lasts: 1.05, times: 2, after: 2.55 },
-      { part: "pitch", by: -16, shape: "hold", lasts: 1.2, snap: 0.2, after: 2.5 },
     ],
   },
   // Flat against the counter, like a stamp. A look left. A look right. Clear! She rolls on along it. Flat. Left. Right. Then she sees us. A long moment. And she rolls back the way she came.
@@ -10621,8 +10598,6 @@ const KIMI_HELPING_GAGS: Readonly<Record<string, KimiActionGag>> = {
     },
   },
   // --- Hiding the controller (only while she has yet to take it) ---
-  // She creeps up on it on tiptoe. In the air.
-  tiptoesInTheAir: { during: "hideController", seconds: 3.8, gesture: "tiptoesInTheAir", part: 0, at: "creepingUp" },
   // Flat against the counter like a spy: left, right, and on she rolls.
   flatLikeASpy: { during: "hideController", seconds: 3.9, gesture: "flatLikeASpy", part: 0, at: "counterFront" },
   // --- Hiding his phone (the same: it's back in its place after) ---

@@ -5,7 +5,7 @@
 
 import type { EpochMs, KimiActionName, MandoActionName, Room, WorldState } from "@kimi-mando/shared";
 import { Group, Vector3, type Object3D } from "three";
-import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type PhoneRest, type Pose, type PropHold, type RoomSpec, type Spot, type Visuals } from "../config/visuals";
+import { degrees, type ClipName, type EventPopName, type FloorPoint, type KimiThingName, type MandoGag, type PhoneRest, type Pose, type PropHold, type RoomSpec, type Spot, type Visuals } from "../config/visuals";
 import { createDisplayClock } from "../data/display-clock";
 import type { LogEntry, WorldUpdate } from "../data/feed";
 import type { Apartment } from "../scene/apartment";
@@ -15,6 +15,7 @@ import { createParticles } from "../scene/particles";
 import { createReactions } from "../scene/reactions";
 import { foundIn, popsFor } from "./event-pops";
 import { createGagTurns, type Chance, type GagTurns } from "./gag-turns";
+import { gagClip, gagFace, hisGagsFor } from "./home-gags";
 import { createKimiFlight } from "./kimi-flight";
 import { thingsLeft } from "./kimi-now";
 import { createKimiProps } from "./kimi-props";
@@ -46,7 +47,7 @@ export interface Director {
   readonly moods: Moods;
   /** The cloud he's in while he's out at work: draw it after the home. */
   readonly cloud: Cloud;
-  /** The gag that's on, his in the cloud or hers home alone, or null. */
+  /** The gag that's on, or null: his in the cloud or hers home alone, or a moment inside what one of them is doing at home. */
   readonly gag: GagTurns["on"];
   /** For the studio page: plays only this one from now on, over and over. */
   playGag(name: string): void;
@@ -64,6 +65,8 @@ export interface Director {
   leavesIn(who: "mando" | "kimi"): number;
   /** Someone says a line aloud, now, and it shows for `seconds`: they look at each other meanwhile. Left out: as long as Kimi's attention lasts. `action` is what it was said with, which he answers to: by now she may be at something else. */
   hear(who: "mando" | "kimi", seconds?: number, action?: MandoActionName | KimiActionName): void;
+  /** Whether there are words up to read, a thought or a line: no gag at home takes the eye off them. */
+  wordsUp(up: boolean): void;
   /** Takes in a world update: sets where each of them is heading. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
@@ -193,9 +196,11 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     wasOut = !moves.visible;
   }
 
-  /** Whether he has his head turned to her: as he comes in and she's waiting (the one time he does it walking), while a line is being said, all the time he talks to her, and once he has caught her. */
+  /** Whether he has his head turned to her (never during a gag of his own, whose clip moves his head): as he comes in and she's waiting (the one time he does it walking), while a line is being said, all the time he talks to her, and once he has caught her. */
   const looksAtHer = (): boolean =>
-    found
+    hisGag() !== null
+      ? false
+      : found
       ? found.caughtKimi && elapsed >= found.since + visuals.found.looksAtHer
       : elapsed < greetsUntil || (freeToLook() && (elapsed < attentionUntil || talkingToHer()));
 
@@ -255,9 +260,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     reaction = moves.pose === "sit" ? clip : null;
   }
 
-  /** How long what he's doing takes in real seconds, as fast as game time runs, and how much of that is gone. Null if he's doing nothing, or time stands still. */
-  function realSeconds(): { readonly total: number; readonly gone: number } | null {
-    const activity = world?.mando.activity;
+  /** How long what he (or she) is doing takes in real seconds, as fast as game time runs, and how much of that is gone. Null if it's nothing, or time stands still. */
+  function realSeconds(who: "mando" | "kimi" = "mando"): { readonly total: number; readonly gone: number } | null {
+    const activity = world?.[who].activity;
     if (!activity || clock.pace === 0) return null;
     const perSecond = clock.pace * 1000;
     return { total: (activity.endsAt - activity.startedAt) / perSecond, gone: (clock.now(elapsed * 1000)! - activity.startedAt) / perSecond };
@@ -317,7 +322,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     gaze.takeOff();
     mandoAnimator.update(seconds);
     gaze.putOn(seconds, looksAtHer() ? kimi.pieces.head!.getWorldPosition(herHead) : null);
-    held.update(seconds, mandoAnimator);
+    // What's on his phone's screen goes by the action's own clip: during a gag it waits at its start.
+    held.update(seconds, hisGag() ? undefined : mandoAnimator);
   }
 
   /** Whether he's walking, or turning on the spot before or after it. */
@@ -358,9 +364,14 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const atIt = doing === "there" || (moves.settlingIn && pose === "sit");
     // Turning on the spot he steps round, unless his arms are full: then he shuffles round with them.
     const stepClip = doing === "turning" && walkClip === "walk" ? "turnStep" : walkClip;
-    mandoAnimator.play(clipFor(atIt ? (reaction ?? look.clip) : doing === "waiting" ? look.viaClip : null, pose, onFoot(), stepClip, visuals));
+    const gag = hisGag();
+    const own = gag ? gagClip(gag, pose) : (reaction ?? look.clip);
+    mandoAnimator.play(clipFor(atIt ? own : doing === "waiting" ? look.viaClip : null, pose, onFoot(), stepClip, visuals));
     const holds = newsOnPhone ? look.holds.map((hold) => (hold.hand === newsOnPhone!.hand ? newsOnPhone! : hold)) : look.holds;
-    held.show(atIt && found ? [found.hold] : atIt ? holds : laden ? look.fromStop : look.walkHolds);
+    // For a gag, and after it, things are in his claws at once: there's no time for them to grow.
+    const swaps = gag !== gagShown;
+    gagShown = gag;
+    held.show(atIt && found ? [found.hold] : atIt ? (gag?.holds ?? holds) : laden ? look.fromStop : look.walkHolds, swaps);
     // Things change place once he's there: on his way to lie down the phone
     // is still in his claws, and on his way to play the controller still on
     // the table.
@@ -393,7 +404,51 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   }
 
   // --- The cloud, and whose turn it is for a gag ----------------------------------
-  const turns = createGagTurns({ ...visuals.gags, gags: Object.assign({}, visuals.gags.kimi, ...Object.values(visuals.cloud.scenes).map((scene) => scene.gags)) }, random);
+  const { mandoHome, kimiHome, kimi: kimiAlone, atHome, startsWithin } = visuals.gags;
+  const turns = createGagTurns({ ...visuals.gags, gags: Object.assign({}, kimiAlone, mandoHome, kimiHome, ...Object.values(visuals.cloud.scenes).map((scene) => scene.gags)) }, random);
+  const hisClips = new Set(mando.clips.map(({ name }) => name));
+  /** The gag he was last seen at, to notice it beginning and ending. */
+  let gagShown: MandoGag | null = null;
+  /** Whether there are words up to read. */
+  let reading = false;
+  /** How many times the shown time has leapt: what they were at before one is over. */
+  let leaps = 0;
+
+  /** What he's at, as far as a gag inside it goes: the action, the place and the part of it. */
+  const hisDoing = (): string => `${actionNow()} ${now?.target} ${now?.clip} ${leaps}`;
+
+  /** The gag he's having at home, or null. One that began in something else is over at once, whatever the turns still say. */
+  const hisGag = (): MandoGag | null => (turns.on?.who === "mando" && settled() && turns.on.doing === hisDoing() ? (mandoHome[turns.on.name] ?? null) : null);
+
+  /** Nobody has a gag at home now: there are words to read, or he's taking something in (or on his way to). */
+  const noGagsNow = (): boolean => reading || kept !== null || elapsed < watchingUntil;
+
+  /** The real seconds until he's (or she's) this share of the way through the action, or null for one too short to have a gag in. */
+  function secondsUntil(share: number, who: "mando" | "kimi"): number | null {
+    const time = realSeconds(who);
+    if (time === null) return Infinity;
+    return time.total < atHome.shortest ? null : time.total * share - time.gone;
+  }
+
+  /** The gags he could have inside what he's doing at home: only in his place for it, and only as its clip starts over. */
+  function hisChance(): Chance | null {
+    const action = world?.mando.activity?.action;
+    if (!action || now === null || now.target === "away" || !settled() || moves.stopAhead || actionNow() !== lastAction || noGagsNow()) return null;
+    const seconds = secondsUntil(now.until, "mando");
+    if (seconds === null) return null;
+    const { playing, blending } = mandoAnimator;
+    const startsOver = playing === clipFor(now.clip, moves.pose, false, "walk", visuals) && !blending && mandoAnimator.seconds < startsWithin;
+    return { gags: hisGagsFor({ action, look: now, items: world!.items, clips: hisClips }, visuals), seconds, mayStart: startsOver, ready: true, doing: hisDoing() };
+  }
+
+  /** The gags she could have inside her action. He has to be in his place too: on the move, he'd walk through it. */
+  function herChance(): Chance | null {
+    const { work } = flight;
+    if (!work || (moves.visible && !settled()) || noGagsNow()) return null;
+    const seconds = secondsUntil(work.until, "kimi");
+    return seconds === null ? null : { gags: work.gags, seconds, mayStart: work.mayStart, ready: work.inPlace, doing: `${work.doing} ${actionNow()} ${leaps}` };
+  }
+
   /** Seconds since he went out of the door. A page opened with him out: he's been gone a while. */
   let outFor = Infinity;
 
@@ -413,10 +468,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const wanted = inCloud();
     const back = secondsTillBack();
     // Out there nobody is talking to him, so he finishes his through a line. Hers only stops for a line of her own.
-    const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back - visuals.cloud.goesBefore, mayStart: cloud.atStart, ready: true, throughLines: true } : null;
+    const his: Chance | null = wanted !== null && cloud.there ? { gags: cloud.gags, seconds: back - visuals.cloud.goesBefore, mayStart: cloud.atStart, ready: true, throughLines: true } : hisChance();
     const fits = Object.keys(visuals.gags.kimi).filter((name) => !visuals.gags.kimi[name]!.needsCloud || his !== null);
-    const hers: Chance | null = flight.alone ? { gags: fits, seconds: back - config.kimi.door.waitsFor, mayStart: true, ready: flight.atGag === turns.on?.name, throughLines: speaker !== "kimi" } : null;
-    turns.update(seconds, { speaking: elapsed < attentionUntil, mando: his, kimi: hers });
+    const hers: Chance | null = flight.alone ? { gags: fits, seconds: back - config.kimi.door.waitsFor, mayStart: true, ready: flight.atGag === turns.on?.name, throughLines: speaker !== "kimi" } : herChance();
+    turns.update(seconds, { speaking: elapsed < attentionUntil, atHome: world!.mando.location !== "away", mando: his, kimi: hers });
     cloud.update(seconds, { wanted, atOnce, gag: turns.on?.who === "mando" ? turns.on.name : null, time: clock.now(elapsed * 1000) });
   }
 
@@ -446,9 +501,10 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     showFace();
   }
 
-  /** The face for his mood, unless he's lying there asleep. */
+  /** The face for his mood, unless he's lying there asleep, or a gag has one of its own. */
   function showFace(): void {
-    face.show(settled() && now?.asleep ? "asleep" : moods.mando);
+    const gag = hisGag();
+    face.show((gag && gagFace(gag, turns.on!.seconds)) ?? (settled() && now?.asleep ? "asleep" : moods.mando));
   }
 
   // --- Kimi ----------------------------------------------------------------
@@ -553,6 +609,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       attentionUntil = elapsed + seconds;
       if (who === "kimi" && action && freeToLook()) gaze.answer(config.mando.gaze.answers[action as KimiActionName] ?? []);
     },
+    wordsUp(up) {
+      reading = up;
+    },
     apply(update) {
       const { state, log } = update;
       feel(nextMoods(moods, log));
@@ -570,7 +629,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       if (wanted && left.includes(wanted) && !things.includes(wanted)) pickingUp = wanted;
       left = things;
       world = state;
+      const before = clock.now(elapsed * 1000);
       clock.receive(update, elapsed * 1000);
+      if (before !== null && Math.abs(clock.now(elapsed * 1000)! - before) > atHome.leap * 1000 * clock.pace) leaps += 1;
       // A new spot, or the same place with a new action (he starts talking to Kimi from the couch).
       refresh();
       moveMando(0);

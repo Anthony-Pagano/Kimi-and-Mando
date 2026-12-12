@@ -34,6 +34,8 @@ export interface BubbleStage extends Readonly<Record<Who, BubbleTarget>> {
   leavesIn(who: Who): number;
   /** Told when a line said aloud shows, for how long, and the action it was said with (whoever said it may have gone on to the next): that's when the other one hears it. */
   hear(who: Who, seconds: number, action: MandoActionName | KimiActionName): void;
+  /** Told all the time whether there are any words up to read, a thought or a line. */
+  wordsUp(up: boolean): void;
 }
 
 export interface Bubbles {
@@ -252,6 +254,11 @@ export function createBubbles(
     if (!puff.hidden) puff.style.opacity = String(Math.min(1, (bubbles.closesAt - now) / fade));
   }
 
+  /** Lets the stage know whether there's something to read (over someone who's in sight). */
+  function tellWords(): void {
+    stage.wordsUp(Object.values(all).some(({ target, thought, speech }) => target.root.visible && !(thought.hidden && speech.hidden)));
+  }
+
   return {
     group,
     show(update) {
@@ -262,6 +269,7 @@ export function createBubbles(
         const mind = latest[who];
         if (mind) take(all[who], { mind, update, came: now });
       }
+      tellWords();
     },
     tick(seconds) {
       now += seconds;
@@ -279,6 +287,7 @@ export function createBubbles(
         headPiece.getWorldPosition(anchor.position);
         anchor.position.y += bubbles.above;
       }
+      tellWords();
     },
     fit(camera, window) {
       const { margin, headHalf } = visuals.bubbles;

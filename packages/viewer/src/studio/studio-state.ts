@@ -12,7 +12,9 @@ import {
   type Room,
   type WorldState,
 } from "@kimi-mando/shared";
-import { EVENT_POP_NAMES, VISUALS, type EventPopName } from "../config/visuals";
+import { CLIP_NAMES, EVENT_POP_NAMES, VISUALS, type EventPopName, type Visuals } from "../config/visuals";
+import { hisGagsFor } from "../characters/home-gags";
+import { mandoNow, type Target } from "../characters/look-now";
 import type { LogEntry } from "../data/feed";
 import { clockMinutes, MINUTE_MS, mockStartState, type ClockTime } from "../data/mock-script";
 
@@ -31,6 +33,56 @@ function roomFor(action: MandoActionName | null): MandoLocation {
   const { where } = VISUALS.characters.mando.looks[action];
   if (typeof where === "object" && "spots" in where) return (Object.keys(where.spots)[0] as Room | undefined) ?? "livingArea";
   return "livingArea";
+}
+
+/** How far through his action to look for a moment when a gag fits: half way first, as without one. */
+const SHARES = [0.5, 0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
+
+/**
+ * The address with what its gag needs filled in, where it doesn't say so
+ * itself: the action it's in, and a room and a moment where it fits. For one
+ * of hers, the middle of the part of her action it's for.
+ */
+export function withGagsAction(asked: URLSearchParams, visuals: Visuals = VISUALS): URLSearchParams {
+  const address = new URLSearchParams(asked);
+  const fill = (name: string, value: string): void => {
+    if (!address.has(name)) address.set(name, value);
+  };
+  const name = address.get("gag");
+  if (name === null) return address;
+  const { mandoHome, kimiHome } = visuals.gags;
+  const hers = kimiHome[name];
+  if (hers) {
+    const { stages } = visuals.characters.kimi.looks[hers.during];
+    const part = hers.part ?? 0;
+    fill("kimi", hers.during);
+    fill("kimiAt", String((stages[part]!.from + (stages[part + 1]?.from ?? 1)) / 2));
+    return address;
+  }
+  const his = mandoHome[name];
+  if (!his) {
+    // In the cloud, or hers home alone: those are for while he's at work.
+    fill("mando", "workShift");
+    return address;
+  }
+  fill("mando", his.during);
+  const rooms = address.has("room") ? [address.get("room")!] : [roomFor(his.during), ...Object.keys(visuals.apartment.rooms)];
+  const shares = address.has("at") ? [Number(address.get("at"))] : SHARES;
+  for (const seated of address.has("seated") ? [true] : [false, true]) {
+    for (const room of rooms) {
+      for (const at of shares) {
+        const { mando, items, time } = studioState(new URLSearchParams({ ...Object.fromEntries(address), room, at: String(at) }));
+        const from: Target | null = seated ? visuals.characters.roomSpots[room as Room].phone : null;
+        const look = mandoNow(mando, items, time, from, visuals);
+        if (!hisGagsFor({ action: mando.activity!.action, look, items, clips: new Set(CLIP_NAMES) }, visuals).includes(name)) continue;
+        fill("room", room);
+        fill("at", String(at));
+        if (seated) fill("seated", "");
+        return address;
+      }
+    }
+  }
+  throw new Error(`The gag "${name}" never fits ${his.during}: check its clip's pose, and its \`within\`, \`spots\` and \`holds\``);
 }
 
 /** What each of them thinks and says, if the address asks for words: a turn each, said aloud. */
@@ -60,8 +112,7 @@ export function studioPop(address: URLSearchParams): LogEntry[] {
 }
 
 export function studioState(address: URLSearchParams): WorldState {
-  // A gag is for while he's at work, unless the address says otherwise.
-  const mandoAction = actionNamed(address.get("mando") ?? (address.has("gag") ? "workShift" : null), MANDO_ACTIONS);
+  const mandoAction = actionNamed(address.get("mando"), MANDO_ACTIONS);
   const kimiAction = actionNamed<KimiActionName>(address.get("kimi"), KIMI_ACTIONS);
   const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
   // Noon unless told otherwise, so a look is judged in plain daylight.

@@ -3827,12 +3827,20 @@ const KIMI_GAGS: Readonly<Record<string, KimiGag>> = {
 export interface MandoGag {
   /** What he has to be doing for it. */
   readonly during: MandoActionName;
+  /** Only at these places of his. Left out: wherever he does it. */
+  readonly spots?: readonly SpotName[];
+  /** Only while the action has him play this clip, if it looks different at different times (the call for his takeout: not yet the food). Left out: all through it. */
+  readonly within?: ClipName;
   /** Real seconds it lasts: 2 to 5, or a little more if the joke needs it. */
   readonly seconds: number;
   /** What he plays, once through. It starts and ends in the first pose of the action's own clip. */
   readonly clip: ClipName;
+  /** What he plays instead if he's seated. */
+  readonly seatedClip?: ClipName;
   /** His face during it, if it isn't the one he had. */
   readonly face?: MandoFaceName;
+  /** The same for one that changes: which face he has from when on. Before the first he has the one he had. */
+  readonly faces?: readonly { readonly at: number; readonly face: MandoFaceName }[];
   /** What he holds during it, if it isn't what the action has him hold. An empty list: nothing. */
   readonly holds?: readonly PropHold[];
 }
@@ -3893,7 +3901,18 @@ const GAGS = {
   gap: { mando: [9, 18], kimi: [20, 40] } as const,
   between: 2,
   getsThere: 7,
-  /** One of his starts in the first moments of his plain toss, with the dough in his claws. */
+  /** One only starts with at least this much time to spare after it. */
+  spare: 0.5,
+  /** With him at home the two of them share one gap, counted from the end of a gag: whoever has waited longest is next. `first` is how long one of them has to be at something before a gag in it. */
+  atHome: {
+    first: [6, 12] as const,
+    gap: [20, 40] as const,
+    /** An action over sooner than this, in real seconds, has none: that's fast-forward. */
+    shortest: 30,
+    /** The shown time leaping by more than this many real seconds' worth breaks one off. */
+    leap: 5,
+  },
+  /** One of his starts in the first moments of his plain toss, with the dough in his claws; at home, of the action's own clip. */
   startsWithin: 0.15,
 };
 
@@ -4470,6 +4489,8 @@ export const VISUALS = {
     minDistance: 0.6,
     /** The length of a frame when a still is moved on, in seconds. */
     stepSeconds: 1 / 30,
+    /** How many seconds a still goes on looking for the gag it's asked for. */
+    gagWait: 60,
   },
 
   orbit: {

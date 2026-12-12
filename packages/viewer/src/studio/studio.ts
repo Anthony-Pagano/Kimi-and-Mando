@@ -10,8 +10,10 @@
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
 //   help=note,plan,contentIdea,cameraSetUp,workStuffLaidOut
 //   think=…&say=…    his bubbles, kimiThink=…&kimiSay=… hers
-//   gag=spinningDough  one gag, over and over: his in the cloud while he's at work, or
-//                    hers home alone. A wrong name lists them all
+//   gag=spinningDough  one gag, over and over, with a little of the action between: the
+//                    page puts him or her into the action (the room, the moment) it's
+//                    for. A wrong name lists them all
+//   seated           with mando=talkToKimi: he talks from the couch
 //   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost):
 //                    each time the action ends, or with still, on `studio.pop()`
 //   found=phone      the same for what he finds (or controller; with caught, he
@@ -44,16 +46,21 @@ import { warmUp } from "../scene/warm-up";
 import { createBubbles } from "../ui/bubbles";
 import { applyTheme } from "../ui/theme";
 import "../ui/ui.css";
-import { studioLog, studioPop, studioState } from "./studio-state";
+import { studioLog, studioPop, studioState, withGagsAction } from "./studio-state";
 
 declare global {
   interface Window {
-    /** For the screenshot script: moves everything on by game-free real seconds, then draws; and lets his phone burst out with the `pop` asked for. */
-    studio?: { advance(seconds: number): void; pop(): void; view(cam: readonly number[], look: readonly number[]): void };
+    /**
+     * For the screenshot script: moves everything on by game-free real seconds,
+     * then draws; the same until the gag asked for has been on for `into`
+     * seconds (false: it never came); and lets his phone burst out with the
+     * `pop` asked for.
+     */
+    studio?: { advance(seconds: number): void; toGag(into?: number): boolean; pop(): void; view(cam: readonly number[], look: readonly number[]): void };
   }
 }
 
-const address = new URLSearchParams(location.search);
+const address = withGagsAction(new URLSearchParams(location.search));
 const still = address.has("still");
 const signOn = address.has("sign");
 
@@ -121,6 +128,16 @@ function advance(seconds: number): void {
   for (let done = 0; done < seconds; done += step) tick(step);
   draw();
 }
+function toGag(into = 0): boolean {
+  const { stepSeconds: step, gagWait } = VISUALS.studio;
+  let waited = 0;
+  while (!(director.gag && director.gag.seconds >= into) && waited < gagWait) {
+    tick(step);
+    waited += step;
+  }
+  draw();
+  return waited < gagWait;
+}
 function view(cam: readonly number[], look: readonly number[]): void {
   stage.camera.position.set(cam[0]!, cam[1]!, cam[2]!);
   // The orbit controls keep their own copy of the point the camera looks at.
@@ -130,6 +147,12 @@ function view(cam: readonly number[], look: readonly number[]): void {
 const numbers = (name: string): number[] | null => address.get(name)?.split(",").map(Number) ?? null;
 view(numbers("cam") ?? stage.camera.position.toArray(), numbers("look") ?? orbit.target.toArray());
 
+// On the couch already as he starts talking.
+if (address.has("seated")) {
+  const before = new URLSearchParams(address);
+  before.set("mando", "watchTv");
+  director.apply({ state: studioState(before), log: [] });
+}
 if (still) {
   const log = studioLog(address);
   const over = Number(address.get("over") ?? 0);
@@ -138,15 +161,17 @@ if (still) {
   bubbles.show(update);
   if (signOn) signWorld = update.state;
   const pop = (): void => director.apply({ state: studioState(address), log: studioPop(address) });
-  window.studio = { advance, pop, view };
+  window.studio = { advance, toGag, pop, view };
 } else {
   // From its start to its end over a few seconds, then again.
   const { actionMinutes, actionSeconds } = VISUALS.studio;
   // For a gag time stands still, or he'd be back from work before it's over.
   const pace = gag === null ? (actionMinutes * MINUTE_MS) / (actionSeconds * 1000) : 0;
   const fromStart = new URLSearchParams(address);
-  fromStart.set("at", "0");
-  fromStart.set("kimiAt", "0");
+  if (gag === null) {
+    fromStart.set("at", "0");
+    fromStart.set("kimiAt", "0");
+  }
   const log = studioLog(address);
   const play = (): void => {
     // As the action ends and starts again, its news comes in (the page's first start has none).

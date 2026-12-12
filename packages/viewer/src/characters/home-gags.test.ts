@@ -1,0 +1,292 @@
+// The gags at home, as moments inside what he and she are doing. Played
+// through the director on the real apartment, with made-up gags put in the
+// config, so this holds whichever ones the real tables have.
+
+import type { KimiActionName, MandoActionName, MandoLocation, WorldState } from "@kimi-mando/shared";
+import { describe, expect, it } from "vitest";
+import { MANDO_FACE_NAMES, VISUALS, faceName, type KimiActionGag, type MandoGag, type MandoFaceName, type Visuals } from "../config/visuals";
+import type { LogEntry } from "../data/feed";
+import { mockStartState } from "../data/mock-script";
+import { createApartment } from "../scene/apartment";
+import { createDirector, type Director } from "./director";
+
+const FRAME = 1 / 30;
+const HOUR = 3_600_000;
+const morning = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
+const { time } = morning;
+const apartment = createApartment(VISUALS);
+const { atHome } = VISUALS.gags;
+
+/** The real config, but with only these gags at home. */
+const withGags = (mandoHome: Record<string, MandoGag>, kimiHome: Record<string, KimiActionGag> = {}): Visuals => ({ ...VISUALS, gags: { ...VISUALS.gags, mandoHome, kimiHome } });
+const CHEERS: MandoGag = { during: "watchTv", seconds: 1.6, clip: "cheer", face: "excited" };
+const SLUMPS: MandoGag = { during: "watchTv", seconds: 3, clip: "slump", holds: [{ prop: "fork", hand: "right" }] };
+const NODS: KimiActionGag = { during: "wait", seconds: 2, gesture: "proudLoop" };
+const POKES: KimiActionGag = { during: "wait", seconds: 2.5, gesture: "poke", holds: "pencil" };
+
+interface Doing {
+  /** How many real seconds each action lasts, and how many of them are gone. */
+  readonly seconds?: number;
+  readonly gone?: number;
+  readonly kimi?: KimiActionName | null;
+  readonly items?: Partial<WorldState["items"]>;
+  /** Another start, so another go at the same action. */
+  readonly again?: number;
+}
+function world(location: MandoLocation, action: MandoActionName | null, { seconds = 3600, gone = 60, kimi = null, items = {}, again = 0 }: Doing = {}) {
+  const pace = HOUR / (seconds * 1000);
+  const startedAt = time - gone * 1000 * pace + again;
+  const times = { startedAt, endsAt: startedAt + HOUR };
+  const state: WorldState = {
+    ...morning,
+    items: { phone: "withMando", controller: "livingArea", ...items },
+    mando: { ...morning.mando, location, activity: action && { action, ...times } },
+    kimi: { ...morning.kimi, activity: kimi && { action: kimi, ...times, words: "" } },
+  };
+  return { state, log: [] as LogEntry[], pace, until: startedAt + HOUR };
+}
+function dice(): () => number {
+  let seed = 7;
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+}
+function opened(visuals: Visuals, update: ReturnType<typeof world>): Director {
+  const director = createDirector(apartment, visuals, { random: dice() });
+  director.apply(update);
+  return director;
+}
+/** Plays `seconds`, and lists each gag with when it began and ended. */
+function play(director: Director, seconds: number, each?: (t: number) => void) {
+  const played: { name: string; who: string; from: number; to: number }[] = [];
+  for (let t = 0; t < seconds; t += FRAME) {
+    const before = director.gag?.name;
+    each?.(t);
+    director.tick(FRAME);
+    const now = director.gag;
+    if (before !== undefined && now?.name !== before) played.at(-1)!.to = t;
+    if (now && now.name !== before) played.push({ name: now.name, who: now.who, from: t, to: Infinity });
+  }
+  return played;
+}
+/** Plays until this gag has been on for `into` seconds. */
+function until(director: Director, name: string, into = 0.8): void {
+  for (let t = 0; t < 300 && !(director.gag?.name === name && director.gag.seconds >= into); t += FRAME) director.tick(FRAME);
+  expect(director.gag?.name).toBe(name);
+}
+const held = (director: Director): string[] => {
+  const seen: string[] = [];
+  director.mando.root.traverse((each) => {
+    if (each.name.startsWith("prop:") && each.visible) seen.push(`${each.name.slice(5)} ${each.scale.x.toFixed(2)}`);
+  });
+  return seen;
+};
+const faceOf = (director: Director): MandoFaceName | undefined => MANDO_FACE_NAMES.find((name) => director.mando.pieces[faceName(name)]!.visible);
+const TV = world("livingArea", "watchTv", { kimi: "wait" });
+
+describe("gags at home", () => {
+  it("has none when the tables are empty", () => {
+    expect(play(opened(withGags({}), TV), 120)).toEqual([]);
+  }, 60_000);
+
+  it("gives them one at a time, 20 to 40 seconds apart, his and hers, never the same twice in a row", () => {
+    const all = play(opened(withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS, pokes: POKES }), TV), 600);
+    expect(new Set(all.map(({ name }) => name))).toEqual(new Set(["cheers", "slumps", "nods", "pokes"]));
+    const { waits } = { waits: VISUALS.gags.getsThere };
+    all.slice(1).forEach(({ from }, index) => {
+      expect(from - all[index]!.to).toBeGreaterThanOrEqual(atHome.gap[0] - 0.1);
+      expect(from - all[index]!.to).toBeLessThanOrEqual(atHome.gap[1] + waits + 1.5);
+    });
+    for (const who of ["mando", "kimi"]) {
+      const names = all.filter((each) => each.who === who).map(({ name }) => name);
+      expect(names.length, who).toBeGreaterThan(5);
+      names.slice(1).forEach((name, index) => expect(name).not.toBe(names[index]));
+    }
+  }, 60_000);
+
+  it("plays his clip from the moment the action's own starts over, with its face and things, and then he carries on", () => {
+    const director = opened(withGags({ slumps: { ...SLUMPS, faces: [{ at: 1, face: "guilty" }] } }), TV);
+    let last = director.mandoClip;
+    const clips = [last];
+    const face = faceOf(director);
+    until(director, "slumps", 0);
+    expect(held(director)).toEqual([]);
+    for (let t = 0; t < 6; t += FRAME) {
+      director.tick(FRAME);
+      if (director.mandoClip !== last) clips.push((last = director.mandoClip));
+      const on = director.gag;
+      // It shows a frame after it's picked, and goes a frame after it's over.
+      if (on && on.seconds > 0) {
+        expect(director.mandoClip).toBe("slump");
+        expect(held(director)).toEqual(["fork 1.00"]);
+        expect(faceOf(director)).toBe(on.seconds > 1.1 ? "guilty" : on.seconds < 1 ? face : faceOf(director));
+      }
+    }
+    expect(clips).toEqual(["watch", "slump", "watch"]);
+    expect(held(director)).toEqual([]);
+    expect(faceOf(director)).toBe(face);
+  }, 60_000);
+
+  it("breaks off at once when either of them gets something else to do, or the same thing anew", () => {
+    const nexts = {
+      "his action": world("livingArea", "gamingMarathon", { kimi: "wait" }),
+      "he goes somewhere": world("bedroom", "sleep", { kimi: "wait" }),
+      "he goes out": world("away", "workShift", { kimi: "wait" }),
+      "the same again": world("livingArea", "watchTv", { kimi: "wait", again: 60_000 }),
+    };
+    const visuals = withGags({ slumps: SLUMPS }, { pokes: POKES });
+    for (const [what, next] of Object.entries(nexts)) {
+      for (const name of ["slumps", "pokes"]) {
+        const director = opened(visuals, TV);
+        until(director, name);
+        director.apply(next);
+        // Nothing of it is left to see, even before the next frame.
+        expect(director.mandoClip, what).not.toBe("slump");
+        expect(held(director).some((each) => each.startsWith("fork")), what).toBe(false);
+        if (name === "slumps" || what === "he goes out") expect(director.group.getObjectByName("pencil")!.visible, what).toBe(false);
+        director.tick(FRAME);
+        director.tick(FRAME);
+        expect(director.gag, `${name}: ${what}`).toBeNull();
+        expect(director.group.getObjectByName("pencil")!.visible, what).toBe(false);
+      }
+    }
+    // Her own action.
+    const director = opened(visuals, TV);
+    until(director, "pokes");
+    expect(director.group.getObjectByName("pencil")!.visible).toBe(true);
+    director.apply(world("livingArea", "watchTv", { kimi: "talkToMando" }));
+    expect(director.group.getObjectByName("pencil")!.visible).toBe(false);
+    director.tick(FRAME);
+    expect(director.gag).toBeNull();
+  }, 60_000);
+
+  it("has none while there are words up, aloud or only thought, and breaks off for them", () => {
+    const visuals = withGags({ slumps: SLUMPS }, { pokes: POKES });
+    for (const name of ["slumps", "pokes"]) {
+      for (const what of ["a line", "a thought"]) {
+        const director = opened(visuals, TV);
+        until(director, name);
+        if (what === "a line") director.hear("mando", 30);
+        else director.wordsUp(true);
+        director.tick(FRAME);
+        director.tick(FRAME);
+        expect(director.gag, what).toBeNull();
+        expect(director.mandoClip).toBe("watch");
+        expect(play(director, 29)).toEqual([]);
+        director.wordsUp(false);
+        expect(play(director, 90).length, what).toBeGreaterThan(0);
+      }
+    }
+  }, 60_000);
+
+  it("breaks off when the time leaps, and for news he takes in", () => {
+    const visuals = withGags({ slumps: SLUMPS });
+    const director = opened(visuals, TV);
+    until(director, "slumps");
+    director.apply({ ...TV, state: { ...TV.state, time: time + HOUR / 2 } });
+    expect(director.mandoClip).toBe("watch");
+    director.tick(FRAME);
+    expect(director.gag).toBeNull();
+    // An update that only says what time it is, as they all do, changes nothing.
+    const other = opened(visuals, TV);
+    until(other, "slumps");
+    other.apply({ ...TV, state: { ...TV.state, time: other.time! + 500 } });
+    other.tick(FRAME);
+    expect(other.gag?.name).toBe("slumps");
+  }, 60_000);
+
+  it("has none in fast-forward, nor one there isn't the time to finish", () => {
+    const visuals = withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS });
+    expect(play(opened(visuals, world("livingArea", "watchTv", { seconds: atHome.shortest - 1, gone: 0, kimi: "wait" })), 28)).toEqual([]);
+    // Two seconds are enough for the short one only, and it's only had if he has settled in first.
+    const late = opened(visuals, world("livingArea", "watchTv", { seconds: 100, gone: 97.4, kimi: "wait" }));
+    expect(play(late, 2.5)).toEqual([]);
+    // Fast-forward begins in the middle of one.
+    const director = opened(visuals, TV);
+    until(director, "slumps");
+    director.apply({ ...TV, state: { ...TV.state, time: director.time! }, pace: HOUR / 5000 });
+    director.tick(FRAME);
+    expect(director.gag).toBeNull();
+  }, 60_000);
+
+  it("has him in his place for it: none on his way, nor on hers", () => {
+    const director = opened(withGags({ cheers: CHEERS }, { nods: NODS }), world("bedroom", "sleep", { kimi: "wait" }));
+    play(director, 1);
+    director.apply(TV);
+    let settledAt = Infinity;
+    const [first] = play(director, 60, (t) => {
+      if (settledAt === Infinity && director.mandoClip === "watch") settledAt = t;
+    });
+    expect(settledAt).toBeGreaterThan(1);
+    expect(first!.from).toBeGreaterThan(settledAt + atHome.first[0] - 1);
+  }, 60_000);
+
+  it("only has the ones for this part of the action, this place and this pose", () => {
+    const visuals = withGags({
+      rings: { during: "orderTakeout", within: "phoneCall", seconds: 1.6, clip: "cheer" },
+      eats: { during: "orderTakeout", within: "eat", seconds: 1.6, clip: "cheer" },
+      onTheStool: { during: "orderTakeout", spots: ["kitchenStool"], seconds: 1.6, clip: "cheer" },
+      standing: { during: "orderTakeout", seconds: 1.6, clip: "found" },
+      seated: { during: "orderTakeout", seconds: 1.6, clip: "found", seatedClip: "cheer" },
+    });
+    const names = (room: MandoLocation, gone: number): Set<string> => new Set(play(opened(visuals, world(room, "orderTakeout", { gone })), 300).map(({ name }) => name));
+    expect(names("livingArea", 600)).toEqual(new Set(["rings", "seated"]));
+    expect(names("livingArea", 2700)).toEqual(new Set(["eats", "seated"]));
+    expect(names("kitchen", 600)).toEqual(new Set(["rings", "seated", "onTheStool"]));
+  }, 60_000);
+
+  it("never puts his phone or the controller in his claws when he hasn't got it", () => {
+    const visuals = withGags({
+      calls: { during: "watchTv", seconds: 1.6, clip: "cheer", holds: [{ prop: "phone", hand: "right" }] },
+      plays: { during: "watchTv", seconds: 1.6, clip: "cheer", holds: [{ prop: "controller", hand: "front" }] },
+    });
+    expect(play(opened(visuals, world("livingArea", "watchTv", { items: { phone: "hidden" } })), 120)).toEqual([]);
+    expect(new Set(play(opened(visuals, TV), 120).map(({ name }) => name))).toEqual(new Set(["calls"]));
+  }, 60_000);
+
+  it("never has him undressed outside the shower, nor dressed in it", () => {
+    const visuals = withGags({ sings: { during: "shower", seconds: 3, clip: "found" } });
+    const clothesOff = (director: Director): boolean => director.group.getObjectByName("clothesOnFloor")!.visible;
+    const director = opened(visuals, world("bathroom", "shower"));
+    until(director, "sings");
+    expect(clothesOff(director)).toBe(true);
+    for (const next of [world("bathroom", "scrollPhone"), world("livingArea", "watchTv")]) {
+      const washing = opened(visuals, world("bathroom", "shower"));
+      until(washing, "sings");
+      washing.apply(next);
+      expect(clothesOff(washing)).toBe(false);
+      expect(washing.mandoClip).not.toBe("found");
+      play(washing, 20, () => expect(clothesOff(washing)).toBe(false));
+    }
+  }, 60_000);
+
+  it("plays hers in the action's own place, which waits meanwhile and then goes on", () => {
+    // She hops round the ring light as she works on it.
+    const visuals = withGags({}, { loops: { during: "setUpCamera", part: 0, seconds: 3, gesture: "proudLoop" } });
+    const director = opened(visuals, world("livingArea", "watchTv", { kimi: "setUpCamera", gone: 600 }));
+    until(director, "loops", 0.5);
+    const at = director.kimi.root.position.clone();
+    for (; director.gag; ) {
+      director.tick(FRAME);
+      expect(director.kimi.root.position.distanceTo(at)).toBeLessThan(0.12);
+    }
+    let moved = 0;
+    play(director, 3, () => (moved = Math.max(moved, director.kimi.root.position.distanceTo(at))));
+    expect(moved).toBeGreaterThan(0.2);
+    // It isn't for a later part of her action.
+    expect(play(opened(visuals, world("livingArea", "watchTv", { kimi: "setUpCamera", gone: 3000 })), 120)).toEqual([]);
+  }, 60_000);
+
+  it("has hers while he's out too, if it isn't beside him that she does it", () => {
+    const visuals = withGags({}, { loops: { during: "makePlan", seconds: 3, gesture: "proudLoop" }, nods: { ...NODS, during: "talkToMando" } });
+    expect(play(opened(visuals, world("away", "groceryRun", { kimi: "makePlan" })), 60).map(({ name }) => name)).toContain("loops");
+    expect(play(opened(visuals, world("away", "groceryRun", { kimi: "talkToMando" })), 60)).toEqual([]);
+  }, 60_000);
+
+  it("plays one over and over for the studio page, with a little of the action between", () => {
+    const director = opened(withGags({ cheers: CHEERS, slumps: SLUMPS }, { nods: NODS }), { ...TV, pace: 0 });
+    director.playGag("slumps");
+    const all = play(director, 60);
+    expect(new Set(all.map(({ name }) => name))).toEqual(new Set(["slumps"]));
+    expect(all.length).toBeGreaterThan(3);
+    all.slice(1).forEach(({ from }, index) => expect(from - all[index]!.to).toBeGreaterThanOrEqual(VISUALS.gags.between - 0.1));
+  }, 60_000);
+});

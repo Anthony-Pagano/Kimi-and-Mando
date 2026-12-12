@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { foundIn, popsFor } from "../characters/event-pops";
 import { EVENT_POP_NAMES } from "../config/visuals";
 import { hourOf } from "../scene/daylight";
-import { studioLog, studioPop, studioState } from "./studio-state";
+import { studioLog, studioPop, studioState, withGagsAction } from "./studio-state";
 
 const ask = (query: string) => studioState(new URLSearchParams(query));
 
@@ -28,8 +28,8 @@ describe("the studio's world", () => {
     expect(ask("mando=watchTv").mando.location).toBe("livingArea");
     expect(ask("mando=filmContent&room=livingArea").mando.location).toBe("livingArea");
     // A gag needs him out at work, unless told otherwise.
-    expect(ask("gag=proudLoop").mando).toMatchObject({ location: "away", activity: { action: "workShift" } });
-    expect(ask("gag=hisSpot&mando=groceryRun").mando.activity?.action).toBe("groceryRun");
+    expect(studioState(withGagsAction(new URLSearchParams("gag=proudLoop"))).mando).toMatchObject({ location: "away", activity: { action: "workShift" } });
+    expect(studioState(withGagsAction(new URLSearchParams("gag=hisSpot&mando=groceryRun"))).mando.activity?.action).toBe("groceryRun");
   });
 
   it("has them think and say what's asked, aloud, and nothing otherwise", () => {

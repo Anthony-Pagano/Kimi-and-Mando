@@ -9,7 +9,9 @@ const RULES: GagRules = {
   first: { mando: [1, 1], kimi: [2, 2] },
   gap: { mando: [4, 8], kimi: [5, 10] },
   between: 1.5,
+  atHome: { first: [1, 1], gap: [20, 40] },
   getsThere: 6,
+  spare: 0.5,
 };
 const HIS = ["a", "b", "c"];
 const HERS = ["x", "y", "z"];
@@ -71,7 +73,7 @@ describe("taking turns with the gags", () => {
   it("starts none that there isn't the time for", () => {
     expect(play(60, () => both({ mando: chance(HIS, { seconds: 1.9 }), kimi: null }))).toEqual([]);
     // Time for the short ones only. She has to get to her place first.
-    const short = play(120, () => both({ mando: chance(HIS, { seconds: 2.5 }), kimi: chance(HERS, { seconds: 7 }) }));
+    const short = play(120, () => both({ mando: chance(HIS, { seconds: 2.5 }), kimi: chance(HERS, { seconds: 7, ready: false }) }));
     expect(new Set(short.map(({ name }) => name))).toEqual(new Set(["a", "c"]));
   });
 

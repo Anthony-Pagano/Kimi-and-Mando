@@ -20,6 +20,8 @@ function setUp() {
   /** In how many seconds they'll be out of the home. */
   const leavesIn = { mando: Infinity, kimi: Infinity };
   const heard: string[] = [];
+  /** Whether the stage has been told there's something to read. */
+  const words = { up: false };
   /** The same lines, each with how long it shows and the action it was said with. */
   const lines: { readonly seconds: number; readonly action: string }[] = [];
   const characters = {
@@ -31,6 +33,7 @@ function setUp() {
       heard.push(who);
       lines.push({ seconds, action });
     },
+    wordsUp: (up: boolean) => void (words.up = up),
   };
   characters.kimi.root.position.set(0.5, 1.2, 0);
   const clicks: string[] = [];
@@ -42,7 +45,7 @@ function setUp() {
   const part = (who: "mando" | "kimi", kind: string): HTMLElement => element(who).querySelector(`.bubble.${kind}`)!;
   /** Everything open over someone's head, as text. */
   const open = (who: "mando" | "kimi"): string[] => [...element(who).querySelectorAll<HTMLElement>(".bubble")].filter((each) => !each.hidden).map((each) => each.textContent!);
-  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leavesIn, heard, lines };
+  return { characters, bubbles, clicks, element, part, anchor, open, inPlace, leavesIn, heard, lines, words };
 }
 /** How long each stays up. */
 const reading = (text: string): number => readingSeconds(text.length, VISUALS);

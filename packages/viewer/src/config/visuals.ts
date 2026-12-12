@@ -1700,7 +1700,7 @@ const BEACH = {
   sun: { hours: [5.5, 20], across: [0.56, 0.09], size: 0.13, least: 13, most: 36 },
   /** The moon begins at the top of its way: it's there as soon as it's dark. */
   moon: { hours: [18.5, 30.5], across: [0.44, 0.05], size: 0.8 },
-  steep: 1.5,
+  steep: 1.7,
   /** How high both get: this far down the sky, as a share of it. Where the sky is tall (a phone held upright), they stay under his needs all the way: if those end in the upper `roomUnder` of it. */
   highest: 0.2,
   roomUnder: 0.5,

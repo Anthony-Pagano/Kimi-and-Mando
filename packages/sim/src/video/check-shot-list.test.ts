@@ -25,7 +25,7 @@ describe("checkShotList", () => {
   test("the caption keeps to Instagram's limits", () => {
     expect(checkShotList(list({ caption: "x".repeat(2200) }))).toBeNull();
     expect(checkShotList(list({ caption: "x".repeat(2201) }))).toBe("The caption is 2201 characters; the most is 2200.");
-    expect(checkShotList(list({ caption: "#a ".repeat(30) }))).toBeNull();
-    expect(checkShotList(list({ caption: "#a ".repeat(31) }))).toBe("The caption has 31 hashtags; the most is 30.");
+    expect(checkShotList(list({ caption: "#a ".repeat(5) }))).toBeNull();
+    expect(checkShotList(list({ caption: "#a ".repeat(6) }))).toBe("The caption has 6 hashtags; the most is 5.");
   });
 });

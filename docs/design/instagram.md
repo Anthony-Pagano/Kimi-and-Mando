@@ -1,6 +1,6 @@
 # Mando's real Instagram
 
-**Status: approved by the author on 2026-12-12.** Build step 1, one video, is built and waiting for the author's review; the rest isn't. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
+**Status: approved by the author on 2026-12-12.** Build step 1, one video, is built; the author is happy with it and chose the voice (`am_puck`). The rest isn't built. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
 
 ## What it is and why
 
@@ -53,13 +53,23 @@ CAPTION  day 1 of my comeback #sydney
 
 - **Each shot:** a place and pose, an angle, a face, the line he says (may be empty), words on screen, one camera move, one sound effect, and a speed. Everything but the words comes from a fixed menu, checked with Zod like every other AI reply. The menu lives in one file so it can grow.
 - **The first menu** uses movements he already has: talking at the desk, vlogging in the living room, lying on the bed or couch, gaming, cooking, scrolling, and cheering or slumping while seated.
-- **(proposed) Limits:** 1 to 12 shots, 5 to 60 seconds in all, captions up to 2,200 characters and 30 hashtags (Instagram's own limits), at most 5 drafts at once.
+- **(proposed) Limits:** 1 to 12 shots, 5 to 60 seconds in all, captions up to 2,200 characters and 5 hashtags (Instagram's own limits), at most 5 drafts at once.
 - **The title** appears on screen at the start and on the cover. Instagram has no separate title for Reels.
 - **A bad reply:** one retry. If filming still gives nothing usable, the footage was no good: no draft, and the energy is spent. If editing does, the draft stays as it was.
 
+### Learning to make content
+
+`prompts/content/` holds short lessons in plain text. Each teaches one thing about good Instagram videos that people might share, like stopping the scroll or writing a skit.
+
+- **How he uses them:** before writing a video he sees only the list, one "read this when" line for each lesson. He says what he wants to make and picks up to 3, or none. Code then gives him those lessons, and he writes the shot list. That's one extra AI call a video.
+- **Adding one:** drop a file in the folder; no code changes. The first line is its name, and the second says when to read it.
+- **Only lessons for now:** no extra characters, costumes or voices. A skit is him alone, or him playing both sides.
+- **They teach, they don't choose.** The idea, the script and whether to read anything are his.
+- **His own notes come in build step 5**, once real results arrive: after each one he can write down what he thinks worked. He may learn the wrong lesson, and that's fine.
+
 ### His prompts
 
-He needs two new prompts, one for writing a shot list and one for editing, plus the new action in `prompts/mando.md`. The author has given permission to edit the prompts for this feature, so the builder writes them straight into `prompts/`, in Mando's existing voice, and shows the author what changed at each step's review.
+He needs three new prompts (one for choosing an idea and lessons, one for writing a shot list, one for editing), plus the new action in `prompts/mando.md`. The author has given permission to edit the prompts for this feature, so the builder writes them straight into `prompts/`, in Mando's existing voice, and shows the author what changed at each step's review.
 
 **(proposed)** One line also needs changing before it goes live. His prompt says one of his videos once got 40,000 views, which won't be true of the new account, so it becomes a video on an old account he lost.
 
@@ -195,7 +205,7 @@ Each one stops for the author's review, as `docs/workflow.md` says.
 2. **Mando writes his own:** filming produces drafts, and posting runs the safety check and makes the video in practice mode.
 3. **Editing:** the new action, and binning a draft.
 4. **Instagram:** storage, upload, login renewal, retries and the lock, tested against a fake Instagram.
-5. **Real numbers:** followers, views, the 48-hour result, and what changes for Kimi and evictions.
+5. **Real numbers:** followers, views, the 48-hour result, his own notes on what works, and what changes for Kimi and evictions.
 
 ## Left to the builder
 

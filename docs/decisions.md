@@ -4,6 +4,10 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-12 | Mando learns from a folder of short lessons, `prompts/content/`: he sees the list, picks up to 3 and then writes. His own notes on what worked come with the real numbers | The author's idea. He learns what he needs when he needs it, and the author teaches him more by adding a file |
+| 2026-12-12 | For now the folder only teaches what makes a good Instagram video with a chance of going viral: no characters, costumes or extra voices | The author's choice; get the writing good first |
+| 2026-12-12 | Mando's voice is Puck (`am_puck`) | The author picked it |
+| 2026-12-12 | Captions have at most 5 hashtags, not 30 | Instagram lowered its limit in December 2025 |
 | 2026-12-12 | The video maker is its own package, `packages/video`, which the server will call (provisional: made while building step 9a) | The voice and the drawing are big tools that the world and its tests don't need |
 | 2026-12-12 | Mando's voice is Kokoro, a free model that runs on the computer; which of its voices is the author's pick (provisional: made while building step 9a) | It costs nothing and no words leave the machine. Its makers say no cloned voices were used, but not where each one came from |
 | 2026-12-12 | Filming poses are the viewer's own actions, with small changes; his mouth is a dark oval over the painted one (provisional: made while building step 9a) | No new animation, and his Blender model stays as it is |

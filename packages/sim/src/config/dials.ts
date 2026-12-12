@@ -553,9 +553,13 @@ export const DIALS = {
     seconds: { min: 5, max: 60 },
     titleMaxChars: 60,
     onScreenMaxChars: 60,
-    /** Instagram's own limits. */
+    /** Instagram's own limits. It cut hashtags from 30 to 5 in December 2025. */
     captionMaxChars: 2200,
-    maxHashtags: 30,
+    maxHashtags: 5,
+    /** How many lessons (prompts/content/) he may read before writing a video. */
+    maxLessons: 3,
+    /** How many times he's asked again when a reply can't be used. */
+    retries: 1,
   },
 
   // ---------------------------------------------------------------------------

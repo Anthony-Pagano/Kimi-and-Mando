@@ -6093,7 +6093,7 @@ const SNAIL: readonly Part[] = [
 const RIM: readonly Part[] = (
   [
     [-0.35, -0.2, 1.4, 0.2], [-0.02, -0.2, 1.4, 0.23], [0.34, -0.2, 1.4, 0.2], [0.66, -0.2, 1.4, 0.24], [0.96, -0.12, 1.4, 0.26], [1.28, 0.02, 1.35, 0.38],
-    [-1.3, 0.35, 0, 0.33], [-1.32, 0.8, -0.05, 0.36], [-1.22, 1.26, -0.12, 0.31], [1.3, 0.4, 0, 0.33], [1.32, 0.84, -0.05, 0.36], [1.22, 1.28, -0.12, 0.31],
+    [-1.3, 0.35, 0, 0.33], [-1.32, 0.8, -0.05, 0.36], [-1.22, 1.26, -0.12, 0.31], [1.16, 0.46, 0, 0.26], [1.12, 0.84, -0.05, 0.27], [1.08, 1.24, -0.12, 0.27],
   ] as const
 ).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" }));
 const SNAIL_WAY = { z: 1.1, size: vec3(1.3, 1.3, 1.3) };
@@ -6583,11 +6583,11 @@ const CLOUD = {
   width: 2.26,
   /** Where its middle is on its stage. */
   middle: vec3(0, 1.12, 0),
-  /** Each ball it's made of: where its middle is, measured from the cloud's, and how big. The first ones go round behind him, then come those in front, which hide the foot of the counter, and the low ends that reach along behind the home. */
+  /** Each ball it's made of: where its middle is, measured from the cloud's, and how big. The first ones go round behind him, then come those in front, which hide the foot of the counter, and the low ends that reach along behind the home: lower on the right, where the rent is over them. */
   puffs: [
     [-0.86, -0.06, -0.5, 0.24], [-0.76, 0.26, -0.55, 0.3], [-0.42, 0.44, -0.6, 0.27], [-0.02, 0.44, -0.62, 0.38], [0.4, 0.44, -0.6, 0.28], [0.75, 0.28, -0.55, 0.31], [0.88, -0.04, -0.5, 0.23],
     [-0.84, -0.42, 0.3, 0.27], [-0.5, -0.72, 0.62, 0.27], [-0.16, -0.76, 0.7, 0.2], [0.2, -0.75, 0.66, 0.28], [0.55, -0.74, 0.64, 0.21], [0.84, -0.44, 0.3, 0.28],
-    [-1.56, 0, -0.62, 0.23], [-1.2, 0.02, -0.6, 0.31], [1.2, -0.16, -0.55, 0.33], [1.58, -0.3, -0.6, 0.25],
+    [-1.56, 0, -0.62, 0.23], [-1.2, 0.02, -0.6, 0.31], [1.13, -0.43, -0.55, 0.29], [1.47, -0.58, -0.6, 0.23],
   ] as readonly (readonly [x: number, y: number, z: number, radius: number])[],
   /** The wall behind him: how wide and tall half of it is, and how far back. It hides behind the puffs round it. */
   wall: { half: [0.9, 0.62] as const, back: -0.62, up: -0.04 },
@@ -6611,7 +6611,7 @@ const CLOUD = {
     /** How far these are from the cloud's middle: what's level with the wall's edge, its top, and its ends. */
     foot: 0.225,
     top: 0.363,
-    ends: 0.81,
+    ends: 0.79,
     /** It's never more of the window's width than this, and the sky over it is never less than this many pixels. */
     most: 0.6,
     spare: 5,
@@ -6625,8 +6625,13 @@ const CLOUD = {
       small: { needs: { width: 164, foot: 80 }, counts: { width: 202, foot: 136 } },
       narrow: 704,
     },
-    /** What may not be under them (the puffs may): how far out it reaches to the left or right, and how high its top is. On the left that's the oven and the shelves, on the right he himself, and then what's beside him. */
-    clear: { left: 0.32, right: [{ side: 0.24, top: 0.19 }, { side: 0.38, top: 0 }] },
+    /**
+     * What may not be under them: how far out it reaches to the left or
+     * right, and how high its top is. On the left that's the oven and the
+     * shelves (the puffs may be), on the right all of it: its low end, the
+     * puffs over that, and the round ones at the top.
+     */
+    clear: { left: 0.32, right: [{ side: 0.76, top: -0.15 }, { side: 0.64, top: -0.06 }, { side: 0.6, top: 0.21 }, { side: 0.48, top: 0.265 }, { side: 0.3, top: 0.33 }] },
   },
   /** How far off everything in it counts as being, from 0 (right at the camera) to 1 (as far as the camera sees): farther than anything at home. */
   behind: 0.999,

@@ -37,12 +37,13 @@
   cursor: pointer;
   font: var(--bubble-font-size) / 1.35 system-ui, sans-serif;
 }
-/* Mando's grow up and to the left of his head, Kimi's up and to the right, so they don't cover each other. */
-.bubble-anchor.mando .bubble-stack {
+/* Mando's grow up and to the left of his head, Kimi's up and to the right, so they don't cover each other.
+   (With him out, hers may go to the left too: bubbles.ts.) */
+.bubble-anchor[data-grows="left"] .bubble-stack {
   right: 0;
   align-items: flex-end;
 }
-.bubble-anchor.kimi .bubble-stack {
+.bubble-anchor[data-grows="right"] .bubble-stack {
   left: 0;
   align-items: flex-start;
 }
@@ -88,10 +89,10 @@
   background: var(--fill);
   border: var(--bubble-edge-width) solid var(--edge);
 }
-.mando .bubble.speech::after {
+[data-grows="left"] .bubble.speech::after {
   right: var(--bubble-padding);
 }
-.kimi .bubble.speech::after {
+[data-grows="right"] .bubble.speech::after {
   left: var(--bubble-padding);
 }
 /* Written down (Kimi's note): a dashed edge, like a page torn from a pad. */
@@ -153,16 +154,16 @@
   height: calc(var(--bubble-padding) * 0.6);
   bottom: calc(var(--bubble-padding) * -2.4);
 }
-.mando .bubble.thought::before {
+[data-grows="left"] .bubble.thought::before {
   right: calc(var(--bubble-padding) * 2);
 }
-.mando .bubble.thought::after {
+[data-grows="left"] .bubble.thought::after {
   right: calc(var(--bubble-padding) * 1.2);
 }
-.kimi .bubble.thought::before {
+[data-grows="right"] .bubble.thought::before {
   left: calc(var(--bubble-padding) * 2);
 }
-.kimi .bubble.thought::after {
+[data-grows="right"] .bubble.thought::after {
   left: calc(var(--bubble-padding) * 1.2);
 }
 

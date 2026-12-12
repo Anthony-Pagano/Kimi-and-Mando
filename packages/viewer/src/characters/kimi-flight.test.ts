@@ -38,11 +38,13 @@ function run(director: Director, seconds: number, each?: () => void): void {
     each?.();
   }
 }
+/** The real config without the gags at home: this is about her actions themselves, and a gag changes what she does for a moment. */
+const PLAIN = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {}, kimiHome: {} } };
 // One home for every page, as building one takes a while. Each page starts with everything in it off.
 const apartment = createApartment(VISUALS);
 /** A page opened on this, a moment later. */
 function opened(ask: Ask): Director {
-  const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+  const director = createDirector(apartment, PLAIN, { random: () => 0.5 });
   show(director, ask);
   run(director, 2);
   return director;

@@ -2605,7 +2605,7 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   "stampsNote", "pushesPiece", "binsIdeas", "tangles", "sniffsShirt", "laysFlower", "scrubsHerself", "clicksButton", "surfsPhone",
   "hangsUpsideDown", "drawsPlan", "clapsAway", "deflates", "tapsCross",
   // Her gags while she works on him (`KIMI_PERSUADING_GAGS`).
-  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver", "pomPoms", "dizzyLoop", "oneSpark", "faints", "ownRain", "sulksAway",
+  "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver", "pomPoms", "dizzyLoop", "oneSpark", "faints", "ownRain", "sulksAway", "listRollsOff", "nextPage", "oneMoreThing",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -2682,6 +2682,9 @@ export interface KimiGesture {
 
 const SLOW_LOOK_ROUND: KimiMove = { part: "headTurn", by: 20, shape: "swing", lasts: 6, every: 6 };
 
+/** How she's held as she reads out his failures, clear of him: her gags with the list start from it too. */
+const FAILURES_POSE = { up: 0.13, side: 0.17, forward: -0.12, pitch: 8, nod: 10, wingLift: 10 };
+
 const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   none: { listens: true },
   // With nothing to do: a slow look round, so she's plainly awake.
@@ -2743,7 +2746,7 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   innocent: { pose: { headTurn: -60, nod: -25, pitch: -8 }, sway: 1.6 },
   // Reading out a long list that hangs from her paws: her head goes down it a step at a time, and back up; then she looks at him. Standing, his elbow swings out as he talks, so she hangs back from him (she's turned to the audience: away is to her left).
   failures: {
-    pose: { up: 0.13, side: 0.17, forward: -0.12, pitch: 8, nod: 10, wingLift: 10 },
+    pose: FAILURES_POSE,
     wingSpeed: 0.7,
     bob: 0.5,
     moves: [
@@ -3959,6 +3962,69 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
         { part: "spin", by: 55, shape: "hold", lasts: 0.9, snap: 0.15, after },
       ]),
       { part: "tail", by: 55, shape: "swing", lasts: 0.8, after: 2.7 },
+    ],
+  },
+  // Failures 1. The list drops to the floor, and goes on unrolling, away across it. She watches it go. She looks at him.
+  listRollsOff: {
+    pose: FAILURES_POSE,
+    wingSpeed: 0.7,
+    bob: 0,
+    moves: [
+      { part: "up", by: 0.06, shape: "loop", lasts: 0.4, after: 0.3 },
+      // Down with it, and along with it.
+      { part: "nod", by: 26, shape: "hold", lasts: 3.4, snap: 0.4, after: 0.5 },
+      { part: "pitch", by: 14, shape: "hold", lasts: 2.6, snap: 0.5, after: 1 },
+      { part: "nod", by: -22, shape: "hold", lasts: 1.6, snap: 0.8, after: 1.4 },
+      // Round to him.
+      { part: "headTurn", by: -75, shape: "hold", lasts: 1.5, snap: 0.2, after: 3.6 },
+      { part: "nod", by: -14, shape: "hold", lasts: 1.5, snap: 0.2, after: 3.6 },
+      // And all of it in again, hand over hand.
+      { part: "up", by: 0.05, shape: "loop", lasts: 1.4, times: 7, after: 5.2 },
+      { part: "roll", by: 10, shape: "swing", lasts: 1.4, times: 4, after: 5.2 },
+    ],
+  },
+  // Failures 2. She licks a claw and throws the page away. There's another one. And another.
+  nextPage: {
+    pose: FAILURES_POSE,
+    wingSpeed: 0.7,
+    bob: 0.5,
+    moves: [
+      { part: "nod", by: 14, shape: "hold", lasts: 0.8, snap: 0.2 },
+      // A lick, and away with it.
+      ...[0.8, 2.7].flatMap((after): KimiMove[] => [
+        { part: "wingsApart", by: 60, shape: "hold", lasts: 0.6, snap: 0.2, after },
+        { part: "headTurn", by: 40, shape: "hold", lasts: 0.6, snap: 0.15, after },
+        { part: "roll", by: -16, shape: "loop", lasts: 0.5, after: after + 0.6 },
+        { part: "up", by: 0.08, shape: "loop", lasts: 0.5, after: after + 0.6 },
+      ]),
+      // There's another. She reads that too.
+      { part: "nod", by: 16, shape: "hold", lasts: 0.9, snap: 0.2, after: 1.8 },
+      // Faster: one, two, three.
+      { part: "roll", by: -14, shape: "loop", lasts: 1.2, times: 3, after: 3.9 },
+      { part: "up", by: 0.07, shape: "loop", lasts: 1.2, times: 3, after: 3.9 },
+      { part: "headTurn", by: -75, shape: "hold", lasts: 1.2, snap: 0.15, after: 5.2 },
+      { part: "nod", by: -16, shape: "hold", lasts: 1.2, snap: 0.15, after: 5.2 },
+    ],
+  },
+  // Failures 3. That's all. The list goes up, and so does she, and off. She stops. One more thing.
+  oneMoreThing: {
+    pose: FAILURES_POSE,
+    wingSpeed: 0.8,
+    bob: 0.5,
+    moves: [
+      // A nod: that's all of them. She breathes out, turns, and off she goes.
+      { part: "nod", by: 18, shape: "loop", lasts: 0.6 },
+      { part: "up", by: -0.08, shape: "loop", lasts: 0.8, after: 0.9 },
+      { part: "spin", by: 90, shape: "hold", lasts: 2.6, snap: 0.4, back: 0.2, after: 1.5 },
+      { part: "side", by: 0.5, shape: "hold", lasts: 2.7, snap: 1, back: 0.4, after: 1.6 },
+      { part: "nod", by: -16, shape: "hold", lasts: 1.1, snap: 0.3, after: 1.5 },
+      // She stops dead. Oh!
+      { part: "headTilt", by: 26, shape: "hold", lasts: 0.7, snap: 0.1, after: 2.8 },
+      { part: "up", by: 0.2, shape: "loop", lasts: 0.4, after: 3.5 },
+      { part: "wingLift", by: 30, shape: "hold", lasts: 0.8, snap: 0.1, after: 3.45 },
+      // And on with it.
+      { part: "nod", by: 14, shape: "loop", lasts: 1.2, times: 2, after: 5 },
+      { part: "headTurn", by: -75, shape: "hold", lasts: 0.8, snap: 0.15, after: 6.1 },
     ],
   },
 };
@@ -6290,6 +6356,12 @@ const SMOKE_POM: readonly Part[] = [
   [0, 0, 0, 0.075], [0.055, 0.03, 0.02, 0.05], [-0.05, 0.035, 0.01, 0.052], [0.01, 0.065, -0.02, 0.048], [0.035, -0.045, 0.02, 0.05], [-0.04, -0.04, 0.02, 0.05], [0, 0, 0.06, 0.05],
 ].map(([x, y, z, radius]): Part => ({ shape: "sphere", radius: radius!, at: [x!, y!, z!], color: "#E9A9D0", glow: "#5E2F4C" }));
 
+/** Where the list ends as she usually holds it, measured from her place (her pose, and where in her paws it hangs). */
+const LIST_END: Vec3 = [FAILURES_POSE.side, FAILURES_POSE.up + 0.1 - 0.63, FAILURES_POSE.forward + 0.13];
+/** How far below her place the floor is when he's standing, and how far the list rolls out over it, in metres. */
+const FLOOR_UNDER_HER = -1.035;
+const LIST_ROLLS = 1.25;
+
 /** Her gags while she works on him: waiting, talking, praising, guilt and his failures. */
 const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
   // --- Waiting ---
@@ -6394,6 +6466,58 @@ const KIMI_PERSUADING_GAGS: Readonly<Record<string, KimiActionGag>> = {
     ] } },
   },
   sulksAway: { during: "guiltTrip", seconds: 7.8, gesture: "sulksAway", turned: 216, steps: [{ after: 0, effects: [] }] },
+  // --- His failures ---
+  // Only where he stands and the floor before her is clear: its moments say how far down the floor is (see `roomFor`).
+  listRollsOff: {
+    during: "bringUpPastFailures", seconds: 6.9, gesture: "listRollsOff",
+    things: {
+      // What comes after the end of the list as it usually hangs, down to the floor.
+      longerList: { parts: [
+        { shape: "box", size: [0.27, 1, 0.014], round: 0.006, at: [0, -0.5, 0], color: PAPER.white, glow: PAPER.whiteGlow },
+        // It's drawn a metre long and squeezed to about half that, so its crosses are twice as tall.
+        ...[-0.12, -0.37, -0.62, -0.87].flatMap((y): Part[] => [40, -40].map((turn): Part => ({ shape: "box", size: [0.034, 0.17, 0.012], round: 0.005, at: [-0.06, y, 0.009], turn: [0, 0, turn], color: "#E23B3B", glow: "#5A1010" }))),
+      ], keys: [
+        { at: 0.6, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, 0.02, 1] },
+        { at: 1, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, LIST_END[1] - FLOOR_UNDER_HER, 1], by: "down" },
+        { at: 6.1, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, LIST_END[1] - FLOOR_UNDER_HER, 1] },
+        { at: 6.6, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, 0.001, 1] },
+      ] },
+      // And on across the floor, with more crosses on it.
+      listOnFloor: { parts: [
+        { shape: "box", size: [0.27, 0.014, 1], round: 0.006, at: [0, 0.007, 0.5], color: PAPER.white, glow: PAPER.whiteGlow },
+        ...[0.15, 0.32, 0.49, 0.66, 0.83].flatMap((z): Part[] => [45, -45].map((turn): Part => ({ shape: "box", size: [0.1, 0.012, 0.03], round: 0.005, at: [-0.05, 0.012, z], turn: [0, turn, 0], color: "#E23B3B", glow: "#5A1010" }))),
+      ], keys: [
+        { at: 1, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER, LIST_END[2]], turn: [0, 35, 0], size: [1, 1, 0.01] },
+        { at: 2.6, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER, LIST_END[2]], turn: [0, 35, 0], size: [1, 1, LIST_ROLLS], by: "up" },
+        { at: 5.2, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER, LIST_END[2]], turn: [0, 35, 0], size: [1, 1, LIST_ROLLS] },
+        { at: 6.1, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER, LIST_END[2]], turn: [0, 35, 0], size: [1, 1, 0.001] },
+      ] },
+      listRoll: { parts: [{ shape: "capsule", radius: 0.05, length: 0.19, at: [0, 0, 0], turn: [0, 0, 90], color: PAPER.white, glow: PAPER.whiteGlow }], keys: [
+        { at: 0.6, on: "place", to: LIST_END, turn: [0, 35, 0], size: [1, 1, 1] },
+        { at: 1, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER + 0.05, LIST_END[2]], turn: [0, 35, 0], by: "down" },
+        { at: 2.6, on: "place", to: [LIST_END[0] + LIST_ROLLS * Math.sin(degrees(35)), FLOOR_UNDER_HER + 0.05, LIST_END[2] + LIST_ROLLS * Math.cos(degrees(35))], turn: [0, 35, 0], by: "up" },
+        { at: 5.2, on: "place", to: [LIST_END[0] + LIST_ROLLS * Math.sin(degrees(35)), FLOOR_UNDER_HER + 0.05, LIST_END[2] + LIST_ROLLS * Math.cos(degrees(35))], turn: [0, 35, 0] },
+        { at: 6.1, on: "place", to: [LIST_END[0], FLOOR_UNDER_HER + 0.05, LIST_END[2]], turn: [0, 35, 0] },
+        { at: 6.6, on: "place", to: LIST_END, turn: [0, 35, 0] },
+        { at: 6.65, on: "place", to: LIST_END, turn: [0, 35, 0], size: [0, 0, 0] },
+      ] },
+    },
+  },
+  nextPage: {
+    during: "bringUpPastFailures", seconds: 6.6, gesture: "nextPage",
+    // Each page lies on the list until it flies: up, away from him, tumbling.
+    things: Object.fromEntries([1.4, 3.3, 3.95, 4.35, 4.75].map((at, page) => [`page${page}`, { parts: FAILURE_LIST, keys: [
+      { at: at - 0.15, on: "her", to: [0, 0.1, 0.145], turn: [0, 35, 0] },
+      { at: at + 0.35, on: "her", to: [0.4, 0.5, 0.2], turn: [-60, 35, 110], size: [0.9, 0.9, 0.9], by: "up" },
+      { at: at + 0.9, on: "her", to: [0.75, 0.1, 0.15], turn: [-200, 35, 260], size: [0.05, 0.05, 0.05], by: "down" },
+      { at: at + 0.95, on: "her", to: [0.75, 0.1, 0.15], size: [0, 0, 0] },
+    ] }])),
+  },
+  oneMoreThing: {
+    during: "bringUpPastFailures", seconds: 7.2, gesture: "oneMoreThing",
+    // She rolls the list up before she goes anywhere, and takes it out again once she's back.
+    steps: [{ after: 0 }, { after: 0.7, holds: null }, { after: 4.3, holds: "failureList" }],
+  },
 };
 // --- The little things in those gags ---
 /** The note she has written, held up for a look, and the red cross she puts through it. */

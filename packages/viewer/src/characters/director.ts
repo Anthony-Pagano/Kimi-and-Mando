@@ -444,6 +444,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   /** What he's at, as far as a gag inside it goes: the action, the place and the part of it, and whether he has his phone and the controller. */
   const hisDoing = (): string => `${actionNow()} ${stopNow() ?? now?.target} ${now?.clip} ${now?.phone} ${now?.controller} ${leaps}`;
 
+  /** The gags that fit him, and what he was at when they were worked out: only done again once that changes. */
+  let fitting: { readonly at: string; readonly gags: readonly string[] } = { at: "", gags: [] };
+  function gagsFor(look: MandoNow, stopping: boolean): readonly string[] {
+    const { items, mando: { activity } } = world!;
+    const at = `${hisDoing()} ${stopping} ${items.phone}`;
+    if (fitting.at !== at) fitting = { at, gags: hisGagsFor({ action: activity?.action, look, stopping, items, clips: hisClips }, visuals) };
+    return fitting.gags;
+  }
+
   /** The gag he's having at home, or null. One that began in something else is over at once, whatever the turns still say. */
   const hisGag = (): MandoGag | null => (turns.on?.who === "mando" && (settled() || stopNow() !== null) && turns.on.doing === hisDoing() ? (mandoHome[turns.on.name] ?? null) : null);
 
@@ -466,14 +475,16 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       // As long as it may take him to get there.
       const left = secondsUntil(now.share * config.walking.hurriesAfter, "mando");
       const look: MandoNow = { ...now, target: stop, clip: now.viaClip };
-      return left === null ? null : { gags: hisGagsFor({ action, look, stopping: true, items: world!.items, clips: hisClips }, visuals), seconds: left, mayStart: true, ready: true, doing: hisDoing(), atOnce: true };
+      return left === null ? null : { get gags() { return gagsFor(look, true); }, seconds: left, mayStart: true, ready: true, doing: hisDoing(), atOnce: true };
     }
     if (!settled() || moves.stopAhead) return null;
     const seconds = secondsUntil(now.until, "mando");
     if (seconds === null) return null;
     const { playing, blending } = mandoAnimator;
     const startsOver = playing === clipFor(now.clip, moves.pose, false, "walk", visuals) && !blending && mandoAnimator.seconds < startsWithin;
-    return { gags: hisGagsFor({ action, look: now, items: world!.items, clips: hisClips }, visuals), seconds, mayStart: startsOver, ready: true, doing: hisDoing() };
+    const look = now;
+    // Only worked out when it's asked for: when one is due, or on.
+    return { get gags() { return gagsFor(look, false); }, seconds, mayStart: startsOver, ready: true, doing: hisDoing() };
   }
 
   /** The gags she could have inside her action. He has to be in his place too: on the move, he'd walk through it. */

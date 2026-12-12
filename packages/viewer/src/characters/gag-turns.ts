@@ -95,12 +95,14 @@ export function createGagTurns(rules: GagRules, random: () => number): GagTurns 
   /** Their next gag, if there's one that fits: the first in their order, with the ones for what they're at shuffled anew once none of those is left. */
   function nextFor(who: GagWho, chance: Chance): string | null {
     const way = chance.ready ? 0 : getsThere;
-    const inTime = (name: string): boolean => chance.gags.includes(name) && gags[name]!.seconds + way + spare <= chance.seconds;
+    // Asked for once: working out which ones fit can take a moment.
+    const { gags: fitting } = chance;
+    const inTime = (name: string): boolean => fitting.includes(name) && gags[name]!.seconds + way + spare <= chance.seconds;
     if (onlyThis !== null) return inTime(onlyThis) ? onlyThis : null;
     const fits = (name: string): boolean => name !== last[who] && inTime(name);
-    if (!chance.gags.some(fits)) return null;
+    if (!fitting.some(fits)) return null;
     // Those for other things they do keep their place in the order.
-    if (!left[who].some(fits)) left[who] = [...left[who].filter((name) => !chance.gags.includes(name)), ...shuffled(chance.gags)];
+    if (!left[who].some(fits)) left[who] = [...left[who].filter((name) => !fitting.includes(name)), ...shuffled(fitting)];
     return left[who].find(fits)!;
   }
 

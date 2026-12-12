@@ -683,6 +683,10 @@
   background: var(--band);
   transition: width 0.6s ease;
 }
+/* However low it is, there's a dot of its colour, also at nothing: the worst ones have to be the easiest to see. */
+.needs :is(.warning, .bad) .fill {
+  min-width: var(--stats-bar-height);
+}
 /* A bad one rocks gently. */
 :is(.needs, .counts) .bad .picture {
   animation: rock var(--stats-rock) ease-in-out infinite;

@@ -44,6 +44,10 @@ describe("the bubble and panel theme", () => {
     expect(css).toContain(`@media (max-width: ${narrow / 16}em), (max-height: ${low / 16}em) {\n  .needs,\n  .counts {`);
   });
 
+  it("shows a dot of its colour for a need that's low, however little is left", () => {
+    expect(css).toMatch(/\.needs :is\(\.warning, \.bad\) \.fill \{\s*min-width: var\(--stats-bar-height\);/);
+  });
+
   it("keeps bubbles inside their own layer, so they can't cover the history panel", () => {
     const layer = css.match(/\.bubble-layer\s*\{[^}]*\}/)![0];
     expect(layer).toMatch(/isolation:\s*isolate;/);

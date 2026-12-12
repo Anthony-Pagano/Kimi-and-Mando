@@ -332,8 +332,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     gaze.takeOff();
     mandoAnimator.update(seconds);
     gaze.putOn(seconds, looksAtHer() ? kimi.pieces.head!.getWorldPosition(herHead) : null);
-    // What's on his phone's screen goes by the action's own clip: during a gag it waits at its start.
-    held.update(seconds, gagShown ? undefined : mandoAnimator);
+    // What's on his phone's screen goes by the action's own clip: during a gag it waits at its start, unless the gag says when it goes.
+    const waits = gagShown !== null && !gagShown.holds?.some(({ sends }) => sends?.clip === gagClip(gagShown!, moves.pose));
+    held.update(seconds, waits ? undefined : mandoAnimator);
   }
 
   /** Whether he's walking, or turning on the spot before or after it. */
@@ -428,6 +429,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
   let gagInto = 0;
   /** The same for hers. */
   let herGagShown: string | null = null;
+  /** Where his head was as that gag began; null with none. */
+  let headBefore: Vector3 | null = null;
   /** Whether there are words up to read. */
   let reading = false;
   /** How many times the shown time has leapt: what they were at before one is over. */
@@ -593,6 +596,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     mando.root.updateMatrixWorld(true);
     mando.pieces.head!.localToWorld(mandoHead.set(0, config.mando.headMiddle, 0));
     mando.pieces.body!.getWorldPosition(mandoFeet);
+    // In a gag of his he may fall over, right off the couch: she stays by where his head was as it began, or he'd drag her through himself.
+    if (gagShown === null) headBefore = null;
+    else mandoHead.copy((headBefore ??= mandoHead.clone()));
     const pose = aheadOfHim(mandoHead, mandoFeet);
     mando.pieces.gripRight!.getWorldPosition(hisHands[0]);
     mando.pieces.gripLeft!.getWorldPosition(hisHands[1]);

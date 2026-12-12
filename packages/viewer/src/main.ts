@@ -5,7 +5,7 @@
 // VISUALS.
 
 import type { WorldState } from "@kimi-mando/shared";
-import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace, Timer, WebGLRenderer } from "three";
+import { NeutralToneMapping, PCFShadowMap, Scene, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "./characters/director";
 import { findKimi } from "./characters/load-kimi";
@@ -84,7 +84,9 @@ const history = createHistoryStore(VISUALS.history.limit);
 const panel = createHistoryPanel(history, VISUALS);
 container.appendChild(panel.element);
 const bubbles = createBubbles(director, VISUALS, (who) => panel.open(who));
-stage.scene.add(bubbles.group);
+// On a stage of their own: looking for them in all of the home takes a while, every frame.
+const bubbleScene = new Scene();
+bubbleScene.add(bubbles.group);
 listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) => panel.open(who), director.cloud, apartment.group);
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
@@ -123,7 +125,7 @@ renderer.setAnimationLoop((now) => {
   placeShown(stage.scene);
   renderer.render(stage.scene, stage.camera);
   director.cloud.draw(renderer, container.clientWidth, container.clientHeight);
-  bubbleLayer.render(stage.scene, stage.camera);
+  bubbleLayer.render(bubbleScene, stage.camera);
 });
 
 // Where the world comes from: the made-up day by default, or the world

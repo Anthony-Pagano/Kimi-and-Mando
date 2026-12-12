@@ -364,6 +364,8 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "shower",
     minutes: 15,
     room: "bathroom",
+    // Longer than usual: time to walk there, and to be seen washing.
+    realSeconds: 24,
     thought: "Shower thoughts are basically free content ideas.",
     speech: "",
   },
@@ -374,7 +376,7 @@ export const MOCK_DAY: readonly Beat[] = [
     minutes: 15,
     room: "kitchen",
     // Longer than usual: he goes by the fridge first.
-    realSeconds: 30,
+    realSeconds: 32,
     thought: "There's a box with a blue lid in here. The breakfast of champions who are running late.",
     mood: "bored",
     speech: "",
@@ -448,6 +450,8 @@ export const MOCK_DAY: readonly Beat[] = [
     action: "eatInstantNoodles",
     minutes: 10,
     room: "kitchen",
+    // Longer than usual: he's only just in through the front door.
+    realSeconds: 24,
     thought: "Three minutes to cook, two to eat. Efficiency.",
     speech: "I'm home! Lunch, then I'm not here.",
     set: { atFinish: { apartment: { mess: 18 } } },

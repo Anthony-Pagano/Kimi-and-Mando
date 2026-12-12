@@ -791,16 +791,15 @@ const FURNITURE: readonly FurnitureSpec[] = [
     parts: [
       { shape: "box", size: [0.84, 0.03, 0.6], round: 0.014, corner: 0.07, at: [0, 0.715, 0], color: PORCELAIN },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, -0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, -0.13], color: "#3A3640" },
+      { shape: "cylinder", radius: 0.09, height: 0.02, at: [0.2, 0.735, -0.14], color: "#3A3640" },
       { shape: "cylinder", radius: 0.11, height: 0.02, at: [-0.2, 0.735, 0.13], color: "#3A3640" },
-      { shape: "cylinder", radius: 0.11, height: 0.02, at: [0.2, 0.735, 0.13], color: "#3A3640" },
     ],
     pieces: [
       {
-        // The burner nearest his right hand, wider than the pan so its glow shows around it.
+        // The burner nearest his right hand, the big one: wider than the pan, so its glow shows around it.
         name: "burner",
         pivot: [0.2, 0.738, 0.13],
-        parts: [{ shape: "torus", radius: 0.14, tube: 0.018, at: [0, 0, 0], turn: [90, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
+        parts: [{ shape: "cylinder", radius: 0.158, height: 0.02, at: [0, 0, 0], color: "#3A3640", glow: "#FF7A2F" }],
         on: "glow",
         // Low over the pan, clear of his belly, or it bleaches his shirt.
         light: { at: [0, 0.2, -0.05], color: "#FF8A3D", intensity: 0.22, reach: 1.2 },
@@ -944,6 +943,8 @@ const FURNITURE: readonly FurnitureSpec[] = [
             { shape: "box", size: [0.75, 0.04, 0.54], round: 0.018, corner: 0.15, at: [0.425, 1.55, 0.08], turn: [90, 0, 0], color: FRIDGE.panel },
             { shape: "box", size: [0.75, 0.04, 1.12], round: 0.018, corner: 0.15, at: [0.425, 0.68, 0.08], turn: [90, 0, 0], color: FRIDGE.panel },
             { shape: "box", size: [0.85, 0.028, 0.028], round: 0.012, at: [0.425, 1.26, 0.085], color: FRIDGE.line },
+            // Its seal, a little way into the opening: shut, there's no seeing in past its edge.
+            { shape: "box", size: [0.76, 0.034, 1.81], round: 0.012, corner: 0.16, at: [0.425, 0.95, -0.005], turn: [90, 0, 0], color: FRIDGE.panel },
           ]),
           // Bent handles to grip. They and the magnets are on their own, so nobody has to keep clear of the whole door as if it were that thick.
           joined([

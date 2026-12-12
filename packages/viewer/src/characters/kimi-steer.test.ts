@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { VISUALS, degrees, type KimiLook, type KimiSpot, type KimiSpotName } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
+import { createStage } from "../scene/create-stage";
 import { createDirector } from "./director";
 import { createKimiFlight, type KimiView } from "./kimi-flight";
 import { createKimiSteering } from "./kimi-steer";
@@ -323,6 +324,67 @@ describe.each([["at his ease", 0], ["in a hurry", 1]])("Kimi beside him as he co
     });
     // His head is 0.25 m to each side and she's 0.2 with her wings.
     for (const [action, gap] of nearest) expect(gap, `on his way to ${action}`).toBeGreaterThan(0.4);
+  });
+});
+
+describe("Kimi hovering beside him", () => {
+  const { beside, steering } = VISUALS.characters.kimi;
+  /** Her places at each of his spots: with nothing to say, and while they talk. */
+  const places = (Object.keys(spots) as (keyof typeof spots)[]).flatMap((name) =>
+    [beside, beside.talking].map(({ direction, distance }, talking) => {
+      setDoors("shut");
+      const steer = createKimiSteering(apartment, VISUALS);
+      const him = himAt(name);
+      steer.look(him);
+      const place = him.head.clone().addScaledVector(new Vector3(...direction).normalize(), distance);
+      place.y += beside.up[spots[name].pose];
+      steer.clear(place);
+      return { what: `${name}${talking ? ", talking" : ""}`, place, him };
+    }),
+  );
+
+  it("has no lamp, plant or tap right on top of her head, as the audience first sees her", () => {
+    const { camera, cameraTarget } = createStage(VISUALS);
+    camera.aspect = 16 / 9;
+    camera.updateProjectionMatrix();
+    camera.lookAt(cameraTarget);
+    camera.updateMatrixWorld(true);
+    /** Where a point is in a window of 1440 by 810, in pixels. */
+    const inWindow = (point: Vector3): [x: number, y: number] => {
+      const { x, y } = point.clone().project(camera);
+      return [(1 + x) * 720, (1 - y) * 405];
+    };
+    const { furniture, pieces } = apartment;
+    /** A part up high that sticks up: a tap, not the basin it's on, nor the curtain down to the floor. */
+    const high = (part: Object3D): boolean => {
+      const { min, max } = new Box3().setFromObject(part);
+      return min.y > 0.8 && max.y > 1.03;
+    };
+    const things: [string, Object3D][] = [
+      ["bedside lamp", pieces["nightstand.lamp"]!],
+      ["lamp by the couch", pieces["couchLamp.lamp"]!],
+      ["plant", furniture.plant!],
+      // The plants on the shelf, the taps and the shower's head. (The pictures over the bed are plainly on the wall, even straight over her.)
+      ...["shelf", "sink", "basin", "shower"].flatMap((name) => furniture[name]!.children.filter(high).map((part): [string, Object3D] => [name, part])),
+    ];
+    const worn: string[] = [];
+    for (const { what, place } of places) {
+      const [x, y] = inWindow(place.clone().setY(place.y + steering.hats.head));
+      for (const [name, thing] of things) {
+        const middle = new Box3().setFromObject(thing).getCenter(new Vector3());
+        const [left, top] = inWindow(middle);
+        // Her head is about 25 pixels each way. What's nearer than she is can't be behind it.
+        if (Math.abs(left - x) < 13 && top < y + 8 && y - top < 35 && middle.distanceTo(camera.position) > place.distanceTo(camera.position)) worn.push(`${what}: ${name}`);
+      }
+    }
+    expect(worn).toEqual([]);
+  });
+
+  it("is clear of the furniture, the walls and his head at every one of those places", () => {
+    for (const { what, place, him } of places) {
+      const her = herself(place);
+      expect([...solid.still.filter(([, box]) => box.intersectsBox(her)).map(([name]) => name), ...(him.box.intersectsBox(her) ? ["him"] : [])], what).toEqual([]);
+    }
   });
 });
 

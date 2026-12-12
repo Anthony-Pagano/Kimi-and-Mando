@@ -11472,6 +11472,14 @@ const CHARACTERS = {
       clearance: 0.7,
       /** How far Mando reaches from the line between the middle of his head and his feet. */
       himself: 0.26,
+      /**
+       * Beside him, she's never right under one of these as the audience first
+       * sees it, or she'd wear it like a hat: she keeps further from him, until
+       * the middle of her head (`head` above her feet) is this far `aside` of
+       * it. Only if it's no more than `over` above her head. Within `eases` of
+       * where that begins she keeps off only a little, so she never jumps.
+       */
+      hats: { things: ["nightstand.lamp"] as readonly string[], head: 0.32, aside: 0.26, over: 0.45, eases: 0.15 },
       /** How much more room a door takes up while it swings. */
       swingRoom: 0.1,
       /** How much shorter (in metres) another way round something has to be before she gives up the side of it she's on. */

@@ -2378,6 +2378,16 @@ export const CLIP_NAMES = [
   "goldenBox",
   "cupStuck",
   "blowHard",
+  // His second helping of gags with the dishes, talking and searching.
+  "slipperyPlate",
+  "foamMoustache",
+  "spongeSquirt",
+  "stuckShrug",
+  "whoMe",
+  "whoMeSeated",
+  "itchyBack",
+  "noPockets",
+  "sneaksUpOnIt",
   "tossDough",
   "spinDough",
   "throwDough",
@@ -2609,6 +2619,16 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   goldenBox: DRAWN_STAND_INS.eat,
   cupStuck: DRAWN_STAND_INS.eat,
   blowHard: DRAWN_STAND_INS.eat,
+  // His second helping of gags with the dishes, talking and searching.
+  slipperyPlate: DRAWN_STAND_INS.talk,
+  foamMoustache: DRAWN_STAND_INS.talk,
+  spongeSquirt: DRAWN_STAND_INS.talk,
+  stuckShrug: DRAWN_STAND_INS.talk,
+  whoMe: DRAWN_STAND_INS.talk,
+  whoMeSeated: DRAWN_STAND_INS.eat,
+  itchyBack: DRAWN_STAND_INS.talk,
+  noPockets: DRAWN_STAND_INS.talk,
+  sneaksUpOnIt: DRAWN_STAND_INS.talk,
   tossDough: DRAWN_STAND_INS.talk,
   spinDough: DRAWN_STAND_INS.talk,
   throwDough: DRAWN_STAND_INS.talk,
@@ -9080,8 +9100,314 @@ const MANDO_BED_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
   },
 };
 
+// --- His second helping of gags with the dishes, talking and searching ---
+// The clips are in blender/gag_clips_more_talk.py. Every `at` below is a moment
+// of the gag's own clip, so change the two together.
+
+/** The plate flat on the claws of his right hand, and as a hat. */
+const PLATE_SERVED = { on: "right", to: vec3(0, 0.06, 0.02), turn: vec3(0, 0, 0) } as const;
+const PLATE_AS_HAT = { on: "head", to: vec3(0, 0.56, 0.01), turn: vec3(0, 0, 8) } as const;
+/** The sponge, dropped into the foam at one second and picked up again at another. */
+const spongeLeft = (from: number, to: number): CloudKey[] => [
+  { at: 0, ...SPONGE_IN_HAND },
+  { at: from, ...SPONGE_IN_HAND },
+  { at: from + 0.2, on: "set", to: SPONGE_IN_FOAM, turn: [10, 30, 0], by: "down" },
+  { at: to - 0.15, on: "set", to: SPONGE_IN_FOAM, turn: [10, 30, 0] },
+  { at: to, ...SPONGE_IN_HAND },
+];
+
+/** Foam from the sink. The moustache is measured from its middle, under his nose; each end is a curl of its own, which stands up once he has twirled it. */
+const FOAM_WHITE = "#FFFFFF";
+const FOAM_GLOW = "#77757F";
+const foam = (radius: number, at: Vec3, stretch: Vec3 = [1, 1, 1]): Part => ({ shape: "sphere", radius, stretch, at, color: FOAM_WHITE, glow: FOAM_GLOW });
+const MOUSTACHE: readonly Part[] = [-1, 1].flatMap((side) => [foam(0.052, [side * 0.045, 0, 0.01], [1.2, 0.85, 0.8]), foam(0.044, [side * 0.1, -0.008, -0.012], [1.2, 0.8, 0.8]), foam(0.034, [side * 0.15, 0.004, -0.04])]);
+const curl = (side: number): readonly Part[] => [foam(0.032, [side * 0.015, 0.015, 0]), foam(0.027, [side * 0.036, 0.048, 0]), foam(0.022, [side * 0.034, 0.084, 0]), foam(0.018, [side * 0.012, 0.106, 0])];
+const MOUSTACHE_AT: Vec3 = [0, 0.135, 0.285];
+const curlAt = (side: number): Vec3 => [side * 0.17, 0.142, 0.24];
+/** When he sneezes it off. */
+const SNEEZE = 6.5;
+
+/** A squirt of water: big drops, one after the other along the same way. */
+const WATER_DROP: readonly Part[] = [{ shape: "sphere", radius: 0.034, stretch: [0.9, 1.15, 0.9], at: [0, 0, 0], color: "#8FD3F0", glow: "#2E6076" }];
+const squirt = (drops: number, apart: number, way: (from: number) => CloudKey[]): [string, { parts: readonly Part[]; keys: CloudKey[] }][] =>
+  Array.from({ length: drops }, (_, index) => [`drop${way(0)[0]!.at}-${index}`, { parts: WATER_DROP, keys: way(index * apart) }]);
+/** What it splashes off his head: drops out to all sides. */
+const splash = (at: number, from: Vec3): [string, { parts: readonly Part[]; keys: CloudKey[] }][] =>
+  ([[-0.3, 0.1], [-0.16, 0.22], [0.02, 0.28], [0.2, 0.2], [0.32, 0.08]] as const).map(([x, y], index) => [
+    `splash${at}-${index}`,
+    {
+      parts: WATER_DROP,
+      keys: [
+        { at, on: "head", to: from, size: [0.8, 0.8, 0.8], by: "jump" },
+        { at: at + 0.22, on: "head", to: [from[0] + x * 0.7, from[1] + y, from[2] + 0.08], by: "up" },
+        { at: at + 0.6, on: "head", to: [from[0] + x * 1.3, from[1] - 0.45, from[2] + 0.12], size: [0.4, 0.4, 0.4], by: "down" },
+        { at: at + 0.62, on: "head", to: [from[0] + x * 1.3, from[1] - 0.45, from[2] + 0.12], size: [0, 0, 0], by: "jump" },
+      ],
+    },
+  ]);
+/** The sponge while he squeezes it. */
+const SQUEEZED: Vec3 = [0.75, 0.6, 1.25];
+
+/** Everywhere but at these: he talks wherever he happens to be, and some gags need more room for his arms. */
+const anywhereBut = (...these: readonly SpotName[]): SpotName[] => (Object.keys(SPOTS) as SpotName[]).filter((name) => !these.includes(name));
+
 /** A second helping for the dishes, talking and searching. */
-const MANDO_TALK_MORE_GAGS: Readonly<Record<string, MandoGag>> = {};
+const MANDO_TALK_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
+  // --- The dishes ---
+  // Soap. The plate's out of one hand, and the other, and up in the air, and he hugs it. Phew. And then he shows us, on one claw.
+  plateWontStay: {
+    during: "doDishes",
+    seconds: 8.6,
+    clip: "slipperyPlate",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.6, face: "excited" },
+      { at: 3.5, face: "smug" },
+      { at: 5, face: "excited" },
+      { at: 5.8, face: "guilty" },
+      { at: 7.9, face: "bored" },
+    ],
+    holds: [],
+    things: {
+      sponge: { parts: PROPS.sponge.parts, keys: spongeLeft(0.5, 8.1) },
+      plate: {
+        parts: PROPS.plate.parts,
+        keys: [
+          { at: 0, ...PLATE_WASHED },
+          { at: 0.55, ...PLATE_WASHED },
+          { at: 0.8, on: "set", to: [-0.06, 1.3, 0.5], turn: [60, 0, 90], by: "up" },
+          { at: 1.07, on: "right", to: [0.04, 0.08, 0.02], turn: [30, 0, 190], by: "down" },
+          { at: 1.22, on: "right", to: [0.04, 0.08, 0.02], turn: [30, 0, 190] },
+          { at: 1.5, on: "set", to: [0.02, 1.48, 0.5], turn: [60, 0, 90], by: "up" },
+          { at: 1.82, on: "left", to: [-0.04, 0.08, 0.02], turn: [30, 0, -30], by: "down" },
+          { at: 1.96, on: "left", to: [-0.04, 0.08, 0.02], turn: [30, 0, -30] },
+          { at: 2.35, on: "set", to: [0.02, 1.78, 0.48], turn: [70, 0, 170], by: "up" },
+          { at: 2.75, on: "right", to: [0.14, 0.05, 0.02], turn: [80, 0, 360], by: "down" },
+          { at: 3.5, on: "right", to: [0.14, 0.05, 0.02], turn: [80, 0, 360] },
+          { at: 4.1, ...PLATE_SERVED, turn: [0, 0, 360] },
+          { at: 4.4, ...PLATE_SERVED, turn: [0, 0, 352] },
+          { at: 4.65, ...PLATE_SERVED, turn: [0, 0, 370] },
+          { at: 4.9, ...PLATE_SERVED, turn: [0, 0, 346] },
+          { at: 5.02, ...PLATE_SERVED, turn: [0, 0, 360] },
+          { at: 5.4, on: "set", to: [-0.24, 1.98, 0.14], turn: [0, 0, 190], by: "up" },
+          { at: 5.78, ...PLATE_AS_HAT, by: "down" },
+          { at: 7.4, ...PLATE_AS_HAT },
+          { at: 8, ...PLATE_WASHED },
+        ],
+      },
+    },
+  },
+  // A moustache of foam, twirled at both ends. Very distinguished. It tickles, though.
+  foamMoustache: {
+    during: "doDishes",
+    seconds: 8.6,
+    clip: "foamMoustache",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 2, face: "smug" },
+      { at: 5.7, face: "excited" },
+      { at: 6.35, face: "asleep" },
+      { at: 6.85, face: "excited" },
+      { at: 7.4, face: "guilty" },
+      { at: 8.1, face: "bored" },
+    ],
+    holds: [],
+    things: {
+      sponge: { parts: PROPS.sponge.parts, keys: spongeLeft(0.35, 8.1) },
+      plate: {
+        parts: PROPS.plate.parts,
+        keys: [
+          { at: 0, ...PLATE_WASHED },
+          { at: 0.35, ...PLATE_WASHED },
+          { at: 0.6, on: "set", to: [0.2, 0.74, 0.48], turn: [50, 0, 10], by: "down" },
+          { at: 7.8, on: "set", to: [0.2, 0.74, 0.48], turn: [50, 0, 10] },
+          { at: 8.05, ...PLATE_WASHED },
+        ],
+      },
+      clawful: {
+        parts: [foam(0.06, [0, 0.03, 0.02]), foam(0.045, [0.05, 0.04, 0.01]), foam(0.04, [-0.045, 0.035, 0.02])],
+        keys: [
+          { at: 0.7, on: "right", to: [0, 0.02, 0.02], size: [0.3, 0.3, 0.3], by: "jump" },
+          { at: 0.95, on: "right", to: [0, 0.02, 0.02] },
+          { at: 1.3, on: "right", to: [0, 0.02, 0] },
+          { at: 1.75, on: "right", to: [0, 0.02, 0], size: [0, 0, 0] },
+        ],
+      },
+      moustache: {
+        parts: MOUSTACHE,
+        keys: [
+          { at: 1.3, on: "head", to: MOUSTACHE_AT, size: [0.2, 0.5, 0.5], by: "jump" },
+          { at: 1.75, on: "head", to: MOUSTACHE_AT },
+          { at: SNEEZE, on: "head", to: MOUSTACHE_AT },
+          { at: SNEEZE + 0.02, on: "head", to: MOUSTACHE_AT, size: [0, 0, 0], by: "jump" },
+        ],
+      },
+      ...Object.fromEntries(
+        ([[-1, 2.6], [1, 3.65]] as const).map(([side, at]): [string, { parts: readonly Part[]; keys: CloudKey[] }] => [
+          `curl${side}`,
+          {
+            parts: curl(side),
+            keys: [
+              { at, on: "head", to: curlAt(side), turn: [0, 0, side * -70], size: [0.3, 0.3, 0.3], by: "jump" },
+              { at: at + 0.6, on: "head", to: curlAt(side), turn: [0, 0, 0], size: [1.15, 1.15, 1.15] },
+              { at: at + 0.8, on: "head", to: curlAt(side) },
+              { at: SNEEZE, on: "head", to: curlAt(side) },
+              { at: SNEEZE + 0.02, on: "head", to: curlAt(side), size: [0, 0, 0], by: "jump" },
+            ],
+          },
+        ]),
+      ),
+      ...Object.fromEntries(
+        ([[-0.34, 0.2, 0.75], [-0.14, 0.34, 0.95], [0.1, 0.26, 1], [0.32, 0.3, 0.8], [0.02, 0.1, 0.85]] as const).map(([x, up, z], index): [string, { parts: readonly Part[]; keys: CloudKey[] }] => [
+          `fluff${index}`,
+          {
+            parts: [foam(0.05, [0, 0, 0]), foam(0.036, [0.04, 0.02, 0])],
+            keys: [
+              { at: SNEEZE, on: "set", to: [x * 0.2, 1.05, 0.5], by: "jump" },
+              { at: SNEEZE + 0.3, on: "set", to: [x, 1.05 + up, z], turn: [0, 0, 90], by: "up" },
+              { at: SNEEZE + 1.1, on: "set", to: [x * 1.2, 0.85, z + 0.06], turn: [0, 0, 200], size: [0.5, 0.5, 0.5] },
+              { at: SNEEZE + 1.3, on: "set", to: [x * 1.2, 0.8, z + 0.06], size: [0, 0, 0] },
+            ],
+          },
+        ]),
+      ),
+    },
+  },
+  // Is it empty? He looks into the sponge. It isn't. At arm's length, then, with his eyes shut.
+  spongeFightsBack: {
+    during: "doDishes",
+    seconds: 8,
+    clip: "spongeSquirt",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.62, face: "asleep" },
+      { at: 2.8, face: "guilty" },
+      { at: 3.4, face: "smug" },
+      { at: 4.1, face: "asleep" },
+      { at: 5.7, face: "bored" },
+    ],
+    holds: [{ prop: "plate", hand: "left", at: PLATE_WASHED.to, turn: PLATE_WASHED.turn }],
+    things: {
+      sponge: {
+        parts: PROPS.sponge.parts,
+        keys: [
+          { at: 0, ...SPONGE_IN_HAND },
+          { at: 0.6, ...SPONGE_IN_HAND, turn: [70, 0, 0] },
+          { at: 0.8, ...SPONGE_IN_HAND, turn: [70, 0, 0], size: SQUEEZED },
+          { at: 0.95, ...SPONGE_IN_HAND, turn: [70, 0, 0] },
+          { at: 1.4, ...SPONGE_IN_HAND, turn: [70, 0, 0] },
+          { at: 1.5, ...SPONGE_IN_HAND, turn: [70, 0, 0], size: SQUEEZED },
+          { at: 1.8, ...SPONGE_IN_HAND, turn: [70, 0, 0] },
+          { at: 4.4, ...SPONGE_IN_HAND },
+          { at: 4.52, ...SPONGE_IN_HAND, size: SQUEEZED },
+          { at: 4.85, ...SPONGE_IN_HAND, size: SQUEEZED },
+          { at: 5.1, ...SPONGE_IN_HAND },
+        ],
+      },
+      ...Object.fromEntries([
+        ...squirt(5, 0.045, (later) => [
+          { at: 1.5 + later, on: "right", to: [0.03, 0.03, -0.03], by: "jump" },
+          { at: 1.64 + later, on: "head", to: [0.09, 0.24, 0.26], by: "evenly" },
+          { at: 1.65 + later, on: "head", to: [0.09, 0.24, 0.26], size: [0, 0, 0], by: "jump" },
+        ]),
+        ...splash(1.66, [0.09, 0.24, 0.28]),
+        ...squirt(8, 0.045, (later) => [
+          { at: 4.52 + later, on: "right", to: [0, 0.05, 0], by: "jump" },
+          { at: 4.84 + later, on: "set", to: [-0.36, 1.92, 0.12], by: "up" },
+          { at: 5.18 + later, on: "head", to: [0, 0.5, 0.04], by: "down" },
+          { at: 5.19 + later, on: "head", to: [0, 0.5, 0.04], size: [0, 0, 0], by: "jump" },
+        ]),
+        ...splash(5.22, [0, 0.5, 0.06]),
+        ...splash(5.42, [0, 0.5, 0.06]),
+      ]),
+    },
+  },
+
+  // --- Talking to Kimi (never while a line is on screen) ---
+  // He shrugs, and his arms stay up there. If one comes down, the other goes up. He has to hop.
+  shrugGetsStuck: {
+    during: "talkToKimi",
+    seconds: 8.4,
+    // Standing, and not where Kimi hovers right at his left claws.
+    spots: anywhereBut("packBedroom", "boxPile", "shower", "cleanBathroom", "cleanBedroom", "searchBedroom", "searchKitchen", "searchLiving"),
+    clip: "stuckShrug",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.5, face: "smug" },
+      { at: 1.8, face: "excited" },
+      { at: 5.6, face: "guilty" },
+      { at: 7.3, face: "smug" },
+      { at: 8, face: "bored" },
+    ],
+    kimi: "waitsForIt",
+  },
+  // Me? There's nobody behind him, on either side. Me?! Never.
+  whoMe: {
+    during: "talkToKimi",
+    seconds: 7.2,
+    spots: anywhereBut("shower"),
+    clip: "whoMe",
+    seatedClip: "whoMeSeated",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 0.35, face: "excited" },
+      { at: 1.6, face: "bored" },
+      { at: 3.3, face: "excited" },
+      { at: 4.3, face: "guilty" },
+      { at: 5.4, face: "smug" },
+      { at: 6.8, face: "bored" },
+    ],
+    kimi: "waitsForIt",
+  },
+  // One claw up: hold that thought. He has an itch, and it isn't where his claws are. There! Now, what was it?
+  holdThatThought: {
+    during: "talkToKimi",
+    seconds: 8,
+    // Not with a counter or the fridge at his elbow.
+    spots: anywhereBut("stove", "sink", "searchKitchen"),
+    clip: "itchyBack",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 1.1, face: "guilty" },
+      { at: 4.2, face: "asleep" },
+      { at: 6.3, face: "smug" },
+      { at: 7.6, face: "bored" },
+    ],
+    kimi: "waitsForIt",
+  },
+
+  // --- Searching ---
+  // His chest, his hips, his behind, his head. Not in his pockets. Wait. He hasn't got any pockets.
+  patsHisPockets: {
+    during: "searchForItem",
+    // Not in the kitchen: the back of the TV is in front of his hips there.
+    spots: ["searchBedroom", "searchLiving"],
+    seconds: 7.8,
+    clip: "noPockets",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 2.9, face: "excited" },
+      { at: 4.8, face: "guilty" },
+      { at: 7, face: "bored" },
+    ],
+  },
+  // It isn't there. He turns away with a tune, and whips round: ha! It still isn't. So he sneaks up on it.
+  sneaksUpOnIt: {
+    during: "searchForItem",
+    seconds: 9.2,
+    clip: "sneaksUpOnIt",
+    faces: [
+      { at: 0, face: "bored" },
+      { at: 2.65, face: "excited" },
+      { at: 3.6, face: "bored" },
+      { at: 5, face: "smug" },
+      { at: 6.35, face: "excited" },
+      { at: 7.4, face: "guilty" },
+      { at: 8.7, face: "bored" },
+    ],
+    things: Object.fromEntries(([[1.35, 1], [1.8, -1], [4.1, 1]] as const).map(([at, side], index) => [`note${index}`, { parts: WHISTLE, keys: whistled(at, side) }])),
+  },
+};
 
 // --- His second helping of gags at the desk, filming, cleaning, in the shower and packing ---
 // The clips are in blender/gag_clips_more_busy.py. Every `at` below is a
@@ -10595,6 +10921,16 @@ const CHARACTERS = {
         goldenBox: "sit",
         cupStuck: "sit",
         blowHard: "sit",
+        // His second helping of gags with the dishes, talking and searching.
+        slipperyPlate: "stand",
+        foamMoustache: "stand",
+        spongeSquirt: "stand",
+        stuckShrug: "stand",
+        whoMe: "stand",
+        whoMeSeated: "sit",
+        itchyBack: "stand",
+        noPockets: "stand",
+        sneaksUpOnIt: "stand",
         tossDough: "stand",
         spinDough: "stand",
         throwDough: "stand",
@@ -10743,6 +11079,16 @@ const CHARACTERS = {
         goldenBox: "goldenBox",
         cupStuck: "cupStuck",
         blowHard: "blowHard",
+        // His second helping of gags with the dishes, talking and searching.
+        slipperyPlate: "slipperyPlate",
+        foamMoustache: "foamMoustache",
+        spongeSquirt: "spongeSquirt",
+        stuckShrug: "stuckShrug",
+        whoMe: "whoMe",
+        whoMeSeated: "whoMeSeated",
+        itchyBack: "itchyBack",
+        noPockets: "noPockets",
+        sneaksUpOnIt: "sneaksUpOnIt",
         tossDough: "tossDough",
         spinDough: "spinDough",
         throwDough: "throwDough",

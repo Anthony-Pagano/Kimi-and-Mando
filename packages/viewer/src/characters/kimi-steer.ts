@@ -14,7 +14,7 @@ export interface KimiSteering {
   look(him: { readonly head: Vector3; readonly feet: Vector3 } | null): void;
   /** Where to head for right now, to get from one point to another: written into `out`. */
   headFor(from: Vector3, to: Vector3, out: Vector3): Vector3;
-  /** Moves a point beside Mando clear of everything but him. */
+  /** Moves a point beside Mando clear of everything: over his head, if what's in the way would push it into him. */
   clear(point: Vector3): void;
   /** Moves a point out of whatever has moved onto it: a door, or Mando. Returns whether anything had. */
   dodge(point: Vector3): boolean;
@@ -64,6 +64,8 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
   const doorAngles = doors.map((door) => door.rotation.y);
   const swinging = doors.map(() => false);
   const him = new Box3();
+  /** He's standing or sitting, not lying down. */
+  let upright = true;
   const moving: Box3[] = [...doorBoxes];
   const solid: Box3[] = [...still, ...moving];
 
@@ -156,8 +158,8 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
     });
   }
 
-  /** The room she keeps from something that's come near her, as a share of her size. Doors get all of it, as they swing. */
-  const keeps = (box: Box3): number => (doorBoxes.includes(box) ? 1 : clearance);
+  /** The room she keeps from something that's come near her, as a share of her size. Doors get all of it, as they swing, and so does Mando on his feet or sitting, as he walks off; lying down, he stays put. */
+  const keeps = (box: Box3): number => (doorBoxes.includes(box) || (box === him && upright) ? 1 : clearance);
 
   /**
    * Moves a point out of a box, sideways or up: the shortest way that isn't
@@ -200,6 +202,7 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
       const known = moving.includes(him);
       if (mando) {
         him.setFromPoints([mando.head, mando.feet]).expandByScalar(himself);
+        upright = mando.head.y - mando.feet.y > 2 * himself;
         if (!known) [moving, solid].forEach((list) => list.push(him));
       } else if (known) [moving, solid].forEach((list) => list.splice(list.indexOf(him), 1));
     },
@@ -214,6 +217,10 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
     },
     clear(at) {
       for (const box of solid) if (box !== him) leave(at, box);
+      if (!moving.includes(him) || !upright || room(at, him) >= keeps(him)) return;
+      at.y = him.max.y + grow.max.y;
+      // And over whatever reaches higher than he does there (an open door).
+      for (const box of solid) if (room(at, box) < keeps(box)) at.y = Math.max(at.y, box.max.y + grow.max.y);
     },
     dodge(at) {
       let moved = false;

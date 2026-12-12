@@ -253,6 +253,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
   - She flies round and over the furniture, the walls, the doors as they stand, and Mando (`src/characters/kimi-steer.ts`). Measured over about 1,000 trips between her spots and his, with the doors open, she used to clip something 365 times; now never (her work at a spot, right up against something, isn't counted). The test that stays flies her at every piece of furniture, wall and door, and on the trips that were hardest.
   - The made-up day plays all her actions, and still ends as it began.
   - The test that he never touches a door ran out of time once on a busy machine (30 s), and may be the failure without a name above. It and the other slow ones are quicker now: none took over 10 s in the last full viewer runs.
+  - Walking beside him, she keeps out of his head: if a wall or a piece of furniture would push her into it, she goes over it.
   - No new lights. Tests check the order of every action's parts, that nothing shows twice, and that the audience can see her at every spot.
   - Known: her face is too small to read from the audience's camera, so only her shape and place tell her talks apart. If he's in the way of the fridge's door it stays shut, and she reaches at a shut fridge.
 

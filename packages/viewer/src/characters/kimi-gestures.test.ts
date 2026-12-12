@@ -90,3 +90,22 @@ describe("the poke", () => {
     }
   });
 });
+
+describe("after hiding something", () => {
+  it("looks guilty to the very end: pats on the spot, and looks both ways", () => {
+    // A few game minutes at real time: long after her dive.
+    const seen = { lowest: 0, bent: 0, left: 0, right: 0 };
+    for (let seconds = 100; seconds < 110; seconds += 0.1) {
+      const offsets = restingOffsets();
+      addGesture(offsets, VISUALS.characters.kimi.gestures.dive, seconds, 1);
+      seen.lowest = Math.min(seen.lowest, offsets.up);
+      seen.bent = Math.max(seen.bent, offsets.pitch);
+      seen.left = Math.max(seen.left, offsets.headTurn);
+      seen.right = Math.min(seen.right, offsets.headTurn);
+    }
+    expect(seen.lowest).toBeLessThan(-0.1);
+    expect(seen.bent).toBeGreaterThan(30);
+    expect(seen.left).toBeGreaterThan(50);
+    expect(seen.right).toBeLessThan(-50);
+  });
+});

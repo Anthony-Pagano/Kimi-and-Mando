@@ -1699,13 +1699,14 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "up", by: 0.2, shape: "loop", lasts: 0.9, every: 2.5 },
     ],
   },
-  // Turned away from him, wings folded flat, looking back over her shoulder; now and then she looks away.
+  // In a huff: her back to him and well away from him, sunk low, leaning back with her nose up, wings folded flat and her tail lashing from side to side. She looks back over her shoulder, and now and then away.
   guilt: {
-    pose: { forward: 0.12, headTurn: -70, nod: -8, wingLift: -45, wingFold: 60 },
+    pose: { forward: 0.34, up: -0.26, pitch: -22, headTurn: -70, nod: -14, wingLift: -45, wingFold: 60 },
     wingSwing: 8 / 35,
     sway: 0,
     moves: [
-      { part: "tail", by: 25, shape: "swing", lasts: 2, every: 2 },
+      { part: "tail", by: 55, shape: "swing", lasts: 1.2, every: 1.8 },
+      { part: "roll", by: 10, shape: "swing", lasts: 1.2, every: 1.8 },
       { part: "headTurn", by: 70, shape: "hold", lasts: 0.9, every: 3, after: 2 },
     ],
   },
@@ -1766,12 +1767,23 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   },
   // Carrying something past him asleep: slow wings, hardly a bob.
   tiptoe: { pose: { pitch: 10, nod: 10, wingLift: 25 }, wingSpeed: 0.6, bob: 0.5 },
-  // Head first down behind something, tail up; back out again, and a look round as if nothing had happened.
+  // Head first down behind something, tail up, and back out again. Then, until the end, as guilty as can be: three pats on the spot, then up for a look one way and the other, over and over.
   dive: {
+    pose: { wingLift: -15 },
+    bob: 0.4,
     moves: [
       { part: "up", by: -0.28, shape: "hold", lasts: 1.6 },
       { part: "pitch", by: 75, shape: "hold", lasts: 1.6 },
-      { part: "headTurn", by: 30, shape: "swing", lasts: 3, every: 5, after: 2 },
+      // The pats, bent over it.
+      { part: "pitch", by: 38, shape: "hold", lasts: 1.6, every: 4.2, after: 2 },
+      { part: "up", by: -0.16, shape: "loop", lasts: 1.2, times: 3, every: 4.2, after: 2.2 },
+      // The looks: her whole body leans and slides that way, as her head is too small to see.
+      { part: "headTurn", by: 70, shape: "hold", lasts: 1, every: 4.2, after: 3.9 },
+      { part: "roll", by: -20, shape: "hold", lasts: 1, every: 4.2, after: 3.9 },
+      { part: "side", by: 0.1, shape: "hold", lasts: 1, every: 4.2, after: 3.9 },
+      { part: "headTurn", by: -70, shape: "hold", lasts: 1, every: 4.2, after: 5 },
+      { part: "roll", by: 20, shape: "hold", lasts: 1, every: 4.2, after: 5 },
+      { part: "side", by: -0.1, shape: "hold", lasts: 1, every: 4.2, after: 5 },
     ],
   },
   // Letting go of it, then two little pats.
@@ -2045,13 +2057,17 @@ const PROPS = {
   },
 } as const satisfies Record<PropName, PartGroup>;
 
-/** His work clothes, folded in a pile with the pizza cap on top: too big for life, because the cap is what says "work". */
+/** His work clothes: trousers folded underneath, his red shirt laid over them with its sleeves out and a cream collar, and the pizza cap in front. Too big for life: it's the sleeves that say "clothes" and the cap that says "work". */
 const WORK_PILE: readonly Part[] = [
-  { shape: "box", size: [0.38, 0.09, 0.3], round: 0.035, at: [0, 0.045, 0], color: "#E0603A" },
-  { shape: "box", size: [0.33, 0.07, 0.26], round: 0.03, at: [0, 0.115, 0], color: "#4A4F6A" },
-  { shape: "sphere", radius: 0.12, stretch: [1, 0.8, 1], at: [0, 0.17, -0.02], color: "#E0603A" },
-  { shape: "sphere", radius: 0.1, stretch: [1, 0.16, 0.8], at: [0, 0.165, 0.1], color: "#C94F2C" },
-  { shape: "sphere", radius: 0.045, stretch: [1, 1, 0.4], at: [0, 0.215, 0.085], color: "#F2C14E" },
+  { shape: "box", size: [0.4, 0.08, 0.48], round: 0.035, at: [0, 0.04, 0.04], color: "#4A4F6A" },
+  { shape: "box", size: [0.36, 0.06, 0.4], round: 0.025, at: [0, 0.11, -0.04], color: "#E0603A" },
+  ...[1, -1].map((side): Part => ({ shape: "box", size: [0.26, 0.055, 0.17], round: 0.025, at: [side * 0.24, 0.095, -0.12], turn: [0, side * -32, side * -14], color: "#E0603A" })),
+  // Its collar, open at the front, and buttons down from there.
+  ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.022, length: 0.08, at: [side * 0.045, 0.145, -0.17], turn: [0, side * 35, 90], color: "#FFF1E0" })),
+  ...[-0.09, -0.02].map((z): Part => ({ shape: "sphere", radius: 0.016, at: [0, 0.142, z], color: "#FFF1E0" })),
+  { shape: "sphere", radius: 0.125, stretch: [1, 0.85, 1], at: [0.02, 0.15, 0.14], color: "#E0603A" },
+  { shape: "sphere", radius: 0.12, stretch: [1, 0.16, 0.85], at: [0.02, 0.15, 0.25], color: "#C94F2C" },
+  { shape: "sphere", radius: 0.05, stretch: [1, 1, 0.4], at: [0.02, 0.2, 0.245], color: "#F2C14E" },
 ];
 
 /** The meal she preps: a box of food with her blue lid, on or still beside it. */
@@ -2537,7 +2553,7 @@ const CHARACTERS = {
       margin: 0.06,
       /** How many things in a row she looks past: a chair, the wall behind it, the door behind that. */
       tries: 4,
-      /** The room she keeps from him, and from the furniture and walls he walks past with her beside him, as a share of `size`. */
+      /** The room she keeps from the furniture and walls he walks past with her beside him, as a share of `size`. */
       clearance: 0.7,
       /** How far Mando reaches from the line between the middle of his head and his feet. */
       himself: 0.26,

@@ -213,4 +213,34 @@ describe("Kimi beside him as he comes and goes", () => {
     expect([...through]).toEqual([]);
     expect(director.mando.root.visible, "he got out").toBe(false);
   });
+
+  it("keeps out of his head as he walks between his spots, whatever he walks past", () => {
+    setDoors("shut");
+    const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+    const round: [MandoLocation, MandoActionName, seconds: number][] = [
+      ["bathroom", "shower", 1],
+      // Out past the basin and the wall, with her on the side of both.
+      ["livingArea", "watchTv", 9],
+      ["kitchen", "doDishes", 9],
+      // Round the island, straight at her.
+      ["kitchen", "eatInstantNoodles", 5],
+      ["bedroom", "lateNightGrind", 12],
+      ["kitchen", "cookMeal", 14],
+    ];
+    /** The nearest she comes to the middle of his head, along whichever of the room's directions has the most room. */
+    const nearest = new Map<string, number>();
+    const head = new Vector3();
+    round.forEach(([location, action, seconds], index) => {
+      director.apply({ state: { ...start, mando: { ...start.mando, location, activity: { action, startedAt: index, endsAt: index + 1 } } }, log: [], pace: 0 });
+      for (let t = 0; t < seconds; t += FRAME) {
+        director.tick(FRAME);
+        director.mando.pieces.head!.localToWorld(head.set(0, mandoConfig.headMiddle, 0)).sub(director.kimi.root.position);
+        // Over his head there's always room enough.
+        const gap = -head.y > 0.28 ? Infinity : Math.max(Math.abs(head.x), Math.abs(head.z));
+        nearest.set(action, Math.min(nearest.get(action) ?? Infinity, gap));
+      }
+    });
+    // His head is 0.25 m to each side and she's 0.2 with her wings.
+    for (const [action, gap] of nearest) expect(gap, `on his way to ${action}`).toBeGreaterThan(0.4);
+  });
 });

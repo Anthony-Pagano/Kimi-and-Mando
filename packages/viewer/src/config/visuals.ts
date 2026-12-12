@@ -11672,15 +11672,15 @@ export const VISUALS = {
       intensity: DAY.strength,
       position: DAY.from,
       /** Shadow blur in shadow-map pixels: higher = softer edges. */
-      shadowBlur: 5,
-      /** Shadow-map resolution (square). Higher = crisper, slower. */
-      shadowMapSize: 2048,
+      shadowBlur: 3,
+      /** Shadow-map resolution (square). Higher = crisper, slower: 2048 would take about 2 ms more for every frame. */
+      shadowMapSize: 1024,
       /**
        * What the shadow map takes in, as seen from the light: half the width
        * of its square, and how near to the light it begins and ends, in
        * metres. Only the home has to be in it, for a shadow on the sand is
        * right behind what casts it (a test checks). The closer it fits, the
-       * finer its pixels: here 8 mm.
+       * finer its pixels: here 16 mm.
        */
       shadowHalfSize: 8,
       shadowFrom: 4,
@@ -11692,7 +11692,7 @@ export const VISUALS = {
        * nearer to the light, as a share of the way from `shadowFrom` to
        * `shadowTo`.
        */
-      shadowOff: 0.045,
+      shadowOff: 0.05,
       shadowBias: -0.0003,
     },
   },

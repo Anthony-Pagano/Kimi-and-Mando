@@ -2,27 +2,33 @@
 // and when. How it's drawn (beach.glsl) needs a graphics card, so that's
 // checked by eye.
 
-import { Color, LinearSRGBColorSpace, type Vector4 } from "three";
+import { Color, LinearSRGBColorSpace, Vector4 } from "three";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import pageCode from "../main.ts?raw";
-import picture from "./beach.glsl?raw";
-import { beachPlaces, createBeach, moonAt, smallClouds, sunAt, type Beach } from "./beach";
+import pictureCode from "./beach.glsl?raw";
+import thingsCode from "./beach-things.glsl?raw";
+import { beachPlaces, createBeach, moonAt, smallClouds, sunAt, type Beach, type Thing } from "./beach";
 import { topCorners } from "./cloud";
 import { createStage } from "./create-stage";
 
 const MIDNIGHT = Date.parse("2026-12-09T00:00:00+11:00");
 const at = (hour: number): number => MIDNIGHT + hour * 3_600_000;
 const WINDOWS = [[1440, 810], [1280, 720], [844, 390], [768, 1024], [390, 844]] as const;
-const WIDE = { width: 1440, height: 810, ratio: 1 };
+const WIDE = { width: 1440, height: 810 };
 
 const made = (calm = false): { beach: Beach; stage: ReturnType<typeof createStage> } => {
   const stage = createStage(VISUALS);
   return { stage, beach: createBeach(stage, VISUALS, () => calm) };
 };
-/** Everything the graphics card is told, as plain numbers. */
-const told = ({ picture }: Beach): Record<string, number[]> =>
-  Object.fromEntries(Object.entries(picture.material.uniforms).map(([name, { value }]) => [name, [value].flat().flatMap((each: number | Vector4) => (typeof each === "number" ? [each] : each.toArray()))]));
+/** What a thing's card says: where it is, how big, and how much of it is there. */
+const put = ({ card }: Thing): number[] => (card.material.uniforms.place!.value as Vector4).toArray();
+const named = (beach: Beach, name: Thing["name"]): number[][] => beach.things.filter((thing) => thing.name === name).map(put);
+/** Everything the graphics card is told, as plain numbers: what the pictures share, and each thing. */
+const told = (beach: Beach): Record<string, number[]> => ({
+  ...Object.fromEntries(Object.entries(beach.picture.material.uniforms).map(([name, { value }]) => [name, [value].flat().flatMap((each: number | Vector4) => (typeof each === "number" ? [each] : each.toArray()))])),
+  ...Object.fromEntries([...new Set(beach.things.map(({ name }) => name))].map((name) => [`the ${name}`, named(beach, name).flat()])),
+});
 
 describe("the beach behind the home", () => {
   it.each(WINDOWS)("has the sky over the sea over the sand in a window of %i by %i", (width, height) => {
@@ -60,7 +66,7 @@ describe("the beach behind the home", () => {
     expect(moon(VISUALS.beach.moon.hours[1]! - 24 - 1e-6)!.y).toBeGreaterThan(places.sky);
     const { beach } = made();
     beach.show(at(VISUALS.beach.moon.hours[0]!), 0, WIDE, false);
-    expect(told(beach).moonAt![3]).toBe(0);
+    expect(named(beach, "moon")[0]![3]).toBe(0);
   });
 
   it("has the sun pass under his needs, not behind them", () => {
@@ -73,9 +79,12 @@ describe("the beach behind the home", () => {
         expect(gap, `${hour}`).toBeGreaterThan(each.radius);
       }
     }
-    // On a phone held upright they reach all the way across.
-    const phone = beachPlaces(390, 844, VISUALS);
-    expect(sunAt(12.75, phone, 390, VISUALS)!.y - phone.radius).toBeGreaterThan(topCorners(390, VISUALS).needs.foot);
+    // On a phone or a tablet held upright, under them all the way.
+    for (const [width, height] of [[390, 844], [768, 1024]] as const) {
+      const tall = beachPlaces(width, height, VISUALS);
+      expect(sunAt(12.75, tall, width, VISUALS)!.y - tall.radius).toBeGreaterThan(topCorners(width, VISUALS).needs.foot);
+      expect(moonAt(18.5, tall, width, VISUALS)!.y - tall.radius).toBeGreaterThan(topCorners(width, VISUALS).needs.foot);
+    }
   });
 
   it.each(WINDOWS)("has the small clouds over the sea all the time, in a window of %i by %i", (width, height) => {
@@ -93,11 +102,8 @@ describe("the beach behind the home", () => {
   it("has the small clouds make way for the one he's in, gently, and come back", () => {
     const { beach } = made();
     const { his } = beachPlaces(1440, 810, VISUALS);
-    const strengths = (): number[] => {
-      const { clouds } = told(beach);
-      return VISUALS.beach.clouds.map((_, index) => clouds![index * 4 + 3]!);
-    };
-    const near = (): boolean[] => VISUALS.beach.clouds.map((_, index) => told(beach).clouds![index * 4]! > his.from && told(beach).clouds![index * 4]! < his.to);
+    const strengths = (): number[] => named(beach, "cloud").map(([, , , strength]) => strength!);
+    const near = (): boolean[] => named(beach, "cloud").map(([x]) => x! > his.from && x! < his.to);
     beach.show(at(12), 0, WIDE, false);
     expect(new Set(strengths())).toEqual(new Set([VISUALS.beach.cloudStrength]));
     expect(near()).toContain(true);
@@ -113,12 +119,12 @@ describe("the beach behind the home", () => {
     // Opened with him out already: they're gone at once.
     const late = made().beach;
     late.show(at(12), 0, WIDE, true);
-    expect(Math.min(...VISUALS.beach.clouds.map((_, index) => told(late).clouds![index * 4 + 3]!))).toBe(0);
+    expect(Math.min(...named(late, "cloud").map(([, , , strength]) => strength!))).toBe(0);
   });
 
   it("drifts by real seconds, however fast game time runs, and never jumps", () => {
     const [slow, fast] = [made().beach, made().beach];
-    const drifting = ["clouds", "boatAt", "wave", "twinkle"];
+    const drifting = ["the cloud", "the boat", "wave", "twinkle"];
     for (let frame = 0; frame < 300; frame++) {
       slow.show(at(12), 1 / 60, WIDE, false);
       fast.show(at(12 + frame * 0.1), 1 / 60, WIDE, false);
@@ -131,7 +137,7 @@ describe("the beach behind the home", () => {
       const now = told(fast);
       if (before) {
         for (const name of ["top", "middle", "low", "sea", "sand", "stars"]) now[name]!.forEach((value, index) => expect(Math.abs(value - before![name]![index]!), name).toBeLessThan(0.03));
-        for (const name of ["sunAt", "moonAt"]) if (now[name]![3]! > 0 && before[name]![3]! > 0) expect(Math.hypot(now[name]![0]! - before[name]![0]!, now[name]![1]! - before[name]![1]!)).toBeLessThan(5);
+        for (const name of ["the sun", "the moon"]) if (now[name]![3]! > 0 && before[name]![3]! > 0) expect(Math.hypot(now[name]![0]! - before[name]![0]!, now[name]![1]! - before[name]![1]!)).toBeLessThan(5);
       }
       before = now;
     }
@@ -153,7 +159,7 @@ describe("the beach behind the home", () => {
     one.beach.show(at(18), 5, WIDE, false);
     other.beach.show(at(18 + 24), 5, WIDE, false);
     expect(told(one.beach)).toEqual(told(other.beach));
-    expect(pageCode + picture).not.toMatch(/random|sin\([^)]*\) \* \d{3}/);
+    expect(pageCode + pictureCode + thingsCode).not.toMatch(/random|sin\([^)]*\) \* \d{3}/);
   });
 
   it("has the config's colours, the shadows on the sand too, and is at noon until the time is known", () => {
@@ -168,26 +174,49 @@ describe("the beach behind the home", () => {
     expect(stage.floor.material.opacity).toBe(look.shade);
   });
 
-  it("is drawn after the home and before his cloud, and hides nothing", () => {
+  it("is drawn after the home, then its things, then the shadows on the sand, and hides nothing", () => {
     const { beach, stage } = made();
-    const { material, renderOrder, frustumCulled } = beach.picture;
-    expect(stage.scene.children).toContain(beach.picture);
-    expect([material.depthWrite, material.depthTest, material.transparent, frustumCulled]).toEqual([false, true, false, false]);
-    expect(renderOrder).toBeGreaterThan(0);
-    // As far off as can be.
-    expect(material.vertexShader).toContain("vec4(position.xy, 1.0, 1.0)");
-    // 2 triangles.
-    expect(beach.picture.geometry.index!.count).toBe(6);
+    expect(stage.scene.children).toContain(beach.group);
+    const { picture, things } = beach;
+    expect([picture.material.transparent, picture.renderOrder > 0]).toEqual([false, true]);
+    for (const { card } of things) {
+      // See-through things are drawn after all the solid ones.
+      expect(card.material.transparent).toBe(true);
+      expect(card.renderOrder).toBeLessThan(stage.floor.renderOrder);
+    }
+    for (const { material, frustumCulled } of [picture, ...things.map(({ card }) => card)]) {
+      expect([material.depthWrite, material.depthTest, frustumCulled]).toEqual([false, true, false]);
+      // As far off as can be.
+      expect(material.vertexShader).toContain("at.y / size.y * 2.0, 1.0, 1.0)");
+    }
   });
 
-  it("gives the graphics card everything the picture asks for", () => {
-    const asked = [...picture.matchAll(/^uniform \w+ ([^;]+);/gm)].flatMap(([, names]) => names!.split(",").map((name) => name.trim().replace(/\[.*/, "")));
-    expect(asked.toSorted()).toEqual(Object.keys(made().beach.picture.material.uniforms).toSorted());
+  it("has the picture over the whole window, and the things' cards over no more than they need", () => {
+    const { beach } = made();
+    beach.show(at(12), 0, WIDE, false);
+    const size = (value: Vector4): number => (value.z - value.x) * (value.w - value.y);
+    expect((beach.picture.material.uniforms.card!.value as Vector4).toArray()).toEqual([0, 0, 1440, 810]);
+    const cards = beach.things.filter(({ card, name }) => card.visible && name !== "sun").map(({ card }) => size(card.material.uniforms.card!.value as Vector4));
+    expect(cards.reduce((sum, each) => sum + each, 0)).toBeLessThan(1440 * 810 * 0.1);
+    // What isn't there costs nothing.
+    expect(beach.things.filter(({ card }) => !card.visible).map(({ name }) => name).toSorted()).toEqual(["gleam", "moon"]);
+    beach.show(at(23), 0, WIDE, true);
+    expect(beach.things.find(({ name }) => name === "sun")!.card.visible).toBe(false);
+  });
+
+  it("gives the graphics card everything the pictures ask for", () => {
+    const { picture, things } = made().beach;
+    for (const [code, { material }] of [[pictureCode, picture], [thingsCode, things[0]!.card]] as const) {
+      const asked = [...(code + material.vertexShader).matchAll(/^uniform \w+ ([^;]+);/gm)].flatMap(([, names]) => names!.split(",").map((name) => name.trim().replace(/\[.*/, "")));
+      expect(Object.keys(material.uniforms)).toEqual(expect.arrayContaining(asked));
+    }
+    // And there's a picture of each thing.
+    for (const { card } of things) for (const name of Object.keys(card.material.defines!)) expect(thingsCode).toContain(`def${name === "SUN" || name === "MOON" ? "ined(" : " "}${name}`);
   });
 
   it("fits a window that changes its size", () => {
     const [turned, fresh] = [made().beach, made().beach];
-    turned.show(at(12), 0, { width: 390, height: 844, ratio: 2 }, false);
+    turned.show(at(12), 0, { width: 390, height: 844 }, false);
     turned.show(at(12), 0, WIDE, false);
     fresh.show(at(12), 0, WIDE, false);
     expect(told(turned)).toEqual(told(fresh));

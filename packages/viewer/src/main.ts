@@ -110,7 +110,7 @@ renderer.setAnimationLoop((now) => {
   const seconds = frameSeconds(timer.getDelta(), VISUALS);
   director.tick(seconds);
   daylight.show(director.time, seconds);
-  beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight, ratio: renderer.getPixelRatio() }, director.cloud.there);
+  beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight }, director.cloud.there);
   sign.follow(world, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.

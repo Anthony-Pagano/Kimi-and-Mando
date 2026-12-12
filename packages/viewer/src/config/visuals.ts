@@ -1701,9 +1701,10 @@ const BEACH = {
   /** The moon begins at the top of its way: it's there as soon as it's dark. */
   moon: { hours: [18.5, 30.5], across: [0.44, 0.05], size: 0.8 },
   steep: 1.5,
-  /** How high both get: this far down the sky, as a share of it. */
+  /** How high both get: this far down the sky, as a share of it. Where the sky is tall (a phone held upright), they stay under his needs all the way: if those end in the upper `roomUnder` of it. */
   highest: 0.2,
-  /** Pixels between the needs and what's right under them, where they reach across the whole window. */
+  roomUnder: 0.5,
+  /** Pixels between the needs and what's right under them. */
   underNeeds: 12,
   /**
    * The small clouds, always the same ones: where each is as the page opens,
@@ -1720,6 +1721,8 @@ const BEACH = {
     { at: 0.8, up: 0.7, size: 0.22, speed: 0.95, right: true },
     { at: 0.94, up: 0.3, size: 0.26, speed: 1, right: false },
   ],
+  /** Half of one is never wider than this share of the window's width, or than so many CSS pixels. */
+  cloudMost: { share: 0.15, pixels: 64 },
   /** Seconds a small cloud takes to cross the window. Real ones, however fast game time runs, as for everything below. */
   cloudSeconds: 900,
   /** How well they cover what's behind them, from 0 to 1. */
@@ -8226,6 +8229,8 @@ export const VISUALS = {
     floorThickness: 0.12,
     floorRound: 0.04,
     floorSeam: 0.04,
+    /** The thin slab under all of them, which shows in the seams: without it, seen from above, the sea would. */
+    floorBase: { color: "#EFE6DC", thickness: 0.02, round: 0.005 },
     wall: {
       color: "#FBF1E6",
       thickness: 0.16,

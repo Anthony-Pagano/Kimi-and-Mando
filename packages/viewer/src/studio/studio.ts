@@ -124,7 +124,7 @@ function draw(): void {
 function tick(seconds: number): void {
   director.tick(seconds);
   daylight.show(director.time);
-  beach.show(daylight.at, seconds, { width: window.innerWidth, height: window.innerHeight, ratio: renderer.getPixelRatio() }, director.cloud.there);
+  beach.show(daylight.at, seconds, { width: window.innerWidth, height: window.innerHeight }, director.cloud.there);
   sign.follow(signWorld, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
 }

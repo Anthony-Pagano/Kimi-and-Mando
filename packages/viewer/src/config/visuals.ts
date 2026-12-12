@@ -6,7 +6,7 @@
 // are in degrees where written as `turn` or `fov`, and in radians elsewhere
 // (converted with `degrees(…)`). Positions are [x, y, z] with y pointing up.
 
-import { KIMI_MOODS, MANDO_MOODS, type ItemName, type KimiActionName, type KimiMood, type MandoActionName, type MandoMood, type Needs, type Room } from "@kimi-mando/shared";
+import { KIMI_MOODS, MANDO_MOODS, type ItemName, type KimiActionName, type KimiMood, type MandoActionName, type MandoMood, type Needs, type Room, type ShotAngle, type ShotPose } from "@kimi-mando/shared";
 
 /** A position or direction: [x, y, z], with y pointing up. */
 export type Vec3 = readonly [x: number, y: number, z: number];
@@ -3543,6 +3543,93 @@ const CHARACTERS = {
   kimiSpots: KIMI_SPOTS as Readonly<Record<KimiSpotName, KimiSpot>>,
 };
 
+/** Where and how he does each pose on his menu, and where the camera stands for it. */
+export interface FilmPose {
+  readonly room: Room;
+  readonly spot: SpotName;
+  /** The action of his that puts him there, and how it looks on film: what's changed from the apartment's own look. */
+  readonly action: MandoActionName;
+  readonly look: LookChange;
+  /** Which way the camera is from his face: degrees round from the way he faces, and up from level. */
+  readonly from: { readonly turn: number; readonly lift: number };
+  /** Lying, "down his body" is towards his feet and not towards the floor. */
+  readonly lying?: boolean;
+}
+
+const FILM_POSES = {
+  // No ring light or camera: in the picture they'd be in front of him.
+  deskTalk: { room: "bedroom", spot: "deskStool", action: "filmContent", look: { clip: "sitTalk", room: [] }, from: { turn: 0, lift: 4 } },
+  // His phone is what films him, so it isn't in his claws.
+  vlog: { room: "livingArea", spot: "livingFilm", action: "filmContent", look: { clip: "vlog", phone: undefined }, from: { turn: 0, lift: 4 } },
+  // On his back, filmed from over his feet.
+  bedLie: { room: "bedroom", spot: "bed", action: "nap", look: { clip: "lieDown", effects: [] }, from: { turn: 15, lift: 50 }, lying: true },
+  couchLie: { room: "livingArea", spot: "couchLie", action: "nap", look: { clip: "lieDown", effects: [] }, from: { turn: 15, lift: 50 }, lying: true },
+  couchTalk: { room: "livingArea", spot: "couch", action: "watchTv", look: { clip: "sitTalk", room: [] }, from: { turn: -20, lift: 6 } },
+  gaming: { room: "livingArea", spot: "couch", action: "gamingMarathon", look: {}, from: { turn: -25, lift: 8 } },
+  cooking: { room: "kitchen", spot: "stove", action: "cookMeal", look: {}, from: { turn: 10, lift: 10 } },
+  scrolling: { room: "livingArea", spot: "couch", action: "scrollPhone", look: {}, from: { turn: -25, lift: 12 } },
+  cheer: { room: "livingArea", spot: "couch", action: "checkFollowerStats", look: { clip: "cheer", phone: undefined }, from: { turn: -15, lift: 4 } },
+  slump: { room: "livingArea", spot: "couch", action: "postContent", look: { clip: "slump", phone: undefined }, from: { turn: -15, lift: 4 } },
+} as const satisfies Record<ShotPose, FilmPose>;
+
+const FILM = {
+  poses: FILM_POSES as Readonly<Record<ShotPose, FilmPose>>,
+  /** Furniture that's out of the picture: what he films with. */
+  hides: ["camera", "ringLight"],
+  /** The camera's field of view in degrees, top to bottom: about a phone's. */
+  fieldOfView: 55,
+  /** Where each angle puts the camera: metres from his face, degrees higher than the pose has it, and how far down his body from his face it looks. */
+  angles: {
+    closeUp: { distance: 1.1, lift: 0, down: 0.06 },
+    medium: { distance: 1.65, lift: 2, down: 0.22 },
+    wide: { distance: 2.3, lift: 8, down: 0.4 },
+    low: { distance: 1.35, lift: -20, down: 0.08 },
+    high: { distance: 1.5, lift: 18, down: 0.15 },
+  } satisfies Record<ShotAngle, { distance: number; lift: number; down: number }>,
+  /** Never steeper than this, in degrees: straight above him the picture has no up. */
+  steepest: 75,
+  /** How near each move ends up, as a share of the angle's distance. */
+  moves: { zoomTo: 0.8, punchTo: 0.75, punchAt: 0.5, shake: { metres: 0.012, hertz: 5 } },
+  /** Seconds he's given to settle into his pose, and Kimi to find her place, before the first frame. */
+  settles: 2,
+  /** A soft light from the camera, as a ring light gives: the sun is mostly behind him, which leaves his face dark. */
+  fill: { color: "#FFF4E6", intensity: 1.1 },
+  /**
+   * The inside of his mouth when he talks: an oval lying along the one painted
+   * on each face, so it covers it. In metres from where his head turns; it
+   * opens from `heightShut` to `heightOpen` (half its height).
+   */
+  mouth: {
+    color: MANDO_COLORS.mouth,
+    depth: 0.014,
+    heightShut: 0.011,
+    heightOpen: 0.034,
+    faces: {
+      bored: { at: vec3(0.008, 0.116, 0.222), turn: 10, width: 0.03 },
+      smug: { at: vec3(0.018, 0.12, 0.222), turn: 28, width: 0.037 },
+      guilty: { at: vec3(0, 0.113, 0.222), turn: 0, width: 0.025 },
+      excited: { at: vec3(0, 0.107, 0.222), turn: 0, width: 0.048 },
+    } satisfies Record<MandoMoodName, { at: Vec3; turn: number; width: number }>,
+  },
+  /** How good the pictures are before they're joined, from 0 to 1. */
+  jpegQuality: 0.92,
+  /** The words: their font, and where they go as shares of the picture. Instagram's own buttons cover the bottom fifth and the right edge. */
+  text: {
+    font: '"Baloo 2", "Noto Color Emoji", sans-serif',
+    /** The widest a line may be, and the most lines: longer words are written smaller. */
+    width: 0.8,
+    mostLines: 2,
+    lineHeight: 1.15,
+    /** An outline as thick as this share of the letters keeps words readable on anything. */
+    outline: 0.2,
+    outlineColor: "#3A2C24",
+    title: { y: 0.12, size: 0.085, color: "#FFE3D3", seconds: 2.5 },
+    // On his chest: higher up it covers his eyes.
+    onScreen: { y: 0.61, size: 0.1, color: "#FFD45C" },
+    caption: { y: 0.74, size: 0.068, color: "#FFFFFF" },
+  },
+} as const;
+
 export const VISUALS = {
   /** The colour behind everything by day: a warm cream, like a toy-box backdrop. */
   background: DAY.background,
@@ -3673,6 +3760,9 @@ export const VISUALS = {
     /** The length of a frame when a still is moved on, in seconds. */
     stepSeconds: 1 / 30,
   },
+
+  /** His own videos: the film page, which draws one shot of one (src/film/film.ts, docs/design/instagram.md). */
+  film: FILM,
 
   orbit: {
     /** Closest and farthest zoom, from the target. */

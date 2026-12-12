@@ -2,8 +2,13 @@
 
 ## Step 9, Mando's real Instagram (branch `step-9-instagram`)
 
-- **Now:** the design (`design/instagram.md`) is approved. Nothing is built.
-- **Next:** plan and build step 1: a hand-written shot list becomes one video with a voice.
+- **Now:** step 9a is built and reviewed, waiting for the author's review. A shot list written by hand becomes an upright video of Mando with a voice, a moving mouth, captions and sounds. Nothing in it talks to Instagram.
+- **To see it:** the same example in three voices is in this worktree's `data/videos/` (git-ignored). `npm run video -- packages/video/examples/evicted.json` makes it again; `npm run voice-samples` makes the six voice samples.
+- **The author picks:** his voice, one line in `packages/video/src/config/settings.ts`. It's `am_puck` until then.
+- **Slow without a graphics card:** 7 to 11 minutes for 12 seconds of video, with the computer busy.
+- **Known, left alone:** Ctrl+C leaves a hidden `.making-` folder in `data/videos`; a wrong list or a missing browser is only reported once the voice has loaded; if the first voice download is interrupted, delete `data/voice-model`.
+- **For 9b:** a page that hangs while drawing must not stall the queue. **For 9d:** the server needs an emoji font, and `npm audit`'s two warnings (through `kokoro-js`) need another look.
+- **Next:** 9b, Mando writes his own shot lists. Merge `main` in first: it changed how he remembers videos (`design/instagram.md`).
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening): start here
 

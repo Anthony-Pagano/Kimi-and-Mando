@@ -4,6 +4,11 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-12 | The video maker is its own package, `packages/video`, which the server will call (provisional: made while building step 9a) | The voice and the drawing are big tools that the world and its tests don't need |
+| 2026-12-12 | Mando's voice is Kokoro, a free model that runs on the computer; which of its voices is the author's pick (provisional: made while building step 9a) | It costs nothing and no words leave the machine. Its makers say no cloned voices were used, but not where each one came from |
+| 2026-12-12 | Filming poses are the viewer's own actions, with small changes; his mouth is a dark oval over the painted one (provisional: made while building step 9a) | No new animation, and his Blender model stays as it is |
+| 2026-12-12 | The videos' sounds are made in code. A pop, ding or whoosh starts its shot; a record scratch, drum hit or sad trombone follows the line (provisional: made while building step 9a) | Nothing to license, and a punchline sound has to come after the punchline |
+| 2026-12-12 | Each shot is drawn on a fresh page, one after another (provisional: made while building step 9a) | Nothing is left over from the last shot, and drawing four at once was slower |
 | 2026-12-12 | In long-term memory, big and viral videos are key moments, and so are 5 dead videos in a row, as one line; dead, eh and decent ones are routine (the streak was passed on by the session working on his memory) | Dead videos are the most common, so one by one they'd push evictions, lies and fights out of the prompt |
 | 2026-12-12 | The builder may edit the files in `prompts/` for the Instagram feature, and shows the author the changes at each review | The author gave permission |
 | 2026-12-12 | Mando gets a real Instagram account, Instagram only, and posts videos with his own titles and captions. He can't read or answer comments. Built on the branch `step-9-instagram` (`design/instagram.md`, approved) | The author wants to see how his ideas do with real people |

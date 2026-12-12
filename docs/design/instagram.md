@@ -1,6 +1,6 @@
 # Mando's real Instagram
 
-**Status: approved by the author on 2026-12-12.** Nothing here is built yet. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
+**Status: approved by the author on 2026-12-12.** Build step 1, one video, is built and waiting for the author's review; the rest isn't. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
 
 ## What it is and why
 

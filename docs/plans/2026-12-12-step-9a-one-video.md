@@ -1,6 +1,6 @@
 # Step 9a: One Video Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Follow `docs/workflow.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking. Follow `docs/workflow.md`.
 
 **Goal:** a shot list written by hand becomes a finished video of Mando talking to the camera, with a voice, a moving mouth and captions, and the author can pick his voice from samples.
 
@@ -58,13 +58,13 @@
   - `shotSchema`, `shotListSchema` and the types `Shot` (`pose`, `angle`, `face: MandoMood`, `line`, `onScreen`, `move`, `sound`, `speed`) and `ShotList` (`title`, `shots`, `caption`)
 - Produces, from `@kimi-mando/sim`: `checkShotList(list: ShotList): string | null` (the first thing wrong, or null) and `DIALS.video = { shots: { min: 1, max: 12 }, seconds: { min: 5, max: 60 }, titleMaxChars: 60, onScreenMaxChars: 60, captionMaxChars: 2200, maxHashtags: 30 }`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `shot-list.test.ts`: the design's example parses; `face`, `onScreen`, `move`, `sound` and `speed` default to `"bored"`, `""`, `"still"`, `"none"`, `"normal"` when left out; an unknown pose, an empty title and a missing `line` are each refused.
   - `check-shot-list.test.ts`: null for the example; a message naming the limit for 0 shots, 13 shots, a 2,201-character caption, 31 hashtags, and a 61-character title.
-- [ ] **Step 2: Run them, see them fail:** `npx vitest run packages/shared/src/shot-list.test.ts packages/sim/src/video`
-- [ ] **Step 3: Implement**
-- [ ] **Step 4: Run `npm test` and `npm run typecheck`:** both pass
-- [ ] **Step 5: Commit:** "Add the shot list a video is made from"
+- [x] **Step 2: Run them, see them fail:** `npx vitest run packages/shared/src/shot-list.test.ts packages/sim/src/video`
+- [x] **Step 3: Implement**
+- [x] **Step 4: Run `npm test` and `npm run typecheck`:** both pass
+- [x] **Step 5: Commit:** "Add the shot list a video is made from"
 
 ### Task 2: Timing, mouth and sounds
 
@@ -95,15 +95,15 @@
   - `wavBytes(sound: Sound): Uint8Array`
 - `VIDEO_SETTINGS`: 720 × 1280, 24 fps, sound rate 24,000; 0.2 s before a line and 0.35 s after; a silent shot lasts 2 s; captions of at most 5 words and 28 characters; speeds 0.85, 1 and 1.2; voice level 1, effects 0.35.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Mouth: all 0 with no voice; 0 before the line starts and after it ends; above 0.5 at the loudest frame; every value between 0 and 1; exactly `frames` long.
   - Captions: cover the line from `from` to `to` without gaps or overlaps; keep every word in order; at most 5 words each; a 60-character word is split, not lost; `""` gives none; emoji are kept whole.
   - Effects: each of the six is non-empty, under 2 s, never beyond ±1, and the same every time.
   - Plan: frames are `Math.round(seconds × 24)`; a shot without a line has 48 frames and a shut mouth; only the first job has the title; the sound lasts as long as the pictures to within one frame; a drum hit starts after its line and a pop at 0; a 61-second total throws "The video would be 61 seconds long; the most is 60."
-- [ ] **Step 2: Run them, see them fail:** `npx vitest run packages/video`
-- [ ] **Step 3: Implement**
-- [ ] **Step 4: Run `npm test` and `npm run typecheck`:** both pass
-- [ ] **Step 5: Commit:** "Work out a video's timing, mouth and sounds"
+- [x] **Step 2: Run them, see them fail:** `npx vitest run packages/video`
+- [x] **Step 3: Implement**
+- [x] **Step 4: Run `npm test` and `npm run typecheck`:** both pass
+- [x] **Step 5: Commit:** "Work out a video's timing, mouth and sounds"
 
 ### Task 3: His voice
 
@@ -115,11 +115,11 @@
 - Produces: `interface Voice { speak(line: string, speed: number): Promise<Sound | null> }`; `speakable(line: string): string` (emoji and symbols out, curly quotes straight); `kokoroVoice(name: string): Promise<Voice>`; `VIDEO_SETTINGS.voice = { name: "am_puck", candidates: ["am_puck", "am_michael", "am_fenrir", "bm_george", "bm_fable", "bm_lewis"] }`
 - `speak` returns null when nothing is left to say. The model is kept in `data/voice-model/` (git-ignored).
 
-- [ ] **Step 1: Write the failing tests** for `speakable`: `"So… “funny” story 😂"` becomes `So... "funny" story`; `"😂😂"` becomes `""`; hashtags lose their `#`.
-- [ ] **Step 2: Run them, see them fail**
-- [ ] **Step 3: Implement.** Tests never load the model; `kokoro.ts` is checked by the samples.
-- [ ] **Step 4: Run `npm run voice-samples`:** six WAV files in `data/voices/`, each saying the same three lines of the example
-- [ ] **Step 5: Run `npm test` and `npm run typecheck`, then commit:** "Give Mando a free voice that runs on this computer"
+- [x] **Step 1: Write the failing tests** for `speakable`: `"So… “funny” story 😂"` becomes `So... "funny" story`; `"😂😂"` becomes `""`; hashtags lose their `#`.
+- [x] **Step 2: Run them, see them fail**
+- [x] **Step 3: Implement.** Tests never load the model; `kokoro.ts` is checked by the samples.
+- [x] **Step 4: Run `npm run voice-samples`:** six WAV files in `data/voices/`, each saying the same three lines of the example
+- [x] **Step 5: Run `npm test` and `npm run typecheck`, then commit:** "Give Mando a free voice that runs on this computer"
 
 ### Task 4: The film page
 
@@ -132,15 +132,15 @@
 - Produces, on the page: `window.film = { open(job: FilmJob): Promise<void>; frame(index: number): string; cover(): string }`. `frame` returns a JPEG as base64, and is called with 0, 1, 2… in order. `cover` is the first frame with the title.
 - Inside: `filmVisuals(visuals: Visuals): Visuals` (the looks changed for filming), `filmState(job: FilmJob): WorldState`, `filmCamera(job, head: Vector3, facing: number, share: number, visuals): { position: Vector3; look: Vector3 }`, `wrapText(text, maxWidth, measure): string[]`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Every pose in `SHOT_POSES` has a pose entry whose action has a spot in its room; lying poses aren't asleep; `filmVisuals` leaves the original `VISUALS` unchanged.
   - `filmState` gives the pose's action and room, with the job's time and mess, and no help from Kimi lying about.
   - The camera: `slowZoom` ends nearer than it starts, `pullBack` farther, `still` doesn't move, `punchIn` jumps nearer halfway; for every pose and angle it stays inside the home and above the floor.
   - `wrapText`: never returns a line wider than `maxWidth`, even for one long word, and loses no characters.
-- [ ] **Step 2: Run them, see them fail:** `npx vitest run packages/viewer/src/film`
-- [ ] **Step 3: Implement**
-- [ ] **Step 4: Look at it.** Draw one still of all 10 poses at `medium`, and of `deskTalk` at all 5 angles. In each: his face is clear, nothing blocks it, no desk camera, ring light or bubbles, and the text is inside the picture. Fix the config until that's true.
-- [ ] **Step 5: Run `npm test` and `npm run typecheck`, then commit:** "Film one shot of Mando in his apartment"
+- [x] **Step 2: Run them, see them fail:** `npx vitest run packages/viewer/src/film`
+- [x] **Step 3: Implement**
+- [x] **Step 4: Look at it.** Draw one still of all 10 poses at `medium`, and of `deskTalk` at all 5 angles. In each: his face is clear, nothing blocks it, no desk camera, ring light or bubbles, and the text is inside the picture. Fix the config until that's true.
+- [x] **Step 5: Run `npm test` and `npm run typecheck`, then commit:** "Film one shot of Mando in his apartment"
 
 ### Task 5: The finished file
 
@@ -153,16 +153,16 @@
 - Produces: `makeVideo(list: ShotList, scene, out: string, deps: { voice: Voice; filmer: Filmer; encoder: Encoder }): Promise<{ video: string; cover: string; seconds: number }>`, where `Filmer.film(job, onFrame: (jpeg: Buffer) => Promise<void>): Promise<void>` and `Encoder.encode(framesDir, sound, out): Promise<void>`. Step 9b's server calls `makeVideo`.
 - Command: `npm run video -- <shot-list.json> [--out file.mp4] [--voice name] [--time 15:00] [--mess 20]`, saving to `data/videos/` by default.
 
-- [ ] **Step 1: Write the failing tests** with a fake voice, filmer and encoder: every frame of every shot is asked for once and reaches the encoder in order; a filmer that throws leaves no file at `out` and no temporary folder; the same for the encoder; a list that fails `checkShotList` stops before the voice speaks; a total over 60 seconds stops before anything is filmed.
-- [ ] **Step 2: Run them, see them fail**
-- [ ] **Step 3: Implement.** The encoder writes to a temporary file beside `out` and renames it when done. A missing browser gives: "No browser to draw with. Install it with: npx playwright-core install chromium-headless-shell".
-- [ ] **Step 4: Make `examples/evicted.json` into a video** and check the file with ffmpeg: 720 × 1280, 24 fps, H.264, AAC, as long as planned. Write down how long it took.
-- [ ] **Step 5: Run `npm test` and `npm run typecheck`, then commit:** "Make a shot list into a finished video"
+- [x] **Step 1: Write the failing tests** with a fake voice, filmer and encoder: every frame of every shot is asked for once and reaches the encoder in order; a filmer that throws leaves no file at `out` and no temporary folder; the same for the encoder; a list that fails `checkShotList` stops before the voice speaks; a total over 60 seconds stops before anything is filmed.
+- [x] **Step 2: Run them, see them fail**
+- [x] **Step 3: Implement.** The encoder writes to a temporary file beside `out` and renames it when done. A missing browser gives: "No browser to draw with. Install it with: npx playwright-core install chromium-headless-shell".
+- [x] **Step 4: Make `examples/evicted.json` into a video** and check the file with ffmpeg: 720 × 1280, 24 fps, H.264, AAC, as long as planned. Write down how long it took.
+- [x] **Step 5: Run `npm test` and `npm run typecheck`, then commit:** "Make a shot list into a finished video"
 
 ### Task 6: Watch it, review, hand over
 
-- [ ] **Step 1: Check frames from across the video** for his mouth, captions, title and Kimi, and fix what looks wrong
-- [ ] **Step 2: Make the example with the three best voices** so the author can compare them in a real video
-- [ ] **Step 3: One review** of the branch by a fresh reviewer; fix real problems test-first
-- [ ] **Step 4: Run `npm test` and `npm run typecheck` fresh**
-- [ ] **Step 5: Update** `docs/progress.md`, `docs/decisions.md` (the rulings above), `docs/design/roadmap.md` (step 9 and its five parts) and `docs/open-questions.md` (the account question is settled); commit, hand over and stop
+- [x] **Step 1: Check frames from across the video** for his mouth, captions, title and Kimi, and fix what looks wrong
+- [x] **Step 2: Make the example with the three best voices** so the author can compare them in a real video
+- [x] **Step 3: One review** of the branch by a fresh reviewer; fix real problems test-first
+- [x] **Step 4: Run `npm test` and `npm run typecheck` fresh**
+- [x] **Step 5: Update** `docs/progress.md`, `docs/decisions.md` (the rulings above), `docs/design/roadmap.md` (step 9 and its five parts) and `docs/open-questions.md` (the account question is settled); commit, hand over and stop

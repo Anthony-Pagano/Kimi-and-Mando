@@ -25,6 +25,7 @@
     "build": "npm run build -w @kimi-mando/viewer",
     "server": "tsx packages/server/src/main.ts",
     "video": "tsx packages/video/src/main.ts",
+    "video-worker": "tsx packages/video/src/work.ts",
     "voice-samples": "tsx packages/video/src/voice-samples.ts"
   },
   "devDependencies": {

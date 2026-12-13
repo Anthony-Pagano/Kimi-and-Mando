@@ -47,6 +47,9 @@ export const VIDEO_SETTINGS = {
   /** The finished file: ffmpeg's quality number (lower is better; 18 looks the same as the frames), and its sound. */
   file: { quality: 18, soundBitrate: "128k", soundRateOut: 48_000 },
 
+  /** The video worker (work.ts): the waits before it tries again to reach the site, 20 minutes in all, and how often it looks for work when it stays. */
+  worker: { retryMs: [5_000, 15_000, 40_000, 60_000, 180_000, 300_000, 600_000], lookEveryMs: 60_000 },
+
   voice: {
     /** Mando's voice. Change this one line to change it. */
     name: "am_puck",

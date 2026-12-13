@@ -627,6 +627,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       answers: gagShown?.kimi ? { gesture: gagShown.kimi, seconds: gagInto } : null,
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
+      wordsUp: reading,
       mood: moods.kimi,
       calm: calm(),
     });

@@ -35,9 +35,20 @@ export function moveAt(move: Omit<KimiMove, "part">, seconds: number): number {
   return move.by * riseAndFall(share, rise, move.back === undefined ? rise : move.back / move.lasts);
 }
 
-/** Adds a gesture to `offsets`, `seconds` into it, at `weight` (0 = not at all, 1 = fully), so gestures can blend. */
-export function addGesture(offsets: GestureOffsets, gesture: KimiGesture, seconds: number, weight: number): void {
+/** The same turn the short way round: 300° to the left is 60° to the right. */
+const shortWay = (angle: number): number => angle - 360 * Math.round(angle / 360);
+
+/**
+ * Adds a gesture to `offsets`, `seconds` into it, at `weight` (0 = not at all,
+ * 1 = fully), so gestures can blend. With `shortest`, a turn she's in the
+ * middle of counts the short way round: broken off late in a loop she goes on
+ * to the end of it, rather than all the way back.
+ */
+export function addGesture(offsets: GestureOffsets, gesture: KimiGesture, seconds: number, weight: number, shortest = false): void {
   for (const part of KIMI_GESTURE_PARTS) offsets[part] += weight * (gesture.pose?.[part] ?? 0);
-  for (const move of gesture.moves ?? []) offsets[move.part] += weight * moveAt(move, seconds);
+  for (const move of gesture.moves ?? []) {
+    const by = moveAt(move, seconds);
+    offsets[move.part] += weight * (shortest && move.shape === "turn" ? shortWay(by) : by);
+  }
   for (const share of ["wingSpeed", "wingSwing", "bob", "sway"] as const) offsets[share] += weight * ((gesture[share] ?? 1) - 1);
 }

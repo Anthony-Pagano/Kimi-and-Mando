@@ -99,6 +99,21 @@ describe("Kimi with nothing to do, and Mando home", () => {
     }
   }, SLOW);
 
+  it("is beside him while there are words up to read, and goes off again after", () => {
+    const director = at("couchArm");
+    director.wordsUp(true);
+    run(director, 30);
+    expect(director.kimiPastime).toBeNull();
+    expect(toHim(director)).toBeLessThan(1.1);
+    director.wordsUp(false);
+    run(director, 12);
+    expect(director.kimiPastime).toBe("couchArm");
+  }, SLOW);
+
+  it("doesn't leave him while he's searching for what she hid: he may be about to catch her", () => {
+    expect(seen(opened({ his: "searchForItem" }), 60).pastimes.size).toBe(0);
+  }, SLOW);
+
   it("makes way when he comes to where she is", () => {
     const director = at("couchNap");
     director.apply(world({ his: "watchTv", room: "livingArea" }));

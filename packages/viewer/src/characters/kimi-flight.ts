@@ -54,6 +54,8 @@ export interface KimiView {
   readonly answers?: { readonly gesture: KimiGestureName; readonly seconds: number } | null;
   /** Who said a line she's still paying attention to, or null. */
   readonly speaker: "mando" | "kimi" | null;
+  /** There are words up to read, hers or his, aloud or only thought. Left out: no. */
+  readonly wordsUp?: boolean;
   readonly mood: KimiMoodName;
   /** Whoever is watching asked for less motion. Left out: no. */
   readonly calm?: boolean;
@@ -217,10 +219,10 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
     return [mando.head, mando.feet].every((end) => Math.hypot(end.x - x, end.z - z) > clear);
   }
 
-  /** Works out what she's at with her free time, if she has any. Comes after `seeToDoor`. Any line of either of them, or anything to do, has her back beside him. */
+  /** Works out what she's at with her free time, if she has any. Comes after `seeToDoor`. Any words of either of them, or anything to do, has her back beside him: her own bubble goes where she goes, and it couldn't be read. She doesn't leave him as he searches, either: he may be about to catch her. */
   function pastimeNow(frame: number, view: KimiView): string | null {
-    const { mando, speaker, found, gag = null, answers = null, calm = false } = view;
-    const free = idle(view) && finishing === null && door === null && mando.home && mando.inSight && speaker === null && found === null && !mando.talking && !calm;
+    const { mando, world, speaker, found, gag = null, answers = null, wordsUp = false, calm = false } = view;
+    const free = idle(view) && finishing === null && door === null && mando.home && mando.inSight && speaker === null && !wordsUp && found === null && world.mando.activity?.action !== "searchForItem" && !mando.talking && !calm;
     return freeTime.update(frame, { free, there: there || wandering, busy: gag !== null || (pastime === null && answers !== null), fits: (name) => pastimeFits(name, view) });
   }
 

@@ -13510,6 +13510,8 @@ const CHARACTERS = {
       lean: 18,
       /** How quickly flying, listening and leaning blend in and out: higher = snappier. Roughly "per second". */
       blendRate: 4,
+      /** Broken off in a turn, she ends it the short way round if at least this share of her was in it. With less, that would show as a jump. */
+      turnsOnFrom: 0.97,
       /** When a line is said aloud: she turns to look at Mando's head. */
       listen: {
         /** How long she pays attention after a line, in seconds. */

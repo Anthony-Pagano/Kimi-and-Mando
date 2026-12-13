@@ -1,15 +1,15 @@
 # Progress
 
-## Kimi's free time (14 December, on the branch `kimi-free-time`, not merged)
+## Kimi's free time (14 December, merged and pushed)
 
 Plan: `packages/viewer/plans/2026-12-14-kimi-free-time.md`.
 
-- **She no longer just hovers.** With Mando home and nothing to do, she flies round the home, loops, rolls, zooms about, sits on the couch's arm or the kitchen island, looks out of the window, chases her tail, or naps on the couch. While he sleeps she's quiet, and may nap beside him on the bed. She's back with him at once when either of them speaks or she has something to do.
+- **She no longer just hovers.** With Mando home and nothing to do, she flies round the home, loops, rolls, zooms about, sits on the couch's arm or the kitchen island, looks out of the window, chases her tail, or naps on the couch. While he sleeps she's quiet, and may nap beside him on the bed. She's back with him at once when either of them thinks or speaks, or she has something to do.
 - **Mended:** her six gags for waiting beside him (bored, copying him, upside down) never came in a real game, only in the demo. The world keeps no action for waiting, and the viewer looked for one.
 - **Only for show:** no AI calls, and nothing of it is remembered. See one at a time with `/studio.html?free=window` (a wrong name lists them all).
 - **Yours to decide** (provisional, in `decisions.md`): which things she does, and how often she's away from him.
 
-## Ready to host (13 December, merged into local `main` on 14 December, not pushed)
+## Ready to host (13 December, merged and pushed on 14 December)
 
 Plan: `plans/2026-12-13-ready-to-host.md`. How to put it online, when you want to: `hosting.md`. Nothing is online.
 

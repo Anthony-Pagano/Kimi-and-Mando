@@ -106,6 +106,6 @@ isLive(request: { posting: string | undefined; scripted: boolean; speed: Speed |
 
 ### Task 6: Check it all, and hand over
 
-- [ ] A whole live game against the fake: filmed, posted, made for real by the video program, stored, published.
-- [ ] Docs: `instagram.md` (status, one-time setup as a checklist), `dials.md`, `server-protocol.md`, `memory.md`, `tech-stack.md`, `decisions.md`, `progress.md`, `.env.example`.
-- [ ] Full tests and typecheck; one fresh review; fix what matters; stop for the author.
+- [x] A whole live game against the fake: filmed, posted, made for real by the video program, stored, published.
+- [x] Docs: `instagram.md` (status, one-time setup as a checklist), `dials.md`, `server-protocol.md`, `memory.md`, `tech-stack.md`, `decisions.md`, `progress.md`, `.env.example`.
+- [x] Full tests and typecheck; one fresh review; fix what matters; stop for the author.

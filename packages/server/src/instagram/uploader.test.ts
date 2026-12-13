@@ -15,7 +15,7 @@ const HOUR = 3_600_000;
 const POSTED = Date.parse("2026-12-16T01:00:00Z");
 const newFolder = () => mkdtempSync(join(tmpdir(), "kimi-mando-uploads-"));
 const video = (title = "Fridge", postedAt = POSTED): Draft => ({ ...DRAFT, postedAt, list: { ...DRAFT.list, title, caption: `${title} #sydney` } });
-const TIMES: UploaderTimes = { statusEveryMs: 1, waitsMs: [1], giveUpMs: 24 * HOUR, containerLifeMs: 25 * HOUR, blockedMs: 6 * HOUR, checkEveryMs: 10, keepMs: 7 * 24 * HOUR, caughtUpMs: 15 * 60_000 };
+const TIMES: UploaderTimes = { statusEveryMs: 1, waitsMs: [1], giveUpMs: 24 * HOUR, containerLifeMs: 25 * HOUR, blockedMs: 6 * HOUR, checkEveryMs: 10, checkAgainMs: 10, keepMs: 7 * 24 * HOUR, caughtUpMs: 15 * 60_000, clocksDifferMs: 2 * 60_000 };
 
 let fake: FakeInstagram;
 /** The clock: `now` is set by a test, and it ticks on from there. */
@@ -178,6 +178,129 @@ describe("the uploader", () => {
     fake.wrong = () => null;
     await until(() => uploader.outcome(video()) === "up");
     expect([publishes(), fake.published.length]).toEqual([1, 1]);
+  });
+
+  it("doesn't publish one while another may or may not be up, so they're never mixed up", async () => {
+    let cut: string | null = null;
+    fake.wrong = (request) => {
+      if (isPublish(request) && cut === null) return (cut = JSON.parse(request.body.toString()).creation_id as string), "dropAfter";
+      return cut !== null && request.path.endsWith(`/${cut}`) ? "dropBefore" : null; // nobody can say what became of it
+    };
+    const [a, b] = [video("A"), video("B", POSTED + 1)];
+    const { uploader } = open(newFolder());
+    uploader.send([a, b]);
+    await until(() => cut !== null);
+    await new Promise((done) => setTimeout(done, 80));
+    expect([publishes(), uploader.outcome(a), uploader.outcome(b)]).toEqual([1, null, null]);
+    fake.wrong = () => null;
+    await until(() => uploader.outcome(b) === "up" && uploader.outcome(a) === "up");
+    expect(fake.published.map(({ caption }) => caption).sort()).toEqual(["A #sydney", "B #sydney"]);
+  });
+
+  it("says rightly which of two went up, even when nobody could ask for longer than a container lives", async () => {
+    const [a, b] = [video("A"), video("B", POSTED + 1)];
+    for (const how of ["dropAfter", "dropBefore"] as const) {
+      fake.published.length = 0;
+      now = POSTED + 5 * 60_000;
+      let down = false;
+      fake.wrong = (request) => {
+        if (down) return "dropBefore";
+        return isPublish(request) ? ((down = true), how) : null;
+      };
+      const { uploader } = open(newFolder());
+      uploader.send([a, b]);
+      await until(() => down);
+      await new Promise((done) => setTimeout(done, 60));
+      now += 30 * HOUR;
+      fake.containers.clear(); // Instagram doesn't even know them any more
+      fake.wrong = () => null;
+      await until(() => uploader.outcome(a) !== null && uploader.outcome(b) !== null);
+      const up = [a, b].filter((v) => uploader.outcome(v) === "up").map(({ list }) => list.caption);
+      expect([how, fake.published.map(({ caption }) => caption)]).toEqual([how, up]);
+      await uploader.stop();
+    }
+  });
+
+  it("a post it already knows isn't taken for another video's", async () => {
+    const [a, b] = [video("A"), video("B", POSTED + 1)];
+    const { uploader } = open(newFolder());
+    uploader.send([a]);
+    await until(() => uploader.outcome(a) === "up");
+    let lost = false;
+    fake.wrong = (request) => {
+      if (lost || !isPublish(request)) return null;
+      lost = true;
+      [...fake.containers.values()].at(-1)!.status = "EXPIRED";
+      return "dropBefore"; // B never went up, moments after A did
+    };
+    uploader.send([b]);
+    await until(() => uploader.outcome(b) === "up");
+    expect(fake.published.map(({ caption }) => caption)).toEqual(["A #sydney", "B #sydney"]);
+  });
+
+  it("a damaged note about one video doesn't hold up the others, and that one isn't posted again", async () => {
+    const damage = (folder: string, of: Draft) => writeFileSync(join(folder, String(of.postedAt), "progress.json"), "");
+    const [old, a, b] = [video("Old", POSTED - 1), video("A"), video("B", POSTED + 1)];
+    const folder = newFolder();
+    const first = open(folder);
+    first.uploader.send([old, a]);
+    await until(() => first.uploader.outcome(old) === "up" && first.uploader.outcome(a) === "up");
+    await first.uploader.stop();
+    damage(folder, a); // it's up, but that's forgotten, and the world hasn't heard
+    const second = open(folder);
+    second.uploader.send([a, b]);
+    await until(() => second.uploader.outcome(a) === "up" && second.uploader.outcome(b) === "up");
+    expect(fake.published.map(({ caption }) => caption)).toEqual(["Old #sydney", "A #sydney", "B #sydney"]);
+    second.uploader.send([]);
+    damage(folder, old); // nobody is waiting for this one
+    now = POSTED + 8 * 24 * HOUR;
+    await until(() => !existsSync(join(folder, String(POSTED + 1), "video.mp4"))); // the rest are still cleared away
+  });
+
+  it("stores the video again if Instagram couldn't fetch it", async () => {
+    let lost = false;
+    fake.wrong = ({ method, path }) => {
+      if (method === "POST" && path.endsWith("/media") && !lost) {
+        lost = true;
+        fake.files.clear();
+      }
+      return null;
+    };
+    const { uploader } = open(newFolder());
+    uploader.send([video()]);
+    await until(() => uploader.outcome(video()) === "up");
+  });
+
+  it("a login that can't be renewed yet still works", async () => {
+    fake.wrong = ({ path }) => (path === "/refresh_access_token" ? { status: 400, body: errorBody(190, "Can't renew") } : null);
+    const { uploader, said } = open(newFolder(), { renewEveryMs: 0 });
+    await until(() => said.some((line) => line.includes("Can't renew")));
+    await until(() => uploader.working(now));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(uploader.working(now)).toBe(true);
+  });
+
+  it("he can't post while Instagram doesn't answer at all, and can again soon after it does", async () => {
+    const { uploader } = open(newFolder());
+    await until(() => uploader.working(now));
+    fake.wrong = () => "dropBefore";
+    await until(() => !uploader.working(now));
+    fake.wrong = () => null;
+    await until(() => uploader.working(now));
+  });
+
+  it("stops before the next request, not after the whole upload", async () => {
+    let stored: () => void = () => {};
+    const storing = new Promise<void>((done) => (stored = done));
+    fake.wrong = ({ method }) => {
+      if (method === "PUT") stored();
+      return null;
+    };
+    const { uploader } = open(newFolder());
+    uploader.send([video()]);
+    await storing;
+    await uploader.stop();
+    expect(fake.containers.size).toBe(0);
   });
 
   it("only touches the videos the world says are going up", async () => {

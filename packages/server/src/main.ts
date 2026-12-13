@@ -17,7 +17,7 @@ import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
 import { isLive, readKeys } from "./instagram/mode";
-import { openInstagram } from "./instagram/open";
+import { openInstagram, saveThenSend } from "./instagram/open";
 import { howFarFromRealTime, runGame } from "./pace";
 import { pastFile, saveAll } from "./past-store";
 import { runVideoMaker } from "./run-video-maker";
@@ -173,10 +173,7 @@ async function main() {
       if (streak === 1) console.log(`AI request failed (${reason}). Waiting ${waitMs / 1000} s, then longer each time it fails, up to ${SERVER_SETTINGS.aiFailureBackoffMs.max / 60_000} min.`);
     },
     stepMs: args.stepMs,
-    save: () => {
-      saveAll(game, pastStore, store);
-      uploader?.send(game.world().content.live?.goingUp ?? []); // only once it's saved
-    },
+    save: () => saveThenSend(() => saveAll(game, pastStore, store), game.world(), uploader),
     onUpdate: (update) => {
       viewers.broadcast(update);
       const time = toSydneyTime(update.state.time).label;

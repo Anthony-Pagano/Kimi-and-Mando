@@ -8,8 +8,11 @@
 // it in `progress.json`, written after every step, and once before publishing.
 //
 // Publishing is the one step that can't be taken back. If its answer gets lost,
-// Instagram is asked what became of it before anything else is done, so a video
-// never goes up twice, and he never hears that one failed when it's up.
+// Instagram is asked what became of it before anything else is done, and until
+// that's known no other video is worked on. So a new post on the account can
+// only be that video: it never goes up twice, and he never hears that one
+// failed when it's up. (A post made by hand at that very moment could be taken
+// for it: the account is his alone.)
 
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -27,7 +30,7 @@ import type { Storage } from "./storage";
 export interface Uploader extends Instagram {
   /** The videos on their way up, as the world has them. Call it only once that world is saved. */
   send(goingUp: readonly Draft[]): void;
-  /** Stops after the request it's in the middle of, and leaves the rest for next time. */
+  /** Stops once the request it's in the middle of is done, and leaves the rest for next time. */
   stop(): Promise<void>;
 }
 
@@ -43,12 +46,15 @@ export interface UploaderTimes {
   readonly containerLifeMs: number;
   /** How long posting stays off after Instagram has blocked the account, unless something gets through before. */
   readonly blockedMs: number;
-  /** Between checks that the login works. */
+  /** Between checks that Instagram works, and between them while it doesn't. */
   readonly checkEveryMs: number;
+  readonly checkAgainMs: number;
   /** A video's files are cleared away this long after he posted it. */
   readonly keepMs: number;
   /** He can't post while the world is further behind the real time than this. */
   readonly caughtUpMs: number;
+  /** How far apart the clocks here and at Instagram can be. */
+  readonly clocksDifferMs: number;
 }
 
 export interface UploaderOptions {
@@ -78,8 +84,6 @@ const progressSchema = z.object({
 });
 type Progress = z.infer<typeof progressSchema>;
 
-/** The clocks here and at Instagram can differ by this much. */
-const CLOCKS_DIFFER_MS = 2 * 60_000;
 const inWords = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 export function openUploader({ folder, make, api, login, storage, times, now, say }: UploaderOptions): Uploader {
@@ -93,12 +97,28 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
   // What's on the disk: one folder a video, named by when he posted it.
   const pathOf = (id: string, file = ""): string => join(folder, id, file);
   const idOf = ({ postedAt }: Draft): string => String(postedAt);
-  const read = (id: string): Progress => progressSchema.parse(JSON.parse(readFileSync(pathOf(id, "progress.json"), "utf8")));
-  const write = (id: string, progress: Progress): Progress => {
-    writeWhole(pathOf(id, "progress.json"), JSON.stringify(progress, null, 2));
+  /** What's known about a video; null if nothing is, or the file is damaged. */
+  const look = (id: string): Progress | null => {
+    try {
+      return progressSchema.parse(JSON.parse(readFileSync(pathOf(id, "progress.json"), "utf8")));
+    } catch {
+      return null;
+    }
+  };
+  const read = (id: string): Progress => {
+    const progress = look(id);
+    if (progress === null) throw new Error(`nothing is known about video ${id}`);
     return progress;
   };
-  const known = (): string[] => (existsSync(folder) ? readdirSync(folder).filter((id) => existsSync(pathOf(id, "progress.json"))) : []);
+  const write = (id: string, progress: Progress): Progress => {
+    writeWhole(pathOf(id, "progress.json"), JSON.stringify(progress, null, 2), { sure: true });
+    return progress;
+  };
+  const known = (): { id: string; progress: Progress }[] =>
+    (existsSync(folder) ? readdirSync(folder) : []).flatMap((id) => {
+      const progress = look(id);
+      return progress === null ? [] : [{ id, progress }];
+    });
 
   /** Waits, unless it's stopped or (if it can be) woken first. */
   async function pause(ms: number, canWake = false): Promise<void> {
@@ -118,8 +138,8 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
 
   /** The post that went up since then and isn't one of the others, or null. */
   async function findPost(since: number): Promise<string | null> {
-    const others = new Set(known().map((id) => read(id).end?.post));
-    return (await api.latest()).find(({ id, at }) => at >= since - CLOCKS_DIFFER_MS && !others.has(id))?.id ?? null;
+    const others = new Set(known().map(({ progress }) => progress.end?.post));
+    return (await api.latest()).find(({ id, at }) => at >= since - times.clocksDifferMs && !others.has(id))?.id ?? null;
   }
 
   function end(id: string, progress: Progress, how: "up" | "failed", post: string | null): void {
@@ -141,16 +161,19 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
     const id = idOf(video);
     let progress = read(id);
     const { container, publishingSince } = progress;
+    const carryOn = (): void => stopping.signal.throwIfAborted();
 
     // First, what became of a publish whose answer was lost.
-    if (container !== null && publishingSince !== null) {
-      const status = now() - publishingSince > times.containerLifeMs ? "EXPIRED" : await api.status(container);
+    if (publishingSince !== null) {
+      const gone = container === null || now() - publishingSince > times.containerLifeMs;
+      const status = gone ? "EXPIRED" : await api.status(container);
+      carryOn();
       if (status === "PUBLISHED") return end(id, progress, "up", await findPost(publishingSince).catch(() => null));
       if (status === "IN_PROGRESS") return;
       const post = await findPost(publishingSince);
       if (post !== null) return end(id, progress, "up", post);
       // The same container can't go up twice, so trying it again is safe.
-      if (status === "FINISHED") return publish(id, progress, container);
+      if (status === "FINISHED" && container !== null) return publish(id, progress, container);
       progress = write(id, { ...progress, container: null, publishingSince: null });
     }
 
@@ -167,6 +190,7 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
     if (!progress.stored) {
       await storage.put(progress.name, file);
       progress = write(id, { ...progress, stored: true });
+      carryOn();
     }
     if (progress.container === null) {
       try {
@@ -175,9 +199,11 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
         write(id, { ...progress, stored: false }); // it may be the stored video that's wrong
         throw error;
       }
+      carryOn();
     }
     if (progress.container === null) return;
     const status = await api.status(progress.container);
+    carryOn();
     if (status === "FINISHED") return publish(id, progress, progress.container);
     if (status === "IN_PROGRESS") return;
     if (status === "PUBLISHED") return end(id, progress, "up", null);
@@ -194,20 +220,21 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
     } catch (error) {
       if (stopping.signal.aborted) return;
       notice(error);
-      sayTrouble(`His video ${id} isn't up yet: ${inWords(error)}. It's tried again for up to a day.`);
+      sayTrouble(`His video ${id} isn't up yet (${inWords(error)}). It's tried again for up to a day.`);
       const progress = read(id);
       const wait = times.waitsMs[Math.min(progress.failures, times.waitsMs.length - 1)] ?? times.statusEveryMs;
       write(id, { ...progress, failures: progress.failures + 1, nextTryAt: now() + wait });
     }
   }
 
-  /** The videos still to go up that were written down, oldest first, with when to go on with each. */
+  /** The videos to go on with, and when. Only the one that may already be up, if there is one. */
   function waiting(): { video: Draft; at: number }[] {
-    return wanted.flatMap((video) => {
-      if (!existsSync(pathOf(idOf(video), "progress.json"))) return [];
-      const { end: ended, nextTryAt } = read(idOf(video));
-      return ended === null ? [{ video, at: nextTryAt }] : [];
+    const left = wanted.flatMap((video) => {
+      const progress = look(idOf(video));
+      return progress === null || progress.end !== null ? [] : [{ video, at: progress.nextTryAt, unsettled: progress.publishingSince !== null }];
     });
+    const unsettled = left.filter((video) => video.unsettled);
+    return unsettled.length > 0 ? unsettled : left;
   }
 
   /** One video at a time: making one keeps the whole computer busy. */
@@ -215,7 +242,10 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
     while (!stopping.signal.aborted) {
       try {
         const next = waiting().sort((a, b) => a.at - b.at)[0];
-        if (next !== undefined && next.at <= now()) await workOn(next.video);
+        if (next !== undefined && next.at <= now()) {
+          await workOn(next.video);
+          await new Promise((resume) => setImmediate(resume)); // the world gets its turn, however much there is to do
+        }
         else await pause(Math.min(next === undefined ? times.checkEveryMs : next.at - now(), times.checkEveryMs), true);
       } catch (error) {
         sayTrouble(`Couldn't go on with his videos: ${inWords(error)}`); // the disk, most likely
@@ -226,8 +256,7 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
 
   /** Clears away the files of videos from long enough ago. */
   async function clearOld(): Promise<void> {
-    for (const id of known()) {
-      const progress = read(id);
+    for (const { id, progress } of known()) {
       if (progress.cleared || now() - Number(id) < times.keepMs || wanted.some((video) => idOf(video) === id)) continue;
       await storage.remove(progress.name);
       rmSync(pathOf(id, "video.mp4"), { force: true });
@@ -238,7 +267,8 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
   async function watchLogin(): Promise<void> {
     while (!stopping.signal.aborted) {
       try {
-        await login.renewIfDue(api.renew);
+        // Failing to renew it isn't the end of it: there are weeks left to try again.
+        await login.renewIfDue(api.renew).catch((error: unknown) => sayTrouble(`Couldn't renew the login: ${inWords(error)}`));
         const { username } = await api.me();
         if (!loginWorks) {
           said.clear();
@@ -246,33 +276,29 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
         }
         loginWorks = true;
       } catch (error) {
-        if (error instanceof InstagramError && error.blocked) loginWorks = false;
+        loginWorks = false;
         sayTrouble(`Can't post to Instagram: ${inWords(error)}`);
       }
       await clearOld().catch((error: unknown) => sayTrouble(`Couldn't clear away his old videos: ${inWords(error)}`));
-      await pause(times.checkEveryMs);
+      await pause(loginWorks ? times.checkEveryMs : times.checkAgainMs);
     }
   }
 
   const working = Promise.all([upload(), watchLogin()]);
   return {
     working: (worldTime) => loginWorks && now() >= blockedUntil && now() - worldTime <= times.caughtUpMs,
-    outcome(video) {
-      try {
-        return read(idOf(video)).end?.how ?? null;
-      } catch {
-        return null; // not written down yet
-      }
-    },
+    outcome: (video) => look(idOf(video))?.end?.how ?? null,
     send(goingUp) {
       wanted = goingUp;
       for (const video of goingUp) {
         const id = idOf(video);
-        if (existsSync(pathOf(id, "progress.json"))) continue;
+        if (look(id) !== null) continue;
+        // If the note about it is damaged, it may be up already: that's settled first.
+        const publishingSince = existsSync(pathOf(id, "progress.json")) ? Number(id) : null;
         try {
           mkdirSync(pathOf(id), { recursive: true });
           writeWhole(pathOf(id, "list.json"), JSON.stringify(video.list, null, 2));
-          write(id, { failures: 0, nextTryAt: now(), name: `${randomUUID()}.mp4`, stored: false, container: null, publishingSince: null, end: null, cleared: false });
+          write(id, { failures: 0, nextTryAt: now(), name: `${randomUUID()}.mp4`, stored: false, container: null, publishingSince, end: null, cleared: false });
         } catch (error) {
           sayTrouble(`Couldn't keep his video "${video.list.title}" to upload: ${inWords(error)}`); // tried again at the next step
         }

@@ -23,6 +23,12 @@ export interface OpenOptions {
   say(line: string): void;
 }
 
+/** Saves the game, and only then passes on what's on its way up: a video never goes up that the saved game doesn't know about. */
+export function saveThenSend(save: () => void, world: WorldState, uploader: Pick<Uploader, "send"> | null): void {
+  save();
+  uploader?.send(world.content.live?.goingUp ?? []);
+}
+
 export function openInstagram({ world, keys, root, settings, make, say }: OpenOptions): Uploader | null {
   const { live } = world.content;
   if (live === null) return null;

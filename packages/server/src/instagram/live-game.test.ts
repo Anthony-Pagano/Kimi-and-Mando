@@ -10,7 +10,7 @@ import { scriptedAgents } from "../scripted";
 import { SERVER_SETTINGS } from "../settings";
 import { fileStore } from "../store";
 import { startFakeInstagram, type FakeInstagram } from "../test-helpers/fake-instagram";
-import { openInstagram } from "./open";
+import { openInstagram, saveThenSend } from "./open";
 
 const { times } = SERVER_SETTINGS.instagram;
 const STEP = 5 * 60_000;
@@ -44,10 +44,7 @@ async function play(root: string, done: (events: readonly WorldEvent[]) => boole
     stopped: () => done(events) || ++steps > 1500,
     stepMs: 1,
     onUpdate: ({ log }: Update) => events.push(...log.flatMap((entry) => (entry.kind === "event" ? [entry.event] : []))),
-    save: (now) => {
-      store.save(now);
-      uploader?.send(now.run.world.content.live?.goingUp ?? []);
-    },
+    save: (now) => saveThenSend(() => store.save(now), now.run.world, uploader),
   });
   await uploader?.stop();
   expect(done(events)).toBe(true);
@@ -70,6 +67,15 @@ describe("a whole live game", () => {
     const saved = fileStore(join(root, "game.json")).load()!;
     expect(JSON.stringify(saved)).not.toMatch(/FIRST-TOKEN/);
   }, 30_000);
+
+  it("a video is only passed on once the game that knows about it is saved", () => {
+    const done: string[] = [];
+    const uploader = { send: () => void done.push("send") };
+    saveThenSend(() => void done.push("save"), createWorld(0, true), uploader);
+    expect(done).toEqual(["save", "send"]);
+    expect(() => saveThenSend(() => { throw new Error("the disk is full"); }, createWorld(0, true), uploader)).toThrow("full");
+    expect(done).toEqual(["save", "send"]);
+  });
 
   it("a practice game sends nothing anywhere, though everything for it is there", async () => {
     const sent = vi.spyOn(globalThis, "fetch");

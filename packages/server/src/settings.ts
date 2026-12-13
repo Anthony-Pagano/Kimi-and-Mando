@@ -58,8 +58,10 @@ export const SERVER_SETTINGS = {
       containerLifeMs: DAY + HOUR,
       blockedMs: 6 * HOUR,
       checkEveryMs: HOUR,
+      checkAgainMs: 5 * MINUTE,
       keepMs: 7 * DAY,
       caughtUpMs: 15 * MINUTE,
+      clocksDifferMs: 2 * MINUTE,
     },
   },
 } as const;

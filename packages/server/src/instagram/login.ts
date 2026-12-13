@@ -30,7 +30,7 @@ const OWNER_ONLY = 0o600;
 export function openLogin({ path, firstToken, renewEveryMs, now }: LoginOptions): Login {
   const first = createHash("sha256").update(firstToken).digest("hex");
   const keep = (next: Kept): Kept => {
-    writeWhole(path, JSON.stringify(next), OWNER_ONLY);
+    writeWhole(path, JSON.stringify(next), { mode: OWNER_ONLY, sure: true });
     return next;
   };
   const read = (): Kept | null => {

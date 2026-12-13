@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { errorBody, startFakeInstagram, type FakeInstagram } from "../test-helpers/fake-instagram";
 import { createInstagramApi, InstagramError } from "./api";
@@ -48,6 +50,18 @@ describe("talking to Instagram", () => {
       fake.wrong = () => wrong;
       expect((await problem(api(100).me())).blocked).toBe(false);
     }
+  });
+
+  it("never follows an answer to somewhere else", async () => {
+    let elsewhere = 0;
+    const other = createServer((_, response) => (elsewhere++, response.end("{}"))).listen(0);
+    const { port } = other.address() as AddressInfo;
+    const moved = createServer((_, response) => response.writeHead(302, { Location: `http://localhost:${port}/` }).end()).listen(0);
+    const away = createInstagramApi({ baseUrl: `http://127.0.0.1:${(moved.address() as AddressInfo).port}`, version: "v27.0", longestCallMs: 1000, token: () => "T" });
+    expect((await problem(away.renew())).message).toContain("no answer");
+    expect(elsewhere).toBe(0);
+    other.close();
+    moved.close();
   });
 
   it("never puts the token in an error", async () => {

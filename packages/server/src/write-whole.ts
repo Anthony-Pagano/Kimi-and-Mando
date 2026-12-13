@@ -2,13 +2,26 @@
 // and then renamed over it. A rename is all-or-nothing, so a crash halfway
 // leaves the last good file.
 
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-/** Replaces the file at `path` with `text`, making its folder if needed. `mode`: who may read it (default: what's usual on this computer). */
-export function writeWhole(path: string, text: string, mode?: number): void {
+export interface WriteOptions {
+  /** Who may read it (default: what's usual on this computer). */
+  readonly mode?: number;
+  /** Wait until it's really on the disk, so that even a power cut leaves the old file or this one. Too slow for something written at every step. */
+  readonly sure?: boolean;
+}
+
+/** Replaces the file at `path` with `text`, making its folder if needed. */
+export function writeWhole(path: string, text: string, { mode, sure = false }: WriteOptions = {}): void {
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.tmp`;
-  writeFileSync(temporary, text, { mode });
+  const file = openSync(temporary, "w", mode);
+  try {
+    writeFileSync(file, text);
+    if (sure) fsyncSync(file);
+  } finally {
+    closeSync(file);
+  }
   renameSync(temporary, path);
 }

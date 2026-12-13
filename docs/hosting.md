@@ -82,7 +82,7 @@ Making one of Mando's videos keeps a big computer busy for 10 to 20 minutes. The
 
 There are two ways to have one:
 
-- **Your own computer, free, no account.** It looks for work every minute. A video waits up to a day for it, then he gets it back as "the upload failed". In the repo's folder, after `npm ci` and `npx playwright-core install chromium-headless-shell`:
+- **Your own computer, free, no account.** It looks for work every minute. A video he posted waits up to a day for it (after a restart of the site it can be longer), then he gets it back as "the upload failed". In the repo's folder, after `npm ci` and `npx playwright-core install chromium-headless-shell`:
 
   ```sh
   VIDEO_WORKER_KEY=the-same-key npm run video-worker -- --site https://kimi-and-mando.fly.dev --wait
@@ -92,7 +92,7 @@ There are two ways to have one:
 
 The key is one you make up, the same on both sides: `openssl rand -hex 32`. On Fly it's a secret, like the AI key (step 3 above, with `VIDEO_WORKER_KEY`).
 
-The finished videos wait for Instagram on the site itself, at a random address under `/videos/`, and are deleted a week after he posted them.
+The finished videos wait for Instagram on the site itself, at a random address under `/videos/`, and are deleted a week after he posted them. The ones a practice game makes with `--videos` are never deleted, so don't leave that on there: the disk is small.
 
 ## Instead of Fly: a rented server of your own
 
@@ -146,7 +146,7 @@ Their story is in `data/`, and it isn't in git. So:
 3. Get the new code, then `npm ci` and `npm run build`.
 4. `sudo systemctl start kimi-mando`, and look at what it says: `journalctl -u kimi-mando -n 20`.
 
-A save from older code is brought up to date by itself. If it says it can't use the save, go back to the code from before. Don't use `--new`, though the message suggests it: that starts another story. And never run `git clean -x` there: it deletes `data/`, as git doesn't know it.
+A save from older code is brought up to date by itself, and the old file is kept beside it (`game.json.v1`). If it says it can't use the save, go back to the code from before. Don't use `--new`, though the message suggests it: that starts another story. And never run `git clean -x` there: it deletes `data/`, as git doesn't know it.
 
 ## What protects it
 
@@ -160,10 +160,10 @@ The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
 | Someone's connection can't keep up | They're cut off; their page comes back by itself and starts from now |
 | Someone's computer disappears without a goodbye | They're let go within a minute |
 | The disk is full, or `data/` can't be written | It doesn't start, so it can't pay for the AI without counting it |
-| The video worker breaks, or its service costs more than expected | A video is tried twice at most, and it's started at most 6 times a month. The count is in `video-worker.json`, beside the save |
-| Someone without the worker's key asks for a video to make, or sends one | They get the same answer as for a page that isn't there |
+| The video worker breaks, or its service costs more than expected | It's started at most twice for each video, and 6 times a month. A video that's sent back broken isn't used. The count is in `video-worker.json`, beside the save |
+| Someone without the worker's key asks for a video to make, or sends one | They're told there's nothing here, and nothing changes |
 | The AI is down | The server tries again after 5 seconds, then longer each time, up to 5 minutes |
-| Another site tries to show ours inside its own, or something nasty gets into the page | The browser refuses: every answer carries rules (`SAFETY` in `page.ts`) that allow only this site's own files |
+| Another site tries to show ours inside its own, or something nasty gets into the page | The browser refuses: every file of the page carries rules (`SAFETY` in `page.ts`) that allow only this site's own files |
 | The server restarts | It carries on from its save, and everyone's page connects again by itself |
 
 ## Not covered

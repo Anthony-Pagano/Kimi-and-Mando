@@ -162,6 +162,25 @@ describe("the uploader", () => {
     expect(fake.published).toHaveLength(1);
   });
 
+  it("a video that takes for ever to make doesn't hold up one that's made, and is given up on in time", async () => {
+    const [a, b] = [video("A"), video("B", POSTED + 1)];
+    fake.busyFor = 5;
+    let makes = 0;
+    let dropped = false;
+    const make: Make = ({ list, out }, stop) => {
+      makes++;
+      if (readFileSync(list, "utf8").includes('"A"')) return Promise.resolve(writeFileSync(out, "video"));
+      return new Promise((_, no) => stop.addEventListener("abort", () => ((dropped = true), no(new Error("stopped")))));
+    };
+    const { uploader } = open(newFolder(), { make });
+    uploader.send([a, b]);
+    await until(() => uploader.outcome(a) === "up");
+    expect([uploader.outcome(b), makes, dropped]).toEqual([null, 2, false]);
+    now = POSTED + 25 * HOUR;
+    await until(() => uploader.outcome(b) === "failed");
+    await until(() => dropped); // whoever was making it can stop
+  });
+
   it("never gives up on one that may already be up", async () => {
     let cut = false;
     fake.wrong = (request) => {

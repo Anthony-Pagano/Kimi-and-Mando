@@ -44,10 +44,21 @@ function activity(old: unknown): unknown {
   return { ...old, boosts };
 }
 
+/** How each of them remembered a filming. It went once the video was posted; now it's remembered by the video's name, so nothing would ever take this away. */
+const OLD_FILMINGS: readonly unknown[] = ["finished filmContent", "Mando finished filmContent"];
+
+/** What one of them knows and remembers, without those. */
+function mind(old: unknown): unknown {
+  if (!isObject(old) || !isObject(old.longTerm) || !Array.isArray(old.longTerm.events)) return old;
+  const events = old.longTerm.events.filter((event) => !isObject(event) || !OLD_FILMINGS.includes(event.text));
+  return { ...old, longTerm: { ...old.longTerm, events } };
+}
+
 /** A version 1 save of the game, as version 4. */
 function game(old: Data): Data {
   if (!isObject(old.run) || !isObject(old.run.world) || !Array.isArray(old.history)) return old;
-  return { ...old, version: 4, run: { ...old.run, world: world(old.run.world) }, history: old.history.map(entry) };
+  const run = { ...old.run, world: world(old.run.world), mando: mind(old.run.mando), kimi: mind(old.run.kimi) };
+  return { ...old, version: 4, run, history: old.history.map(entry) };
 }
 
 /** A version 1 file of the last game day, as version 4. */

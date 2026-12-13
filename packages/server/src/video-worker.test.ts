@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -214,6 +214,82 @@ describe("the video worker, as the server sees it", () => {
     expect(woken).toEqual([]);
     worker = open({ wake: null, byItselfMs: 30 });
     expect(await make().done).toMatch(/too long/);
+  });
+
+  it("a disk that can't be written to never stops the server, nor loses a finished video", async () => {
+    const file = join(folder, "worker.json");
+    worker = open({ longestMs: 400 });
+    const video = make();
+    const { id } = await job();
+    mkdirSync(`${file}.tmp`); // so the count can't be written from here on
+    expect((await ask(`/${id}`, { method: "PUT", body: VIDEO })).status).toBe(200);
+    expect(await video.done).toBe("made");
+    expect(await make("b", "Another one").done).toMatch(/directory/i); // it can't be counted, so it isn't started
+    expect(woken).toHaveLength(1);
+    rmdirSync(`${file}.tmp`);
+    const late = make("b", "Another one");
+    await job();
+    mkdirSync(`${file}.tmp`);
+    expect(await late.done).toMatch(/too long/);
+  });
+
+  it("two videos sent at once don't get mixed up", async () => {
+    const video = make();
+    const { id } = await job();
+    const send = (byte: number): Promise<number> => {
+      const parts = new ReadableStream<Uint8Array>({
+        async start(to) {
+          to.enqueue(VIDEO.subarray(0, 12));
+          for (let i = 0; i < 20; i++) {
+            to.enqueue(Buffer.alloc(10_000, byte));
+            await new Promise((resolve) => setTimeout(resolve, byte));
+          }
+          to.close();
+        },
+      });
+      return ask(`/${id}`, { method: "PUT", body: parts, duplex: "half" } as RequestInit).then(({ status }) => status, () => 0);
+    };
+    const answers = await Promise.all([send(3), send(6)]);
+    expect(answers[0]).toBe(200);
+    expect(await video.done).toBe("made");
+    expect(readFileSync(video.out).equals(Buffer.concat([VIDEO.subarray(0, 12), Buffer.alloc(200_000, 3)]))).toBe(true);
+    expect(readdirSync(folder).sort()).toEqual(["a.json", "a.mp4", "worker.json"]);
+  });
+
+  it("a video that comes just after the time ran out still counts for the new try", async () => {
+    worker = open({ longestMs: 150 });
+    const first = make();
+    const { id } = await job();
+    let finish = (): void => {};
+    const body = new ReadableStream<Uint8Array>({
+      start(to) {
+        to.enqueue(VIDEO.subarray(0, 100_000));
+        finish = () => (to.enqueue(VIDEO.subarray(100_000)), to.close());
+      },
+    });
+    const sent = ask(`/${id}`, { method: "PUT", body, duplex: "half" } as RequestInit);
+    expect(await first.done).toMatch(/too long/);
+    const second = make();
+    expect((await job()).id).toBe(id);
+    finish();
+    expect((await sent).status).toBe(200);
+    expect(await second.done).toBe("made");
+  });
+
+  it("counts a start when the service's answer doesn't say if it started", async () => {
+    worker = open({ longestMs: 50, perMonth: 2 });
+    wakeStatus = 504;
+    for (const name of ["a", "b"]) expect(await make(name).done).toMatch(/too long/);
+    expect(await make("c").done).toMatch(/this month/);
+    expect(woken).toHaveLength(2);
+  });
+
+  it("counts the tries of each video, also when two take turns, and posting one again is a new one", async () => {
+    worker = open({ longestMs: 1 });
+    for (const name of ["a", "b", "a", "b"]) expect(await make(name).done).toMatch(/too long/);
+    for (const name of ["a", "b"]) expect(await make(name).done).toMatch(/2 times/);
+    expect(woken).toHaveLength(4);
+    expect(await make("posted-again").done).toMatch(/too long/); // the same video, posted another day
   });
 
   it("won't start with a damaged count: taking it for 0 would lift the limit", () => {

@@ -64,7 +64,11 @@ export function fileStore(path: string): GameStore {
       } catch {
         throw new Error(`The save at ${path} is damaged (it isn't JSON). ${START_AGAIN}`);
       }
-      return check(upToDate(data), path);
+      const current = upToDate(data);
+      const game = check(current, path);
+      // The next save goes over this file, and the older code couldn't read that. So the file is kept, in case it has to go back.
+      if (current !== data) copyFileSync(path, `${path}.v${String((data as SavedGame).version)}`);
+      return game;
     },
     save,
     startOver(game) {

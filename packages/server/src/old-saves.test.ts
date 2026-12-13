@@ -1,6 +1,6 @@
 // The save and the last game day here are the live site's own, from its first night (version 1).
 
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorldState } from "@kimi-mando/shared";
@@ -44,6 +44,24 @@ describe("a save from before his videos were real (version 1)", () => {
     const warnings: string[] = [];
     expect(pastFile(file("past-day.json", saved.past), (text) => warnings.push(text)).load(game.run.world)).toHaveLength(saved.past.past.length);
     expect(warnings).toEqual([]);
+  });
+
+  it("keeps the file as it was, in case the older code is ever needed again", () => {
+    const path = file("game.json", saved.game);
+    const store = fileStore(path);
+    const game = store.load()!;
+    store.save(game);
+    expect(JSON.parse(readFileSync(`${path}.v1`, "utf8"))).toEqual(saved.game);
+    expect(store.load()).toEqual(game);
+    expect(JSON.parse(readFileSync(`${path}.v1`, "utf8"))).toEqual(saved.game);
+  });
+
+  it("neither remembers an old filming beside the video it became", () => {
+    const old = structuredClone(saved.game) as any;
+    old.run.mando.longTerm.events = [{ at: 1, text: "finished filmContent" }, { at: 2, text: "evicted" }];
+    old.run.kimi.longTerm.events = [{ at: 1, text: "Mando finished filmContent" }];
+    const { mando, kimi } = load(old).run;
+    expect([mando.longTerm.events, kimi.longTerm.events]).toEqual([[{ at: 2, text: "evicted" }], []]);
   });
 
   it("really plays on, for two game days", async () => {

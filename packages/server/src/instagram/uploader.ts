@@ -93,6 +93,12 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
   let blockedUntil = 0;
   const said = new Set<string>();
   let wake = (): void => {};
+  /** The video being made, and how to stop that. One at a time: making one keeps the whole computer busy. */
+  let making: { readonly id: string; readonly giveUp: AbortController; readonly over: Promise<void> } | null = null;
+  /** What went wrong the last time a video was made, until it's dealt with. */
+  const notMade = new Map<string, unknown>();
+  /** Videos whose making has just ended, one way or the other: looked at next, whatever time they were waiting for. */
+  const justEnded = new Set<string>();
 
   // What's on the disk: one folder a video, named by when he posted it.
   const pathOf = (id: string, file = ""): string => join(folder, id, file);
@@ -143,6 +149,7 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
   }
 
   function end(id: string, progress: Progress, how: "up" | "failed", post: string | null): void {
+    if (making?.id === id) making.giveUp.abort();
     write(id, { ...progress, end: { how, at: now(), post } });
     if (how === "up") {
       blockedUntil = 0;
@@ -156,7 +163,28 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
     end(id, trying, "up", await api.publish(container));
   }
 
-  /** Takes a video as far as it can go now. Returns when it has ended or Instagram needs a moment; throws if a step fails. */
+  /** Makes a video while the others go on: it can take hours, or a day if the computer that makes it is off. */
+  function startMaking(video: Draft): void {
+    const id = idOf(video);
+    const giveUp = new AbortController();
+    const stop = AbortSignal.any([stopping.signal, giveUp.signal]);
+    const run = async (): Promise<void> => {
+      try {
+        clearHalfMade(pathOf(id));
+        say(`Making his video ${id}, "${video.list.title}", for Instagram (this takes a while).`);
+        await make({ list: pathOf(id, "list.json"), out: pathOf(id, "video.mp4"), time: clock(video.filmedAt), mess: video.mess }, stop);
+      } catch (error) {
+        if (!stop.aborted) notMade.set(id, error);
+      }
+      making = null;
+      justEnded.add(id);
+      wake();
+    };
+    // In a moment and not at once, so `making` is set before it can be over.
+    making = { id, giveUp, over: Promise.resolve().then(run) };
+  }
+
+  /** Takes a video as far as it can go now. Returns when it has ended, or is being made, or Instagram needs a moment; throws if a step fails. */
   async function advance(video: Draft): Promise<void> {
     const id = idOf(video);
     let progress = read(id);
@@ -182,10 +210,11 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
 
     const file = pathOf(id, "video.mp4");
     if (!existsSync(file)) {
-      clearHalfMade(pathOf(id));
-      say(`Making his video ${id}, "${video.list.title}", for Instagram (this takes a while).`);
-      await make({ list: pathOf(id, "list.json"), out: file, time: clock(video.filmedAt), mess: video.mess }, stopping.signal);
-      return advance(video); // from the top: it may have taken hours
+      const problem = notMade.get(id);
+      notMade.delete(id);
+      if (problem !== undefined) throw problem;
+      if (making === null) startMaking(video);
+      return;
     }
     if (!progress.stored) {
       await storage.put(progress.name, file);
@@ -213,6 +242,7 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
 
   async function workOn(video: Draft): Promise<void> {
     const id = idOf(video);
+    justEnded.delete(id);
     try {
       await advance(video);
       const progress = read(id);
@@ -231,13 +261,12 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
   function waiting(): { video: Draft; at: number }[] {
     const left = wanted.flatMap((video) => {
       const progress = look(idOf(video));
-      return progress === null || progress.end !== null ? [] : [{ video, at: progress.nextTryAt, unsettled: progress.publishingSince !== null }];
+      return progress === null || progress.end !== null ? [] : [{ video, at: justEnded.has(idOf(video)) ? 0 : progress.nextTryAt, unsettled: progress.publishingSince !== null }];
     });
     const unsettled = left.filter((video) => video.unsettled);
     return unsettled.length > 0 ? unsettled : left;
   }
 
-  /** One video at a time: making one keeps the whole computer busy. */
   async function upload(): Promise<void> {
     while (!stopping.signal.aborted) {
       try {
@@ -308,6 +337,7 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
     async stop() {
       stopping.abort();
       await working;
+      await making?.over;
     },
   };
 }

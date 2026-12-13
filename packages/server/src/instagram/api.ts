@@ -20,7 +20,8 @@ export interface Post {
 }
 
 export interface InstagramApi {
-  me(): Promise<{ readonly userId: string; readonly username: string }>;
+  /** `followers` is null if Instagram doesn't say. */
+  me(): Promise<{ readonly userId: string; readonly username: string; readonly followers: number | null }>;
   /** Gives Instagram a video to get ready. Returns its container's id. */
   createReel(reel: Reel): Promise<string>;
   status(container: string): Promise<ContainerStatus>;
@@ -28,15 +29,18 @@ export interface InstagramApi {
   publish(container: string): Promise<string>;
   /** The account's latest posts, newest first. */
   latest(): Promise<readonly Post[]>;
+  /** How many times a post was watched, and liked. Null for what it has no number for, as with a post that's gone or too new. Up to two days late. */
+  numbers(post: string): Promise<{ readonly views: number | null; readonly likes: number | null }>;
   /** A new login for the same account, good for 60 days. */
   renew(): Promise<string>;
 }
 
 export class InstagramError extends Error {
-  /** `blocked`: Instagram won't let this account post, whatever the video. Otherwise trying again may work. */
+  /** `blocked`: Instagram won't let this account post, whatever the video. Otherwise trying again may work. `code`: Instagram's own number for it, if it gave one. */
   constructor(
     message: string,
     readonly blocked: boolean,
+    readonly code: number | null = null,
   ) {
     super(message);
   }
@@ -48,12 +52,24 @@ const BLOCKED_CODES: readonly number[] = [3, 10, 25, 102, 190, 368];
 const BLOCKED_SUBCODES: readonly number[] = [2207042, 2207050, 2207051];
 const isBlocked = (code: number, subcode = 0): boolean => BLOCKED_CODES.includes(code) || (code >= 200 && code < 300) || BLOCKED_SUBCODES.includes(subcode);
 
+/**
+ * Whether Instagram says it has no numbers for a post: too few people have seen
+ * it, or it isn't there (any more). The first has the same error number as a
+ * missing permission, so there only the words tell which it is.
+ */
+const meansNoNumbers = ({ code, message }: InstagramError): boolean => code === 100 || (code === 10 && /not enough viewers/i.test(message));
+
 const errorSchema = z.object({ error: z.object({ message: z.string(), code: z.number(), error_subcode: z.number().optional() }) });
 const idSchema = z.object({ id: z.string() });
 // As text: these numbers are too long for JavaScript to hold exactly.
-const meSchema = z.object({ user_id: z.string(), username: z.string() });
+/** A number that may come as text. Anything else is no number, and no reason to stop. */
+const countSchema = z.union([z.number(), z.string().regex(/^\d+$/).transform(Number)]).nullable().catch(null);
+const meSchema = z.object({ user_id: z.string(), username: z.string(), followers_count: countSchema });
 const statusSchema = z.object({ status_code: z.enum(CONTAINER_STATUSES) });
 const latestSchema = z.object({ data: z.array(z.object({ id: z.string(), timestamp: z.string() })) });
+const insightsSchema = z.object({
+  data: z.array(z.object({ name: z.string(), values: z.array(z.object({ value: z.number() })).optional(), total_value: z.object({ value: z.number() }).optional() })),
+});
 const renewSchema = z.object({ access_token: z.string().min(1) });
 
 export interface ApiOptions {
@@ -69,9 +85,9 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
   let userId: string | null = null;
 
   /** Every failure goes through here, so the login is never in a message. */
-  const failure = (detail: string, blocked = false): InstagramError => {
+  const failure = (detail: string, blocked = false, code: number | null = null): InstagramError => {
     const hidden = [token(), encodeURIComponent(token()), new URLSearchParams({ t: token() }).toString().slice(2)];
-    return new InstagramError(hidden.reduce((text, secret) => text.split(secret).join("[login]"), `Instagram: ${detail}`), blocked);
+    return new InstagramError(hidden.reduce((text, secret) => text.split(secret).join("[login]"), `Instagram: ${detail}`), blocked, code);
   };
 
   async function call<T>(schema: z.ZodType<T>, method: "GET" | "POST", path: string, values: Readonly<Record<string, unknown>> = {}, signedIn = true): Promise<T> {
@@ -101,7 +117,7 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
     const problem = errorSchema.safeParse(body);
     if (problem.success) {
       const { message, code, error_subcode: subcode } = problem.data.error;
-      throw failure(`${message} (code ${code}${subcode === undefined ? "" : `, ${subcode}`})`, isBlocked(code, subcode));
+      throw failure(`${message} (code ${code}${subcode === undefined ? "" : `, ${subcode}`})`, isBlocked(code, subcode), code);
     }
     const answer = schema.safeParse(body);
     if (!answer.success || status >= 400) throw failure(`${status}, with an answer that can't be used`);
@@ -109,9 +125,9 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
   }
 
   const me = async () => {
-    const found = await call(meSchema, "GET", `/${version}/me`, { fields: "user_id,username" });
+    const found = await call(meSchema, "GET", `/${version}/me`, { fields: "user_id,username,followers_count" });
     userId = found.user_id;
-    return { userId, username: found.username };
+    return { userId, username: found.username, followers: found.followers_count };
   };
   const account = async (): Promise<string> => `/${version}/${userId ?? (await me()).userId}`;
 
@@ -128,6 +144,19 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
       const { data } = await call(latestSchema, "GET", `${await account()}/media`, { fields: "id,timestamp" });
       // Instagram writes "+0000" where dates in code want "+00:00".
       return data.map(({ id, timestamp }) => ({ id, at: Date.parse(timestamp.replace(/([+-]\d\d)(\d\d)$/, "$1:$2")) }));
+    },
+    async numbers(post) {
+      try {
+        const { data } = await call(insightsSchema, "GET", `/${version}/${post}/insights`, { metric: "views,likes" });
+        const read = (wanted: string): number | null => {
+          const found = data.find(({ name }) => name === wanted);
+          return found?.total_value?.value ?? found?.values?.at(-1)?.value ?? null;
+        };
+        return { views: read("views"), likes: read("likes") };
+      } catch (error) {
+        if (error instanceof InstagramError && meansNoNumbers(error)) return { views: null, likes: null };
+        throw error;
+      }
     },
     // The one call where the login goes in the address: that's the only way Instagram takes it.
     renew: async () => (await call(renewSchema, "GET", "/refresh_access_token", { grant_type: "ig_refresh_token", access_token: token() }, false)).access_token,

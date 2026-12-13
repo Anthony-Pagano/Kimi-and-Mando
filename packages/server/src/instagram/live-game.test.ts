@@ -29,11 +29,11 @@ async function play(root: string, done: (events: readonly WorldEvent[]) => boole
     world: saved.run.world,
     keys: () => ({ firstToken: "FIRST-TOKEN", bucketUrl: `${fake.url}/bucket`, publicUrl: `${fake.url}/public`, keyId: "K", secret: "S" }),
     root,
-    settings: { ...SERVER_SETTINGS.instagram, baseUrl: fake.url, times: { ...times, statusEveryMs: 1, checkEveryMs: 20 } },
+    settings: { ...SERVER_SETTINGS.instagram, baseUrl: fake.url, times: { ...times, statusEveryMs: 1, checkEveryMs: 20 }, numbersEveryMs: 20 },
     make: async ({ out }) => writeFileSync(out, "video"),
     say: (line) => says.push(line),
   });
-  const game = openGame(saved, scriptedAgents(), [], { instagram: { working: () => uploader?.working(Date.now()) ?? false, outcome: (video) => uploader?.outcome(video) ?? null } });
+  const game = openGame(saved, scriptedAgents(), [], { instagram: { working: () => uploader?.working(Date.now()) ?? false, outcome: (video) => uploader?.outcome(video) ?? null, followers: () => uploader?.followers() ?? null, numbers: (video) => uploader?.numbers(video) ?? null } });
   // The scripted Mando can't choose between videos, so his first one has to go up straight away.
   if (uploader !== null) await vi.waitUntil(() => uploader.working(Date.now()));
   const events: WorldEvent[] = [];
@@ -68,13 +68,32 @@ describe("a whole live game", () => {
     expect(JSON.stringify(saved)).not.toMatch(/FIRST-TOKEN/);
   }, 30_000);
 
+  it("two days later the real views decide how it did, and what he's paid", async () => {
+    const root = newRoot(true);
+    await play(root, (events) => count(events, "videoUp") === 1);
+    const store = fileStore(join(root, "game.json"));
+    const saved = store.load()!;
+    const { world } = saved.run;
+    const [video] = world.content.posted;
+    expect(video).toMatchObject({ result: null });
+    // As if it went up two days ago: the world runs on the real clock here.
+    store.save({ ...saved, run: { ...saved.run, world: { ...world, content: { ...world.content, posted: [{ ...video!, upAt: Date.now() - 48 * 3_600_000 }] } } } });
+    fake.insights.set("m1", { views: 12_000, likes: 80 });
+    fake.followers = 41;
+    const events = await play(root, (seen) => count(seen, "videoResult") === 1);
+    expect(events.find(({ type }) => type === "videoResult")).toMatchObject({ outcome: "decent", coins: 5, views: 12_000, likes: 80 });
+    const after = store.load()!.run.world.content;
+    expect(after.posted[0]).toMatchObject({ postedAt: video!.postedAt, result: "decent", views: 12_000 });
+    expect([after.followers, after.earnedThisWeek]).toEqual([41, 5]);
+  }, 30_000);
+
   it("a video is only passed on once the game that knows about it is saved", () => {
     const done: string[] = [];
-    const uploader = { send: () => void done.push("send") };
+    const uploader = { send: () => void done.push("send"), watch: () => void done.push("watch") };
     saveThenSend(() => void done.push("save"), createWorld(0, true), uploader);
-    expect(done).toEqual(["save", "send"]);
+    expect(done).toEqual(["save", "send", "watch"]);
     expect(() => saveThenSend(() => { throw new Error("the disk is full"); }, createWorld(0, true), uploader)).toThrow("full");
-    expect(done).toEqual(["save", "send"]);
+    expect(done).toEqual(["save", "send", "watch"]);
   });
 
   it("a practice game sends nothing anywhere, though everything for it is there", async () => {

@@ -10,6 +10,7 @@ import type { Draft } from "@kimi-mando/shared";
 import { sydneyDate, toSydneyTime } from "@kimi-mando/sim";
 import { z } from "zod";
 import { SERVER_SETTINGS } from "./settings";
+import { inWords } from "./in-words";
 import { writeWhole } from "./write-whole";
 
 /** One video to make: its shot list, where it goes, and the apartment as it was when he filmed it. */
@@ -41,7 +42,6 @@ export const clock = (at: number): string => {
   const { hour, minute } = toSydneyTime(at);
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 };
-const inWords = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** What a video that was stopped halfway leaves behind: the maker can't always clear up after itself. */
 export function clearHalfMade(folder: string): void {

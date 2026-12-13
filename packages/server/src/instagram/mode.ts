@@ -24,7 +24,7 @@ export function isLive({ posting, scripted, speed, saved }: LockRequest, ready: 
     if (savedLive) throw new Error("This saved game posts to the real Instagram, so it only runs on the server, with INSTAGRAM_POSTING=live. Use --new for a practice game.");
     return false;
   }
-  if (!ready) throw new Error("INSTAGRAM_POSTING=live, but posting isn't finished: he'd have no real numbers yet (build step 9e). Leave it out for a practice game.");
+  if (!ready) throw new Error("INSTAGRAM_POSTING=live, but posting isn't finished: the author hasn't said yes to it yet (`instagram.ready` in the server's settings). Leave it out for a practice game.");
   if (saved !== null && !savedLive) throw new Error("INSTAGRAM_POSTING=live, but the saved game is a practice game, and it stays one. Start a live one with --new, once.");
   if (scripted) throw new Error("INSTAGRAM_POSTING=live needs the real AI: leave out --scripted.");
   if ((speed ?? saved?.speed ?? "realTime") !== "realTime") throw new Error("INSTAGRAM_POSTING=live only runs in real time.");

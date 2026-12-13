@@ -65,7 +65,7 @@ export const SERVER_SETTINGS = {
   },
   /** Putting his videos on the real Instagram, in a live game (instagram/mode.ts). */
   instagram: {
-    /** The last lock. False until a live game gets real numbers (build step 9e): without them he'd never hear how a video did. */
+    /** The last lock. Only the author opens it, once they've been through it all: after that, what he posts is really on Instagram. */
     ready: false,
     baseUrl: "https://graph.instagram.com",
     /** Meta keeps a version working for about two years. */
@@ -77,6 +77,8 @@ export const SERVER_SETTINGS = {
     folder: "instagram/videos",
     /** The login lasts 60 days. */
     renewEveryMs: 7 * DAY,
+    /** How often to read how his videos are doing. Instagram's own numbers can be up to two days late. */
+    numbersEveryMs: HOUR,
     times: {
       /** Meta asks for no more than once a minute. */
       statusEveryMs: MINUTE,

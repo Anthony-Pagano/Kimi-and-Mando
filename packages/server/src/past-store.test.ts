@@ -153,6 +153,7 @@ const SHAPES: Record<number, string> = {
   2: "70dac57d50b5e100",
   3: "599421c361814a7e",
   4: "cad59e082bd64fcf",
+  5: "9b8ca0da6be3e796",
 };
 
 describe("the past's shape", () => {

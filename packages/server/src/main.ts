@@ -108,7 +108,12 @@ async function main() {
   const pastStore = pastFile(join(data, SERVER_SETTINGS.pastFile), console.log);
   let videoTrouble = "";
   const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world), {
-    instagram: { working: (worldTime) => uploader?.working(worldTime) ?? false, outcome: (video) => uploader?.outcome(video) ?? null },
+    instagram: {
+      working: (worldTime) => uploader?.working(worldTime) ?? false,
+      outcome: (video) => uploader?.outcome(video) ?? null,
+      followers: () => uploader?.followers() ?? null,
+      numbers: (video) => uploader?.numbers(video) ?? null,
+    },
     onPosted: (video) => {
       videoTrouble = "";
       if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);

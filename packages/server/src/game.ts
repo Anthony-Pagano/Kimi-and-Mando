@@ -36,6 +36,8 @@ export interface Agents extends PromptSet {
 export interface Game {
   /** One step: the opening turns at first, then one tick and the turns it leads to. */
   step(): Promise<Update>;
+  /** Why an AI call failed in the last step, for the server's own log, or null if none did. Viewers are only told that it failed. */
+  whyAiFailed(): string | null;
   /** What a viewer gets on connecting. */
   hello(): Hello;
   speed(): Speed;
@@ -59,21 +61,27 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
   const dice = diceFromStates(saved.dice);
   const feed = createFeed(saved.speed, saved.history, past);
   let speed = saved.speed;
+  let whyAiFailed: string | null = null;
   const options = {
     ...agents,
     ...diceOptions(dice),
     onTick: feed.tick,
-    onTurn: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => feed.turn(who, record, spoken, world),
+    onTurn: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => {
+      if (record.outcome === "failed") whyAiFailed ??= record.reason;
+      feed.turn(who, record, spoken, world);
+    },
     onReflection: feed.reflection,
   };
 
   return {
     async step() {
+      whyAiFailed = null;
       run = await stepRun(run, options);
       const update = feed.flush();
       // A step always makes a tick or turns, so there's an update; this is only a safe default.
       return update ?? { type: "update", state: run.world, clock: feed.hello(run.world).clock, log: [] };
     },
+    whyAiFailed: () => whyAiFailed,
     hello: () => feed.hello(run.world),
     speed: () => speed,
     setSpeed(next) {

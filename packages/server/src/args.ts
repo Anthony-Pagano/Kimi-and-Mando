@@ -13,6 +13,8 @@ export interface ServerArgs {
   /** Seed for a new game's dice; null picks one at random. */
   readonly seed: number | null;
   readonly port: number;
+  /** The folder the game is kept in, from the repo root. */
+  readonly data: string;
   /** Scripted agents instead of the AI: free, for testing the viewer. */
   readonly scripted: boolean;
   /** Anyone watching may change the speed. Only for the author's own machine, never for a public site. */
@@ -38,7 +40,7 @@ function dollars(value: string | undefined, name: string, max: number): number {
 }
 
 export function parseServerArgs(args: readonly string[]): ServerArgs {
-  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false, controls: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick };
+  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, data: SERVER_SETTINGS.dataFolder, scripted: false, controls: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--new") result = { ...result, fresh: true };
@@ -51,8 +53,12 @@ export function parseServerArgs(args: readonly string[]): ServerArgs {
     } else if (arg === "--seed") result = { ...result, seed: wholeNumber(args[++i], "--seed", 2 ** 32 - 1) };
     else if (arg === "--port") result = { ...result, port: wholeNumber(args[++i], "--port", 65535) };
     else if (arg === "--dollars-a-day") result = { ...result, dollarsPerDay: dollars(args[++i], "--dollars-a-day", SERVER_SETTINGS.maxDollarsPerDay) };
-    else if (arg === "--step-ms") result = { ...result, stepMs: wholeNumber(args[++i], "--step-ms", 60_000) };
-    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --scripted, --controls, --dollars-a-day <n>, --step-ms <n>.`);
+    else if (arg === "--data") {
+      const data = args[++i];
+      if (data === undefined || data === "" || data.startsWith("--")) throw new Error("--data needs the name of a folder to keep the game in.");
+      result = { ...result, data };
+    } else if (arg === "--step-ms") result = { ...result, stepMs: wholeNumber(args[++i], "--step-ms", 60_000) };
+    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --data <folder>, --scripted, --controls, --dollars-a-day <n>, --step-ms <n>.`);
   }
   return result;
 }

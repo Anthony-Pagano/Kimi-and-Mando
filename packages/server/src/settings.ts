@@ -6,10 +6,14 @@ export const SERVER_SETTINGS = {
   port: 8787,
   /** Listen only on this machine. On a public site, the front door that does the secure connection is on the same machine (docs/hosting.md). */
   host: "127.0.0.1",
-  /** Where the game is saved, from the repo root. Git-ignored. */
-  savePath: "data/game.json",
-  /** Where the last game day is kept for viewers looking back, beside the game. */
-  pastPath: "data/past-day.json",
+  /** The folder everything is kept in, from the repo root. Git-ignored. --data picks another, so trying something out never touches the real game. */
+  dataFolder: "data",
+  /** In it, the saved game. */
+  saveFile: "game.json",
+  /** The last game day, for viewers looking back. */
+  pastFile: "past-day.json",
+  /** What the AI has cost today. */
+  spendingFile: "spending.json",
   /** The most people who can watch at once. The next one is told it's full. */
   maxViewers: 200,
   /** A viewer with more than this still waiting to be sent (a bad connection) is cut off. Their page comes back by itself, and starts from now. A long day's hello is under 1 MB. */
@@ -18,8 +22,6 @@ export const SERVER_SETTINGS = {
   pingMs: 30_000,
   /** Where the built page is, from the repo root (`npm run build`). */
   pagePath: "packages/viewer/dist",
-  /** Where today's AI spending is counted. */
-  spendingPath: "data/spending.json",
   /** The most the AI may cost in one day (Sydney time), in US dollars. A usual day in real time is about 0.05; after a stop, catching up costs as much as the days missed. */
   dollarsPerDay: 0.25,
   /** The highest limit --dollars-a-day takes, so a slip of the finger can't lift it out of sight. */

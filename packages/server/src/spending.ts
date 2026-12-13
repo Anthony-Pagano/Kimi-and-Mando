@@ -54,6 +54,16 @@ function read(path: string): DayCount | null {
 
 export function openSpending(options: SpendingOptions): Spending {
   let count: DayCount = read(options.path) ?? { day: sydneyDate(options.now()), dollars: 0 };
+  const save = () => writeWhole(options.path, JSON.stringify(count));
+  // Written once before anything is spent. If it can't be (a full disk, or a
+  // folder that belongs to someone else), the server stops here. Otherwise it
+  // would stop after the first reply, start again without that reply in the
+  // count, pay for another, and so on.
+  try {
+    save();
+  } catch (error) {
+    throw new Error(`Can't write the count of today's AI spending at ${options.path} (${error instanceof Error ? error.message : String(error)}). Without it there's no daily limit, so the server won't start.`);
+  }
 
   /**
    * The count for today: from 0 once a later day has begun. Dates written
@@ -70,7 +80,7 @@ export function openSpending(options: SpendingOptions): Spending {
     add(dollars) {
       const { day, dollars: before } = current();
       count = { day, dollars: before + (dollars ?? options.assumedDollarsPerReply) };
-      writeWhole(options.path, JSON.stringify(count));
+      save();
     },
     today: () => current().dollars,
     usedUp: () => current().dollars >= options.dollarsPerDay,

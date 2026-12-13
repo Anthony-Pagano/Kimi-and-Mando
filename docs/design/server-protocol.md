@@ -72,7 +72,7 @@ Events are the `WorldEvent` union in `world.ts`: `actionStarted`, `actionFinishe
 | `trigger` | Why they thought now, like `"heartbeat"`, `"rent day"`, `"Kimi spoke to you"`, `"finished watchTv"`. Free text, for display only |
 | `response` | Their reply exactly as validated: `thought`, `speech`, `action`, sometimes `minutes`, and an optional `mood`. Null if there was no usable reply. |
 | `outcome` | `started` (it went ahead), `rejected` (the world refused it), `invalid` (garbled reply), `failed` (the AI call failed) |
-| `reason` | Why it was refused, or what was wrong with the reply; otherwise null |
+| `reason` | Why it was refused, or what was wrong with the reply; otherwise null. For `failed` it's always "the AI couldn't be reached": the details are only in the server's own log |
 | `words` | `"aloud"` (the other heard it), `"written"` (Kimi's note, plan or content idea), `"unheard"` (there was speech but nobody heard it, e.g. the action was refused), or null (no speech) |
 
 Moods, when given: Mando `bored`, `smug`, `guilty`, `excited`; Kimi `calm`, `frustrated`, `fed up` (`agent-response.ts`). A missing mood means the agent didn't say; keep the last one or use a neutral face.
@@ -112,6 +112,7 @@ With the page built (`npm run build`), watch at http://127.0.0.1:8787/. `docs/ho
 | `--new` | Start a new game at the current time, replacing the save (the old one is kept as `data/game.json.bak`) |
 | `--speed paused\|realTime\|fastForward` | The speed to run at (a saved game keeps its own otherwise; a new one runs in real time) |
 | `--seed N` | Seed for a new game's dice |
+| `--data FOLDER` | Keep the game in another folder (default `data`), so trying something out never touches the real one |
 | `--controls` | Viewers can change the speed, with the buttons that `?controls` in the page's address shows. Never on a public site |
 | `--dollars-a-day N` | The most the AI may cost in one day, in US dollars (default 0.25; up to 20) |
 | `--port N` | The viewers' port (default 8787). The server listens on 127.0.0.1 only: `ws://127.0.0.1:8787/` |
@@ -122,6 +123,6 @@ With the page built (`npm run build`), watch at http://127.0.0.1:8787/. `docs/ho
 - **The last game day:** saved just before the game each time, to `data/past-day.json`. It's a separate file so the game never depends on it. If it's damaged, can't be read or saved, or belongs to another game (you put `game.json.bak` back), the server says so and carries on with nothing to look back at yet. `--new` empties it, and it has no backup.
 - **Real time:** a tick happens when the real clock reaches the world's next tick. If the server was off, it catches up tick by tick, AI included, so nothing in the gap (a rent day, say) is skipped.
 - **A damaged or old save** stops the server with a message; `--new` starts over.
-- **The daily spending limit:** each reply says what it cost, and the server adds it up for the day (Sydney time) in `data/spending.json`. At the limit the world waits until midnight, then catches up; viewers see it stand still. A step that has begun is finished, so a day can go over by a cent or so. A reply without a price counts as $0.005. A fast-forward reaches the limit after about 5 game days. If the count can't be read, the server doesn't start, and says which file to delete.
+- **The daily spending limit:** each reply says what it cost, and the server adds it up for the day (Sydney time) in `data/spending.json`. At the limit the world waits until midnight, then catches up; viewers see it stand still. A step that has begun is finished, so a day can go over by a cent or so. A reply without a price counts as $0.005. A fast-forward reaches the limit after about 5 game days. If the count can't be read or written, the server doesn't start, and says why.
 - **When the AI fails** (rate limit, provider down), the server waits 5 s before the next step, doubling up to 5 min while it keeps failing, and prints one line saying why. The first turn that succeeds resets the wait.
 - **At startup** a real-time game says how far it is behind the clock (it catches up) or ahead of it (it waits).

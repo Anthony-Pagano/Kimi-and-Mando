@@ -27,6 +27,18 @@ describe("a game", () => {
     expect(hello.backlog).toEqual([...opening.log, ...next.log]);
   });
 
+  it("tells the server why the AI failed, and viewers only that it did: the service's own words can say things about the account", async () => {
+    const game = openGame(newGame(createWorld(SUNDAY_MORNING), 7, "fastForward"), {
+      ...agents(),
+      mandoClient: fakeClient(new Error("AI request failed: 402 account user_123 is out of credit"), JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 })),
+    });
+    const update = await game.step();
+    expect(game.whyAiFailed()).toContain("user_123");
+    expect(update.log[0]).toMatchObject({ kind: "mind", mind: { who: "mando", outcome: "failed" } });
+    for (const sent of [update, game.hello()]) expect(JSON.stringify(sent)).not.toContain("user_123");
+    while (game.whyAiFailed() !== null) await game.step(); // forgotten once a step goes well
+  });
+
   it("a speed change shows in the next clock and in the save", async () => {
     const game = openGame(newGame(createWorld(SUNDAY_MORNING), 7, "fastForward"), agents());
     game.setSpeed("paused");

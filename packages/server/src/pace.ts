@@ -53,15 +53,15 @@ export interface LoopDeps {
   onAiFailure?(reason: string, waitMs: number, streak: number): void;
 }
 
-/** Why the step's first failed AI turn failed, or null if none failed; undefined if the step had no turns. */
-function failureIn(update: Update): string | null | undefined {
+/** Whether one of the step's AI turns failed; undefined if the step had no turns. */
+function failedIn(update: Update): boolean | undefined {
   let sawTurn = false;
   for (const entry of update.log) {
     if (entry.kind !== "mind") continue;
     sawTurn = true;
-    if (entry.mind.outcome === "failed") return entry.mind.reason ?? "no reason given";
+    if (entry.mind.outcome === "failed") return true;
   }
-  return sawTurn ? null : undefined;
+  return sawTurn ? false : undefined;
 }
 
 /** How long reading an update's thoughts and lines takes, in real milliseconds: the viewer shows them one after the other. */
@@ -101,12 +101,12 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
     // A failing AI (rate limit, provider down) would otherwise be retried every
     // tick, as fast as fast-forward goes: back off, and start again from the
     // shortest wait once a turn succeeds.
-    const failure = failureIn(update);
-    if (failure === null) streak = 0;
-    if (typeof failure === "string") {
+    const failed = failedIn(update);
+    if (failed === false) streak = 0;
+    if (failed) {
       streak++;
       const backoff = Math.min(first * 2 ** (streak - 1), max);
-      deps.onAiFailure?.(failure, backoff, streak);
+      deps.onAiFailure?.(game.whyAiFailed() ?? "no reason given", backoff, streak);
       await deps.sleep(Math.max(deps.stepMs ?? 0, backoff));
       continue;
     }

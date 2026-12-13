@@ -159,7 +159,7 @@ describe("crowds and bad connections", () => {
   });
 
   it("checks that everyone is still there, and lets go of those who don't answer", async () => {
-    server = await startViewerServer({ port: 0, hello, limits: { pingMs: 40 } });
+    server = await startViewerServer({ port: 0, hello, limits: { pingMs: 300 } });
     const here = await viewer(server.port);
     const dead = new WebSocket(`ws://127.0.0.1:${server.port}/`, { autoPong: false });
     expect(await closing(dead)).toBe(1006);

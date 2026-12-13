@@ -22,6 +22,8 @@ npm run server -- --new       # a new game, in real time, with the AI (needs the
 
 Watch at http://127.0.0.1:8787/. `?demo` after the address shows the made-up day. Only this computer can open it.
 
+To try something else meanwhile, give it a folder of its own, so it can't touch the real story: `npm run server -- --data data/try-out --scripted --port 8800`.
+
 Ctrl+C stops and saves; `npm run server` (without `--new`) carries on. While it's stopped, or the computer is asleep, the world waits, and afterwards it catches up with everything it missed. After changing the page, build it again and restart the server.
 
 What to look at: is it still interesting at real speed, does it come back well after a stop, and what does a day cost (the server says today's spending when it starts).
@@ -47,7 +49,8 @@ What to look at: is it still interesting at real speed, does it come back well a
    [Service]
    User=kimi
    WorkingDirectory=/home/kimi/Kimi-and-Mando
-   ExecStart=/usr/bin/npm run server
+   # Not "npm run server": that passes the stop signal on twice, which means "stop at once, without saving this turn".
+   ExecStart=/usr/bin/node --import tsx packages/server/src/main.ts
    Restart=always
    RestartSec=30
    # Time to finish the turn it's on, and save.
@@ -71,6 +74,19 @@ What to look at: is it still interesting at real speed, does it come back well a
 
 **Never use `--controls` there.** It lets anyone watching change the speed. To change it yourself, stop the service and start the server once with `--speed`.
 
+**Never start it with `sudo`.** The files it saves would belong to the administrator, and the service couldn't write them any more. Use the service's own user.
+
+## Updating it later
+
+Their story is in `data/`, and it isn't in git. So:
+
+1. `sudo systemctl stop kimi-mando`
+2. Copy the `data` folder somewhere safe.
+3. Get the new code, then `npm ci` and `npm run build`.
+4. `sudo systemctl start kimi-mando`, and look at what it says: `journalctl -u kimi-mando -n 20`.
+
+If it says it can't use the save, go back to the code from before. Don't use `--new`, though the message suggests it: that starts another story. And never run `git clean -x` there: it deletes `data/`, as git doesn't know it.
+
 ## What protects it
 
 The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
@@ -81,6 +97,7 @@ The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
 | More than 200 people watch at once | The next one is told it's full, and their page tries again every 30 seconds |
 | Someone's connection can't keep up | They're cut off; their page comes back by itself and starts from now |
 | Someone's computer disappears without a goodbye | They're let go within a minute |
+| The disk is full, or `data/` can't be written | It doesn't start, so it can't pay for the AI without counting it |
 | The AI is down | The server tries again after 5 seconds, then longer each time, up to 5 minutes |
 | The server restarts | It carries on from its save, and everyone's page connects again by itself |
 

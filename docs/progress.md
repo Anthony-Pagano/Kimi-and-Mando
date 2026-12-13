@@ -7,7 +7,9 @@ Plan: `plans/2026-12-13-ready-to-host.md`. How to put it online, when you want t
 - **Visitors can't change the speed.** The server obeys the speed buttons only if it's started with `--controls`. So for trying things out it's now `npm run server -- --scripted --controls`, then `?live&controls`.
 - **A daily spending limit:** $0.25 (a usual day is about $0.05). Then the world waits until midnight and catches up. `--dollars-a-day N` changes it; a long fast-forward needs more.
 - **One program is the whole site:** `npm run build`, then `npm run server`, and watch at http://127.0.0.1:8787/. The built page shows the live world; `?demo` after the address shows the made-up day. `npm run dev -w @kimi-mando/viewer` works as before.
+- **`--data FOLDER`** keeps a game in another folder, so a try-out never replaces the real story.
 - **Crowds:** at most 200 viewers at once, the next is told it's full; bad and dead connections are let go.
+- **Reviewed once,** by someone who tried to break it: nothing a stranger sent got through, and the key doesn't leak. Its findings are fixed: no AI is paid for if the spending can't be written down, the AI service's error messages stay in the server's log, and a stopped service finishes its turn and saves. Not tried: Caddy, a rented server, and the spending count with real replies.
 - **Next:** a private week in real time with the AI, on your own computer, and a look on a real phone. Then a key of its own for the site, a server and a name.
 
 ## The night of 12 to 13 December, in the viewer: start here

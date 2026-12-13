@@ -5,15 +5,16 @@ import { SERVER_SETTINGS } from "./settings";
 
 describe("parseServerArgs", () => {
   it("has defaults: carry on the saved game, at its own speed, on the usual port, with the real AI", () => {
-    expect(parseServerArgs([])).toEqual({ fresh: false, speed: null, seed: null, port: 8787, scripted: false, controls: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick });
+    expect(parseServerArgs([])).toEqual({ fresh: false, speed: null, seed: null, port: 8787, data: "data", scripted: false, controls: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick });
   });
 
   it("reads every option", () => {
-    expect(parseServerArgs(["--new", "--speed", "fastForward", "--seed", "42", "--port", "9000", "--scripted", "--controls", "--dollars-a-day", "1.5", "--step-ms", "250"])).toEqual({
+    expect(parseServerArgs(["--new", "--speed", "fastForward", "--seed", "42", "--port", "9000", "--data", "trial", "--scripted", "--controls", "--dollars-a-day", "1.5", "--step-ms", "250"])).toEqual({
       fresh: true,
       speed: "fastForward",
       seed: 42,
       port: 9000,
+      data: "trial",
       scripted: true,
       controls: true,
       dollarsPerDay: 1.5,
@@ -27,6 +28,8 @@ describe("parseServerArgs", () => {
     expect(() => parseServerArgs(["--port", "99999"])).toThrow(/--port/);
     for (const bad of ["-1", "lots", "", "Infinity", "1000"]) expect(() => parseServerArgs(["--dollars-a-day", bad])).toThrow(/--dollars-a-day/);
     expect(() => parseServerArgs(["--dollars-a-day"])).toThrow(/--dollars-a-day/);
+    expect(() => parseServerArgs(["--data"])).toThrow(/--data/);
+    expect(() => parseServerArgs(["--data", "--new"])).toThrow(/--data/);
     expect(() => parseServerArgs(["--speed"])).toThrow(/--speed/);
     expect(() => parseServerArgs(["--fast"])).toThrow(/Unknown option --fast/);
   });

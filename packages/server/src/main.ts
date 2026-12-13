@@ -1,4 +1,4 @@
-// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--controls] [--dollars-a-day N] [--step-ms N]`.
+// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--data FOLDER] [--scripted] [--controls] [--dollars-a-day N] [--step-ms N]`.
 //
 // It carries on the saved game (data/game.json), or starts a new one at the
 // current time. It steps the world at its speed, saves after every step, and
@@ -6,7 +6,7 @@
 // saves and stops; starting again carries on where it stopped.
 
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createOpenRouterClient, eventForLog, loadPromptSet, MODEL_SETTINGS } from "@kimi-mando/agents";
 import type { LogEntry, Speed } from "@kimi-mando/shared";
@@ -57,19 +57,21 @@ async function main() {
     fail(error instanceof Error ? error.message : String(error));
   }
 
+  const data = resolve(REPO_ROOT, args.data);
+  const savePath = join(data, SERVER_SETTINGS.saveFile);
   let agents: Agents;
   let spending: Spending | null = null; // scripted agents cost nothing
   try {
     if (!args.scripted) {
-      const { spendingPath, assumedDollarsPerReply } = SERVER_SETTINGS;
-      spending = openSpending({ path: join(REPO_ROOT, spendingPath), dollarsPerDay: args.dollarsPerDay, assumedDollarsPerReply, now: Date.now });
+      const { spendingFile, assumedDollarsPerReply } = SERVER_SETTINGS;
+      spending = openSpending({ path: join(data, spendingFile), dollarsPerDay: args.dollarsPerDay, assumedDollarsPerReply, now: Date.now });
     }
     agents = spending === null ? scriptedAgents() : realAgents(spending);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
 
-  const store = fileStore(join(REPO_ROOT, SERVER_SETTINGS.savePath));
+  const store = fileStore(savePath);
   let saved;
   try {
     saved = args.fresh ? null : store.load();
@@ -85,7 +87,7 @@ async function main() {
   }
 
   // The last game day for viewers. A new game has none: the old one's is another world.
-  const pastStore = pastFile(join(REPO_ROOT, SERVER_SETTINGS.pastPath), console.log);
+  const pastStore = pastFile(join(data, SERVER_SETTINGS.pastFile), console.log);
   const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world));
   if (args.speed !== null) game.setSpeed(args.speed);
   const page = loadPage(join(REPO_ROOT, SERVER_SETTINGS.pagePath));
@@ -110,7 +112,7 @@ async function main() {
   if (fresh) {
     pastStore.save(game.past());
     store.startOver(game.saved());
-    console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}. (Any old save is kept as ${SERVER_SETTINGS.savePath}.bak.)`);
+    console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}. (Any old save is kept as ${savePath}.bak.)`);
   } else {
     console.log(`Carrying on the saved game at ${toSydneyTime(game.world().time).label} Sydney time.`);
   }

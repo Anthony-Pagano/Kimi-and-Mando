@@ -68,6 +68,15 @@ describe("the day's spending", () => {
     }
   });
 
+  it("refuses to start if the count can't be written, before anything is spent", () => {
+    // Its folder is a file, so nothing can be saved there. Found out only after the first reply, the
+    // server would stop, be started again, and pay for another, all day long.
+    const inTheWay = join(mkdtempSync(join(tmpdir(), "spending-")), "data");
+    writeFileSync(inTheWay, "");
+    const open = () => openSpending({ path: join(inTheWay, "spending.json"), dollarsPerDay: 1, assumedDollarsPerReply: 0.005, now: () => T });
+    expect(open).toThrow(/Can't write.*spending/);
+  });
+
   it("keeps nothing in its file but the day and the dollars", () => {
     const { path, open } = setUp();
     open().add(0.125);

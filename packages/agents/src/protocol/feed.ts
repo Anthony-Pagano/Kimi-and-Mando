@@ -37,9 +37,13 @@ function wordsOf(who: Agent, record: TurnRecord, spoken: string | null): Words |
   return spoken !== null ? "aloud" : "unheard";
 }
 
+/** All a viewer is told about a failed AI call. The service's own words aren't for the public: they can say things about the account. */
+const AI_FAILED = "the AI couldn't be reached";
+
 /** A turn as the viewer sees it. The reply is re-checked against its schema, so its action name is typed. */
 export function mindEntry(who: Agent, record: TurnRecord, spoken: string | null): MindEntry {
-  const common = { at: record.at, trigger: record.trigger, outcome: record.outcome, reason: record.reason, words: wordsOf(who, record, spoken) };
+  const reason = record.outcome === "failed" ? AI_FAILED : record.reason;
+  const common = { at: record.at, trigger: record.trigger, outcome: record.outcome, reason, words: wordsOf(who, record, spoken) };
   const raw =
     record.thought === null || record.action === null
       ? null

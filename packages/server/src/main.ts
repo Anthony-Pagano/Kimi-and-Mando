@@ -1,4 +1,4 @@
-// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--controls] [--step-ms N]`.
+// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--controls] [--dollars-a-day N] [--step-ms N]`.
 //
 // It carries on the saved game (data/game.json), or starts a new one at the
 // current time. It steps the world at its speed, saves after every step, and
@@ -17,6 +17,7 @@ import { howFarFromRealTime, runGame } from "./pace";
 import { pastFile, saveAll } from "./past-store";
 import { scriptedAgents } from "./scripted";
 import { SERVER_SETTINGS } from "./settings";
+import { openSpending, type Spending } from "./spending";
 import { fileStore } from "./store";
 import { startViewerServer } from "./viewers";
 
@@ -30,11 +31,11 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function realAgents(): Agents {
+function realAgents(spending: Spending): Agents {
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
   const apiKey = process.env[MODEL_SETTINGS.apiKeyEnv];
   if (!apiKey) fail(`No API key. Copy .env.example to .env and set ${MODEL_SETTINGS.apiKeyEnv}, or run with --scripted (no AI).`);
-  const client = createOpenRouterClient(apiKey);
+  const client = createOpenRouterClient(apiKey, fetch, spending.add);
   return { ...loadPromptSet(), mandoClient: client, kimiClient: client };
 }
 
@@ -56,8 +57,13 @@ async function main() {
   }
 
   let agents: Agents;
+  let spending: Spending | null = null; // scripted agents cost nothing
   try {
-    agents = args.scripted ? scriptedAgents() : realAgents();
+    if (!args.scripted) {
+      const { spendingPath, assumedDollarsPerReply } = SERVER_SETTINGS;
+      spending = openSpending({ path: join(REPO_ROOT, spendingPath), dollarsPerDay: args.dollarsPerDay, assumedDollarsPerReply, now: Date.now });
+    }
+    agents = spending === null ? scriptedAgents() : realAgents(spending);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
@@ -109,6 +115,7 @@ async function main() {
   if (gap !== null) console.log(gap);
   if (args.controls) console.log("Speed controls are on: anyone watching can change the speed. Don't use --controls on a public site.");
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
+  if (spending !== null) console.log(`AI spending today: $${spending.today().toFixed(3)} of at most $${args.dollarsPerDay.toFixed(2)} a day.`);
   console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 
   let stopping = false;
@@ -136,6 +143,8 @@ async function main() {
     onAiFailure: (reason, waitMs, streak) => {
       if (streak === 1) console.log(`AI request failed (${reason}). Waiting ${waitMs / 1000} s, then longer each time it fails, up to ${SERVER_SETTINGS.aiFailureBackoffMs.max / 60_000} min.`);
     },
+    outOfMoney: () => spending?.usedUp() ?? false,
+    onHold: () => console.log(`Today's AI money is used up ($${args.dollarsPerDay.toFixed(2)}). The world waits until midnight in Sydney, then catches up. To go on now, start again with a higher --dollars-a-day.`),
     stepMs: args.stepMs,
     save: () => saveAll(game, pastStore, store),
     onUpdate: (update) => {

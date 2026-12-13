@@ -45,6 +45,10 @@ export interface LoopDeps {
   save(game: SavedGame): void;
   /** At least this long (real milliseconds) between steps, so a fast-forward can be watched, and longer after a step with something to read in it. 0 or missing: no wait. */
   stepMs?: number;
+  /** Whether the day's AI money is used up. The world then stands still, and catches up once there's money again. */
+  outOfMoney?(): boolean;
+  /** Called once each time the world begins to wait for money. */
+  onHold?(): void;
   /** After a step where an AI turn failed: why, how long the loop now waits, and how many failed steps in a row. */
   onAiFailure?(reason: string, waitMs: number, streak: number): void;
 }
@@ -76,6 +80,7 @@ export function readingMs(update: Update): number {
 export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
   const { first, max } = SERVER_SETTINGS.aiFailureBackoffMs;
   let streak = 0; // steps in a row with a failed AI turn
+  let holding = false; // waiting for money
   while (!deps.stopped()) {
     const saved = game.saved();
     const delay = nextStepDelay({ worldTime: saved.run.world.time, begun: saved.run.begun }, game.speed(), deps.now());
@@ -83,6 +88,13 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
       await deps.sleep(Math.min(delay ?? SERVER_SETTINGS.idleCheckMs, SERVER_SETTINGS.idleCheckMs));
       continue;
     }
+    if (deps.outOfMoney?.()) {
+      if (!holding) deps.onHold?.();
+      holding = true;
+      await deps.sleep(SERVER_SETTINGS.idleCheckMs);
+      continue;
+    }
+    holding = false;
     const update = await game.step();
     deps.save(game.saved());
     deps.onUpdate(update);

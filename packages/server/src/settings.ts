@@ -10,6 +10,14 @@ export const SERVER_SETTINGS = {
   savePath: "data/game.json",
   /** Where the last game day is kept for viewers looking back, beside the game. */
   pastPath: "data/past-day.json",
+  /** Where today's AI spending is counted. */
+  spendingPath: "data/spending.json",
+  /** The most the AI may cost in one day (Sydney time), in US dollars. A usual day in real time is about 0.05; after a stop, catching up costs as much as the days missed. */
+  dollarsPerDay: 0.25,
+  /** The highest limit --dollars-a-day takes, so a slip of the finger can't lift it out of sight. */
+  maxDollarsPerDay: 20,
+  /** What a reply that came without a price counts as. A usual one is about 0.001. */
+  assumedDollarsPerReply: 0.005,
   /** The longest the loop sleeps at once, so a speed change or a stop is noticed quickly. */
   idleCheckMs: 1000,
   /** The biggest message a viewer may send; a setSpeed is about 50 bytes. */

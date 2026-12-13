@@ -198,3 +198,28 @@ describe("runGame: when the AI keeps failing", () => {
     expect(waits.every((ms) => ms >= 1)).toBe(true);
   });
 });
+
+describe("runGame: when the day's AI money is used up", () => {
+  it("holds the world still, says so once, and carries on where it was once there's money again", async () => {
+    const game = openGame(newGame(createWorld(T), 1, "realTime"), {
+      ...loadPromptSet(),
+      mandoClient: fakeClient(JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 })),
+      kimiClient: fakeClient(JSON.stringify({ thought: "Hm.", speech: "", action: "wait" })),
+    });
+    const times: number[] = [];
+    let sleeps = 0;
+    let told = 0;
+    await runGame(game, {
+      now: () => T + 60 * MIN, // an hour behind: it would catch up at once
+      sleep: async () => void sleeps++,
+      stopped: () => times.length >= 4,
+      onUpdate: (u) => times.push(u.state.time),
+      save: () => {},
+      outOfMoney: () => times.length === 2 && sleeps < 5,
+      onHold: () => told++,
+    });
+    expect(sleeps).toBe(5);
+    expect(told).toBe(1);
+    expect(times).toEqual([T, T + 5 * MIN, T + 10 * MIN, T + 15 * MIN]); // nothing skipped
+  });
+});

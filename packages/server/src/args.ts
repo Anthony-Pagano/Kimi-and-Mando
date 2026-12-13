@@ -17,6 +17,8 @@ export interface ServerArgs {
   readonly scripted: boolean;
   /** Anyone watching may change the speed. Only for the author's own machine, never for a public site. */
   readonly controls: boolean;
+  /** The most the AI may cost in a day, in US dollars. Then the world waits for the next day. */
+  readonly dollarsPerDay: number;
   /** At least this many real milliseconds between steps, so a fast-forward can be watched (0: no wait). */
   readonly stepMs: number;
 }
@@ -29,8 +31,14 @@ function wholeNumber(value: string | undefined, name: string, max: number): numb
   return n;
 }
 
+function dollars(value: string | undefined, name: string, max: number): number {
+  const n = Number(value);
+  if (value === undefined || value.trim() === "" || !(n >= 0 && n <= max)) throw new Error(`${name} needs a number of US dollars from 0 to ${max}.`);
+  return n;
+}
+
 export function parseServerArgs(args: readonly string[]): ServerArgs {
-  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false, controls: false, stepMs: DIALS.time.fastForwardMsPerTick };
+  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false, controls: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--new") result = { ...result, fresh: true };
@@ -42,8 +50,9 @@ export function parseServerArgs(args: readonly string[]): ServerArgs {
       result = { ...result, speed };
     } else if (arg === "--seed") result = { ...result, seed: wholeNumber(args[++i], "--seed", 2 ** 32 - 1) };
     else if (arg === "--port") result = { ...result, port: wholeNumber(args[++i], "--port", 65535) };
+    else if (arg === "--dollars-a-day") result = { ...result, dollarsPerDay: dollars(args[++i], "--dollars-a-day", SERVER_SETTINGS.maxDollarsPerDay) };
     else if (arg === "--step-ms") result = { ...result, stepMs: wholeNumber(args[++i], "--step-ms", 60_000) };
-    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --scripted, --controls, --step-ms <n>.`);
+    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --scripted, --controls, --dollars-a-day <n>, --step-ms <n>.`);
   }
   return result;
 }

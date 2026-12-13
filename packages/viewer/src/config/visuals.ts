@@ -650,6 +650,8 @@ const MESS: readonly MessHeap[] = [
 
 /** The neon sign: how wide and tall it is, where its middle is along the wall, and how high up from the floor. The window's sill starts at 1.8. */
 const NEON_SIGN = { size: [2.36, 0.88] as readonly [width: number, height: number], x: 0.48, up: 1.4 };
+/** The colours of its two lines, each with the pale middle of its tubes. The banner when the rent is taken has them too. */
+const NEON = { pink: { color: "#FF5FA2", core: "#FFDDEA" }, cyan: { color: "#4FD8E8", core: "#DDF8FC" } };
 
 /** The rug's colours: its edge, its middle, and a darker one for the side nobody is meant to see. */
 const RUG = { edge: "#E8A48C", middle: "#F8DDD0", under: "#DB9583" };
@@ -1414,11 +1416,16 @@ export const EFFECT_NAMES = [
   "gagIron",
   "gagAir",
   "gagSparks",
+  // Her own fun, with Mando out.
+  "danceNotes",
+  "danceStars",
+  "kimiZs",
+  "dreamFlame",
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
 /** The shapes a particle can have. */
-export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "speechLines" | "cloud" | "sparkle" | "star" | "arrow";
+export type ParticleShapeName = "ball" | "puff" | "drop" | "zed" | "heart" | "speechLines" | "cloud" | "sparkle" | "star" | "arrow" | "note";
 
 /**
  * A particle's shape, about 1 from its middle to its edge (an effect's
@@ -1491,6 +1498,15 @@ const PARTICLE_SHAPES: Readonly<Record<ParticleShapeName, ParticleShape>> = {
   },
   // A falling drop, drawn long by its speed.
   drop: { parts: [{ shape: "capsule", radius: 0.2, length: 1.6, at: [0, 0, 0], color: "#FFFFFF" }] },
+  // Two music notes joined by a thick beam, leaning a little.
+  note: {
+    facesCamera: true,
+    parts: [
+      ...[-0.55, 0.45].map((x): Part => ({ shape: "sphere", radius: 0.36, stretch: [1.15, 0.85, 0.6], at: [x, -0.62, 0], color: "#FFFFFF" })),
+      ...[-0.22, 0.78].map((x): Part => ({ shape: "capsule", radius: 0.1, length: 1.15, at: [x, 0.02 + x * 0.12, 0], color: "#FFFFFF" })),
+      { shape: "capsule", radius: 0.2, length: 0.98, at: [0.28, 0.68, 0], turn: [0, 0, -83], color: "#FFFFFF" },
+    ],
+  },
   zed: {
     facesCamera: true,
     parts: [
@@ -1831,10 +1847,19 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   gagCheer: { shape: "star", from: { of: "kimi", name: "body", at: [0, 0.3, 0] }, spread: [0.16, 0.08, 0.16], colors: ["#FFC928", "#FFD95C", "#F2719F"], every: 0.07, life: 0.8, velocity: [0, 0.5, 0], drift: 0.45, size: [0.045, 0.02], opacity: [1, 0.7], glow: 0.6 },
   // A gleam at her horns.
   gagGleam: { shape: "sparkle", from: { of: "kimi", name: "head", at: [0.06, 0.2, 0.05] }, spread: [0.04, 0.03, 0.03], colors: ["#FFFFFF", "#FFF3C4"], every: 0.18, life: 0.5, velocity: [0, 0.05, 0], drift: 0.04, size: [0.1, 0.02], opacity: [1, 0.8], glow: 1 },
+  // --- Her own fun, with Mando out ---
+  // Music, rising all round her as she dances: big, for she's small, and it's what says this is a dance.
+  danceNotes: { shape: "note", from: { of: "kimi", name: "body", at: [0, 0.35, 0] }, spread: [0.34, 0.05, 0.2], colors: ["#7A4FE0", "#E0559A", "#2F8FD8"], every: 0.5, life: 2.2, velocity: [0, 0.42, 0], drift: 0.16, size: [0.1, 0.17], opacity: [1, 0.5], glow: 0.5, clearsIn: 0.5 },
+  // Her big finish, and a win at his game: stars flying out from her.
+  danceStars: { shape: "star", from: { of: "kimi", name: "body", at: [0, 0.25, 0] }, spread: [0.12, 0.1, 0.12], colors: ["#FFC928", "#FFD95C", "#F2719F"], every: 0.05, life: 0.9, velocity: [0, 0.35, 0], drift: 0.7, size: [0.065, 0.03], opacity: [1, 0.7], glow: 0.7 },
+  // Her "Z"s, in her own purple, drifting off to the side: straight up, they would be lost in the pictures over his bed.
+  kimiZs: { shape: "zed", from: { of: "kimi", name: "head", at: [0, 0.05, 0], above: 0.16 }, spread: [0.02, 0, 0.02], colors: ["#6A34E0"], every: 1.5, life: 3, velocity: [-0.15, 0.2, 0.11], drift: 0.03, size: [0.07, 0.16], opacity: [1, 0.6], glow: 0.5, clearsIn: 0.3 },
+  // A hiccup of flame in her sleep, straight up.
+  dreamFlame: { shape: "ball", from: SNOUT, spread: [0.012, 0.01, 0.012], colors: ["#FF8A3D", "#FFD45C", "#FF6A2B"], every: 0.012, life: 0.34, velocity: [0, 0.75, 0], drift: 0.12, size: [0.03, 0.075], opacity: [1, 0.5], glow: 1 },
 };
 
-/** What can burst from his phone, and the effects it's made of. */
-export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain", "lost"] as const;
+/** News that can reach him on his phone, and the effects that burst from it. The rent has none: there's a banner for that (`moments`), and nothing on his phone. */
+export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain", "lost", "rentPaid", "evicted"] as const;
 export type EventPopName = (typeof EVENT_POP_NAMES)[number];
 const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   viral: ["popHearts", "popStars"],
@@ -1843,6 +1868,8 @@ const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   gained: ["popArrows"],
   noGain: ["popPuff"],
   lost: ["popPuff"],
+  rentPaid: [],
+  evicted: [],
 };
 
 /** The moving pictures a screen can show. */
@@ -2007,8 +2034,8 @@ const BEACH = {
   ],
   /** That size: this share of the window's width, or of the sky's height if that's less. The boat is `boat` of it long. */
   islandSize: { width: 0.09, height: 0.6, boat: 0.36 },
-  /** The little boat: where it is as the page opens, as a share of the way across, the seconds it takes to cross, and how it bobs, in CSS pixels and seconds. */
-  boat: { at: 0.155, seconds: 1500, bob: 0.6, bobSeconds: 6 },
+  /** The little boat: where it is as the page opens, as a share of the way across, how far under the skyline it sails, as a share of how long it is (so far that its sail is never in front of the sun as that goes down), the seconds it takes to cross, and how it bobs, in CSS pixels and seconds. */
+  boat: { at: 0.06, under: 1.2, seconds: 1500, bob: 0.6, bobSeconds: 6 },
   /** One line of foam comes and goes on the sand: how far, as a share of the home's height, and in how many seconds. */
   foam: { far: 0.007, seconds: 14 },
   /**
@@ -2086,8 +2113,8 @@ const DAY = {
 } satisfies LightLook;
 const DAWN: LightLook = { beach: BEACH_DAWN, sky: "#FFEBE2", ground: "#D0BAC2", soft: 1.2, main: "#FFCFAE", strength: 1.7, from: [-10, 7, 5], lamps: 0, window: "#FFD3C4" };
 const EVENING: LightLook = { beach: BEACH_EVENING, sky: "#FFE2CC", ground: "#CDADA6", soft: 1.15, main: "#FFB278", strength: 1.8, from: [-10, 6, 6], lamps: 0.6, window: "#FFB78A" };
-/** Bright enough to read his face by: in a darker night, it was lost. */
-const NIGHT: LightLook = { beach: BEACH_NIGHT, sky: "#BDC8F4", ground: "#857DA6", soft: 1.22, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
+/** Bright enough to read his face by: in a darker night, it was lost. Warm from below, or his brown fur goes as black as the patches round his eyes. */
+const NIGHT: LightLook = { beach: BEACH_NIGHT, sky: "#BDC8F4", ground: "#B79FA0", soft: 1.45, main: "#BFCCFF", strength: 1.12, from: [-6, 10, 7], lamps: 1, window: "#39406E" };
 
 /**
  * The light through the day, from the shown game time: which look it has at
@@ -2583,6 +2610,24 @@ export const CLIP_NAMES = [
   "hideLettuce",
   "melonPillow",
   "tinPyramid",
+  // In the cloud while he's out shopping for fun (blender/gag_clips_out_shop.py).
+  "browseRail",
+  "hatTower",
+  "lateReflection",
+  "lostInCoat",
+  "coolShades",
+  // In the cloud while he's at the arcade (blender/gag_clips_out_arcade.py).
+  "playClaw",
+  "dancesTooSoon",
+  "stickComesOff",
+  "moleHitsBack",
+  "swapsPlaces",
+  // At the beach (blender/gag_clips_out_beach.py).
+  "sunbathe",
+  "shareIceCream",
+  "buriedSneeze",
+  "upTheParasol",
+  "blowUpDuck",
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   "mopDance",
   "rugSweep",
@@ -2820,6 +2865,23 @@ const STAND_IN_CLIPS: Readonly<Record<ClipName, StandInClip>> = {
   hideLettuce: DRAWN_STAND_INS.talk,
   melonPillow: DRAWN_STAND_INS.talk,
   tinPyramid: DRAWN_STAND_INS.talk,
+  browseRail: DRAWN_STAND_INS.talk,
+  hatTower: DRAWN_STAND_INS.talk,
+  lateReflection: DRAWN_STAND_INS.talk,
+  lostInCoat: DRAWN_STAND_INS.talk,
+  coolShades: DRAWN_STAND_INS.talk,
+  // In the cloud while he's at the arcade (blender/gag_clips_out_arcade.py).
+  playClaw: DRAWN_STAND_INS.talk,
+  dancesTooSoon: DRAWN_STAND_INS.talk,
+  stickComesOff: DRAWN_STAND_INS.talk,
+  moleHitsBack: DRAWN_STAND_INS.talk,
+  swapsPlaces: DRAWN_STAND_INS.talk,
+  // At the beach (blender/gag_clips_out_beach.py).
+  sunbathe: DRAWN_STAND_INS.talk,
+  shareIceCream: DRAWN_STAND_INS.talk,
+  buriedSneeze: DRAWN_STAND_INS.talk,
+  upTheParasol: DRAWN_STAND_INS.talk,
+  blowUpDuck: DRAWN_STAND_INS.talk,
   // Gags at his desk, filming, cleaning, in the shower, and packing.
   mopDance: DRAWN_STAND_INS.talk,
   rugSweep: DRAWN_STAND_INS.talk,
@@ -3000,6 +3062,22 @@ const KIMI_SPOTS = {
   besideMeal: { room: "kitchen", at: [0.5, -1.97], up: 0.78, facing: 92 },
   // Before the left of the TV, side-on to the audience, with what's in the middle of its dark screen in front of her.
   beforeTv: { room: "livingArea", at: [3.36, -0.5], up: 0.62, facing: 125 },
+  // --- Her own fun, with Mando out ---
+  // Over the controller on the coffee table, so that bending down puts her paws on it.
+  overController: { room: "livingArea", at: [1.06, 1.57], up: 0.56, facing: 36 },
+  // The middle of the living area, clear on every side, her face to the audience.
+  danceFloor: { room: "livingArea", at: [2.75, 1.15], up: 0.12, facing: 36 },
+  // On his pillow, so that she lies along it, her feet to the audience's side.
+  onPillow: { room: "bedroom", at: [-4.08, -3.5], up: 0.7, facing: 88 },
+  // --- Her free time, with Mando home (`KIMI_PASTIMES`): her feet on it, where it says she sits or lies ---
+  // The near arm of the couch, towards its front, and the clear end of the kitchen island.
+  onCouchArm: { room: "livingArea", at: [-0.02, 2.89], up: 0.73, facing: 60 },
+  onIsland: { room: "kitchen", at: [2.3, -1.93], up: 0.71, facing: 36 },
+  // Before the window, her back to us, looking out.
+  atWindow: { room: "kitchen", at: [2.72, -3.48], up: 1.14, facing: 180 },
+  // On the empty end of the couch; and on the near side of his bed, along his legs.
+  onCushion: { room: "livingArea", at: [-0.12, 2.24], up: 0.62, facing: 85 },
+  onBedCorner: { room: "bedroom", at: [-3.6, -2], up: 0.62, facing: 350 },
 } as const satisfies Record<string, KimiSpot>;
 
 /** The name of one of Kimi's spots. */
@@ -3020,6 +3098,11 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   "hangsUpsideDown", "drawsPlan", "clapsAway", "deflates", "tapsCross",
   // Her gags while she works on him (`KIMI_PERSUADING_GAGS`).
   "sinksBored", "copiesGaming", "copiesPhone", "copiesNap", "smokeRing", "flameCough", "otherSide", "tipsOver", "pomPoms", "dizzyLoop", "oneSpark", "faints", "ownRain", "sulksAway", "listRollsOff", "nextPage", "oneMoreThing",
+  // Her own fun, with Mando out, and the same for someone who asked for less motion.
+  "borrowsGame", "playsGame", "dances", "settlesDown", "napsOnBed", "wakesUp", "putsGameBack",
+  "playsGameCalmly", "dancesCalmly", "napsCalmly",
+  // Her free time, with Mando home (`KIMI_PASTIMES`).
+  "sitsAbout", "looksOut", "curlsUp", "loopsRound", "rollsOver",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3101,6 +3184,29 @@ const FAILURES_POSE = { up: 0.13, side: 0.17, forward: -0.12, pitch: 8, nod: 10,
 
 /** When she claps in `clapsAway`: five times, harder and harder, and twice more once she's back. */
 const CLAPS = [0.3, 0.68, 1.06, 1.44, 1.82, 3.36, 3.7] as const;
+
+/** Her own fun goes on for as long as half an hour, so each goes round and round, in seconds: how long one round is, and when its high points come. */
+const GAME_ROUND = { every: 44, wins: 11.4 } as const;
+const DANCE = { every: 32, finish: 23.4 } as const;
+/** She turns round and lies down first. Then, each time round, counted from when she's `asleep`: she flies in her sleep, and a hiccup of flame wakes her. */
+const NAP = { asleep: 4.6, every: 34, flies: 9, hiccup: 22 } as const;
+/** One beat of the music she dances to. */
+const BEAT = 0.8;
+/** Her movements in one round of these: each comes again with the next. */
+const eachRound = (every: number, from: number, moves: readonly KimiMove[]): KimiMove[] => moves.map((move) => ({ ...move, every, after: from + (move.after ?? 0) }));
+const game = (moves: readonly KimiMove[]): KimiMove[] => eachRound(GAME_ROUND.every, 0, moves);
+const dance = (from: number, moves: readonly KimiMove[]): KimiMove[] => eachRound(DANCE.every, from, moves);
+const nap = (moves: readonly KimiMove[]): KimiMove[] => eachRound(NAP.every, NAP.asleep, moves);
+/** Into a turn with all of her, controller and all: to her right (+) or left. */
+const steer = (after: number, by: number, lasts: number): KimiMove[] => [
+  { part: "roll", by, shape: "hold", lasts, after },
+  { part: "side", by: -by * 0.003, shape: "hold", lasts, after },
+  { part: "headTilt", by: by * 0.5, shape: "hold", lasts, after },
+];
+/** Sunk into his seat. Her head is to the TV. */
+const IN_HIS_SEAT = { up: -0.1, pitch: -6, headTurn: 32, nod: -6, wingLift: -10 };
+/** Flat on her back on his pillow, her wings under her, and her face to the audience. */
+const ON_HIS_PILLOW = { pitch: -74, headTurn: -52, nod: 12, wingLift: -20 };
 
 const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   none: { listens: true },
@@ -3248,6 +3354,256 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
       { part: "up", by: -0.1, shape: "loop", lasts: 0.8 },
       { part: "up", by: -0.07, shape: "loop", lasts: 0.7, after: 1, times: 2 },
       { part: "pitch", by: 14, shape: "loop", lasts: 0.7, after: 1, times: 2 },
+    ],
+  },
+  // --- Her own fun, with Mando out ---
+  // Nobody about? All of her leans to look one way and the other. Then down with her paws on the controller.
+  borrowsGame: {
+    pose: { wingLift: -10 },
+    wingSpeed: 0.8,
+    bob: 0.4,
+    moves: [
+      { part: "headTurn", by: 70, shape: "hold", lasts: 0.95, after: 0.15 },
+      { part: "roll", by: -20, shape: "hold", lasts: 0.95, after: 0.15 },
+      { part: "headTurn", by: -70, shape: "hold", lasts: 0.95, after: 1.15 },
+      { part: "roll", by: 20, shape: "hold", lasts: 0.95, after: 1.15 },
+      { part: "pitch", by: 44, shape: "hold", lasts: 0.9, snap: 0.3, after: 2.15 },
+    ],
+  },
+  // Into every turn with her whole body, a hop with every jump; right over on her side in a long one. Forward, closer and closer... won! Up in the air, round and round, and a wiggle as she comes down. The next time it goes wrong: flat on her back, feet up. A look at the ceiling. Up again, and this time she means it.
+  playsGame: {
+    pose: IN_HIS_SEAT,
+    wingSwing: 0.2,
+    sway: 0.4,
+    bob: 0,
+    moves: game([
+      ...steer(0.4, 24, 1.3),
+      ...steer(1.9, -24, 1.2),
+      { part: "up", by: 0.09, shape: "loop", lasts: 0.4, after: 3.3 },
+      { part: "up", by: 0.09, shape: "loop", lasts: 0.4, after: 3.9 },
+      ...steer(4.5, 50, 2.2),
+      { part: "wingsApart", by: -40, shape: "hold", lasts: 2.2, after: 4.5 },
+      ...steer(6.9, -20, 1),
+      // Closer and closer, shaking with it.
+      { part: "pitch", by: 30, shape: "hold", lasts: 3.4, snap: 2.2, back: 0.15, after: 8 },
+      { part: "forward", by: 0.1, shape: "hold", lasts: 3.4, snap: 2.2, back: 0.15, after: 8 },
+      { part: "nod", by: -16, shape: "hold", lasts: 3.4, snap: 2.2, back: 0.15, after: 8 },
+      { part: "side", by: 0.012, shape: "swing", lasts: 1.8, times: 14, after: 9.5 },
+      // Won.
+      { part: "up", by: 0.5, shape: "loop", lasts: 1, after: GAME_ROUND.wins },
+      { part: "spin", by: 360, shape: "turn", lasts: 0.9, after: GAME_ROUND.wins + 0.05 },
+      { part: "wingLift", by: 70, shape: "hold", lasts: 3.4, snap: 0.15, after: GAME_ROUND.wins },
+      { part: "up", by: 0.16, shape: "loop", lasts: 1.2, times: 3, after: GAME_ROUND.wins + 1.1 },
+      { part: "roll", by: 22, shape: "swing", lasts: 2.2, times: 4, after: GAME_ROUND.wins + 1.1 },
+      { part: "tail", by: 50, shape: "swing", lasts: 2.2, times: 5, after: GAME_ROUND.wins + 1.1 },
+      // Back to it.
+      ...steer(16, -26, 1.4),
+      ...steer(17.6, 26, 1.1),
+      { part: "up", by: 0.09, shape: "loop", lasts: 0.8, times: 2, after: 19 },
+      ...steer(20.2, -44, 1.9),
+      { part: "wingsApart", by: 40, shape: "hold", lasts: 1.9, after: 20.2 },
+      ...steer(22.4, 22, 1),
+      ...steer(23.6, -22, 0.9),
+      // Lost: over backwards.
+      { part: "up", by: 0.12, shape: "loop", lasts: 0.35, after: 24.9 },
+      { part: "pitch", by: -78, shape: "hold", lasts: 3.4, snap: 0.2, back: 0.25, after: 25.1 },
+      { part: "wingLift", by: -30, shape: "hold", lasts: 3.4, snap: 0.2, after: 25.1 },
+      { part: "tail", by: 45, shape: "swing", lasts: 1, times: 2, after: 26.6 },
+      { part: "up", by: 0.22, shape: "loop", lasts: 0.45, after: 28.3 },
+      // A shake of her head, and bent right over it.
+      { part: "headTurn", by: 40, shape: "swing", lasts: 0.8, times: 3, after: 28.9 },
+      { part: "pitch", by: 22, shape: "hold", lasts: 9, snap: 0.5, after: 30 },
+      { part: "forward", by: 0.08, shape: "hold", lasts: 9, snap: 0.5, after: 30 },
+      ...steer(30.8, 18, 0.7),
+      ...steer(31.6, -18, 0.7),
+      ...steer(32.4, 18, 0.7),
+      ...steer(33.2, -18, 0.7),
+      { part: "up", by: 0.12, shape: "loop", lasts: 1.2, times: 3, after: 34.2 },
+      ...steer(35.8, 46, 2.4),
+      // Phew.
+      { part: "pitch", by: -14, shape: "hold", lasts: 3, snap: 0.6, after: 39.6 },
+      { part: "stretch", by: -0.1, shape: "loop", lasts: 2.4, times: 2, after: 39.8 },
+    ]),
+  },
+  // Over the table, and down with it.
+  putsGameBack: { pose: { wingLift: -10 }, bob: 0.2, moves: [{ part: "pitch", by: 44, shape: "hold", lasts: 1, snap: 0.3 }] },
+  // Side to side, a hop to every beat; wings up and down, one against the other; two twirls. Side-on, and backwards across the floor with her head pecking. Her back to us, and her tail. Then low, lower... and up, round and round, stars and all, down with a wing in the air, and a bow.
+  dances: {
+    wingSwing: 0.3,
+    sway: 0.3,
+    bob: 0,
+    moves: [
+      ...dance(0, [
+        { part: "side", by: 0.24, shape: "swing", lasts: 8 * BEAT, times: 4 },
+        { part: "roll", by: -20, shape: "swing", lasts: 8 * BEAT, times: 4 },
+        { part: "up", by: 0.1, shape: "loop", lasts: 8 * BEAT, times: 16 },
+        { part: "wingLift", by: 25, shape: "hold", lasts: 8 * BEAT, snap: 0.3 },
+      ]),
+      ...dance(8 * BEAT, [
+        { part: "wingsApart", by: 70, shape: "swing", lasts: 4 * BEAT, times: 4 },
+        { part: "headTilt", by: 26, shape: "swing", lasts: 4 * BEAT, times: 4 },
+        { part: "roll", by: 12, shape: "swing", lasts: 4 * BEAT, times: 4 },
+        { part: "up", by: 0.12, shape: "loop", lasts: 4 * BEAT, times: 4 },
+      ]),
+      ...dance(12 * BEAT, [
+        { part: "spin", by: 720, shape: "turn", lasts: 2 * BEAT },
+        { part: "side", by: 0.3, shape: "loop", lasts: 4 * BEAT },
+        { part: "up", by: 0.22, shape: "loop", lasts: 2 * BEAT },
+        { part: "spin", by: -720, shape: "turn", lasts: 2 * BEAT, after: 2 * BEAT },
+        { part: "up", by: 0.22, shape: "loop", lasts: 2 * BEAT, after: 2 * BEAT },
+        { part: "wingLift", by: 45, shape: "hold", lasts: 4 * BEAT, snap: 0.2 },
+      ]),
+      // Backwards, side-on.
+      ...dance(16 * BEAT, [
+        { part: "spin", by: 90, shape: "hold", lasts: 6.4 * BEAT, snap: 0.25 },
+        { part: "side", by: -0.7, shape: "hold", lasts: 6.4 * BEAT, snap: 4.4 * BEAT, back: 1.6 * BEAT },
+        { part: "nod", by: 26, shape: "loop", lasts: 4.4 * BEAT, times: 9 },
+        { part: "wingLift", by: -35, shape: "hold", lasts: 4.6 * BEAT, snap: 0.3 },
+        { part: "roll", by: 8, shape: "swing", lasts: 4.4 * BEAT, times: 4 },
+      ]),
+      // Her back to us, and a look over her shoulder.
+      ...dance(22.4 * BEAT, [
+        { part: "spin", by: 180, shape: "hold", lasts: 5 * BEAT, snap: 0.3 },
+        { part: "tail", by: 65, shape: "swing", lasts: 4.4 * BEAT, times: 9, after: 0.3 },
+        { part: "roll", by: 14, shape: "swing", lasts: 4.4 * BEAT, times: 9, after: 0.3 },
+        { part: "headTurn", by: 80, shape: "hold", lasts: 2.4 * BEAT, snap: 0.3, after: 1.6 * BEAT },
+      ]),
+      // The big finish.
+      ...dance(DANCE.finish - 1.4, [
+        { part: "up", by: -0.06, shape: "hold", lasts: 1.4, snap: 0.9, back: 0.1 },
+        { part: "pitch", by: 18, shape: "hold", lasts: 1.4, snap: 0.9, back: 0.15 },
+        { part: "wingLift", by: -40, shape: "hold", lasts: 1.4, snap: 0.9, back: 0.1 },
+        { part: "up", by: 1, shape: "hold", lasts: 2.2, snap: 0.6, back: 0.55, after: 1.4 },
+        { part: "spin", by: 1080, shape: "turn", lasts: 1.6, after: 1.4 },
+        { part: "wingLift", by: 60, shape: "hold", lasts: 2, snap: 0.3, after: 1.4 },
+        // One wing up, one hip out, and held.
+        { part: "wingsApart", by: 75, shape: "hold", lasts: 2.2, snap: 0.12, after: 3.5 },
+        { part: "roll", by: 24, shape: "hold", lasts: 2.2, snap: 0.12, after: 3.5 },
+        { part: "headTilt", by: -26, shape: "hold", lasts: 2.2, snap: 0.12, after: 3.5 },
+        // A bow.
+        { part: "pitch", by: 52, shape: "hold", lasts: 1.6, snap: 0.4, after: 6.1 },
+        { part: "nod", by: 20, shape: "hold", lasts: 1.6, snap: 0.4, after: 6.1 },
+      ]),
+    ],
+  },
+  // Round and round on his pillow first, as a cat does; then over backwards.
+  settlesDown: {
+    wingSwing: 0.12,
+    wingSpeed: 0.5,
+    sway: 0.15,
+    bob: 0,
+    moves: [
+      { part: "nod", by: 26, shape: "hold", lasts: 3.4, snap: 0.3 },
+      { part: "spin", by: 720, shape: "turn", lasts: 2.8, after: 0.4 },
+      { part: "up", by: 0.05, shape: "loop", lasts: 2.8, times: 5, after: 0.4 },
+      { part: "up", by: 0.2, shape: "loop", lasts: 0.7, after: 3.3 },
+      // Held until what comes next (`napsOnBed`) has her lying there.
+      ...Object.entries(ON_HIS_PILLOW).map(([part, by]): KimiMove => ({ part: part as KimiGesturePart, by, shape: "hold", lasts: 4, snap: 0.3, after: 3.7 })),
+    ],
+  },
+  // She breathes slow and deep, and her tail twitches. She dreams she's flying: up she floats, wings going, over to one side, and down with a bump. Later a hiccup of flame wakes her: up on end, a look each way. Nothing. Down again.
+  napsOnBed: {
+    pose: ON_HIS_PILLOW,
+    wingSwing: 0.12,
+    wingSpeed: 0.5,
+    sway: 0.15,
+    bob: 0,
+    moves: [
+      // Breathing.
+      { part: "stretch", by: -0.16, shape: "loop", lasts: 3.4, every: 3.4, after: NAP.asleep },
+      { part: "up", by: 0.03, shape: "loop", lasts: 3.4, every: 3.4, after: NAP.asleep },
+      ...nap([
+        { part: "tail", by: 45, shape: "swing", lasts: 0.8, times: 3, after: 4.4 },
+        // Flying.
+        { part: "up", by: 0.42, shape: "hold", lasts: 5.6, snap: 1.6, back: 0.28, after: NAP.flies },
+        { part: "wingsApart", by: 30, shape: "swing", lasts: 4.8, times: 22, after: NAP.flies + 0.3 },
+        { part: "side", by: 0.16, shape: "swing", lasts: 4.6, times: 1, after: NAP.flies + 0.5 },
+        { part: "roll", by: 26, shape: "swing", lasts: 4.6, times: 1, after: NAP.flies + 0.5 },
+        { part: "up", by: 0.07, shape: "loop", lasts: 0.35, after: NAP.flies + 5.6 },
+        { part: "headTilt", by: 24, shape: "hold", lasts: 4, after: NAP.flies + 6.4 },
+        // Woken.
+        { part: "pitch", by: 70, shape: "hold", lasts: 3.2, snap: 0.12, back: 0.35, after: NAP.hiccup + 0.35 },
+        { part: "up", by: 0.2, shape: "loop", lasts: 0.4, after: NAP.hiccup + 0.35 },
+        { part: "wingLift", by: 60, shape: "hold", lasts: 1, snap: 0.1, after: NAP.hiccup + 0.35 },
+        { part: "headTurn", by: 65, shape: "hold", lasts: 0.8, snap: 0.12, after: NAP.hiccup + 1 },
+        { part: "headTurn", by: -65, shape: "hold", lasts: 0.8, snap: 0.12, after: NAP.hiccup + 1.9 },
+        { part: "tail", by: -45, shape: "swing", lasts: 0.8, times: 3, after: 29.5 },
+      ]),
+    ],
+  },
+  // Up on end at once, and a shake to get the sleep out.
+  wakesUp: { wingSwing: 0.4, bob: 0.3, moves: [{ part: "up", by: 0.28, shape: "loop", lasts: 0.5 }, { part: "wingLift", by: 60, shape: "hold", lasts: 0.7, snap: 0.1 }, { part: "headTurn", by: 45, shape: "swing", lasts: 0.7, times: 3, after: 0.4 }] },
+  // The three again, hardly moving: a slow lean now and then; a gentle sway; only her breath.
+  playsGameCalmly: { pose: IN_HIS_SEAT, wingSwing: 0.1, sway: 0.2, bob: 0, moves: [{ part: "roll", by: 9, shape: "swing", lasts: 7, every: 9, after: 1 }] },
+  dancesCalmly: { pose: { wingLift: 20 }, wingSwing: 0.1, sway: 0.3, bob: 0, moves: [{ part: "side", by: 0.07, shape: "swing", lasts: 4, every: 4 }, { part: "roll", by: -9, shape: "swing", lasts: 4, every: 4 }] },
+  napsCalmly: { pose: ON_HIS_PILLOW, wingSwing: 0, wingSpeed: 0, sway: 0, bob: 0, moves: [{ part: "stretch", by: -0.12, shape: "loop", lasts: 4, every: 4 }] },
+  // --- Her free time, with Mando home (`KIMI_PASTIMES`) ---
+  // Sitting: wings folded, her tail going from side to side. She looks about, stretches her wings once in a while, and bounces to a tune of her own.
+  sitsAbout: {
+    listens: true,
+    pose: { pitch: -8, wingLift: -30, wingFold: 35 },
+    wingSwing: 0.06,
+    wingSpeed: 0.5,
+    sway: 1.5,
+    bob: 0,
+    moves: [
+      { part: "headTurn", by: 38, shape: "swing", lasts: 7, every: 9 },
+      { part: "headTilt", by: 20, shape: "hold", lasts: 2, every: 9, after: 7 },
+      { part: "wingLift", by: 85, shape: "hold", lasts: 1.8, every: 13, after: 5 },
+      { part: "wingFold", by: -35, shape: "hold", lasts: 1.8, every: 13, after: 5 },
+      { part: "stretch", by: 0.14, shape: "hold", lasts: 1.8, every: 13, after: 5 },
+      { part: "roll", by: 9, shape: "swing", lasts: 3.2, every: 13, times: 4, after: 8.4 },
+      { part: "headTilt", by: -12, shape: "swing", lasts: 3.2, every: 13, times: 4, after: 8.4 },
+    ],
+  },
+  // Nose to the window. Something goes by out there, and her head follows it; up on her toes to see where it went.
+  looksOut: {
+    wingSpeed: 0.7,
+    wingSwing: 0.5,
+    sway: 1.3,
+    bob: 0.7,
+    moves: [
+      { part: "headTurn", by: -45, shape: "hold", lasts: 1.6, snap: 0.5, every: 11, after: 1 },
+      { part: "headTurn", by: 48, shape: "hold", lasts: 3.4, snap: 1.6, every: 11, after: 2.6 },
+      { part: "side", by: 0.12, shape: "hold", lasts: 3.4, snap: 1.6, every: 11, after: 2.6 },
+      { part: "up", by: 0.12, shape: "hold", lasts: 1.6, snap: 0.3, every: 11, after: 4.6 },
+      { part: "headTilt", by: 18, shape: "hold", lasts: 3, every: 11, after: 7 },
+      { part: "tail", by: 30, shape: "swing", lasts: 1, times: 3, every: 11, after: 4.6 },
+    ],
+  },
+  // Flat out, her wings tucked in, on top of what's under her and not in it. She breathes slow and deep; now and then her tail twitches.
+  curlsUp: {
+    wingSwing: 0,
+    wingSpeed: 0.4,
+    sway: 0.1,
+    bob: 0,
+    pose: { up: 0.13, pitch: -80, wingLift: -20, headTurn: -52, nod: 12 },
+    moves: [
+      { part: "stretch", by: -0.16, shape: "loop", lasts: 3.8, every: 3.8, after: 1 },
+      { part: "tail", by: 40, shape: "swing", lasts: 0.8, times: 2, every: 11, after: 6 },
+      { part: "headTilt", by: 20, shape: "hold", lasts: 4, every: 17, after: 9 },
+    ],
+  },
+  // A dip, and right over backwards, big and easy: just because she can.
+  loopsRound: {
+    wingSpeed: 1.4,
+    bob: 0.4,
+    moves: [
+      { part: "up", by: -0.16, shape: "loop", lasts: 0.6 },
+      { part: "pitch", by: -360, shape: "turn", lasts: 1.5, after: 0.5 },
+      { part: "up", by: 0.7, shape: "loop", lasts: 1.5, after: 0.5 },
+      { part: "forward", by: 0.36, shape: "swing", lasts: 1.5, after: 0.5 },
+      { part: "wingLift", by: 40, shape: "hold", lasts: 1, snap: 0.2, after: 2 },
+    ],
+  },
+  // Round her own long axis like a barrel, and a shake of her head: whoa.
+  rollsOver: {
+    wingSpeed: 1.6,
+    bob: 0.4,
+    moves: [
+      { part: "up", by: 0.25, shape: "loop", lasts: 1.1, after: 0.1 },
+      { part: "roll", by: 360, shape: "turn", lasts: 0.8, after: 0.2 },
+      { part: "headTilt", by: 18, shape: "swing", lasts: 0.8, times: 3, after: 1.1 },
     ],
   },
   // --- Home alone (`KIMI_GAGS`) ---
@@ -4609,6 +4965,27 @@ export interface KimiStage {
   readonly comesRound?: boolean;
   /** Near this point on the floor plan (nearer than `within` metres), she keeps at least `up` metres above the floor, so what she holds isn't in front of what's there. */
   readonly staysAbove?: { readonly at: FloorPoint; readonly within: number; readonly up: number };
+  /** What the room does for her once she's there, as for him (`LookChange.room`): the TV. */
+  readonly room?: readonly ReactionName[];
+  /** She stays at it for at least this many seconds, even if it's time for the next part. */
+  readonly atLeast?: number;
+  /** What changes as she goes on with it, over and over: from `after` seconds in, the same steps `every` so many seconds. The gesture's moves keep time with it. */
+  readonly round?: { readonly after: number; readonly every: number; readonly steps: readonly KimiGagStep[] };
+  /** Wandering: how long she lingers at each point, from and to, in seconds. Left out: `wanderPause`. */
+  readonly lingers?: readonly [number, number];
+  /** For someone who asked for less motion: what she does instead, with no `round`. */
+  readonly calm?: Partial<Pick<KimiStage, "gesture" | "holds" | "effects">>;
+}
+
+/**
+ * What's left for her to do once the action is over, before she's on to
+ * anything else: `lasts` seconds once she's in her place for it. `caught`:
+ * only if it's over because he's home. What she had of his she brings back,
+ * from wherever she is; the rest only if she was in her place as it ended.
+ */
+export interface KimiAfter extends Omit<KimiStage, "from"> {
+  readonly lasts: number;
+  readonly caught?: boolean;
 }
 
 /**
@@ -4626,11 +5003,14 @@ const KIMI_FOUND_OUT: Readonly<Record<"caught" | "unseen", readonly KimiStage[]>
   unseen: [{ from: 0, at: "mando", gesture: "innocent" }],
 };
 
-/** How one of Kimi's actions looks: its parts (`onCouch`: other ones, for while he lies on the couch), and whether the fridge opens for her. */
+/** How one of Kimi's actions looks: its parts (`onCouch`: other ones, for while he lies on the couch), whether the fridge opens for her, and what she still does when it's over. */
 export interface KimiLook {
   readonly stages: readonly KimiStage[];
   readonly onCouch?: readonly KimiStage[];
   readonly usesFridge?: boolean;
+  readonly after?: readonly KimiAfter[];
+  /** It's only for while he's out (the rules see to that; here it's for the studio page and the tests). */
+  readonly whileOut?: boolean;
 }
 
 /** His work clothes: trousers folded underneath, his red shirt laid over them with its sleeves out and a cream collar, and the pizza cap in front. Too big for life: it's the sleeves that say "clothes" and the cap that says "work". */
@@ -4867,9 +5247,27 @@ const FAILURE_LIST: readonly Part[] = [
   ]),
 ];
 
-/** Something she holds. `unrolls`: it comes down from its top edge as she takes it out, and goes back up as she puts it away, over these many seconds. `worn`: it's on her body, and goes with it however she tips. */
+/** Her eyes, shut: a lid over each, and a line where it closes. Measured from her neck. */
+const SHUT_EYES: readonly Part[] = [1, -1].flatMap((side): Part[] => [
+  { shape: "sphere", radius: 0.024, stretch: [1, 1.05, 0.5], at: [side * 0.041, 0.1, 0.07], color: KIMI_COLORS.body },
+  { shape: "pipe", radius: 0.004, path: [[side * 0.022, 0.1, 0.084], [side * 0.041, 0.09, 0.083], [side * 0.058, 0.099, 0.07]], at: [0, 0, 0], color: KIMI_COLORS.eyes },
+]);
+
+/** His shirt over her as a blanket, as she lies on her back: thick over her belly, and spread out to each side. */
+const SHIRT_OVER_HER: readonly Part[] = [
+  { shape: "sphere", radius: 0.14, stretch: [1.05, 0.85, 0.75], at: [0, 0.085, 0.035], color: MANDO_COLORS.shirt },
+  { shape: "cushion", size: [0.4, 0.05, 0.24], corner: 0.5, puff: 0.5, at: [0, 0.06, -0.03], turn: [90, 0, 0], color: MANDO_COLORS.shirt },
+  ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.042, length: 0.08, at: [side * 0.2, 0.13, -0.02], turn: [0, 0, side * -52], color: MANDO_COLORS.shirt })),
+  ...([[0.06, 0.12, 0.125], [-0.07, 0.06, 0.12], [0.03, 0.02, 0.118], [-0.13, 0.13, 0.06], [0.135, 0.05, 0.055]] as const).flatMap(([x, y, z]): Part[] => [
+    { shape: "sphere", radius: 0.032, stretch: [1, 1, 0.45], at: [x, y, z], color: MANDO_COLORS.flower },
+    { shape: "sphere", radius: 0.012, at: [x, y, z + 0.013], color: MANDO_COLORS.flowerCentre },
+  ]),
+];
+
+/** Something she holds. `unrolls`: it comes down from its top edge as she takes it out, and goes back up as she puts it away, over these many seconds. `worn`: it's on her body, and goes with it however she tips. `face`: what comes with it on her head, measured from her neck. */
 export interface KimiHold extends PartGroup {
   readonly worn?: boolean;
+  readonly face?: readonly Part[];
   readonly unrolls?: { readonly opens: number; readonly shuts: number };
 }
 
@@ -4981,6 +5379,12 @@ const KIMI_HOLDS = {
       { shape: "box", size: [0.12, 0.26, 0.012], round: 0.005, at: [0.1, 0, 0.155], turn: [0, 22, 0], color: PAPER.white, glow: PAPER.whiteGlow },
     ],
   },
+  // --- Her own fun, with Mando out ---
+  // His controller up in both paws, wider than she is, and leaning with her. Tipped up, so its face shows from the side.
+  gamePad: { name: "gamePad", pivot: [0, 0.115, 0.165], turn: [38, 0, 0], worn: true, parts: PROPS.controller.parts },
+  // In bed under his shirt: awake, and asleep.
+  underShirt: { name: "underShirt", pivot: [0, 0, 0], worn: true, parts: SHIRT_OVER_HER },
+  underShirtAsleep: { name: "underShirtAsleep", pivot: [0, 0, 0], worn: true, parts: SHIRT_OVER_HER, face: SHUT_EYES },
 } as const satisfies Record<string, KimiHold>;
 export type KimiHoldName = keyof typeof KIMI_HOLDS;
 
@@ -5100,7 +5504,7 @@ const CHART_IN_HAND: PropHold = right("phoneChart", { at: [0.07, 0.06, 0.05], tu
 const FALLING_CHART: PropHold = { ...CHART_IN_HAND, glow: PHONE_GLOW.lost, shows: "falling" };
 
 /**
- * What he does when his followers answer, if he's sitting there with his phone in his hand,
+ * What he does when his followers answer, or the rent is taken, if he's sitting there with his phone in his hand,
  * and how many seconds he stays for it before he goes on (only the picture
  * waits). A clip gets its full length, so he's back as he was by the end.
  * With none he just looks: nobody new is nothing to cheer or slump about.
@@ -5113,6 +5517,8 @@ const POP_REACTIONS: Readonly<Record<EventPopName, { readonly clip: ClipName | n
   gained: { clip: "cheer", seconds: 1.6 },
   noGain: { clip: null, seconds: 1.6 },
   lost: { clip: "slump", seconds: 3, phone: FALLING_CHART },
+  rentPaid: { clip: "cheer", seconds: 1.6 },
+  evicted: { clip: "slump", seconds: 3 },
 };
 
 /** Found: held up in his right claws, the screen or the buttons towards the audience (from where he searches the living area). */
@@ -5127,6 +5533,9 @@ const MANDO_LOOKS = {
   // He takes his work clothes from by the door, if Kimi laid them out.
   workShift: { where: { spots: {} }, via: "workClothes", viaFor: "workClothes", viaClip: "search", fromStop: [front("workPile", { at: vec3(0, -0.13, 0) })] },
   groceryRun: { where: { spots: {} } },
+  beachTrip: { where: { spots: {} } },
+  shoppingSpree: { where: { spots: {} } },
+  arcadeTrip: { where: { spots: {} } },
   lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"] },
   editVideo: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"], gagsOf: "lateNightGrind" },
   filmContent: {
@@ -5298,6 +5707,58 @@ const KIMI_LOOKS = {
   hideController: {
     stages: hiding("controller", "coffeeTable", "couchCushions", "carry", 0.7),
     onCouch: hiding("controller", "coffeeTable", "pastCouchArm", "carry", 0.7),
+  },
+  // --- Her own fun, with Mando out ---
+  // A look left, a look right, and his controller is hers: off to his seat with it, and the TV on. Caught, she freezes; and it goes back where it was.
+  playHisGame: {
+    whileOut: true,
+    stages: [
+      { from: 0, at: "overController", gesture: "borrowsGame", atLeast: 2.6, calm: { gesture: "none" } },
+      {
+        from: 0.001, at: "hisSeat", flying: "carry", gesture: "playsGame", takes: "controller", holds: "gamePad", room: ["tvGame"],
+        round: { after: 0, every: GAME_ROUND.every, steps: [{ after: GAME_ROUND.wins, effects: ["danceStars"] }, { after: GAME_ROUND.wins + 1.2 }] },
+        calm: { gesture: "playsGameCalmly" },
+      },
+    ],
+    after: [
+      { at: "hisSeat", gesture: "frozen", takes: "controller", holds: "gamePad", lasts: 0.8, caught: true },
+      { at: "overController", flying: "carry", gesture: "putsGameBack", takes: "controller", holds: "gamePad", lasts: 0.45 },
+    ],
+  },
+  // The whole living room is her dance floor.
+  danceAround: {
+    whileOut: true,
+    stages: [
+      {
+        from: 0, at: "danceFloor", gesture: "dances", effects: ["danceNotes"],
+        round: { after: 0, every: DANCE.every, steps: [{ after: DANCE.finish, effects: ["danceNotes", "danceStars"] }, { after: DANCE.finish + 1.2 }] },
+        calm: { gesture: "dancesCalmly" },
+      },
+    ],
+    after: [{ at: "danceFloor", gesture: "frozen", lasts: 0.8, caught: true }],
+  },
+  // On his pillow, under his shirt.
+  napOnHisBed: {
+    whileOut: true,
+    stages: [
+      { from: 0, at: "onPillow", gesture: "settlesDown", atLeast: NAP.asleep, calm: { gesture: "napsCalmly", holds: "underShirtAsleep", effects: ["kimiZs"] } },
+      {
+        from: 0.001, at: "onPillow", gesture: "napsOnBed", holds: "underShirtAsleep",
+        round: {
+          after: NAP.asleep,
+          every: NAP.every,
+          steps: [
+            { after: 0, effects: ["kimiZs"] },
+            { after: NAP.hiccup, effects: ["dreamFlame"] },
+            { after: NAP.hiccup + 0.35, holds: "underShirt" },
+            { after: NAP.hiccup + 3.4 },
+            { after: NAP.hiccup + 4.2, effects: ["kimiZs"] },
+          ],
+        },
+        calm: { gesture: "napsCalmly", effects: ["kimiZs"] },
+      },
+    ],
+    after: [{ at: "onPillow", gesture: "wakesUp", lasts: 1.1 }],
   },
 } satisfies Record<KimiActionName, KimiLook>;
 
@@ -6568,8 +7029,1437 @@ const SUPERMARKET: CloudScene = {
   },
 };
 
+// --- The clothes shop: the cloud while he's out shopping for fun ------------------
+// He tries everything on, and hangs all of it back: he comes home with nothing.
+const SPREE = {
+  floor: "#EBCBD6", rug: "#F9ECE8", brass: "#E3B45C", glass: "#CDE8F2", shine: "#F4FBFF", frame: "#F7E3B4", wood: "#B98A5E",
+  teal: "#5FB3AE", navy: "#5B6FA8", yellow: "#F6CF63", red: "#D9564A", cream: "#FFF3DF", plum: "#6A5590", mint: "#A9D6B5", pink: "#EE8FB4", fluff: "#FFE9EF", dark: "#4A3550", lens: "#3B2F45", straw: "#F1D48C", gold: "#F2C14E",
+};
+/** Where he stands looking through the rail, and which way he faces: to the rail, half turned to us. */
+const SPREE_STANDS = { to: vec3(0.02, 0, 0.4), turned: -30 };
+/** Where he is at one moment of an act. */
+const spreeHim = (at: number, [x, z]: readonly [x: number, z: number], turned: number, by?: CloudKey["by"]): CloudKey => ({ at, on: "set", to: [x, 0, z], turn: [0, turned, 0], ...(by && { by }) });
+const spreeHome = (at: number): CloudKey => spreeHim(at, [SPREE_STANDS.to[0], SPREE_STANDS.to[2]], SPREE_STANDS.turned);
+
+// The rail: a bar this high, from one end to the other.
+const SPREE_RAIL = { y: 1.15, from: -1.02, to: -0.04 };
+/** A shirt on its hanger, measured from the bar it hangs on. */
+const spreeShirt = (color: string, trim: string): readonly Part[] => [
+  { shape: "torus", radius: 0.03, tube: 0.009, at: [0, 0.005, 0], color: SPREE.wood },
+  { shape: "box", size: [0.3, 0.42, 0.1], round: 0.045, at: [0, -0.31, 0], color },
+  ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.055, length: 0.13, at: [side * 0.165, -0.2, 0], turn: [0, 0, side * 28], color })),
+  { shape: "torus", radius: 0.05, tube: 0.016, at: [0, -0.105, 0.02], turn: [70, 0, 0], color: trim },
+  ...[-0.25, -0.37].map((y): Part => ({ shape: "box", size: [0.306, 0.045, 0.106], round: 0.02, at: [0, y, 0], color: trim })),
+];
+/** A dress, as wide as it can be at its hem. */
+const SPREE_DRESS: readonly Part[] = [
+  { shape: "torus", radius: 0.03, tube: 0.009, at: [0, 0.005, 0], color: SPREE.wood },
+  { shape: "box", size: [0.22, 0.26, 0.09], round: 0.04, at: [0, -0.2, 0], color: SPREE.yellow },
+  { shape: "sphere", radius: 0.2, stretch: [1, 1.1, 0.4], at: [0, -0.47, 0], color: SPREE.yellow },
+  { shape: "box", size: [0.23, 0.04, 0.1], round: 0.018, at: [0, -0.31, 0], color: SPREE.red },
+  ...([[-0.09, -0.42], [0.08, -0.46], [-0.02, -0.55], [0.11, -0.57], [-0.12, -0.57]] as const).map(([x, y]): Part => ({ shape: "sphere", radius: 0.024, stretch: [1, 1, 0.4], at: [x, y, 0.07], color: SPREE.cream })),
+];
+/** The three he pushes along: where each is when they're near him, and how far he pushes it. */
+const SPREE_SHIRTS = [{ name: "tealShirt", x: -0.4, look: spreeShirt(SPREE.teal, SPREE.cream) }, { name: "redShirt", x: -0.31, look: spreeShirt(SPREE.red, SPREE.yellow) }, { name: "navyShirt", x: -0.22, look: spreeShirt(SPREE.navy, SPREE.mint) }] as const;
+const SPREE_PUSH = 0.25;
+const spreeShirtAt = (at: number, x: number, swing = 0): CloudKey => ({ at, on: "set", to: [x, SPREE_RAIL.y, 0], turn: [0, 38, swing] });
+
+// The hat stand, and how his hats sit on it and on him.
+const SPREE_STAND = { x: -1.12, z: 0.5 };
+interface SpreeHat {
+  readonly name: string;
+  /** Where it hangs on the stand. */
+  readonly hangs: Vec3;
+  /** How high over his neck its lower edge is, with the others under it. */
+  readonly worn: number;
+  /** How far over its place it flies on the way there: less for the upper ones, so it all stays in the window. */
+  readonly over: number;
+  /** When he has it in his claws, and when he throws it up. */
+  readonly takes: number;
+  readonly throws: number;
+}
+const SPREE_HATS: readonly SpreeHat[] = [
+  { name: "beanie", hangs: [-0.97, 0.98, 0.54], worn: 0.3, over: 0.3, takes: 1.42, throws: 1.8 },
+  { name: "strawHat", hangs: [-1.12, 1.3, 0.5], worn: 0.55, over: 0.2, takes: 2.37, throws: 2.75 },
+  { name: "topHat", hangs: [-1.27, 1.02, 0.54], worn: 0.655, over: 0.14, takes: 3.17, throws: 3.5 },
+  { name: "smallHat", hangs: [-0.99, 0.72, 0.6], worn: 0.79, over: 0.06, takes: 3.84, throws: 4.1 },
+];
+const SPREE_HAT_LOOKS: Readonly<Record<string, readonly Part[]>> = {
+  beanie: [
+    { shape: "cylinder", radius: 0.25, height: 0.18, at: [0, 0.09, 0], color: SPREE.teal },
+    { shape: "sphere", radius: 0.25, stretch: [1, 0.55, 1], at: [0, 0.16, 0], color: SPREE.teal },
+    { shape: "torus", radius: 0.235, tube: 0.038, at: [0, 0.025, 0], turn: [90, 0, 0], color: SPREE.cream },
+  ],
+  strawHat: [
+    { shape: "cylinder", radius: 0.33, height: 0.03, at: [0, 0, 0], color: SPREE.straw },
+    { shape: "cylinder", radius: 0.19, height: 0.105, at: [0, 0.0525, 0], color: SPREE.straw },
+    { shape: "cylinder", radius: 0.196, height: 0.05, at: [0, 0.045, 0], color: SPREE.red },
+  ],
+  topHat: [
+    { shape: "cylinder", radius: 0.21, height: 0.028, at: [0, 0, 0], color: SPREE.plum },
+    { shape: "cylinder", radius: 0.135, height: 0.135, at: [0, 0.0675, 0], color: SPREE.plum },
+    { shape: "cylinder", radius: 0.141, height: 0.045, at: [0, 0.04, 0], color: SPREE.pink },
+  ],
+  smallHat: [
+    { shape: "cylinder", radius: 0.085, height: 0.095, at: [0, 0.0475, 0], color: SPREE.red },
+    { shape: "sphere", radius: 0.022, at: [0, 0.102, 0], color: SPREE.gold },
+    { shape: "capsule", radius: 0.012, length: 0.06, at: [0.085, 0.07, 0.03], turn: [0, 0, 12], color: SPREE.gold },
+  ],
+};
+/** How big a hat is on the stand, next to how big it is on him. */
+const SPREE_HUNG_SIZE = 0.8;
+const SPREE_HUNG = vec3(SPREE_HUNG_SIZE, SPREE_HUNG_SIZE, SPREE_HUNG_SIZE);
+const spreeHatHangs = ({ hangs }: SpreeHat, at: number): CloudKey => ({ at, on: "set", to: hangs, size: SPREE_HUNG });
+/** When the tower comes down over his eyes, how far, and when his bow throws it off. */
+const SPREE_TOWER = { falls: 5.85, by: 0.13, bows: 7.3 };
+/** One hat's way: off the stand, up on top of the others, swaying the more the higher it is, down over his eyes, and back. */
+function spreeHatKeys(hat: SpreeHat, index: number): readonly CloudKey[] {
+  const { worn, over, takes, throws } = hat;
+  const { falls, by, bows } = SPREE_TOWER;
+  const inClaws = (at: number): CloudKey => ({ at, on: "right", to: [-0.1, 0.02, 0.03], turn: [0, 0, 10] });
+  const onHead = (at: number, aside = 0, up = 0, size = 1): CloudKey => ({ at, on: "head", to: [aside * (index + 0.3), worn + up, 0], turn: [0, 0, -aside * 110], size: [size, 2 - size, size] });
+  const down = (at: number, up = 0): CloudKey => ({ at, on: "head", to: [0.012 * (index % 2 ? 1 : -1), worn - by + up, 0.01], turn: [0, 0, index % 2 ? 5 : -4], size: index === 0 ? [1.1, 1, 1.12] : [1, 1, 1] });
+  // Whatever lies on his head gives a little as the next one lands.
+  const landings = SPREE_HATS.slice(index + 1).flatMap((next) => [onHead(next.throws + 0.28), onHead(next.throws + 0.34, 0, -0.012, 1.04), onHead(next.throws + 0.46)]);
+  const leaves = bows + (SPREE_HATS.length - 1 - index) * 0.09;
+  return [
+    spreeHatHangs(hat, 0),
+    spreeHatHangs(hat, takes),
+    inClaws(takes + 0.14),
+    inClaws(throws),
+    { at: throws + 0.15, on: "head", to: [-0.12, worn + over, 0.05], turn: [0, 0, 30], by: "up" },
+    { ...onHead(throws + 0.28), by: "down" },
+    onHead(throws + 0.34, 0, -0.012, 1.05),
+    onHead(throws + 0.44),
+    ...landings,
+    onHead(4.58),
+    onHead(4.83, -0.03),
+    onHead(5.15, 0.035),
+    onHead(5.5, -0.022),
+    onHead(5.75),
+    { ...down(falls + 0.14, -0.02), by: "down" },
+    down(falls + 0.28, 0.01),
+    down(falls + 0.4),
+    down(leaves),
+    { at: leaves + 0.22, on: "set", to: [-0.9 + index * 0.03, 1.62 + index * 0.05, 0.75], turn: [0, 0, 150], size: [0.95, 0.95, 0.95], by: "up" },
+    { at: leaves + 0.45, on: "set", to: hat.hangs, turn: [0, 0, 360], size: SPREE_HUNG, by: "down" },
+    { at: leaves + 0.55, on: "set", to: hat.hangs, turn: [0, 0, 372], size: SPREE_HUNG },
+    { at: leaves + 0.7, on: "set", to: hat.hangs, turn: [0, 0, 355], size: SPREE_HUNG },
+    { at: leaves + 0.85, on: "set", to: hat.hangs, turn: [0, 0, 360], size: SPREE_HUNG },
+  ];
+}
+
+// The mirror, and the one who lives in it: him again, smaller, and flat.
+const SPREE_MIRROR = { x: 0.52, y: 0.74, z: -0.05, wide: 0.6, high: 1.26 };
+const SPREE_IN_MIRROR = { floor: 0.17, size: 0.6, thin: 0.16, z: SPREE_MIRROR.z + 0.04 };
+/** One arm of his reflection, straight out from his shoulder. */
+const spreeArm = (side: 1 | -1): readonly Part[] => [
+  { shape: "capsule", radius: 0.085, length: 0.08, at: [side * 0.04, 0, 0], turn: [0, 0, 90], color: MANDO_COLORS.shirt },
+  { shape: "capsule", radius: 0.066, length: 0.28, at: [side * 0.24, 0, 0], turn: [0, 0, 90], color: MANDO_COLORS.fur },
+  ...[-1, 0, 1].map((claw): Part => ({ shape: "capsule", radius: 0.016, length: 0.06, at: [side * 0.47, claw * 0.035, 0], turn: [0, 0, 90], color: MANDO_COLORS.claws })),
+];
+const spreeHead = (face: readonly Part[]): readonly Part[] => [
+  { shape: "sphere", radius: 0.25, at: [0, 0.24, 0], color: MANDO_COLORS.fur },
+  { shape: "sphere", radius: 0.19, stretch: [1.05, 0.85, 0.5], at: [0, 0.21, 0.15], color: MANDO_COLORS.face },
+  ...[1, -1].map((side): Part => ({ shape: "sphere", radius: 0.065, stretch: [1.3, 0.8, 0.4], at: [side * 0.075, 0.24, 0.235], color: MANDO_COLORS.eyePatches })),
+  { shape: "sphere", radius: 0.04, stretch: [1.3, 0.9, 0.8], at: [0, 0.17, 0.27], color: MANDO_COLORS.nose },
+  ...([[0, 0.48, 0.06], [-0.06, 0.465, 0.05], [0.06, 0.465, 0.05]] as const).map(([x, y, radius]): Part => ({ shape: "sphere", radius, at: [x, y, 0], color: MANDO_COLORS.tuft })),
+  ...face,
+];
+const SPREE_REFLECTION: Readonly<Record<string, readonly Part[]>> = {
+  mirrorBody: [
+    ...[1, -1].flatMap((side): Part[] => [
+      { shape: "capsule", radius: 0.085, length: 0.24, at: [side * 0.11, 0.22, 0], color: MANDO_COLORS.fur },
+      { shape: "capsule", radius: 0.11, length: 0.08, at: [side * 0.11, 0.38, 0], color: MANDO_COLORS.shorts },
+      { shape: "box", size: [0.15, 0.05, 0.26], round: 0.02, at: [side * 0.11, 0.03, 0.03], color: MANDO_COLORS.slides },
+    ]),
+    { shape: "sphere", radius: 0.22, stretch: [1, 0.55, 0.85], at: [0, 0.5, 0], color: MANDO_COLORS.shorts },
+    { shape: "sphere", radius: 0.26, stretch: [1, 1.15, 0.85], at: [0, 0.72, 0], color: MANDO_COLORS.shirt },
+    ...hibiscus([0.1, 0.8, 0.2], 1),
+    ...hibiscus([-0.12, 0.6, 0.18], 1),
+  ],
+  mirrorHead: spreeHead(MANDO_FACES.bored),
+  mirrorWink: spreeHead([...closedEye(-1), ...MANDO_FACES.excited.filter(({ at }) => at[0] >= 0)]),
+  mirrorRight: spreeArm(-1),
+  mirrorLeft: spreeArm(1),
+};
+/** His reflection at one moment: how far up each arm is (0: straight out), how far it leans, how near it is, and whether it winks. `gone`: it has stepped out of the mirror. */
+interface SpreeReflected {
+  readonly at: number;
+  readonly right: number;
+  readonly left: number;
+  readonly leans?: number;
+  readonly near?: number;
+  readonly winks?: boolean;
+  readonly gone?: boolean;
+}
+function spreeReflection(moments: readonly SpreeReflected[]): Record<string, readonly CloudKey[]> {
+  const { floor, size, thin, z } = SPREE_IN_MIRROR;
+  /** A thing of his at [x, y] from between its feet, turned by `turn`. */
+  const key = ({ at, leans = 0, near = 1, gone = false }: SpreeReflected, [x, y]: readonly [number, number], forward: number, turn = 0, shown = true): CloudKey => {
+    const angle = degrees(leans);
+    const big = size * near;
+    return {
+      at,
+      on: "set",
+      to: [SPREE_MIRROR.x + (gone ? 0.26 : 0) + (gone ? 0 : big * (x * Math.cos(angle) - y * Math.sin(angle))), floor - (near - 1) * 0.42 + big * (x * Math.sin(angle) + y * Math.cos(angle)), z + forward],
+      turn: [0, 0, leans + turn],
+      size: !shown || gone ? [0, big, thin] : [big, big, thin],
+    };
+  };
+  const first = moments.find(({ winks }) => winks)!.at;
+  const last = moments.findLast(({ winks }) => winks)!.at;
+  const faces = (shows: (at: number) => boolean): readonly CloudKey[] =>
+    moments.flatMap((moment): CloudKey[] => {
+      const nod = moment.winks ? -8 : 0;
+      const here = key(moment, [0, 1], 0.02, nod, shows(moment.at));
+      // One face goes as the other comes.
+      return moment.at === first || moment.at === last + 0.01 ? [{ ...here, by: "jump" }] : [here];
+    });
+  /** An arm. It bends as it swings past straight out, or it would reach out of the mirror. */
+  const arm = (side: 1 | -1, up: (moment: SpreeReflected) => number): readonly CloudKey[] =>
+    moments.flatMap((moment, index): CloudKey[] => {
+      const at = (each: SpreeReflected): CloudKey => key(each, [side * 0.25, 0.92], 0.01, side * up(each));
+      const before = moments[index - 1];
+      if (!before || before.gone || moment.gone || up(before) * up(moment) > 0) return [at(moment)];
+      const [one, other] = [at(before), at(moment)];
+      const between = (a: Vec3, b: Vec3): Vec3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+      return [{ at: (one.at + other.at) / 2, on: "set", to: between(one.to, other.to), turn: [0, 0, side * 5], size: [size * 0.45, size, thin] }, other];
+    });
+  return {
+    mirrorBody: moments.map((moment) => key(moment, [0, 0], 0)),
+    mirrorHead: faces((at) => at < first || at > last),
+    mirrorWink: faces((at) => at >= first && at <= last).slice(moments.findIndex(({ at }) => at === first) - 1),
+    mirrorRight: arm(-1, ({ right }) => right),
+    mirrorLeft: arm(1, ({ left }) => left),
+  };
+}
+/** Its two poses, and how it stands between them. */
+const SPREE_POSE = { first: { right: 70, left: -68, leans: 3 }, second: { right: -68, left: 70, leans: -3 }, still: { right: -74, left: -74 } } as const;
+
+// The coat: as big as all of him, with his slippers under it. Measured from the floor between his feet.
+const SPREE_COAT: readonly Part[] = [
+  { shape: "sphere", radius: 0.4, stretch: [1, 1.62, 0.95], at: [0, 0.78, 0], color: SPREE.pink },
+  { shape: "sphere", radius: 0.35, at: [0, 1.25, 0.04], color: SPREE.pink },
+  { shape: "torus", radius: 0.315, tube: 0.085, at: [0, 0.25, 0], turn: [90, 0, 0], color: SPREE.fluff },
+  { shape: "torus", radius: 0.17, tube: 0.085, at: [0, 1.53, 0], turn: [90, 0, 0], color: SPREE.fluff },
+  { shape: "sphere", radius: 0.14, stretch: [1, 0.2, 1], at: [0, 1.6, 0], color: SPREE.dark },
+  { shape: "capsule", radius: 0.02, length: 0.62, at: [0.06, 0.83, 0.385], color: SPREE.fluff },
+  ...([[1.06, 0.365], [0.86, 0.39], [0.6, 0.37]] as const).map(([y, z]): Part => ({ shape: "sphere", radius: 0.045, stretch: [1, 1, 0.5], at: [-0.03, y, z], color: SPREE.gold })),
+];
+/** How far out and how high the shoulders are, and how far the sleeves stand off as they hang. */
+const SPREE_SHOULDER = { out: 0.3, up: 1.16, hangs: 12 };
+/** A sleeve, hanging from its shoulder. */
+const SPREE_SLEEVE: readonly Part[] = [
+  { shape: "capsule", radius: 0.105, length: 0.42, at: [0, -0.2, 0], color: SPREE.pink },
+  { shape: "torus", radius: 0.075, tube: 0.06, at: [0, -0.46, 0], turn: [90, 0, 0], color: SPREE.fluff },
+];
+/** The coat at one moment: where, how big, which way, and how far each of its sleeves is up, in degrees. */
+interface SpreeCoatAt {
+  readonly at: number;
+  readonly to: Vec3;
+  readonly size?: Vec3;
+  readonly turned?: number;
+  readonly tips?: number;
+  readonly right?: number;
+  readonly left?: number;
+  readonly by?: CloudKey["by"];
+}
+function spreeCoat(moments: readonly SpreeCoatAt[]): Record<string, readonly CloudKey[]> {
+  const sleeve = (side: 1 | -1): readonly CloudKey[] =>
+    moments.map(({ at, to: [x, y, z], size = [1, 1, 1], turned = 0, tips = 0, right = SPREE_SHOULDER.hangs, left = SPREE_SHOULDER.hangs, by }) => {
+      const [tip, turn] = [degrees(tips), degrees(turned)];
+      const [out, up] = [side * SPREE_SHOULDER.out * size[0], SPREE_SHOULDER.up * size[1]];
+      const across = out * Math.cos(turn);
+      return {
+        at,
+        on: "set",
+        to: [x + across * Math.cos(tip) - up * Math.sin(tip), y + across * Math.sin(tip) + up * Math.cos(tip), z - out * Math.sin(turn)],
+        turn: [0, turned, tips + side * (side > 0 ? left : right)],
+        size: [size[0], size[0], size[2]],
+        ...(by && { by }),
+      };
+    });
+  return {
+    coat: moments.map(({ at, to, size = [1, 1, 1], turned = 0, tips = 0, by }) => ({ at, on: "set", to, size, turn: [0, turned, tips], ...(by && { by }) })),
+    coatRight: sleeve(-1),
+    coatLeft: sleeve(1),
+  };
+}
+const spreeCoatHangs = (at: number, tips = 0, turned = 32): SpreeCoatAt => ({ at, to: [-0.8 + tips * 0.012, 0.34, 0], size: [0.5, 0.5, 0.36], turned, tips });
+/** Where he is as he wears it. */
+const SPREE_WEARS: Vec3 = [0, 0, 0.42];
+
+// The sunglasses, lying on top of the mirror, with their price on a string.
+const SPREE_SHADES: readonly Part[] = [
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "sphere", radius: 0.085, stretch: [1, 0.86, 0.3], at: [side * 0.092, 0, 0], color: SPREE.lens },
+    { shape: "torus", radius: 0.085, tube: 0.02, at: [side * 0.092, 0, 0], color: SPREE.yellow },
+    { shape: "capsule", radius: 0.013, length: 0.07, at: [side * 0.2, 0.015, -0.03], turn: [0, side * 50, 90], color: SPREE.yellow },
+    { shape: "capsule", radius: 0.009, length: 0.04, at: [side * 0.092 - 0.025, 0.02, 0.026], turn: [0, 0, -35], color: SPREE.shine },
+  ]),
+  { shape: "capsule", radius: 0.014, length: 0.03, at: [0, 0.015, 0.01], turn: [0, 0, 90], color: SPREE.yellow },
+];
+const SPREE_TAG: readonly Part[] = [
+  { shape: "capsule", radius: 0.007, length: 0.09, at: [0, -0.045, 0], color: SPREE.red },
+  { shape: "box", size: [0.11, 0.13, 0.014], round: 0.006, corner: 0.02, at: [0, -0.15, 0], color: SPREE.cream },
+  { shape: "sphere", radius: 0.03, stretch: [1, 1, 0.3], at: [0, -0.155, 0.008], color: SPREE.gold },
+];
+/** The same tag, all of it: one coin under the other, down to the floor. */
+const SPREE_LONG_TAG: readonly Part[] = [
+  { shape: "box", size: [0.2, 1, 0.014], round: 0.006, at: [0, -0.5, 0], color: SPREE.cream },
+  { shape: "capsule", radius: 0.03, length: 0.16, at: [0, -1, 0.02], turn: [0, 0, 90], color: SPREE.cream },
+  ...Array.from({ length: 9 }, (_, row) => [-0.045, 0.045].map((x): Part => ({ shape: "sphere", radius: 0.032, stretch: [1, 1, 0.3], at: [x, -0.07 - row * 0.1, 0.008], color: SPREE.gold }))).flat(),
+];
+const SPREE_SHADES_HANG: Vec3 = [0.4, 1.5, -0.03];
+const spreeShadesHang = (at: number, tips = 0): CloudKey => ({ at, on: "set", to: SPREE_SHADES_HANG, turn: [0, 0, tips] });
+const spreeTagHangs = (at: number, tips = 0): CloudKey => ({ at, on: "set", to: [SPREE_SHADES_HANG[0] - 0.22, SPREE_SHADES_HANG[1] - 0.02, 0], turn: [0, 0, tips] });
+const spreeTagAtEar = (at: number, tips = 0): CloudKey => ({ at, on: "head", to: [-0.2, 0.2, 0.2], turn: [0, 0, tips] });
+const spreeShadesOn = (at: number): CloudKey => ({ at, on: "head", to: [0, 0.238, 0.275] });
+
+/** What he doesn't touch in an act hangs there as one thing: each thing more is one more for the graphics card to draw. */
+const SPREE_HUNG_LOOKS: Readonly<Record<string, readonly Part[]>> = {
+  shirtsHung: SPREE_SHIRTS.map(({ x, look }) => ({ shape: "joined", parts: look, at: [x, SPREE_RAIL.y, 0], turn: [0, 38, 0], color: "#FFFFFF" })),
+  hatsHung: SPREE_HATS.map(({ name, hangs: [x, y, z] }) => ({ shape: "joined", parts: SPREE_HAT_LOOKS[name]!, at: [x / SPREE_HUNG_SIZE, y / SPREE_HUNG_SIZE, z / SPREE_HUNG_SIZE], color: "#FFFFFF" })),
+  coatHung: [...SPREE_COAT, ...[1, -1].map((side): Part => ({ shape: "joined", parts: SPREE_SLEEVE, at: [side * SPREE_SHOULDER.out, SPREE_SHOULDER.up, 0], turn: [0, 0, side * SPREE_SHOULDER.hangs], color: "#FFFFFF" }))],
+  shadesHung: [
+    { shape: "joined", parts: SPREE_SHADES, at: spreeShadesHang(0).to, color: "#FFFFFF" },
+    { shape: "joined", parts: SPREE_TAG, at: spreeTagHangs(0).to, color: "#FFFFFF" },
+  ],
+};
+/** Everything in its place, as each act begins and ends. Only the shirts are on their own there, as he pushes those along. */
+const SPREE_IN_PLACE: Readonly<Record<string, readonly CloudKey[]>> = {
+  rim: [{ at: 0, on: "set", to: [0, 0, 0] }],
+  ...Object.fromEntries(SPREE_SHIRTS.map(({ name, x }) => [name, [spreeShirtAt(0, x)]])),
+  hatsHung: [{ at: 0, on: "set", to: [0, 0, 0], size: SPREE_HUNG }],
+  coatHung: spreeCoat([spreeCoatHangs(0)]).coat!,
+  shadesHung: [{ at: 0, on: "set", to: [0, 0, 0] }],
+};
+/** This long after a gag begins, and before it ends, the things that hang as one change places with the same things on their own. */
+const SPREE_SWAP = 0.05;
+/**
+ * The things in a gag of so many seconds. What he takes (`its`, which hangs as
+ * `hung` before and after) is on its own for as long as it lasts, and the
+ * shirts are one thing meanwhile.
+ */
+function spreeThings(seconds: number, hung: "hatsHung" | "coatHung" | "shadesHung" | null = null, its: Readonly<Record<string, readonly CloudKey[]>> = {}): Record<string, readonly CloudKey[]> {
+  const [from, until] = [SPREE_SWAP, seconds - SPREE_SWAP];
+  const meanwhile = (keys: readonly CloudKey[]): readonly CloudKey[] => [{ ...keys[0]!, at: from }, ...keys.slice(1), { ...keys.at(-1)!, at: until, size: NONE, by: "jump" }];
+  const otherwise = ([key]: readonly CloudKey[]): readonly CloudKey[] => [key!, { ...key!, at: from, size: NONE, by: "jump" }, { ...key!, at: until, by: "jump" }];
+  const away = [...SPREE_SHIRTS.map(({ name }): string => name), hung];
+  return {
+    ...Object.fromEntries(Object.entries(SPREE_IN_PLACE).map(([name, keys]) => [name, away.includes(name) ? otherwise(keys) : keys])),
+    shirtsHung: meanwhile([{ at: 0, on: "set", to: [0, 0, 0] }]),
+    ...Object.fromEntries(Object.entries(its).map(([name, keys]) => [name, meanwhile(keys)])),
+  };
+}
+
+const SPREE_SHOP: CloudScene = {
+  stage: { size: 0.64, up: 0.68 },
+  turned: SPREE_STANDS.turned,
+  set: {
+    name: "clothesShop",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [2.5, 0.1, 1.7], round: 0.04, corner: 0.2, at: [0, -0.05, 0.4], color: SPREE.floor },
+      { shape: "cylinder", radius: 0.52, height: 0.02, at: [0.1, 0.005, 0.45], color: SPREE.rug },
+      // The rail, on little wheels.
+      { shape: "capsule", radius: 0.022, length: SPREE_RAIL.to - SPREE_RAIL.from, at: [(SPREE_RAIL.from + SPREE_RAIL.to) / 2, SPREE_RAIL.y, 0], turn: [0, 0, 90], color: SPREE.brass },
+      ...[SPREE_RAIL.from, SPREE_RAIL.to].flatMap((x): Part[] => [
+        { shape: "capsule", radius: 0.024, length: SPREE_RAIL.y - 0.09, at: [x, SPREE_RAIL.y / 2 + 0.04, 0], color: SPREE.brass },
+        { shape: "capsule", radius: 0.024, length: 0.34, at: [x, 0.09, 0], turn: [90, 0, 0], color: SPREE.brass },
+        ...[0.17, -0.17].map((z): Part => ({ shape: "sphere", radius: 0.04, at: [x, 0.04, z], color: SPREE.dark })),
+      ]),
+      { shape: "joined", parts: SPREE_DRESS, at: [-0.62, SPREE_RAIL.y, 0], turn: [0, 38, 0], color: "#FFFFFF" },
+      // The hat stand.
+      { shape: "cylinder", radius: 0.17, height: 0.05, at: [SPREE_STAND.x, 0.025, SPREE_STAND.z], color: SPREE.wood },
+      { shape: "capsule", radius: 0.028, length: 1.2, at: [SPREE_STAND.x, 0.66, SPREE_STAND.z], color: SPREE.wood },
+      ...([[0.1, 1.0, -55], [-0.1, 1.04, 55], [0.09, 0.74, -55]] as const).map(([x, y, turn]): Part => ({ shape: "capsule", radius: 0.02, length: 0.16, at: [SPREE_STAND.x + x, y, SPREE_STAND.z + 0.03], turn: [0, 0, turn], color: SPREE.wood })),
+      // The mirror.
+      { shape: "box", size: [SPREE_MIRROR.wide + 0.1, 0.06, SPREE_MIRROR.high + 0.1], round: 0.025, corner: 0.24, at: [SPREE_MIRROR.x, SPREE_MIRROR.y, SPREE_MIRROR.z - 0.02], turn: [90, 0, 0], color: SPREE.frame },
+      { shape: "box", size: [SPREE_MIRROR.wide, 0.04, SPREE_MIRROR.high], round: 0.01, corner: 0.2, at: [SPREE_MIRROR.x, SPREE_MIRROR.y, SPREE_MIRROR.z], turn: [90, 0, 0], color: SPREE.glass },
+      ...([[-0.14, 1.14, 0.2], [-0.08, 1.11, 0.3], [0.13, 0.36, 0.24]] as const).map(([x, y, length]): Part => ({ shape: "capsule", radius: 0.014, length, at: [SPREE_MIRROR.x + x, y, SPREE_MIRROR.z + 0.016], turn: [0, 0, -38], color: SPREE.shine })),
+      ...[1, -1].map((side): Part => ({ shape: "capsule", radius: 0.03, length: 0.26, at: [SPREE_MIRROR.x + side * 0.24, 0.04, 0], turn: [90, 0, 0], color: SPREE.frame })),
+    ],
+  },
+  wears: [],
+  things: {
+    ...Object.fromEntries(SPREE_SHIRTS.map(({ name, look }) => [name, look])),
+    ...SPREE_HAT_LOOKS,
+    ...SPREE_REFLECTION,
+    ...SPREE_HUNG_LOOKS,
+    coat: SPREE_COAT,
+    coatRight: SPREE_SLEEVE,
+    coatLeft: SPREE_SLEEVE,
+    shades: SPREE_SHADES,
+    tag: SPREE_TAG,
+    longTag: SPREE_LONG_TAG,
+    rim: ([[-0.35, -0.2, 1.35, 0.2], [-0.02, -0.21, 1.35, 0.23], [0.34, -0.2, 1.35, 0.2], [0.66, -0.2, 1.35, 0.24], [0.96, -0.12, 1.35, 0.26], [1.28, 0.02, 1.3, 0.38]] as const).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" })),
+  },
+  ofCloud: ["rim"],
+  // He looks through the rail, one thing after another, and pushes them all back.
+  plain: {
+    clip: "browseRail",
+    seconds: 4.6,
+    faces: [{ at: 0, face: "bored" }],
+    him: [spreeHome(0)],
+    things: {
+      ...SPREE_IN_PLACE,
+      ...Object.fromEntries(
+        SPREE_SHIRTS.map(({ name, x }, index) => {
+          const from = 0.45 + index * 0.75;
+          return [name, [spreeShirtAt(0, x), spreeShirtAt(from, x), spreeShirtAt(from + 0.35, x - SPREE_PUSH, -10), spreeShirtAt(from + 0.55, x - SPREE_PUSH, 7), spreeShirtAt(from + 0.8, x - SPREE_PUSH), spreeShirtAt(3.5 + index * 0.06, x - SPREE_PUSH), spreeShirtAt(4.05, x, 12), spreeShirtAt(4.3, x, -6), spreeShirtAt(4.6, x)]];
+        }),
+      ),
+    },
+  },
+  gags: {
+    // A hat on a hat on a hat on a hat.
+    hatTower: {
+      clip: "hatTower",
+      seconds: 10.2,
+      faces: [{ at: 0, face: "bored" }, { at: 2, face: "smug" }, { at: 4.45, face: "excited" }, { at: 5.6, face: "smug" }, { at: 5.95, face: "bored" }, { at: 7.9, face: "smug" }, { at: 9.6, face: "bored" }],
+      him: [spreeHome(0), spreeHome(0.15), spreeHim(0.45, [-0.08, 0.44], -70), spreeHim(0.85, [-0.4, 0.53], -70), spreeHim(1.2, [-0.52, 0.55], -8), spreeHim(8.25, [-0.52, 0.55], 0), spreeHim(8.6, [-0.42, 0.53], 72), spreeHim(9.15, [-0.08, 0.43], 72), spreeHome(9.65)],
+      things: spreeThings(10.2, "hatsHung", Object.fromEntries(SPREE_HATS.map((hat, index) => [hat.name, spreeHatKeys(hat, index)]))),
+    },
+    // He poses for the mirror. The one in it does too, a little later, and stays a little longer.
+    lateReflection: {
+      clip: "lateReflection",
+      seconds: 10,
+      faces: [{ at: 0, face: "bored" }, { at: 1.3, face: "smug" }, { at: 3.5, face: "excited" }, { at: 4.8, face: "bored" }, { at: 8.8, face: "excited" }, { at: 9.2, face: "bored" }],
+      him: [spreeHome(0), spreeHome(0.15), spreeHim(0.85, [-0.3, 0.5], 46), spreeHim(6.95, [-0.3, 0.5], 46), spreeHim(7.7, [-0.3, 0.5], SPREE_STANDS.turned), spreeHim(9.4, [-0.3, 0.5], SPREE_STANDS.turned), spreeHome(9.9)],
+      things: {
+        ...spreeThings(10),
+        ...spreeReflection([
+          { at: 0.7, ...SPREE_POSE.still, gone: true },
+          { at: 0.95, ...SPREE_POSE.still },
+          { at: 1.75, ...SPREE_POSE.still },
+          { at: 1.93, ...SPREE_POSE.first },
+          { at: 2.9, ...SPREE_POSE.first },
+          { at: 3.08, ...SPREE_POSE.second },
+          { at: 3.95, ...SPREE_POSE.second },
+          { at: 4.1, ...SPREE_POSE.first },
+          { at: 4.3, ...SPREE_POSE.first },
+          { at: 4.45, ...SPREE_POSE.second },
+          { at: 4.65, ...SPREE_POSE.second },
+          { at: 4.8, ...SPREE_POSE.first },
+          { at: 5.3, ...SPREE_POSE.first },
+          { at: 5.5, ...SPREE_POSE.still },
+          { at: 5.8, ...SPREE_POSE.still },
+          { at: 6.15, ...SPREE_POSE.still, near: 1.16 },
+          { at: 7, ...SPREE_POSE.still, near: 1.16 },
+          { at: 7.35, ...SPREE_POSE.still },
+          { at: 7.64, ...SPREE_POSE.still },
+          { at: 7.65, ...SPREE_POSE.still, winks: true },
+          ...[7.85, 8.05, 8.25, 8.45, 8.65, 8.78].map((at, index) => ({ at, right: -74, left: index % 2 ? 62 : 84, winks: true })),
+          { at: 8.79, right: -74, left: 66 },
+          { at: 8.88, ...SPREE_POSE.still },
+          { at: 9.4, ...SPREE_POSE.still },
+          { at: 9.65, ...SPREE_POSE.still, gone: true },
+        ]),
+      },
+    },
+    // Somewhere in this coat there's a way out.
+    lostInCoat: {
+      clip: "lostInCoat",
+      seconds: 10.8,
+      faces: [{ at: 0, face: "bored" }, { at: 1, face: "excited" }, { at: 1.8, face: "guilty" }, { at: 8, face: "excited" }, { at: 8.45, face: "bored" }],
+      him: [
+        spreeHome(0),
+        spreeHome(0.1),
+        spreeHim(0.7, [-0.22, 0.4], -30),
+        spreeHim(1.1, [-0.22, 0.4], -30),
+        spreeHim(1.7, [0, 0.42], 0),
+        spreeHim(2.5, [0, 0.42], 0),
+        ...([[2.65, -24], [2.9, 24], [3.15, -24], [3.4, 0], [6.25, 0]] as const).map(([at, turned]) => spreeHim(at, [0, 0.42], turned)),
+        spreeHim(7.65, [0, 0.42], 360, "evenly"),
+        spreeHim(9.4, [0, 0.42], 360),
+        { ...spreeHome(10.4), turn: [0, 360 + SPREE_STANDS.turned, 0] },
+      ],
+      things: spreeThings(
+        10.8,
+        "coatHung",
+        spreeCoat([
+          spreeCoatHangs(0),
+          spreeCoatHangs(0.8),
+          { at: 1.1, to: [-0.42, 0.5, 0.95], size: [0.72, 0.72, 0.6], turned: 10, tips: -10, right: 40, left: 40 },
+          // Bunched up as it goes over his head, and then down to its full length.
+          { at: 1.4, to: [-0.04, 0.6, 0.5], size: [0.95, 0.68, 0.95], right: 70, left: 70, by: "up" },
+          { at: 1.48, to: [-0.02, 0.61, 0.46], size: [0.97, 0.68, 0.97], right: 75, left: 75 },
+          { at: 1.75, to: SPREE_WEARS, right: 100, left: 100, by: "down" },
+          { at: 1.84, to: SPREE_WEARS, size: [1.07, 0.93, 1.07], right: 60, left: 60 },
+          { at: 2, to: SPREE_WEARS, right: 5, left: 5 },
+          { at: 2.5, to: SPREE_WEARS },
+          ...([[2.65, -24, 5], [2.9, 24, -6], [3.15, -24, 6], [3.4, 0, 0]] as const).map(([at, turned, tips]) => ({ at, to: SPREE_WEARS, turned, tips, right: 12 + Math.abs(turned) * 1.6, left: 12 + Math.abs(turned) * 1.6 })),
+          // One sleeve, the other one: nobody there.
+          { at: 3.6, to: SPREE_WEARS, right: 150 },
+          { at: 3.8, to: SPREE_WEARS, right: 125 },
+          { at: 3.95, to: SPREE_WEARS, right: 150 },
+          { at: 4.15, to: SPREE_WEARS, right: 12, left: 150 },
+          { at: 4.3, to: SPREE_WEARS, left: 125 },
+          { at: 4.45, to: SPREE_WEARS, left: 150 },
+          { at: 4.7, to: SPREE_WEARS },
+          { at: 6.25, to: SPREE_WEARS },
+          ...Array.from({ length: 12 }, (_, step) => ({ at: 6.25 + ((step + 1) * 1.4) / 12, to: [SPREE_WEARS[0], step % 2 ? 0 : 0.035, SPREE_WEARS[2]] as Vec3, turned: (step + 1) * 30, right: 30, left: 30, by: "evenly" as const })),
+          { at: 7.9, to: SPREE_WEARS, turned: 360, size: [1.08, 0.94, 1.08] },
+          { at: 8.1, to: SPREE_WEARS, turned: 360, size: [1.1, 0.66, 1.06], right: 8, left: 8 },
+          { at: 8.2, to: SPREE_WEARS, turned: 360, size: [1.08, 0.7, 1.05], right: 14, left: 14 },
+          { at: 9.1, to: SPREE_WEARS, turned: 360, size: [1.08, 0.69, 1.05] },
+          { at: 9.35, to: [-0.5, 0.34, 0.5], turned: 375, size: [0.8, 0.66, 0.6], tips: 20, right: 40, left: 60 },
+          { ...spreeCoatHangs(9.6, 10, 392) },
+          { ...spreeCoatHangs(9.85, -6, 392) },
+          { ...spreeCoatHangs(10.1, 3, 392) },
+          { ...spreeCoatHangs(10.35, 0, 392) },
+        ]),
+      ),
+    },
+    // Sunglasses. Then he sees what they cost.
+    coolShades: {
+      clip: "coolShades",
+      seconds: 10.2,
+      faces: [{ at: 0, face: "bored" }, { at: 1.4, face: "smug" }, { at: 3.6, face: "bored" }, { at: 4.2, face: "excited" }, { at: 4.75, face: "guilty" }, { at: 8.9, face: "smug" }, { at: 9.7, face: "bored" }],
+      him: [spreeHome(0), spreeHome(0.05), spreeHim(0.7, [-0.07, 0.4], 45), spreeHim(1.05, [-0.07, 0.4], 45), spreeHim(1.4, [-0.05, 0.42], 4), spreeHim(6.3, [-0.05, 0.42], 4), spreeHim(7.8, [-0.07, 0.4], 45), spreeHim(8.5, [-0.07, 0.4], 45), spreeHim(8.9, [-0.06, 0.4], 10), spreeHim(9.1, [-0.06, 0.4], 10), spreeHome(9.75)],
+      things: {
+        ...spreeThings(10.2, "shadesHung", {
+          shades: [
+            spreeShadesHang(0),
+            spreeShadesHang(0.95),
+            { at: 1.08, on: "left", to: [-0.04, 0.03, 0.05], turn: [0, 30, 0] },
+            { at: 1.32, on: "left", to: [-0.12, 0.02, 0.04], turn: [0, 8, 0] },
+            spreeShadesOn(1.45),
+            spreeShadesOn(4.15),
+            // Down his nose, so he can see it with his own eyes.
+            { at: 4.35, on: "head", to: [0, 0.165, 0.3], turn: [-8, 0, 0], by: "down" },
+            { at: 5.7, on: "head", to: [0, 0.165, 0.3], turn: [-8, 0, 0] },
+            { at: 6, on: "head", to: [0, 0.2, 0.3] },
+            { at: 6.2, on: "head", to: [0, 0.2, 0.3] },
+            { at: 6.6, on: "left", to: [-0.13, 0.02, 0.05], turn: [0, 8, 0] },
+            { at: 7.8, on: "left", to: [-0.02, 0.03, 0.04], turn: [0, 20, 0] },
+            spreeShadesHang(8.15),
+            spreeShadesHang(8.4),
+            spreeShadesHang(8.6, 12),
+            spreeShadesHang(8.8, -8),
+            spreeShadesHang(9, 4),
+            spreeShadesHang(9.2),
+          ],
+          tag: [
+            spreeTagHangs(0),
+            spreeTagHangs(0.95),
+            { at: 1.1, on: "left", to: [-0.2, 0, 0.06], turn: [0, 0, 25] },
+            { at: 1.32, on: "left", to: [-0.3, 0, 0.06], turn: [0, 0, -20] },
+            ...([[1.45, 20], [1.65, -25], [1.85, 30], [2.1, -18], [2.35, 14], [2.5, -28], [2.7, 24], [2.95, -16], [3.2, 12], [3.45, -8], [3.75, 4]] as const).map(([at, tips]) => spreeTagAtEar(at, tips)),
+            { at: 3.95, on: "right", to: [0.02, 0.04, 0.04] },
+            { at: 4, on: "right", to: [0.02, 0.04, 0.04] },
+            { at: 4.01, on: "right", to: [0.02, 0.04, 0.04], size: NONE, by: "jump" },
+            { at: 5.64, on: "right", to: [0.02, 0.04, 0.04], size: NONE },
+            { at: 5.65, on: "right", to: [0.02, 0.04, 0.04], by: "jump" },
+            spreeTagAtEar(5.85),
+            spreeTagAtEar(6.2),
+            { at: 6.6, on: "left", to: [-0.3, 0, 0.06], turn: [0, 0, 8] },
+            { at: 7.8, on: "left", to: [-0.24, -0.02, 0.04], turn: [0, 0, -4] },
+            spreeTagHangs(8.15),
+            ...([[8.4, 0], [8.6, 16], [8.85, -12], [9.1, 6], [9.4, 0]] as const).map(([at, tips]) => spreeTagHangs(at, tips)),
+          ],
+        }),
+        longTag: [
+          { at: 4, on: "right", to: [0.02, 0.02, 0.05], size: [0.6, 0.15, 1] },
+          { at: 4.15, on: "right", to: [0.02, 0.02, 0.05], size: [1, 0.25, 1] },
+          { at: 4.4, on: "right", to: [0.02, 0.02, 0.05], by: "down" },
+          { at: 4.5, on: "right", to: [0.02, 0.02, 0.05], size: [1, 0.9, 1] },
+          { at: 4.62, on: "right", to: [0.02, 0.02, 0.05] },
+          { at: 5.35, on: "right", to: [0.02, 0.02, 0.05] },
+          { at: 5.6, on: "right", to: [0.02, 0.02, 0.05], size: [0.7, 0.14, 1] },
+          { at: 5.65, on: "right", to: [0.02, 0.02, 0.05], size: NONE },
+        ],
+      },
+    },
+  },
+};
+
+// --- The arcade: the cloud while he's out playing the machines -----------------
+const ARCADE_COLORS = {
+  floor: "#8E7CC3", dot: "#F6CF63", dotTwo: "#7FD0C7", pink: "#EF7F92", pinkDark: "#D9607A", inside: "#54468C", post: "#FFE9C9", sign: "#FFD35C",
+  teal: "#5DB7AE", tealDark: "#43958D", top: "#FFF0D2", hole: "#3B3350", metal: "#DDE4EC", red: "#E4483B", mint: "#8FE3C4", rose: "#FF9DBB", knob: "#63BEF7", blue: "#86B6F2",
+  bear: "#C68A54", duck: "#F8D25C", beak: "#F08A3C", frog: "#8CCB7A", bunny: "#FFF7EE", bunnyInner: "#F5A9B8", eye: "#2E2530", mole: "#8A6248", moleFace: "#E9C9A4", moleNose: "#F07F93",
+};
+/** Where the claw machine stands, and the one with the moles. He's between them, and turns round from one to the other. */
+const ARCADE_CLAW: Vec3 = [-0.86, 0, 0.04];
+const ARCADE_MOLES: Vec3 = [0.88, 0, 0.04];
+const ARCADE_HIM = { to: vec3(-0.07, 0, -0.2), claw: -58, moles: 60 };
+/** The claw machine's glass: from its toys up to its roof. */
+const ARCADE_GLASS = { from: 0.5, to: 1.27 };
+/** Its joystick stands on a shelf at its side, with a button behind it. */
+const ARCADE_STICK: Vec3 = [-0.38, 0.69, 0.14];
+
+/** These parts of a machine, where it stands. */
+const arcadeAt = ([x, , z]: Vec3, parts: readonly Part[]): Part[] => parts.map((part) => ({ ...part, at: [part.at[0] + x, part.at[1], part.at[2] + z] }));
+const arcadeEyes = (y: number, z: number, apart = 0.035, radius = 0.014): Part[] => [-1, 1].map((side): Part => ({ shape: "sphere", radius, at: [side * apart, y, z], color: ARCADE_COLORS.eye }));
+/** A toy of the claw machine, standing at `at`: a head on a belly, with these ears. */
+const arcadeToy = ([x, y, z]: Vec3, color: string, ears: readonly Part[]): Part[] => [
+  { shape: "sphere", radius: 0.1, at: [x, y + 0.08, z], color },
+  ...[{ shape: "sphere", radius: 0.095, at: [0, 0.22, 0.01], color } as const, ...arcadeEyes(0.235, 0.1), ...ears].map((part): Part => ({ ...part, at: [part.at[0] + x, part.at[1] + y, part.at[2] + z] })),
+];
+const arcadeRoundEars = (color: string): Part[] => [-1, 1].map((side): Part => ({ shape: "sphere", radius: 0.038, at: [side * 0.07, 0.3, 0], color }));
+/** The rabbit: the one toy that gets anywhere. Its ears are what the claw takes it by. */
+const ARCADE_BUNNY: readonly Part[] = [
+  ...arcadeToy([0, 0, 0], ARCADE_COLORS.bunny, [
+    ...[-1, 1].flatMap((side): Part[] => [
+      { shape: "capsule", radius: 0.032, length: 0.12, at: [side * 0.045, 0.37, -0.01], turn: [0, 0, side * -9], color: ARCADE_COLORS.bunny },
+      { shape: "capsule", radius: 0.016, length: 0.09, at: [side * 0.046, 0.37, 0.014], turn: [0, 0, side * -9], color: ARCADE_COLORS.bunnyInner },
+    ]),
+    { shape: "sphere", radius: 0.018, at: [0, 0.2, 0.105], color: ARCADE_COLORS.bunnyInner },
+  ]),
+  ...[-1, 1].flatMap((side): Part[] => [
+    { shape: "capsule", radius: 0.028, length: 0.06, at: [side * 0.095, 0.1, 0.04], turn: [-50, 0, side * 30], color: ARCADE_COLORS.bunny },
+    { shape: "sphere", radius: 0.042, at: [side * 0.06, 0.025, 0.08], color: ARCADE_COLORS.bunny },
+  ]),
+];
+/** Three fingers round a hub, on a cable that goes up into the roof. They close by the whole of it getting narrower. */
+const ARCADE_GRABBER: readonly Part[] = [
+  { shape: "capsule", radius: 0.014, length: 0.3, at: [0, 0.19, 0], color: ARCADE_COLORS.post },
+  { shape: "sphere", radius: 0.06, at: [0, 0, 0], color: ARCADE_COLORS.red },
+  ...[-90, 30, 150].flatMap((round): Part[] => {
+    const [x, z] = [Math.sin(degrees(round)), Math.cos(degrees(round))];
+    return [
+      { shape: "pipe", radius: 0.02, path: [[0, 0, 0], [x * 0.12, -0.02, z * 0.12], [x * 0.15, -0.11, z * 0.15], [x * 0.07, -0.19, z * 0.07]], at: [0, 0, 0], color: ARCADE_COLORS.metal },
+    ];
+  }),
+];
+const ARCADE_JOYSTICK: readonly Part[] = [
+  { shape: "capsule", radius: 0.016, length: 0.1, at: [0, 0.06, 0], color: ARCADE_COLORS.post },
+  { shape: "sphere", radius: 0.06, at: [0, 0.15, 0], color: ARCADE_COLORS.knob },
+];
+/** A soft hammer: its handle up from where it's held, its head across the top. */
+const ARCADE_HAMMER: readonly Part[] = [
+  { shape: "capsule", radius: 0.02, length: 0.3, at: [0, 0.12, 0], color: ARCADE_COLORS.sign },
+  { shape: "cylinder", radius: 0.085, height: 0.2, at: [0, 0.32, 0], turn: [0, 0, 90], color: ARCADE_COLORS.red },
+  ...[-1, 1].map((side): Part => ({ shape: "cylinder", radius: 0.095, height: 0.035, at: [side * 0.1, 0.32, 0], turn: [0, 0, 90], color: ARCADE_COLORS.sign })),
+];
+/** A mole, from the top of its hole up. */
+const ARCADE_MOLE: readonly Part[] = [
+  { shape: "capsule", radius: 0.09, length: 0.2, at: [0, 0.02, 0], color: ARCADE_COLORS.mole },
+  { shape: "sphere", radius: 0.058, stretch: [1.15, 0.8, 0.7], at: [0, 0.1, 0.065], color: ARCADE_COLORS.moleFace },
+  { shape: "sphere", radius: 0.027, at: [0, 0.125, 0.108], color: ARCADE_COLORS.moleNose },
+  ...arcadeEyes(0.165, 0.076, 0.034, 0.015),
+];
+/** Where the holes are, and the moles' names. */
+const ARCADE_HOLES: Readonly<Record<"moleOne" | "moleTwo" | "moleThree", Vec3>> = { moleOne: [0.68, 0.6, 0.14], moleTwo: [0.92, 0.6, -0.06], moleThree: [1.16, 0.6, 0.14] };
+type ArcadeMole = keyof typeof ARCADE_HOLES;
+/** A mole that comes up at each of these moments, for so long, and goes down again. It's not there for the rest. */
+const arcadeMole = (mole: ArcadeMole, ups: readonly (readonly [at: number, down: number, high?: number])[] = []): CloudKey[] => {
+  const [x, y, z] = ARCADE_HOLES[mole];
+  const low: CloudKey = { at: 0, on: "set", to: [x, y - 0.26, z], turn: [0, -18, 0], size: NONE };
+  return [
+    low,
+    ...ups.flatMap(([at, down, high = 0.02]): CloudKey[] => [
+      { ...low, at },
+      { ...low, at: at + 0.16, to: [x, y + high + 0.03, z], size: [0.93, 1.1, 0.93], by: "up" },
+      { ...low, at: at + 0.26, to: [x, y + high, z], size: [1, 1, 1] },
+      { ...low, at: down, to: [x, y + high, z], size: [1, 1, 1] },
+      { ...low, at: down + 0.1, by: "down" },
+    ]),
+  ];
+};
+
+const ARCADE_STARS: readonly Part[] = [0, 120, 240].flatMap((round): Part[] => {
+  const [x, z] = [Math.sin(degrees(round)) * 0.3, Math.cos(degrees(round)) * 0.3];
+  return ([[0, 0, 0], [0, 0, 60], [0, 0, 120], [90, 0, 0]] as const).map((turn): Part => ({ shape: "capsule", radius: 0.024, length: 0.09, at: [x, 0, z], turn, color: ARCADE_COLORS.sign }));
+});
+
+/** The cloud's own edge: puffs along the front of the floor, and up both sides, clear of the machines. */
+const ARCADE_RIM: readonly Part[] = (
+  [
+    [-0.35, -0.2, 1.4, 0.2], [-0.02, -0.2, 1.4, 0.23], [0.34, -0.2, 1.4, 0.2], [0.66, -0.2, 1.4, 0.24], [0.96, -0.16, 1.4, 0.24], [1.3, -0.06, 1.35, 0.3],
+    [-1.6, 0.35, -0.1, 0.33], [-1.58, 0.8, -0.2, 0.36], [1.62, 0.4, -0.1, 0.33], [1.6, 0.84, -0.2, 0.36],
+  ] as const
+).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" }));
+
+/** The claw in its machine: `x` along it from its middle, `up` from its toys (0) to its roof (1), and how far open. */
+const arcadeClaw = (at: number, x: number, up: number, open = 1, by?: CloudKey["by"]): CloudKey => ({ at, on: "set", to: [ARCADE_CLAW[0] + x, 0.9 + 0.27 * up, 0.08], size: [0.62 + 0.5 * open, 1, 0.62 + 0.5 * open], ...(by && { by }) });
+/** The joystick, leaned over to our right by this many degrees. */
+const arcadeStick = (at: number, over: number): CloudKey => ({ at, on: "set", to: ARCADE_STICK, turn: [0, 0, -over] });
+const ARCADE_BUNNY_AT: Vec3 = [ARCADE_CLAW[0] + 0.04, ARCADE_GLASS.from + 0.02, 0.12];
+/** On its head at the corner of the moles' machine, its handle up. */
+const ARCADE_HAMMER_AT: CloudKey = { at: 0, on: "set", to: [0.47, 1.01, 0.2], turn: [0, 0, -180] };
+const arcadeHim = (at: number, turned: number, to: Vec3 = ARCADE_HIM.to): CloudKey => ({ at, on: "set", to, turn: [0, turned, 0] });
+/** Where he dances: a little nearer to us, clear of both machines. */
+const ARCADE_DANCES: Vec3 = [0.04, 0, 0.2];
+/** What's there in every act, as it is when nothing happens to it. */
+const ARCADE_STILL: Readonly<Record<string, CloudKey[]>> = {
+  bunny: [{ at: 0, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] }],
+  hammer: [ARCADE_HAMMER_AT],
+  moleOne: arcadeMole("moleOne"),
+  moleTwo: arcadeMole("moleTwo"),
+  moleThree: arcadeMole("moleThree"),
+  rim: [{ at: 0, on: "set", to: [0, 0, 0] }],
+};
+
+/** Every light on both machines: the warm ones are one thing to draw, and the cool ones another. Each that glowed by itself would be one more. */
+const ARCADE_LIGHTS: readonly Part[] = (
+  [
+    [
+      "#8F5230",
+      // The claw machine's sign, two of the bulbs along its roof, and its button.
+      [
+        { shape: "capsule", radius: 0.1, length: 0.5, at: [0, 1.43, 0.05], turn: [0, 0, 90], color: ARCADE_COLORS.sign },
+        ...[-0.3, 0.1].map((x): Part => ({ shape: "sphere", radius: 0.038, at: [x, 1.32, 0.37], color: ARCADE_COLORS.sign })),
+        { shape: "cylinder", radius: 0.05, height: 0.05, at: [0.5, 0.7, -0.12], color: ARCADE_COLORS.red },
+      ],
+      // The rings on the moles' board, and two lights on its front.
+      [
+        { shape: "torus", radius: 0.2, tube: 0.024, at: [-0.02, 0.94, -0.25], color: ARCADE_COLORS.rose },
+        { shape: "torus", radius: 0.12, tube: 0.022, at: [-0.02, 0.94, -0.25], color: ARCADE_COLORS.sign },
+        { shape: "sphere", radius: 0.055, stretch: [1, 1, 0.4], at: [-0.26, 0.3, 0.315], color: ARCADE_COLORS.rose },
+        { shape: "sphere", radius: 0.055, stretch: [1, 1, 0.4], at: [0, 0.3, 0.315], color: ARCADE_COLORS.sign },
+      ],
+    ],
+    [
+      "#2C7F84",
+      [-0.1, 0.3].map((x): Part => ({ shape: "sphere", radius: 0.038, at: [x, 1.32, 0.37], color: ARCADE_COLORS.mint })),
+      [
+        { shape: "sphere", radius: 0.045, stretch: [1, 1, 0.5], at: [-0.02, 0.94, -0.25], color: ARCADE_COLORS.mint },
+        { shape: "sphere", radius: 0.055, stretch: [1, 1, 0.4], at: [0.26, 0.3, 0.315], color: ARCADE_COLORS.blue },
+      ],
+    ],
+  ] satisfies [glow: string, claw: Part[], moles: Part[]][]
+).map(([glow, claw, moles]): Part => ({ shape: "joined", at: [0, 0, 0], color: "#FFFFFF", glow, parts: [...arcadeAt(ARCADE_CLAW, claw), ...arcadeAt(ARCADE_MOLES, moles)] }));
+
+const ARCADE: CloudScene = {
+  stage: { size: 0.66, up: 0.745 },
+  turned: ARCADE_HIM.claw,
+  set: {
+    name: "arcade",
+    pivot: [0, 0, 0],
+    parts: [
+      { shape: "box", size: [2.7, 0.1, 1.8], round: 0.04, at: [0, -0.05, 0.5], color: ARCADE_COLORS.floor },
+      ...([[-0.15, 0.75], [0.3, 0.4], [0.2, 1.05], [-0.5, 1], [0.65, 0.8], [-0.9, 0.7], [1.05, 1.02], [-0.02, 0.2]] as const).map(([x, z], index): Part => ({ shape: "cylinder", radius: 0.05, height: 0.02, at: [x, 0, z], color: index % 2 ? ARCADE_COLORS.dot : ARCADE_COLORS.dotTwo })),
+      // The claw machine: what it stands on, with the flap a toy would come out of, its back, its posts and its roof.
+      ...arcadeAt(ARCADE_CLAW, [
+        { shape: "box", size: [0.86, 0.5, 0.7], round: 0.06, at: [0, 0.25, 0], color: ARCADE_COLORS.pink },
+        { shape: "box", size: [0.36, 0.25, 0.03], round: 0.014, corner: 0.05, at: [0.16, 0.25, 0.345], color: ARCADE_COLORS.post },
+        { shape: "box", size: [0.28, 0.17, 0.03], round: 0.014, corner: 0.04, at: [0.16, 0.25, 0.356], color: ARCADE_COLORS.hole },
+        { shape: "box", size: [0.82, 0.8, 0.04], round: 0.018, at: [0, 0.88, -0.32], color: ARCADE_COLORS.inside },
+        ...([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([x, z]): Part => ({ shape: "capsule", radius: 0.026, length: 0.76, at: [x * 0.395, 0.88, z * 0.315], color: ARCADE_COLORS.post })),
+        { shape: "box", size: [0.9, 0.13, 0.74], round: 0.05, at: [0, 1.32, 0], color: ARCADE_COLORS.pink },
+        // Its shelf.
+        { shape: "box", size: [0.24, 0.07, 0.5], round: 0.03, at: [0.49, 0.65, 0.04], color: ARCADE_COLORS.post },
+        { shape: "box", size: [0.12, 0.3, 0.36], round: 0.04, at: [0.44, 0.5, 0.04], color: ARCADE_COLORS.pinkDark },
+        // Its other toys.
+        ...arcadeToy([-0.27, 0.5, 0.17], ARCADE_COLORS.bear, arcadeRoundEars(ARCADE_COLORS.bear)),
+        ...arcadeToy([0.28, 0.48, 0.19], ARCADE_COLORS.duck, [{ shape: "sphere", radius: 0.035, stretch: [1.3, 0.6, 1], at: [0, 0.21, 0.11], color: ARCADE_COLORS.beak }]),
+        ...arcadeToy([-0.12, 0.56, -0.14], ARCADE_COLORS.frog, arcadeRoundEars(ARCADE_COLORS.frog)),
+        ...arcadeToy([0.2, 0.54, -0.14], ARCADE_COLORS.rose, arcadeRoundEars(ARCADE_COLORS.rose)),
+      ]),
+      // The moles' machine: a low chest with three holes in its top, and a board behind.
+      ...arcadeAt(ARCADE_MOLES, [
+        { shape: "box", size: [0.86, 0.54, 0.62], round: 0.07, at: [0, 0.27, 0], color: ARCADE_COLORS.teal },
+        { shape: "box", size: [0.92, 0.07, 0.68], round: 0.03, at: [0, 0.565, 0], color: ARCADE_COLORS.top },
+        { shape: "box", size: [0.76, 0.62, 0.07], round: 0.03, corner: 0.03, at: [-0.02, 0.86, -0.3], color: ARCADE_COLORS.tealDark },
+      ]),
+      ...Object.values(ARCADE_HOLES).flatMap(([x, y, z]): Part[] => [
+        { shape: "cylinder", radius: 0.105, height: 0.012, at: [x, y, z], color: ARCADE_COLORS.hole },
+        { shape: "torus", radius: 0.108, tube: 0.018, at: [x, y + 0.004, z], turn: [90, 0, 0], color: ARCADE_COLORS.pink },
+      ]),
+      ...ARCADE_LIGHTS,
+    ],
+  },
+  wears: [],
+  things: {
+    claw: ARCADE_GRABBER,
+    stick: ARCADE_JOYSTICK,
+    bunny: ARCADE_BUNNY,
+    hammer: ARCADE_HAMMER,
+    moleOne: ARCADE_MOLE,
+    moleTwo: ARCADE_MOLE,
+    moleThree: ARCADE_MOLE,
+    moleHammer: ARCADE_HAMMER,
+    stars: ARCADE_STARS,
+    cover: COVER,
+    rim: ARCADE_RIM,
+  },
+  ofCloud: ["cover", "rim"],
+  // At the claw machine: he leans whichever way the claw goes, all of him. Down it goes, and up again with nothing.
+  plain: {
+    clip: "playClaw",
+    seconds: 5.2,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 4.2, face: "bored" },
+      { at: 4.9, face: "excited" },
+    ],
+    him: [arcadeHim(0, ARCADE_HIM.claw)],
+    things: {
+      ...ARCADE_STILL,
+      claw: [arcadeClaw(0, 0, 1), arcadeClaw(0.15, 0, 1), arcadeClaw(0.9, -0.22, 1), arcadeClaw(1.2, -0.22, 1), arcadeClaw(2.1, 0.22, 1), arcadeClaw(2.4, 0.22, 1), arcadeClaw(2.9, 0.1, 1), arcadeClaw(3.05, 0.1, 1), arcadeClaw(3.5, 0.1, 0.15), arcadeClaw(3.7, 0.1, 0.15, 0), arcadeClaw(4.3, 0.1, 1, 0), arcadeClaw(4.6, 0.1, 1), arcadeClaw(5.2, 0, 1)],
+      stick: [arcadeStick(0, 0), arcadeStick(0.25, -26), arcadeStick(0.9, -26), arcadeStick(1.2, 0), arcadeStick(1.4, 26), arcadeStick(2.35, 26), arcadeStick(2.9, 0)],
+      // Somebody's waiting for him over there.
+      moleTwo: arcadeMole("moleTwo", [[2.5, 4]]),
+    },
+  },
+  gags: {
+    // The claw has the rabbit! He's dancing already, with his back to it.
+    dancesTooSoon: {
+      clip: "dancesTooSoon",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "excited" },
+        { at: 2.4, face: "smug" },
+        { at: 4.9, face: "excited" },
+        { at: 6.25, face: "bored" },
+      ],
+      him: [arcadeHim(0, ARCADE_HIM.claw), arcadeHim(1.95, ARCADE_HIM.claw), arcadeHim(2.35, 8, ARCADE_DANCES), arcadeHim(5.45, 8, ARCADE_DANCES), arcadeHim(5.85, ARCADE_HIM.claw)],
+      things: {
+        ...ARCADE_STILL,
+        claw: [arcadeClaw(0, 0, 1), arcadeClaw(0.15, 0.04, 1), arcadeClaw(0.55, 0.04, 0.1), arcadeClaw(0.8, 0.04, 0.1, 0), arcadeClaw(1.6, 0.04, 1, 0), arcadeClaw(2.6, 0.04, 1, 0), arcadeClaw(4.1, 0.2, 1, 0), arcadeClaw(4.2, 0.2, 1, 1.15), arcadeClaw(7, 0.2, 1), arcadeClaw(7.7, 0, 1)],
+        stick: [arcadeStick(0, 0), arcadeStick(8, 0)],
+        bunny: [
+          { at: 0, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] },
+          { at: 0.8, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] },
+          { at: 1.6, on: "set", to: [ARCADE_BUNNY_AT[0], ARCADE_BUNNY_AT[1] + 0.243, 0.1], turn: [0, 14, 0] },
+          { at: 2, on: "set", to: [ARCADE_BUNNY_AT[0], ARCADE_BUNNY_AT[1] + 0.243, 0.1], turn: [0, 14, 5] },
+          { at: 2.6, on: "set", to: [ARCADE_BUNNY_AT[0], ARCADE_BUNNY_AT[1] + 0.243, 0.1], turn: [0, 14, -6] },
+          { at: 4.1, on: "set", to: [ARCADE_BUNNY_AT[0] + 0.16, ARCADE_BUNNY_AT[1] + 0.243, 0.1], turn: [0, 14, 0] },
+          { at: 4.4, on: "set", to: [ARCADE_BUNNY_AT[0] + 0.1, ARCADE_BUNNY_AT[1], 0.14], turn: [0, 14, 30], size: [1.12, 0.85, 1.12], by: "down" },
+          { at: 4.6, on: "set", to: [ARCADE_BUNNY_AT[0] + 0.06, ARCADE_BUNNY_AT[1] + 0.06, 0.14], turn: [0, 14, 10] },
+          { at: 4.8, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0], by: "down" },
+        ],
+      },
+    },
+    // Left! Right! Further! He leans so far that the joystick comes off. Nobody saw that.
+    stickComesOff: {
+      clip: "stickComesOff",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "excited" },
+        { at: 2.25, face: "guilty" },
+        { at: 5.7, face: "smug" },
+        { at: 6.2, face: "guilty" },
+        { at: 7.2, face: "excited" },
+      ],
+      // He turns to us a little with what he has there.
+      him: [arcadeHim(0, ARCADE_HIM.claw), arcadeHim(2.3, ARCADE_HIM.claw), arcadeHim(2.8, -18), arcadeHim(4.85, -18), arcadeHim(5.2, ARCADE_HIM.claw)],
+      things: {
+        ...ARCADE_STILL,
+        claw: [arcadeClaw(0, 0, 1), arcadeClaw(0.7, -0.22, 1), arcadeClaw(0.9, -0.22, 1), arcadeClaw(2, 0.24, 1), arcadeClaw(7.1, 0.24, 1), arcadeClaw(7.8, 0, 1)],
+        stick: [
+          arcadeStick(0, 0), arcadeStick(0.2, -26), arcadeStick(0.8, -26), arcadeStick(1.1, 26), arcadeStick(2.1, 38),
+          { at: 2.12, on: "left", to: [0.02, -0.13, 0.03], turn: [0, 0, -38] },
+          { at: 2.6, on: "left", to: [0.02, -0.13, 0.03], turn: [0, 0, 10] },
+          { at: 3.3, on: "left", to: [0.02, -0.13, 0.03], turn: [0, 0, 0] },
+          { at: 5.2, on: "left", to: [0.02, -0.13, 0.03], turn: [0, 0, 0] },
+          arcadeStick(5.45, 0), arcadeStick(6.05, 0), arcadeStick(6.35, 74), arcadeStick(6.43, 66), arcadeStick(6.5, 74), arcadeStick(6.85, 74), arcadeStick(7.1, 0),
+        ],
+      },
+    },
+    // One mole, two moles... where have they gone? One of them has a hammer of its own.
+    moleHitsBack: {
+      clip: "moleHitsBack",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "excited" },
+        { at: 3, face: "bored" },
+        { at: 4.36, face: "asleep" },
+        { at: 5.5, face: "oneEye" },
+        { at: 6.5, face: "bored" },
+        { at: 7.4, face: "excited" },
+      ],
+      him: [arcadeHim(0, ARCADE_HIM.claw), arcadeHim(0.2, ARCADE_HIM.claw), arcadeHim(0.7, ARCADE_HIM.moles), arcadeHim(6.9, ARCADE_HIM.moles), arcadeHim(7.45, ARCADE_HIM.claw)],
+      things: {
+        ...ARCADE_STILL,
+        claw: [arcadeClaw(0, 0, 1)],
+        stick: [arcadeStick(0, 0)],
+        hammer: [
+          ARCADE_HAMMER_AT,
+          { ...ARCADE_HAMMER_AT, at: 0.85 },
+          { at: 0.98, on: "right", to: [0, 0, 0], turn: [0, 0, -95] },
+          { at: 1.15, on: "right", to: [0, 0, 0], turn: [0, 0, -40] },
+          { at: 1.4, on: "right", to: [0, 0, 0], turn: [0, 0, 35] },
+          { at: 1.55, on: "right", to: [0, 0, 0], turn: [10, 0, -84], by: "down" },
+          { at: 1.7, on: "right", to: [0, 0, 0], turn: [10, 0, -80] },
+          { at: 2, on: "right", to: [0, 0, 0], turn: [0, 0, 30] },
+          { at: 2.2, on: "right", to: [0, 0, 0], turn: [0, 0, 35] },
+          { at: 2.35, on: "right", to: [0, 0, 0], turn: [0, 0, -84], by: "down" },
+          { at: 2.5, on: "right", to: [0, 0, 0], turn: [0, 0, -80] },
+          { at: 3, on: "right", to: [0, 0, 0], turn: [0, 0, 30] },
+          { at: 4.35, on: "right", to: [0, 0, 0], turn: [0, 0, 30] },
+          { at: 4.85, on: "right", to: [0, 0, 0], turn: [0, 0, 165] },
+          { at: 6.2, on: "right", to: [0, 0, 0], turn: [0, 0, 165] },
+          { ...ARCADE_HAMMER_AT, at: 6.6, turn: [0, 0, 180] },
+        ],
+        moleOne: [...arcadeMole("moleOne", [[1.15, 1.54]])],
+        moleTwo: [...arcadeMole("moleTwo", [[1.95, 2.34], [3.35, 4.75, 0.12]])],
+        moleThree: [...arcadeMole("moleThree", [[4.5, 5.6]])],
+        moleHammer: [
+          { at: 3.35, on: "set", to: [0.84, 0.45, 0.04], turn: [0, 0, 0], size: NONE },
+          { at: 3.6, on: "set", to: [0.84, 0.78, 0.04], turn: [0, 0, -20], size: [0.9, 0.9, 0.9] },
+          { at: 4.05, on: "set", to: [0.84, 0.8, 0.04], turn: [0, 0, -38], size: [0.9, 0.9, 0.9] },
+          { at: 4.22, on: "set", to: [0.84, 0.8, 0.04], turn: [0, 0, -42], size: [0.9, 0.9, 0.9] },
+          { at: 4.36, on: "set", to: [0.76, 0.9, 0.04], turn: [0, 0, 58], size: [0.9, 0.9, 0.9], by: "down" },
+          { at: 4.6, on: "set", to: [0.78, 0.86, 0.04], turn: [0, 0, 40], size: [0.9, 0.9, 0.9] },
+          { at: 4.75, on: "set", to: [0.8, 0.78, 0.04], turn: [0, 0, 0], size: [0.9, 0.9, 0.9] },
+          { at: 4.87, on: "set", to: [0.86, 0.42, -0.02], turn: [0, 0, 0], size: NONE },
+        ],
+        stars: [
+          { at: 4.36, on: "head", to: [0, 0.5, 0], size: NONE },
+          { at: 4.5, on: "head", to: [0, 0.56, 0], turn: [0, 40, 0] },
+          ...[1, 2, 3, 4, 5].map((step): CloudKey => ({ at: 4.5 + step * 0.35, on: "head", to: [0, 0.56, 0], turn: [0, 40 + step * 110, 0], by: "evenly" })),
+          { at: 6.5, on: "head", to: [0, 0.56, 0], turn: [0, 680, 0], size: NONE },
+        ],
+      },
+    },
+    // The rabbit at the joystick, and him in with the toys. It very nearly wins him.
+    swapsPlaces: {
+      clip: "swapsPlaces",
+      seconds: 8,
+      faces: [
+        { at: 0, face: "excited" },
+        { at: 0.5, face: "bored" },
+        { at: 1.1, face: "guilty" },
+        { at: 1.7, face: "excited" },
+        { at: 3.6, face: "guilty" },
+        { at: 4.5, face: "excited" },
+        { at: 5.5, face: "bored" },
+        { at: 7.4, face: "excited" },
+      ],
+      him: [arcadeHim(0, ARCADE_HIM.claw), arcadeHim(1.79, ARCADE_HIM.claw), { ...arcadeHim(1.8, 6, [ARCADE_CLAW[0], -0.46, 0]), by: "jump" }, arcadeHim(4.3, 6, [ARCADE_CLAW[0], -0.46, 0]), arcadeHim(5, 6, [ARCADE_CLAW[0], -0.35, 0]), arcadeHim(5.3, 6, [ARCADE_CLAW[0], -0.35, 0]), { ...arcadeHim(5.45, 6, [ARCADE_CLAW[0], -0.47, 0]), by: "down" }, arcadeHim(5.6, 6, [ARCADE_CLAW[0], -0.44, 0]), arcadeHim(5.75, 6, [ARCADE_CLAW[0], -0.46, 0]), arcadeHim(6.79, 6, [ARCADE_CLAW[0], -0.46, 0]), { ...arcadeHim(6.8, ARCADE_HIM.claw), by: "jump" }],
+      things: {
+        ...ARCADE_STILL,
+        cover: [...cover(1.4), ...cover(6.4)].map((key): CloudKey => ({ ...key, to: [-0.32, 0.8, 1.7] })),
+        claw: [arcadeClaw(0, 0, 1), arcadeClaw(1.79, 0, 1), arcadeClaw(1.8, 0.2, 1.1, 1.6, "jump"), arcadeClaw(2.6, 0.2, 1.1, 1.6), arcadeClaw(3.1, -0.16, 1.1, 1.6), arcadeClaw(3.5, 0, 1.1, 1.6), arcadeClaw(3.7, 0, 1.1, 1.6), arcadeClaw(4.1, 0, 0.75, 1.6), arcadeClaw(4.3, 0, 0.75, 1), arcadeClaw(5, 0, 1.15, 1), arcadeClaw(5.3, 0, 1.15, 1.6), arcadeClaw(6.79, 0, 1.1, 1.6), arcadeClaw(6.8, 0, 1, 1, "jump")],
+        stick: [arcadeStick(0, 0), arcadeStick(2.4, 0), arcadeStick(2.65, -26), arcadeStick(3, -26), arcadeStick(3.2, 24), arcadeStick(3.5, 0)],
+        bunny: [
+          { at: 0, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] },
+          { at: 1.79, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0] },
+          ...([[1.8, 0], [2.4, 0], [2.65, 14], [3, 14], [3.2, -14], [3.5, 0], [4.3, 0], [4.5, -5], [4.7, 5], [4.9, -5], [5.1, 5], [5.3, 0], [5.5, 0]] as const).map(([at, over], index): CloudKey => ({ at, on: "set", to: [-0.2, 0.63, 0.1], turn: [0, -38, over], size: [1.75, 1.75, 1.75], ...(index === 0 && { by: "jump" as const }) })),
+          { at: 5.8, on: "set", to: [-0.2, 0.63, 0.1], turn: [0, 20, 0], size: [1.75, 1.75, 1.75] },
+          { at: 6.79, on: "set", to: [-0.2, 0.63, 0.1], turn: [0, 20, 0], size: [1.75, 1.75, 1.75] },
+          { at: 6.8, on: "set", to: ARCADE_BUNNY_AT, turn: [0, 14, 0], by: "jump" },
+        ],
+      },
+    },
+  },
+};
+
+// --- The beach: the cloud while he's out at it ------------------------------------
+// The home stands on a beach of its own, so this one is plainly another, small place: a
+// round island with his towel and his parasol. It has the same sand and sea colours, only
+// written a little lighter and bluer, as the light in the cloud is warm.
+const BEACH_TRIP_COLORS = {
+  sand: "#F3DDC2", foam: BEACH_DAY.foam, sea: "#9FDCEB", seaBack: "#B4E4EE", seaFar: "#C9EBF0",
+  red: "#E0603A", cream: "#FFF3DF", pole: "#FFF8EC", knob: "#F2C14E", towel: "#B9A7DB", towelStripe: "#FFF3DF", frame: "#F6CF63", lens: "#37313F", shine: "#FFFFFF",
+};
+/** Where he lies, and which way his feet go: to the right, turned a little to us. */
+const BEACH_TRIP_HIM = { to: vec3(-0.08, 0, 0.1), turned: 62 };
+/** A place measured from him as he lies there: where that is on the island. */
+const beachTripFromHim = ([x, y, z]: Vec3): Vec3 => {
+  const [placeX, , placeZ] = fromHim(BEACH_TRIP_HIM.to, [x, z], BEACH_TRIP_HIM.turned);
+  return [placeX, y, placeZ];
+};
+const BEACH_TRIP_LIES: CloudKey = { at: 0, on: "set", to: BEACH_TRIP_HIM.to, turn: [0, BEACH_TRIP_HIM.turned, 0] };
+
+/** Where his parasol stands, how tall its pole is, and how its top tips, in degrees. */
+const BEACH_TRIP_PARASOL = { at: vec3(-0.74, 0, -0.22), tall: 1.42, tips: vec3(10, 0, -9), wide: 0.62, petals: 8 };
+const BEACH_TRIP_TOP: readonly Part[] = [
+  ...Array.from({ length: BEACH_TRIP_PARASOL.petals }, (_, index): Part => {
+    const angle = (index * 360) / BEACH_TRIP_PARASOL.petals;
+    const out = BEACH_TRIP_PARASOL.wide / 2;
+    return { shape: "cushion", size: [BEACH_TRIP_PARASOL.wide, 0.13, index % 2 ? 0.5 : 0.34], corner: 0.8, puff: 0.8, at: [out * Math.cos(degrees(angle)), index % 2 ? -0.112 : -0.09, -out * Math.sin(degrees(angle))], turn: [0, angle, -22], color: index % 2 ? BEACH_TRIP_COLORS.cream : BEACH_TRIP_COLORS.red };
+  }),
+  { shape: "sphere", radius: 0.2, stretch: [1, 0.28, 1], at: [0, 0.012, 0], color: BEACH_TRIP_COLORS.red },
+  { shape: "sphere", radius: 0.055, at: [0, 0.075, 0], color: BEACH_TRIP_COLORS.knob },
+];
+/** The top on its pole, tipped `further` to our left than it is as he lies there. */
+const beachTripTop = (at: number, further = 0): CloudKey => {
+  const { at: foot, tall, tips } = BEACH_TRIP_PARASOL;
+  return { at, on: "set", to: [foot[0], tall, foot[2]], turn: [tips[0], tips[1], tips[2] + further] };
+};
+/** A row of waves, as wide as the island: its round tops, `apart` from one to the next, with a line of foam along them. `tall` is how far it reaches down. */
+const beachTripWaves = (count: number, apart: number, tall: number, color: string): readonly Part[] => [
+  { shape: "box", size: [count * apart, tall, 0.03], round: 0.012, at: [0, -tall / 2, 0], color },
+  ...Array.from({ length: count }, (_, index): Part[] => {
+    const x = (index - (count - 1) / 2) * apart;
+    return [
+      { shape: "sphere", radius: apart * 0.52, stretch: [1, 0.36, 0.08], at: [x, 0, 0], color },
+      { shape: "sphere", radius: apart * 0.52, stretch: [1, 0.36, 0.06], at: [x, 0.02, -0.006], color: BEACH_TRIP_COLORS.foam },
+    ];
+  }).flat(),
+];
+/** The waves go from side to side behind the island, each row its own way, once there and back in `seconds`. */
+const beachTripSwell = (seconds: number, times: number, at: Vec3, far: number): readonly CloudKey[] =>
+  Array.from({ length: times * 4 + 1 }, (_, quarter): CloudKey => {
+    const swing = Math.round(Math.sin((quarter * Math.PI) / 2));
+    const high = quarter % 2;
+    return { at: (quarter * seconds) / (times * 4), on: "set", to: [at[0] + swing * far, at[1] + high * 0.025, at[2]] };
+  });
+/** What's the same all through an act, however long: the waves, and the top of his parasol. Each act takes a whole number of swells. */
+const beachTripSea = (seconds: number): Readonly<Record<string, readonly CloudKey[]>> => {
+  const times = Math.round(seconds / 4);
+  return { beachTripNearWaves: beachTripSwell(seconds, times, [0, 0.1, -0.76], 0.06), beachTripFarWaves: beachTripSwell(seconds, times, [0.1, 0.24, -0.79], -0.05), beachTripParasolTop: [beachTripTop(0)] };
+};
+/** His sunglasses, measured from his neck: on his nose, and pushed up into his fur. */
+const BEACH_TRIP_GLASSES: readonly Part[] = [
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "sphere", radius: 0.083, stretch: [1, 0.86, 0.28], at: [side * 0.09, 0, 0], color: BEACH_TRIP_COLORS.frame },
+    { shape: "sphere", radius: 0.066, stretch: [1, 0.84, 0.34], at: [side * 0.09, -0.002, 0.008], color: BEACH_TRIP_COLORS.lens },
+    { shape: "sphere", radius: 0.016, stretch: [1.2, 0.8, 0.5], at: [side * 0.09 - 0.022, 0.022, 0.026], color: BEACH_TRIP_COLORS.shine },
+    { shape: "pipe", radius: 0.014, path: [[side * 0.16, 0.01, -0.005], [side * 0.235, 0.015, -0.1], [side * 0.25, 0.015, -0.24]], at: [0, 0, 0], color: BEACH_TRIP_COLORS.frame },
+  ]),
+  { shape: "capsule", radius: 0.014, length: 0.04, at: [0, 0.012, 0.004], turn: [0, 0, 90], color: BEACH_TRIP_COLORS.frame },
+];
+const BEACH_TRIP_GLASSES_ON = { on: "head", to: vec3(0, 0.242, 0.272) } as const;
+const BEACH_TRIP_GLASSES_UP = { on: "head", to: vec3(0, 0.4, 0.21), turn: vec3(-42, 0, 0) } as const;
+/** They're up in his fur between `from` and `until`, so his eyes show. */
+const beachTripGlasses = (from: number, until: number): readonly CloudKey[] => [
+  { at: 0, ...BEACH_TRIP_GLASSES_ON },
+  { at: from, ...BEACH_TRIP_GLASSES_ON },
+  { at: from + 0.18, ...BEACH_TRIP_GLASSES_UP, by: "up" },
+  { at: until, ...BEACH_TRIP_GLASSES_UP },
+  { at: until + 0.16, ...BEACH_TRIP_GLASSES_ON, by: "down" },
+];
+const BEACH_TRIP_GULL_COLORS = { white: "#FFFFFF", wing: "#9FB0C6", beak: "#F0A03C", eye: "#2A1E18" };
+/** A gull, measured from between its feet, looking to the left: its body, its wings as it flies, and its head, which goes about by itself. */
+const BEACH_TRIP_GULL: readonly Part[] = [
+  { shape: "sphere", radius: 0.125, stretch: [1.35, 0.95, 0.95], at: [0.02, 0.19, 0], color: BEACH_TRIP_GULL_COLORS.white },
+  { shape: "sphere", radius: 0.075, stretch: [1, 1.3, 0.9], at: [-0.1, 0.26, 0], color: BEACH_TRIP_GULL_COLORS.white },
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "cushion", size: [0.28, 0.05, 0.15], corner: 1, puff: 0.9, at: [0.07, 0.21, side * 0.1], turn: [side * 78, 0, -8], color: BEACH_TRIP_GULL_COLORS.wing },
+    { shape: "capsule", radius: 0.012, length: 0.07, at: [0.01, 0.05, side * 0.045], color: BEACH_TRIP_GULL_COLORS.beak },
+    { shape: "box", size: [0.085, 0.02, 0.06], round: 0.009, at: [-0.015, 0.01, side * 0.045], color: BEACH_TRIP_GULL_COLORS.beak },
+  ]),
+];
+const BEACH_TRIP_GULL_WINGS: readonly Part[] = [1, -1].map((side): Part => ({ shape: "cushion", size: [0.2, 0.04, 0.4], corner: 1, puff: 0.8, at: [0, 0.14, side * 0.16], turn: [side * -42, 0, 0], color: BEACH_TRIP_GULL_COLORS.wing }));
+const BEACH_TRIP_GULL_HEAD: readonly Part[] = [
+  { shape: "sphere", radius: 0.085, at: [0, 0.05, 0], color: BEACH_TRIP_GULL_COLORS.white },
+  { shape: "capsule", radius: 0.024, length: 0.075, at: [-0.115, 0.035, 0], turn: [0, 0, 90], color: BEACH_TRIP_GULL_COLORS.beak },
+  ...[1, -1].map((side): Part => ({ shape: "sphere", radius: 0.019, at: [-0.042, 0.072, side * 0.066], color: BEACH_TRIP_GULL_COLORS.eye })),
+];
+/** One moment of the gull's: where its feet are, how far its head tips (up is less than 0), which way it looks (0: to the left, 180: to the right), and how far its wings are up (left out: folded). */
+interface BeachTripGullMoment {
+  readonly at: number;
+  readonly to: Vec3;
+  readonly tips?: number;
+  readonly turned?: number;
+  readonly wings?: number;
+  /** It isn't there any more. */
+  readonly gone?: true;
+}
+/** How big it is, next to its parts above. */
+const BEACH_TRIP_GULL_SIZE = 0.84;
+/** The gull's way, for each of its three pieces. */
+function beachTripGull(way: readonly BeachTripGullMoment[]): Readonly<Record<string, readonly CloudKey[]>> {
+  const piece = (off: Vec3, more: (moment: BeachTripGullMoment) => { readonly tip?: number; readonly up?: number; readonly size?: Vec3 }): readonly CloudKey[] =>
+    way.map((moment) => {
+      const { at, to, turned = 0 } = moment;
+      const { tip = 0, up = 0, size = [1, 1, 1] as Vec3 } = more(moment);
+      const big = moment.gone ? 0 : BEACH_TRIP_GULL_SIZE;
+      const round = Math.cos(degrees(turned));
+      return { at, on: "set", to: [to[0] + off[0] * big * round, to[1] + (off[1] + up) * big, to[2] - off[0] * big * Math.sin(degrees(turned))], turn: [0, turned, tip * round], size: [size[0] * big, size[1] * big, size[2] * big] };
+    });
+  return {
+    beachTripGull: piece([0, 0, 0], () => ({})),
+    // Its neck gets longer as it looks up.
+    beachTripGullHead: piece([-0.14, 0.33, 0], ({ tips = 0 }) => ({ tip: tips, up: Math.max(0, -tips) * 0.0016 })),
+    beachTripGullWings: piece([0.03, 0.22, 0], ({ wings }) => ({ size: wings === undefined ? NONE : [1, wings, 1] })),
+  };
+}
+/** On his foot, as he holds it out, and lower as the gull's weight comes down on it. */
+const BEACH_TRIP_PERCH = beachTripFromHim([0, 0.41, 0.4]);
+const beachTripPerched = (at: number, tips: number, lower = 0, ahead = 0): BeachTripGullMoment => ({ at, to: [BEACH_TRIP_PERCH[0] - ahead, BEACH_TRIP_PERCH[1] - lower, BEACH_TRIP_PERCH[2]], tips });
+/** The gull's way out, from his foot: up over the low end of the cloud on our right, and down behind it. It comes the same way. These are what the curve bends towards. */
+const BEACH_TRIP_WAY_OUT: readonly Vec3[] = [BEACH_TRIP_PERCH, [0.75, 1.3, 0.5], [1.65, 1.5, -1], [1.12, 0.15, -1.1]];
+const BEACH_TRIP_GONE = BEACH_TRIP_WAY_OUT[3]!;
+/** Where it is on that way: 0 on his foot, 1 behind the cloud. */
+const beachTripOnWay = (share: number): Vec3 => {
+  const weights = [(1 - share) ** 3, 3 * share * (1 - share) ** 2, 3 * share ** 2 * (1 - share), share ** 3];
+  const along = (axis: 0 | 1 | 2) => BEACH_TRIP_WAY_OUT.reduce((sum, place, index) => sum + place[axis] * weights[index]!, 0);
+  return [along(0), along(1), along(2)];
+};
+/** It flies all that way, flapping: in to him, or out. */
+const beachTripFlight = (from: number, until: number, way: "in" | "out", tips = 0): readonly BeachTripGullMoment[] => {
+  const flaps = Math.round((until - from) / 0.1);
+  return Array.from({ length: flaps + 1 }, (_, flap): BeachTripGullMoment => {
+    const share = flap / flaps;
+    return { at: from + (until - from) * share, to: beachTripOnWay(way === "out" ? share : (1 - share) ** 1.5), turned: way === "out" ? 180 : 0, tips, wings: flap % 2 ? 0.15 : 1.1 };
+  });
+};
+const BEACH_TRIP_ICE: readonly Part[] = [
+  { shape: "sphere", radius: 0.052, stretch: [1, 2.1, 1], at: [0, 0.03, 0], color: "#E0A860" },
+  { shape: "cylinder", radius: 0.062, height: 0.04, at: [0, 0.1, 0], color: "#CF9450" },
+  { shape: "sphere", radius: 0.09, at: [0, 0.175, 0], color: "#F4A6B0" },
+  { shape: "sphere", radius: 0.075, at: [0, 0.285, 0], color: "#FFF3DF" },
+  { shape: "sphere", radius: 0.028, at: [0, 0.37, 0], color: "#D9564A" },
+];
+const BEACH_TRIP_ICE_HELD = { on: "left", to: vec3(0, 0.02, 0.02) } as const;
+
+/** The sand over him, with a flag on it. */
+const BEACH_TRIP_BURIED: Vec3 = [0.02, 0, 0.42];
+const BEACH_TRIP_DUNE: readonly Part[] = [
+  { shape: "sphere", radius: 0.46, stretch: [1, 0.86, 0.78], at: [0, 0, 0], color: BEACH_TRIP_COLORS.sand },
+  { shape: "sphere", radius: 0.36, stretch: [1, 0.84, 1.15], at: [-0.22, 0, 0], color: BEACH_TRIP_COLORS.sand },
+  { shape: "capsule", radius: 0.012, length: 0.3, at: [0.06, 0.5, 0], color: BEACH_TRIP_COLORS.pole },
+  { shape: "slice", radius: 0.2, height: 0.022, angle: 50, round: 0.01, at: [0.24, 0.58, 0], turn: [90, 0, 180], color: BEACH_TRIP_COLORS.red },
+];
+/** The sand as it flies: a ball of it all round, made bigger. */
+const BEACH_TRIP_CLODS: readonly Part[] = Array.from({ length: 34 }, (_, index): Part => {
+  const angle = degrees(index * 137.5);
+  const up = (index + 0.5) / 34;
+  const out = Math.sqrt(1 - up * up);
+  return { shape: "sphere", radius: 0.026 + ((index * 7) % 5) * 0.011, at: [0.5 * out * Math.cos(angle), 0.5 * up, 0.4 * out * Math.sin(angle)], color: index % 3 ? BEACH_TRIP_COLORS.sand : "#E2C49F" };
+});
+const BEACH_TRIP_SAND_ON_HEAD: readonly Part[] = [
+  { shape: "sphere", radius: 0.17, stretch: [1.15, 0.6, 1], at: [0, 0.5, 0], color: BEACH_TRIP_COLORS.sand },
+  { shape: "sphere", radius: 0.1, stretch: [1, 0.8, 1], at: [0.03, 0.58, 0], color: BEACH_TRIP_COLORS.sand },
+];
+const BEACH_TRIP_FEATHER: readonly Part[] = [
+  { shape: "sphere", radius: 0.14, stretch: [1, 0.25, 0.12], at: [0, 0, 0], color: "#8FA3C4" },
+  { shape: "capsule", radius: 0.01, length: 0.31, at: [0.02, 0, 0.012], turn: [0, 0, 90], color: BEACH_TRIP_GULL_COLORS.white },
+];
+const BEACH_TRIP_ON_NOSE = { on: "head", to: vec3(0, 0.185, 0.335), turn: vec3(0, 0, -14) } as const;
+/** The feather rocks from side to side on its way down to his nose: each place it swings out to, measured from there. */
+const beachTripRocks = (from: number, until: number, swings: readonly (readonly [side: number, up: number])[]): readonly CloudKey[] => [
+  ...swings.map(([side, up], index): CloudKey => ({ at: from + ((until - from) * index) / swings.length, on: "head", to: [BEACH_TRIP_ON_NOSE.to[0] + side, BEACH_TRIP_ON_NOSE.to[1] + up, BEACH_TRIP_ON_NOSE.to[2]], turn: [0, 0, Math.sign(side) * 24] })),
+  { at: until, ...BEACH_TRIP_ON_NOSE },
+];
+
+/** A wave, no higher than his foot, coming from the right. */
+const BEACH_TRIP_WAVE: readonly Part[] = [
+  { shape: "sphere", radius: 0.3, stretch: [1, 0.55, 0.75], at: [0.16, 0, 0], color: BEACH_TRIP_COLORS.sea },
+  { shape: "sphere", radius: 0.15, stretch: [1, 1.1, 1.3], at: [0, 0.08, 0], color: BEACH_TRIP_COLORS.sea },
+  // Its curling edge, all along it, and the foam it pushes ahead.
+  ...[-0.13, -0.045, 0.045, 0.13].flatMap((z): Part[] => [
+    { shape: "pipe", radius: 0.045, path: [[0.08, 0.24, z], [-0.04, 0.265, z], [-0.13, 0.22, z], [-0.165, 0.14, z]], at: [0, 0, 0], color: BEACH_TRIP_COLORS.foam },
+    { shape: "sphere", radius: 0.07, stretch: [1.3, 0.6, 1], at: [-0.15 - Math.abs(z) * 0.3, 0.01, z], color: BEACH_TRIP_COLORS.foam },
+  ]),
+];
+const beachTripWave = (at: number, x: number, size: Vec3 = [1, 1, 1]): CloudKey => ({ at, on: "set", to: [x, 0, 0.3], size });
+/** Where he is as he holds on to the pole, facing it: so far from it, `up` off the sand. */
+const BEACH_TRIP_HOLDS = { from: 0.28, turned: -75 };
+const beachTripOnPole = (at: number, up: number, by?: CloudKey["by"], turn = 0): CloudKey => {
+  const [x, , z] = fromHim(BEACH_TRIP_PARASOL.at, [0, -BEACH_TRIP_HOLDS.from], BEACH_TRIP_HOLDS.turned);
+  return { at, on: "set", to: [x, up, z], turn: [0, BEACH_TRIP_HOLDS.turned + turn, 0], ...(by ? { by } : {}) };
+};
+
+/** His duck, measured from where he blows into it: the rest of it is in front of him. */
+const BEACH_TRIP_DUCK: readonly Part[] = [
+  { shape: "capsule", radius: 0.022, length: 0.05, at: [0, 0, 0.03], turn: [90, 0, 0], color: BEACH_TRIP_COLORS.red },
+  { shape: "sphere", radius: 0.23, stretch: [0.9, 0.72, 1.1], at: [0, 0.02, 0.28], color: "#F9D24F" },
+  { shape: "sphere", radius: 0.145, at: [0, 0.25, 0.42], color: "#F9D24F" },
+  { shape: "sphere", radius: 0.06, stretch: [1.1, 0.55, 1.2], at: [0, 0.23, 0.57], color: "#EE8B3A" },
+  ...[1, -1].flatMap((side): Part[] => [
+    { shape: "sphere", radius: 0.024, at: [side * 0.085, 0.29, 0.525], color: BEACH_TRIP_GULL_COLORS.eye },
+    { shape: "sphere", radius: 0.12, stretch: [0.35, 0.6, 1], at: [side * 0.2, 0.05, 0.24], color: "#F2BC33" },
+  ]),
+];
+const beachTripDuck = (at: number, full: number, flat = full): CloudKey => ({ at, on: "head", to: [0, 0.11, 0.25], size: [full, flat, full] });
+const beachTripFloats = (at: number, [x, y, z]: Vec3, turned: number, rolls = 0, by?: CloudKey["by"]): CloudKey => ({ at, on: "set", to: [x, y, z], turn: [0, turned, rolls], ...(by ? { by } : {}) });
+const BEACH_TRIP_CHEEKS = { on: "head", to: vec3(0, 0.125, 0.15) } as const;
+/** His cheeks, full as he blows between each two of these. */
+const beachTripBlows = (blows: readonly (readonly [from: number, until: number])[]): readonly CloudKey[] =>
+  blows.flatMap(([from, until]): CloudKey[] => [
+    { at: from, ...BEACH_TRIP_CHEEKS, size: NONE },
+    { at: from + 0.1, ...BEACH_TRIP_CHEEKS },
+    { at: until - 0.08, ...BEACH_TRIP_CHEEKS, size: [0.9, 0.9, 0.9] },
+    { at: until, ...BEACH_TRIP_CHEEKS, size: NONE },
+  ]);
+
+const BEACH_TRIP_THINGS: Readonly<Record<string, readonly Part[]>> = {
+  beachTripGull: BEACH_TRIP_GULL,
+  beachTripGullHead: BEACH_TRIP_GULL_HEAD,
+  beachTripGullWings: BEACH_TRIP_GULL_WINGS,
+  beachTripIce: BEACH_TRIP_ICE,
+  beachTripCover: COVER,
+  beachTripDune: BEACH_TRIP_DUNE,
+  beachTripClods: BEACH_TRIP_CLODS,
+  beachTripSandOnHead: BEACH_TRIP_SAND_ON_HEAD,
+  beachTripFeather: BEACH_TRIP_FEATHER,
+  beachTripWave: BEACH_TRIP_WAVE,
+  beachTripDuck: BEACH_TRIP_DUCK,
+  beachTripPuff: ([[0, 0, 0, 0.12], [-0.13, 0.05, 0, 0.09], [0.1, -0.08, 0.02, 0.085], [0.07, 0.11, 0, 0.07]] as const).map(([x, y, z, radius]): Part => ({ shape: "sphere", radius, at: [x, y, z], color: "#FFFFFF" })),
+  beachTripCheeks: [1, -1].map((side): Part => ({ shape: "sphere", radius: 0.085, at: [side * 0.125, 0, 0.02], color: MANDO_COLORS.face })),
+};
+
+const BEACH_TRIP_GAGS: Readonly<Record<string, CloudAct>> = {
+  // A gull on his foot has its eye on his ice cream. Up, down: so has its head. He looks at us, and it's gone.
+  gullAndIceCream: {
+    clip: "shareIceCream",
+    seconds: 8,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 0.3, face: "bored" },
+      { at: 1.1, face: "asleep" },
+      { at: 2.05, face: "excited" },
+      { at: 2.7, face: "bored" },
+      { at: 4.9, face: "smug" },
+      { at: 6.2, face: "asleep" },
+      { at: 6.9, face: "excited" },
+      { at: 7.3, face: "guilty" },
+      { at: 7.8, face: "excited" },
+    ],
+    him: [BEACH_TRIP_LIES],
+    things: {
+      ...beachTripSea(8),
+      beachTripGlasses: beachTripGlasses(0.25, 7.7),
+      beachTripIce: [
+        { at: 0.55, ...BEACH_TRIP_ICE_HELD, size: NONE },
+        { at: 0.7, ...BEACH_TRIP_ICE_HELD },
+        { at: 5.72, ...BEACH_TRIP_ICE_HELD },
+        ...beachTripFlight(5.86, 6.8, "out").map(({ at, to }): CloudKey => ({ at, on: "set", to: [to[0] + 0.24, to[1] + 0.24, to[2]], turn: [0, 0, -50], by: "evenly" })),
+        { at: 6.81, on: "set", to: BEACH_TRIP_GONE, size: NONE, by: "jump" },
+      ],
+      ...beachTripGull([
+        ...beachTripFlight(1.05, 1.95, "in", 10),
+        beachTripPerched(2.06, 0, 0.07),
+        beachTripPerched(2.22, 0),
+        beachTripPerched(2.95, 0),
+        beachTripPerched(3.25, -50),
+        beachTripPerched(3.7, -50),
+        beachTripPerched(4, 6),
+        beachTripPerched(4.35, 6),
+        beachTripPerched(4.55, -50),
+        beachTripPerched(4.75, -50),
+        beachTripPerched(4.93, 6),
+        beachTripPerched(5.2, -10),
+        beachTripPerched(5.55, -10),
+        { ...beachTripPerched(5.62, -10, 0.03, -0.03) },
+        { ...beachTripPerched(5.72, -5, -0.08, 0.14), wings: 1.1 },
+        ...beachTripFlight(5.86, 6.8, "out", -10),
+        { at: 6.81, to: BEACH_TRIP_GONE, turned: 180, gone: true },
+      ]),
+    },
+  },
+  // Buried in the sand, with an itch on his nose.
+  buriedWithAnItch: {
+    clip: "buriedSneeze",
+    seconds: 8.4,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 0.7, face: "bored" },
+      { at: 2.5, face: "excited" },
+      { at: 3.3, face: "guilty" },
+      { at: 4.15, face: "asleep" },
+      { at: 4.35, face: "bored" },
+      { at: 5.2, face: "guilty" },
+      { at: 5.75, face: "excited" },
+      { at: 6.5, face: "asleep" },
+      { at: 6.95, face: "bored" },
+      { at: 7.85, face: "excited" },
+    ],
+    him: [
+      BEACH_TRIP_LIES,
+      { ...BEACH_TRIP_LIES, at: 0.69 },
+      { ...BEACH_TRIP_LIES, at: 0.7, to: BEACH_TRIP_BURIED, by: "jump" },
+      { ...BEACH_TRIP_LIES, at: 6.5, to: BEACH_TRIP_BURIED },
+      { ...BEACH_TRIP_LIES, at: 6.72, to: [-0.02, 0.22, 0.26], by: "up" },
+      { ...BEACH_TRIP_LIES, at: 6.95, by: "down" },
+    ],
+    things: {
+      ...beachTripSea(8.4),
+      beachTripGlasses: [
+        { at: 0, ...BEACH_TRIP_GLASSES_ON },
+        { at: 0.69, ...BEACH_TRIP_GLASSES_ON },
+        { at: 0.7, ...BEACH_TRIP_GLASSES_UP, by: "jump" },
+        { at: 7.75, ...BEACH_TRIP_GLASSES_UP },
+        { at: 7.9, ...BEACH_TRIP_GLASSES_ON, by: "down" },
+      ],
+      beachTripCover: cover(0.3),
+      beachTripDune: [
+        { at: 0.7, on: "set", to: BEACH_TRIP_BURIED },
+        { at: 5.7, on: "set", to: BEACH_TRIP_BURIED },
+        { at: 5.9, on: "set", to: BEACH_TRIP_BURIED, size: [1.03, 1.06, 1.03] },
+        { at: 6, on: "set", to: BEACH_TRIP_BURIED, size: [1.02, 1.03, 1.02] },
+        { at: 6.2, on: "set", to: BEACH_TRIP_BURIED, size: [1.05, 1.13, 1.05] },
+        { at: 6.3, on: "set", to: BEACH_TRIP_BURIED, size: [1.04, 1.09, 1.04] },
+        { at: 6.5, on: "set", to: BEACH_TRIP_BURIED, size: [1.1, 1.25, 1.1] },
+        { at: 6.6, on: "set", to: BEACH_TRIP_BURIED, size: [1.2, 0.2, 1.2] },
+        { at: 6.75, on: "set", to: BEACH_TRIP_BURIED, size: NONE },
+      ],
+      beachTripClods: [
+        { at: 6.5, on: "set", to: BEACH_TRIP_BURIED, size: [0.5, 0.5, 0.5] },
+        { at: 6.8, on: "set", to: [BEACH_TRIP_BURIED[0], 0.25, BEACH_TRIP_BURIED[2]], size: [1.5, 1.7, 1.2], by: "up" },
+        { at: 7.3, on: "set", to: [BEACH_TRIP_BURIED[0], -1.5, BEACH_TRIP_BURIED[2]], size: [2, 1.6, 1.4], by: "down" },
+        { at: 7.31, on: "set", to: BEACH_TRIP_BURIED, size: NONE, by: "jump" },
+      ],
+      beachTripSandOnHead: [
+        { at: 6.8, on: "head", to: [0, 0.3, 0], size: [0.8, 0.8, 0.8] },
+        { at: 6.95, on: "head", to: [0, -0.03, 0], by: "down" },
+        { at: 7.45, on: "head", to: [0, -0.03, 0] },
+        { at: 7.7, on: "head", to: [0.2, -0.2, 0.1], turn: [0, 0, -50], size: [0.7, 0.7, 0.7], by: "down" },
+        { at: 7.8, on: "head", to: [0.25, -0.4, 0.1], size: NONE },
+      ],
+      beachTripFeather: [
+        ...beachTripRocks(1.2, 3.3, [[0.3, 1], [-0.2, 0.82], [0.22, 0.62], [-0.16, 0.4], [0.1, 0.2]]),
+        { at: 4.28, ...BEACH_TRIP_ON_NOSE },
+        ...beachTripRocks(4.6, 5.2, [[0.06, 0.4], [-0.1, 0.22]]),
+        { at: 6.5, ...BEACH_TRIP_ON_NOSE },
+        { at: 6.9, on: "set", to: [0.7, 1.5, 0.5], turn: [0, 60, 300], by: "up" },
+        { at: 7.1, on: "set", to: [1, 1.7, 0.5], turn: [0, 60, 400], size: NONE },
+      ],
+    },
+  },
+  // A very small wave. Up the parasol.
+  waveOnHisToes: {
+    clip: "upTheParasol",
+    seconds: 7.6,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 3.45, face: "guilty" },
+      { at: 5.75, face: "smug" },
+      { at: 7.1, face: "excited" },
+    ],
+    him: [
+      BEACH_TRIP_LIES,
+      { ...BEACH_TRIP_LIES, at: 1.8 },
+      { at: 2, on: "set", to: [-0.28, 0.06, 0], turn: [0, 0, 0], by: "up" },
+      beachTripOnPole(2.2, 0.02),
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((shake) => beachTripOnPole(2.35 + shake * 0.12, 0.02, undefined, shake % 2 ? 3 : -3)),
+      beachTripOnPole(3.4, 0.02),
+      beachTripOnPole(4.5, 0.02),
+      beachTripOnPole(5.4, -0.11, "evenly"),
+      beachTripOnPole(5.85, -0.11),
+      { at: 6.15, on: "set", to: [-0.28, 0.06, 0], turn: [0, 0, 0], by: "up" },
+      { ...BEACH_TRIP_LIES, at: 6.42, by: "down" },
+    ],
+    things: {
+      ...beachTripSea(7.6),
+      beachTripGlasses: beachTripGlasses(1.55, 7),
+      beachTripParasolTop: [
+        beachTripTop(0),
+        beachTripTop(1.98),
+        beachTripTop(2.2, 42),
+        ...[0, 1, 2, 3, 4, 5, 6, 7].map((shake) => beachTripTop(2.35 + shake * 0.12, shake % 2 ? 41 : 37)),
+        beachTripTop(3.4, 39),
+        beachTripTop(5.85, 37),
+        beachTripTop(6.15, -8),
+        beachTripTop(6.4, 5),
+        beachTripTop(6.65, 0),
+      ],
+      beachTripWave: [
+        beachTripWave(0.15, 1.2),
+        { ...beachTripWave(1.5, 0.48), by: "evenly" },
+        beachTripWave(1.75, 0.38, [1.1, 0.8, 1.1]),
+        beachTripWave(2.3, 0.4, [1, 0.8, 1]),
+        beachTripWave(3.6, 1, [0.9, 0.6, 1]),
+        beachTripWave(4, 1.2, NONE),
+      ],
+    },
+  },
+  // He blows up his duck. Then the duck blows him up.
+  duckBlowsBack: {
+    clip: "blowUpDuck",
+    seconds: 8.4,
+    faces: [
+      { at: 0, face: "excited" },
+      { at: 0.3, face: "bored" },
+      { at: 1.3, face: "asleep" },
+      { at: 3.1, face: "bored" },
+      { at: 3.6, face: "excited" },
+      { at: 4.6, face: "guilty" },
+      { at: 5.6, face: "excited" },
+      { at: 6.95, face: "bored" },
+      { at: 7.65, face: "excited" },
+    ],
+    him: [
+      BEACH_TRIP_LIES,
+      { ...BEACH_TRIP_LIES, at: 4.3 },
+      beachTripFloats(4.9, [-0.05, 0.22, 0.12], 50, -6),
+      beachTripFloats(5.6, [0, 0.3, 0.14], 44, 6),
+      beachTripFloats(5.8, [0.38, 0.5, 0.2], 60, -50, "evenly"),
+      beachTripFloats(6, [0.1, 0.72, 0.1], 30, -170, "evenly"),
+      beachTripFloats(6.2, [-0.45, 0.5, 0.1], 50, -280, "evenly"),
+      beachTripFloats(6.45, [0.1, 0.42, 0.1], 62, -360, "evenly"),
+      { ...beachTripFloats(6.72, BEACH_TRIP_HIM.to, BEACH_TRIP_HIM.turned, -360, "down") },
+    ],
+    things: {
+      ...beachTripSea(8.4),
+      beachTripGlasses: beachTripGlasses(0.25, 7.55),
+      beachTripPuff: [
+        { at: 5.62, on: "set", to: [-0.1, 0.4, 0.3], size: [0.3, 0.3, 0.3] },
+        { at: 5.8, on: "set", to: [-0.14, 0.42, 0.3], by: "up" },
+        { at: 5.98, on: "set", to: [-0.16, 0.44, 0.3], size: NONE },
+        { at: 6, on: "set", to: [0.35, 0.8, 0.3], size: [0.3, 0.3, 0.3], by: "jump" },
+        { at: 6.2, on: "set", to: [0.42, 0.82, 0.3], by: "up" },
+        { at: 6.4, on: "set", to: [0.46, 0.84, 0.3], size: NONE },
+      ],
+      beachTripCheeks: beachTripBlows([[1.35, 1.8], [2, 2.45], [2.65, 3.15], [3.55, 4.4], [5.5, 5.75]]),
+      beachTripDuck: [
+        { at: 0.55, on: "left", to: [0, 0, 0.05], turn: [0, 60, 0], size: NONE },
+        { at: 0.7, on: "left", to: [0, 0, 0.05], turn: [0, 60, 0], size: [0.4, 0.16, 0.4] },
+        beachTripDuck(1.1, 0.4, 0.16),
+        beachTripDuck(1.4, 0.4, 0.18),
+        beachTripDuck(1.75, 0.62, 0.5),
+        beachTripDuck(2.05, 0.6, 0.46),
+        beachTripDuck(2.4, 0.84, 0.76),
+        beachTripDuck(2.7, 0.82, 0.72),
+        beachTripDuck(3.1, 1.08, 1.08),
+        beachTripDuck(3.5, 1.06, 1.04),
+        beachTripDuck(3.6, 1.1, 1.14),
+        beachTripDuck(4.1, 0.42, 0.14),
+        beachTripDuck(4.3, 0.4, 0.12),
+        { at: 4.6, on: "set", to: beachTripFromHim([-0.1, 0.06, 0.5]), turn: [0, 80, 0], size: [0.45, 0.14, 0.45], by: "down" },
+        { at: 7.7, on: "set", to: beachTripFromHim([-0.1, 0.06, 0.5]), turn: [0, 80, 0], size: [0.45, 0.14, 0.45] },
+        { at: 8, on: "set", to: beachTripFromHim([-0.1, 0.03, 0.5]), turn: [0, 80, 0], size: NONE },
+      ],
+    },
+  },
+};
+
+const BEACH_TRIP: CloudScene = {
+  stage: { size: 0.72, up: 0.76 },
+  turned: BEACH_TRIP_HIM.turned,
+  set: {
+    name: "beachTrip",
+    pivot: [0, 0, 0],
+    parts: [
+      // The sea behind, up to the skyline, and round the island with its foam.
+      { shape: "box", size: [2.2, 0.9, 0.03], round: 0.012, at: [0, -0.07, -0.825], color: BEACH_TRIP_COLORS.seaFar },
+      { shape: "sphere", radius: 1.2, stretch: [1, 0.06, 0.8], at: [0, -0.16, 0], color: BEACH_TRIP_COLORS.sea },
+      { shape: "sphere", radius: 1.12, stretch: [1, 0.1, 0.72], at: [0, -0.15, 0.02], color: BEACH_TRIP_COLORS.foam },
+      { shape: "sphere", radius: 1.06, stretch: [1, 0.17, 0.7], at: [0, -0.175, 0.02], color: BEACH_TRIP_COLORS.sand },
+      // A little heap at the foot of the parasol.
+      { shape: "sphere", radius: 0.17, stretch: [1, 0.45, 0.9], at: BEACH_TRIP_PARASOL.at, color: BEACH_TRIP_COLORS.sand },
+    ],
+    children: [
+      {
+        name: "beachTripParasol",
+        pivot: BEACH_TRIP_PARASOL.at,
+        parts: [{ shape: "cylinder", radius: 0.026, height: BEACH_TRIP_PARASOL.tall + 0.1, at: [0, BEACH_TRIP_PARASOL.tall / 2, 0], color: BEACH_TRIP_COLORS.pole }],
+      },
+      {
+        // His towel, over a heap of sand to lean on.
+        name: "beachTripTowel",
+        pivot: BEACH_TRIP_HIM.to,
+        turn: [0, BEACH_TRIP_HIM.turned, 0],
+        parts: [
+          { shape: "sphere", radius: 0.42, stretch: [1, 0.95, 0.75], at: [0, 0, -0.52], color: BEACH_TRIP_COLORS.sand },
+          { shape: "box", size: [0.6, 0.03, 0.66], round: 0.014, at: [0, 0.015, 0.2], color: BEACH_TRIP_COLORS.towel },
+          { shape: "box", size: [0.6, 0.03, 0.6], round: 0.014, at: [0, 0.2, -0.32], turn: [42, 0, 0], color: BEACH_TRIP_COLORS.towel },
+          ...[0.44, 0.33].map((z): Part => ({ shape: "box", size: [0.605, 0.034, 0.05], round: 0.014, at: [0, 0.016, z], color: BEACH_TRIP_COLORS.towelStripe })),
+        ],
+      },
+    ],
+  },
+  wears: [],
+  things: {
+    beachTripNearWaves: beachTripWaves(8, 0.31, 0.4, BEACH_TRIP_COLORS.sea),
+    beachTripFarWaves: beachTripWaves(6, 0.36, 0.4, BEACH_TRIP_COLORS.seaBack),
+    beachTripGlasses: BEACH_TRIP_GLASSES,
+    beachTripParasolTop: BEACH_TRIP_TOP,
+    ...BEACH_TRIP_THINGS,
+  },
+  ofCloud: ["beachTripCover", "beachTripPuff"],
+  // He lies in the sun, his foot going to a tune only he can hear.
+  plain: {
+    clip: "sunbathe",
+    seconds: 4,
+    faces: [{ at: 0, face: "excited" }],
+    him: [BEACH_TRIP_LIES],
+    things: { ...beachTripSea(4), beachTripGlasses: [{ at: 0, ...BEACH_TRIP_GLASSES_ON }] },
+  },
+  gags: BEACH_TRIP_GAGS,
+};
+
 /** What's in the cloud while he's out, by what he's out for. Nothing here: no cloud. */
-const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET };
+const CLOUD_SCENES: Readonly<Partial<Record<MandoActionName, CloudScene>>> = { workShift: PIZZA_SHOP, groceryRun: SUPERMARKET, shoppingSpree: SPREE_SHOP, arcadeTrip: ARCADE, beachTrip: BEACH_TRIP };
 
 /**
  * The cloud he's in while he's out (scene/cloud.ts): a little stage of its
@@ -6620,12 +8510,14 @@ const CLOUD = {
     /**
      * The corners with his needs (left), and with his followers, coins and
      * rent (right, with room for big numbers): how wide each is, and how far
-     * down it goes. They're smaller in a window under `narrow` (ui/ui.css).
+     * down it goes. They're smaller in a window less wide than `narrow`, or
+     * less tall than `low` (a phone on its side), as in ui/ui.css.
      */
     corners: {
       wide: { needs: { width: 298, foot: 100 }, counts: { width: 248, foot: 134 } },
       small: { needs: { width: 164, foot: 80 }, counts: { width: 202, foot: 136 } },
       narrow: 704,
+      low: 416,
     },
     /**
      * What may not be under them: how far out it reaches to the left or
@@ -10951,6 +12843,42 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
   },
 };
 
+/**
+ * One thing Kimi does with her free time while he's home: what, and how long
+ * she stays at it once she's there, from and to, in real seconds.
+ * - `when`: only while he's "awake" or "asleep" (left out: either);
+ * - `needsRoom`: how many seconds her gesture takes, if it's a big one that
+ *   she only does where there's room for all of it;
+ * - `clear`: how far from her place he has to be, in metres (left out: `rounds.clearOfMando`).
+ */
+export interface KimiPastime {
+  readonly stays: readonly [number, number];
+  readonly stage: Omit<KimiStage, "from">;
+  readonly when?: "awake" | "asleep";
+  readonly needsRoom?: number;
+  readonly clear?: number;
+}
+
+/** Her free time with Mando home (characters/kimi-free-time.ts). Her secret fun (his game, dancing, his pillow) isn't here: that's for while he's out. */
+const KIMI_PASTIMES: Readonly<Record<string, KimiPastime>> = {
+  // Round the home at her ease, with a look at things here and there.
+  potters: { stays: [20, 32], stage: { at: "wander", gesture: "fidget", pace: 0.7, lingers: [2, 5] } },
+  // From one room to the next, and a loop, or a roll, at each place.
+  loops: { stays: [14, 20], stage: { at: "wander", gesture: "loopsRound", lingers: [3.1, 3.6] }, when: "awake", needsRoom: 2.1 },
+  rolls: { stays: [12, 18], stage: { at: "wander", gesture: "rollsOver", lingers: [2, 2.4] }, when: "awake", needsRoom: 2 },
+  // All round the home, as fast as she can, for no reason at all.
+  zooms: { stays: [9, 13], stage: { at: "wander", gesture: "none", flying: "dash", pace: 2, lingers: [0, 0.1] }, when: "awake" },
+  // Sitting about, where she can see him or us.
+  couchArm: { stays: [18, 30], stage: { at: "onCouchArm", gesture: "sitsAbout" } },
+  island: { stays: [18, 30], stage: { at: "onIsland", gesture: "sitsAbout" } },
+  window: { stays: [18, 28], stage: { at: "atWindow", gesture: "looksOut" } },
+  // A nap on the couch; or, while he sleeps, on the corner of his bed.
+  couchNap: { stays: [30, 45], stage: { at: "onCushion", gesture: "curlsUp", effects: ["kimiZs"] } },
+  bedNap: { stays: [60, 100], stage: { at: "onBedCorner", gesture: "curlsUp", effects: ["kimiZs"] }, when: "asleep", clear: 0.35 },
+  // After her own tail, as she does home alone.
+  tail: { stays: [8.2, 8.2], stage: { at: "besideLamp", gesture: "chasesTail" }, when: "awake" },
+};
+
 /** Taking turns with the gags (characters/gag-turns.ts), in real seconds: how soon the first one comes, how long between two of the same one's, the pause after any of them, and how long Kimi may take to get to hers. */
 const GAGS = {
   kimi: KIMI_GAGS,
@@ -11167,6 +13095,23 @@ const CHARACTERS = {
         hideLettuce: "stand",
         melonPillow: "stand",
         tinPyramid: "stand",
+        browseRail: "stand",
+        hatTower: "stand",
+        lateReflection: "stand",
+        lostInCoat: "stand",
+        coolShades: "stand",
+        // In the cloud while he's at the arcade (blender/gag_clips_out_arcade.py).
+        playClaw: "stand",
+        dancesTooSoon: "stand",
+        stickComesOff: "stand",
+        moleHitsBack: "stand",
+        swapsPlaces: "stand",
+        // At the beach (blender/gag_clips_out_beach.py).
+        sunbathe: "stand",
+        shareIceCream: "stand",
+        buriedSneeze: "stand",
+        upTheParasol: "stand",
+        blowUpDuck: "stand",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "stand",
         rugSweep: "stand",
@@ -11322,6 +13267,23 @@ const CHARACTERS = {
         hideLettuce: "hideLettuce",
         melonPillow: "melonPillow",
         tinPyramid: "tinPyramid",
+        browseRail: "browseRail",
+        hatTower: "hatTower",
+        lateReflection: "lateReflection",
+        lostInCoat: "lostInCoat",
+        coolShades: "coolShades",
+        // In the cloud while he's at the arcade (blender/gag_clips_out_arcade.py).
+        playClaw: "playClaw",
+        dancesTooSoon: "dancesTooSoon",
+        stickComesOff: "stickComesOff",
+        moleHitsBack: "moleHitsBack",
+        swapsPlaces: "swapsPlaces",
+        // At the beach (blender/gag_clips_out_beach.py).
+        sunbathe: "sunbathe",
+        shareIceCream: "shareIceCream",
+        buriedSneeze: "buriedSneeze",
+        upTheParasol: "upTheParasol",
+        blowUpDuck: "blowUpDuck",
         // Gags at his desk, filming, cleaning, in the shower, and packing.
         mopDance: "mopDance",
         rugSweep: "rugSweep",
@@ -11382,6 +13344,8 @@ const CHARACTERS = {
     model: KIMI_MODEL,
     /** How each of her actions looks, and what she does with none: beside Mando, or wandering while he's away. */
     idle: all({ at: "mando", gesture: "fidget" }),
+    /** With him home and nothing to do, she's only beside him some of the time (characters/kimi-free-time.ts): how long at first, how long in between, and how many things of her own she does in a row. In real seconds. */
+    freeTime: { first: [5, 9] as const, beside: [14, 24] as const, inARow: 2, pastimes: KIMI_PASTIMES },
     looks: KIMI_LOOKS as Readonly<Record<KimiActionName, KimiLook>>,
     foundOut: KIMI_FOUND_OUT,
     /**
@@ -11549,6 +13513,8 @@ const CHARACTERS = {
       lean: 18,
       /** How quickly flying, listening and leaning blend in and out: higher = snappier. Roughly "per second". */
       blendRate: 4,
+      /** Broken off in a turn, she ends it the short way round if at least this share of her was in it. With less, that would show as a jump. */
+      turnsOnFrom: 0.97,
       /** When a line is said aloud: she turns to look at Mando's head. */
       listen: {
         /** How long she pays attention after a line, in seconds. */
@@ -11883,6 +13849,8 @@ export const VISUALS = {
 
   /** His own videos: the film page, which draws one shot of one (src/film/film.ts, docs/design/instagram.md). */
   film: FILM,
+  /** On a touch screen each small button can be touched this far across and down, in CSS pixels, though it looks no bigger and takes no more room (ui/ui.css). */
+  touch: 44,
 
   orbit: {
     /** Closest and farthest zoom, from the target. */
@@ -11890,6 +13858,12 @@ export const VISUALS = {
     maxDistance: 35,
     /** Steepest the camera can tilt down from straight above. Under 90° keeps it above the floor. */
     maxPolarAngle: degrees(80),
+    /** How far it turns to the left and to the right, counted from straight in front of the back wall (it starts at 36°): never round behind the back or the left wall, which would hide him. */
+    turns: { from: degrees(-10), to: degrees(100) },
+    /** The point it turns round stays this near to the middle of the home, in metres, wherever someone zooms or slides to: the home never goes out of the picture. */
+    reach: 6,
+    /** In a window lower than this many CSS pixels, a drag or a swipe turns it just as far as it would in one this tall. Without it, a short swipe on a phone held sideways went half way round. */
+    steadyUnder: 810,
     /** Glide after letting go: lower = longer glide. */
     dampingFactor: 0.08,
   },
@@ -11913,8 +13887,8 @@ export const VISUALS = {
     crossing: 2.5,
     /** Seconds the camera takes to glide there, to the next room, or back. */
     glideSeconds: 1.4,
-    /** Nearer than this to what it looks at, the camera counts as close up already, in metres. */
-    closeUp: 12,
+    /** The page opens with it on in a window taller than it's wide and narrower than this many CSS pixels: a phone held upright. He's about 35 pixels tall in the whole home there. */
+    opensUnder: 600,
   },
 
   apartment: {
@@ -11995,8 +13969,8 @@ export const VISUALS = {
     font: { weight: 600, family: 'ui-rounded, "Trebuchet MS", "DejaVu Sans", sans-serif' },
     /** Each line: how tall, how far up from the middle, its colour, and the pale middle of its tubes. Words too long for the panel are made smaller. */
     lines: {
-      top: { size: 0.38, up: 0.17, color: "#FF5FA2", core: "#FFDDEA" },
-      bottom: { size: 0.24, up: -0.21, color: "#4FD8E8", core: "#DDF8FC" },
+      top: { size: 0.38, up: 0.17, ...NEON.pink },
+      bottom: { size: 0.24, up: -0.21, ...NEON.cyan },
     } satisfies Record<string, NeonLine>,
     /** How thick the tubes are, and how far each layer of their glow reaches, as shares of the letters' height. */
     tube: 0.07,
@@ -12062,7 +14036,7 @@ export const VISUALS = {
     /** Corner rounding of a speech bubble. Thought bubbles are fully rounded clouds. */
     round: 16,
     edgeWidth: 2,
-    /** Space between a character's two bubbles (both show at once only when time runs too fast for one after the other). */
+    /** Space between a character's two bubbles (both show at once only when looking back). */
     gap: 6,
     /** How close to the window's edges they may come (CSS pixels); they slide inwards to stay inside. */
     margin: 8,
@@ -12082,12 +14056,12 @@ export const VISUALS = {
      * never under min or over max.
      */
     readSeconds: { start: 1, perCharacter: 0.06, min: 2.5, max: 9 },
-    /** After the thought, the line waits for whoever says it to get to their place: at most this many seconds more. */
+    /** Someone who isn't yet where they say their line (or has only just come home, and isn't there to be seen thinking) is waited for at most this many seconds. */
     waitForPlace: 5,
-    /** On the way out of the home, the thought before a line stays at most this many seconds, so the line can be read before he's gone. With no time even for that, both show at once. */
-    leavingThought: 3,
-    /** A line still waiting behind its thought as the next turn comes: it gets this many seconds before that turn begins. */
-    waitingLine: 2.5,
+    /** What they do waits until their thought has been read, if that takes no more than this share of its own time. In a fast-forward it's often more: then they begin as they think. */
+    thinkShare: 0.5,
+    /** With newer turns waiting, what's up and the lines before them get this many seconds each, not all the time they take to read. */
+    hurried: 2.5,
     /** The puff: how many seconds it stays, the last `fade` of them fading away. */
     puffSeconds: { up: 3, fade: 0.6 },
   },
@@ -12112,8 +14086,8 @@ export const VISUALS = {
     followSlack: 40,
     /** Times are shown in the apartment's time zone. */
     timeZone: "Australia/Sydney",
-    /** Events left out because the turn above them already says the same (he started scrolling his phone). */
-    hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished"] as readonly string[],
+    /** Events left out: the turn above them already says the same (he started scrolling his phone), or it's only for the log (how lucky the week will be). */
+    hiddenEvents: ["actionStarted", "actionFinished", "kimiActionStarted", "kimiActionFinished", "luckWeekRolled"] as readonly string[],
   },
 
   /**
@@ -12137,6 +14111,28 @@ export const VISUALS = {
   },
 
   /**
+   * The banner when the rent is taken (ui/moments.ts): along the bottom,
+   * where heads and bubbles hardly ever come. It looks like the neon sign: its dark
+   * panel, the first words in the colour of one of its lines and the rest in
+   * the pale middle of its tubes. Sizes in CSS pixels, times in seconds.
+   */
+  moments: {
+    /** How long it stays, with its coming in and its fading away. */
+    seconds: 8,
+    comes: 0.4,
+    goes: 0.7,
+    /** When he has moved out, the whole window goes dark in its place, as the boxes go: how long in all, the last `goes` of it getting light again. */
+    dark: { seconds: 3.2, goes: 1 },
+    /** Its first words: on a wide screen, and on a narrow or low one. Then what it cost. */
+    titleSize: { wide: 34, narrow: 26 },
+    textSize: 16,
+    panel: "#2E2138",
+    text: NEON.cyan.core,
+    evicted: NEON.pink.color,
+    paid: NEON.cyan.color,
+  },
+
+  /**
    * The display along the top of the window: how Mando is (top left), his
    * coins and followers, and the rent they're for (top right). With `?stats` in the address, also a
    * slim line at the bottom left with what's behind the scenes, for the
@@ -12148,6 +14144,8 @@ export const VISUALS = {
     inset: 16,
     /** Text size; the gaps are in proportion to it. */
     fontSize: 14,
+    /** How solid the display is while the apartment is offline, as what it says may be old (1: as ever). */
+    offline: 0.45,
     /** The pictures' size, on a wide screen and on a narrow one (a phone). */
     picture: { wide: 42, narrow: 30 },
     /** A need's bar: how long (on a wide screen and a narrow one), and how thick. */
@@ -12215,12 +14213,16 @@ export const VISUALS = {
     clickSeconds: 0.4,
   },
 
-  /** The world server (`?live` in the address uses it instead of the mock). */
+  /** The world server. */
   live: {
-    /** Where it listens: on this computer only (docs/design/server-protocol.md). */
+    /** Where it is while developing, with `?live` in the address. The built page finds it at its own address (src/data/which-world.ts). */
     url: "ws://127.0.0.1:8787/",
     /** Seconds between tries when the connection drops. */
     retrySeconds: 3,
+    /** Seconds between tries when too many people are watching. */
+    fullRetrySeconds: 30,
+    /** Seconds of trying before the page says the apartment is offline. A short break in the connection is over by then. */
+    offlineSeconds: 10,
   },
   /**
    * The game time shown between updates (src/data/display-clock.ts), so
@@ -12229,8 +14231,30 @@ export const VISUALS = {
   displayClock: {
     /** Watching live: how far past the last update the shown time may run, in game minutes (about two of the world's 5-minute ticks). */
     maxAheadMinutes: 10,
+    /** Watching live in real time: the page opens somewhere between two of the world's steps, and this is how far on from the last one it may begin, in game minutes (one step). */
+    stepMinutes: 5,
     /** Watching live in fast-forward: how many recent updates its pace is measured over. */
     paceSamples: 4,
+  },
+
+  /** Looking back over the last game day (src/data/look-back.ts). */
+  lookBack: {
+    /** How far back it goes, in game hours: as far as the world server keeps (`viewer.backlogHours` in the sim's dials.ts; a test keeps them the same). */
+    hours: 24,
+    /** After a jump to another moment, everything is moved on by this many seconds at once, in this many steps, before it's shown: lights, doors and steam are then as if it had been going on for a while. */
+    settles: { seconds: 3, steps: 30 },
+    /** Live, and the page has been out of sight for this many seconds (another tab): it starts afresh at now, instead of playing what happened meanwhile. */
+    awaySeconds: 30,
+    /**
+     * The slider (ui/look-back-bar.ts), along the bottom. Its paper and text
+     * are the history panel's, and its marks the colours of the bubbles and
+     * the needs. Sizes in CSS pixels. `corners` is the room it leaves for the
+     * buttons left and right of it, on a window wider than it's tall; on one
+     * taller than wide it has a row of its own, and they go over that. It
+     * gets no longer than `most`. `row` is how tall the part over it is, with
+     * the moment that's shown: one line, or two with little width.
+     */
+    bar: { height: 44, most: 680, corners: { left: 236, right: 134 }, button: 34, thumb: 20, line: 6, mark: { width: 4, height: 16 }, row: { wide: 40, tall: 54 } },
   },
 
   /** Playback of the mock day (src/data/mock-script.ts), shown when the page isn't watching the world server. */

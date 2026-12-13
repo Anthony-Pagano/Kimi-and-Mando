@@ -1,0 +1,17 @@
+# What goes into the package for the host: nothing, except this list. So a key
+# or a saved game can't slip in, whatever else is in the folder.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.base.json
+!packages
+!prompts
+# The sample day that ?demo shows.
+!docs/design/protocol-samples
+
+# And never these, wherever they are.
+**/node_modules
+**/dist
+**/.env
+**/.env.*

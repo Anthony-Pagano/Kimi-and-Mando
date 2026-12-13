@@ -24,13 +24,20 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Long-term memory in a prompt | The last 8 weekly reflections, 15 key moments and 5 routine ones (all are kept) | How far back they look each turn |
 | Weekly reflection length | Up to 600 characters (2 to 3 sentences) | Longer replies are rejected |
 | Heartbeat | Every 15 minutes | Cost vs responsiveness |
+| What Kimi's actions cost | Talking and praise 0, a note 2, help 3, guilt trip or past failures 4, hiding something 6 | How much she can do in a week; she can always talk |
+| Kimi's own fun (provisional) | Free, 30 minutes each, only while Mando is out | How much of her time alone isn't about him |
 | Kimi's check while alone | Every 30 to 60 minutes | Cost while Mando is out or busy |
 | Kimi's check while he sleeps | Every 2 to 3 hours | Cost overnight |
 | Conversation cap | 6 lines of speech | Prevents ping-pong loops |
 | Need decay rates | See the Needs section | How fast hunger, energy, cleanliness and boredom change |
 | Clock tick | 5 game minutes | Smallest step of time |
 | Fast-forward wait between ticks | 0 ms | No wait: the AI's answers set the pace. The server's `--step-ms` default |
+| Fast-forward reading time | 1000 ms for each thought and line, plus 60 ms a letter | With `--step-ms` set, a tick where somebody thinks or speaks lasts long enough to read it |
 | Grocery run | 8 coins for a full fridge (12 meals) | Cost of eating at home |
+| Beach (provisional) | Free, 1 to 2 hours; boredom −20 an hour, energy −8, cleanliness −15 | How good free fun is, and what it costs him in showers and energy |
+| Shopping for fun (provisional) | 10 coins, 1 hour; boredom −35 an hour, energy −5, hunger +35 (lunch) | What the quickest fun costs him in rent |
+| Arcade (provisional) | 6 coins, 1 to 2 hours; boredom −30 an hour, energy −8, hunger +20 (a snack) | How much hiding the controller is worth |
+| Outings: setting off (provisional hours) | Between 8:00 and 17:00 | Keeps going out for fun a daytime thing; evenings are for home |
 | Takeout | 15 coins | Cost of being lazy about food |
 | Mess | +0.5 per hour at home, meals +3 to +6; dishes −25 | How often chores come up |
 | Belief | Starts at 60; see the Belief table | How sure Mando is it'll work out |

@@ -1,6 +1,6 @@
 import { kimiResponseSchema, mandoResponseSchema, reflectionSchema, shotListSchema, videoCheckSchema, videoIdeaSchema } from "@kimi-mando/shared";
+import { checkShotList, lengthRange } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
-import { checkShotList } from "@kimi-mando/sim";
 import { KIMI_SCRIPT, MANDO_SCRIPT, scriptedAgents, VIDEO_SCRIPT } from "./scripted";
 
 describe("the scripted agents", () => {
@@ -23,6 +23,18 @@ describe("the scripted agents", () => {
       expect(videoIdeaSchema.safeParse(data).success).toBe(true);
       expect(checkShotList(shotListSchema.parse(data))).toBeNull();
       expect(videoCheckSchema.parse(data).ok).toBe(true);
+    }
+  });
+
+  it("has Mando go on each of his outings, for a length the world allows", () => {
+    const asked = MANDO_SCRIPT.map((line) => mandoResponseSchema.parse(JSON.parse(line)));
+    for (const outing of ["beachTrip", "shoppingSpree", "arcadeTrip"] as const) {
+      const reply = asked.find(({ action }) => action === outing);
+      expect(reply, outing).toBeDefined();
+      const { min, max } = lengthRange(outing);
+      const minutes = reply!.minutes ?? (min === max ? min : 0);
+      expect(minutes, outing).toBeGreaterThanOrEqual(min);
+      expect(minutes, outing).toBeLessThanOrEqual(max);
     }
   });
 

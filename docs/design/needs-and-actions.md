@@ -8,10 +8,10 @@ All needs run from 0 to 100. Hunger, energy and cleanliness are 100 when fully s
 
 | Need | Awake | Asleep | Action effects | Thresholds |
 | --- | --- | --- | --- | --- |
-| Hunger | −10 per hour | −4 per hour | Eat from fridge +35, cook or takeout +60 | Hungry below 40, starving below 15 |
-| Cleanliness | −4 per hour | −1 per hour | Shift −20, deep clean −15, shower resets to 100 | Wants a shower below 40 |
-| Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −25, deep clean −15, gaming −10, grocery run −5, editing −5, nap +15 | Tired below 30, exhausted below 15 |
-| Boredom | +12 per hour when idle | Resets to about 45 on waking | Per hour: shift +15, deep clean +20, gaming −25, TV −20, scrolling −15, filming −10, editing −5. Dishes and cooking +5 once | Restless above 50, resists work above 75, unbearable above 90 |
+| Hunger | −10 per hour | −4 per hour | Eat from fridge +35, cook or takeout +60, shopping for fun +35, arcade +20 | Hungry below 40, starving below 15 |
+| Cleanliness | −4 per hour | −1 per hour | Shift −20, deep clean −15, beach −15, shower resets to 100 | Wants a shower below 40 |
+| Energy | −1.5 per hour | +10 per hour | Shift −30, late-night grind −30, filming −25, deep clean −15, gaming −10, beach −8, arcade −8, grocery run −5, shopping for fun −5, editing −5, nap +15 | Tired below 30, exhausted below 15 |
+| Boredom | +12 per hour when idle | Resets to about 45 on waking | Per hour: shift +15, deep clean +20, shopping for fun −35, arcade −30, gaming −25, beach −20, TV −20, scrolling −15, filming −10, editing −5. Dishes and cooking +5 once | Restless above 50, resists work above 75, unbearable above 90 |
 
 **How a typical day plays out:**
 
@@ -26,7 +26,7 @@ All needs run from 0 to 100. Hunger, energy and cleanliness are 100 when fully s
 - Hunger keeps dropping at its normal rate during shifts and gaming; that's the "hunger down" in the action table.
 - An action's own boredom rate replaces the idle +12 an hour while he does it. Small actions without one (eating, showering, talking) count as idle. Sleep, naps and grocery runs hold boredom steady.
 - Asleep rates apply during sleep and naps. A nap gives a flat +15 energy instead of the per-hour sleep gain, and doesn't reset boredom.
-- Costs (coins, fridge meals) are paid when an action starts; every other effect arrives when it finishes. After a shift or grocery run, he arrives home in the living area.
+- Costs (coins, fridge meals) are paid when an action starts; every other effect arrives when it finishes. After a shift, a grocery run or an outing, he arrives home in the living area.
 - Thresholds are strict: "below 40" means under 40, "above 50" means over 50. All needs stay between 0 and 100.
 
 **Morning grogginess:** for the first hour after waking, productive actions feel harder, and his prompt describes him as groggy. Scrolling in bed is the easy default, so mornings are Kimi's hardest and most important battle.
@@ -52,7 +52,12 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Sleep | Bedroom | 6 to 9h, Mando chooses | Energy up a lot |
 | Deep clean | Whole apartment | 1.5h | Mess −60, boredom up |
 | Grocery run | Away | 1h | Costs 8 coins, fills the fridge (12 meals) |
+| Go to the beach (`beachTrip`) | Away | 1 to 2h, Mando chooses | Free. Boredom −20 per hour, energy −8, cleanliness −15 (sand) |
+| Go shopping for fun (`shoppingSpree`) | Away | 1h | Costs 10 coins. Boredom −35 per hour, energy −5. Lunch is in the price: hunger +35. Nothing else he buys lasts |
+| Go to the arcade (`arcadeTrip`) | Away | 1 to 2h, Mando chooses | Costs 6 coins. Boredom −30 per hour, energy −8. A snack is in the price: hunger +20. Needs no controller |
 | Moving out (forced) | Living area | 4h | Never chosen: starts the moment he's free after an eviction (usually when he wakes on Monday). Energy −30, cleanliness −20, boredom +15 per hour |
+
+**Outings** (the numbers are provisional). The beach, shopping for fun and the arcade follow the same rules as a grocery run: he pays as he sets off and needs the coins, Kimi can't talk to him but can leave a note, no mess builds up at home, and he comes home to the living area. They're for the daytime: he can set off between 8:00 and 17:00 (Sydney time), so he's home before dark. Nothing about them is random, and they earn no money or followers.
 
 ### Mando: small actions
 
@@ -80,32 +85,38 @@ Posting is separate from filming, so Mando can film something and never post it,
 | Action | Cost (points) | Time | Effect |
 | --- | --- | --- | --- |
 | Wait | 0 | Any | Says and does nothing; saves points for later in the week. Every turn already shows her his situation and asks for a thought, so there's no separate "observe" or "think" action |
-| Talk to Mando | 1 | 5m | Speech he hears |
-| Encourage or praise | 1 | 5m | Speech he hears; a good memory that can soften past grudges |
-| Leave a note | 1 | 5m | Only when he's away; appears in his prompt when he gets back |
-| Make a plan | 2 | 30m | Her plan appears in his prompt for that day |
-| Prepare a content idea | 2 | 30m | The idea appears in his prompt; if he films it, the viral chance rises from 3% to 6% |
-| Set up the camera | 2 | 15m | His next filming session costs 12 energy instead of 25 and lowers boredom 15 per hour instead of 10 |
-| Lay out work stuff | 2 | 15m | A line in his prompt: his work clothes are laid out by the door |
-| Prep a meal ⚠️ | 2 | 30m | Turns one fridge meal into a prepped meal worth +60 hunger, no cooking needed (enabling: frees time he might waste) |
-| Tidy the apartment ⚠️ | 2 | 1h | Mess −30 (enabling: removes his chores) |
-| Guilt trip | 3 | 5m | Strong words he remembers; repeated use builds resentment in his memories |
-| Bring up past failures | 3 | 5m | Quotes a long-term memory such as an eviction; strongest right after one, and he remembers being hit with it |
-| Hide the controller | 4 | 5m | Gaming unavailable until he finds it |
-| Hide his phone | 4 | 5m | Scrolling and stats unavailable until he finds it |
+| Talk to Mando | 0 | 5m | Speech he hears |
+| Encourage or praise | 0 | 5m | Speech he hears; a good memory that can soften past grudges |
+| Leave a note | 2 | 5m | Only when he's away; appears in his prompt when he gets back |
+| Make a plan | 3 | 30m | Her plan appears in his prompt for that day |
+| Prepare a content idea | 3 | 30m | The idea appears in his prompt; if he films it, the viral chance rises from 3% to 6% |
+| Set up the camera | 3 | 15m | His next filming session costs 12 energy instead of 25 and lowers boredom 15 per hour instead of 10 |
+| Lay out work stuff | 3 | 15m | A line in his prompt: his work clothes are laid out by the door |
+| Prep a meal ⚠️ | 3 | 30m | Turns one fridge meal into a prepped meal worth +60 hunger, no cooking needed (enabling: frees time he might waste) |
+| Tidy the apartment ⚠️ | 3 | 1h | Mess −30 (enabling: removes his chores) |
+| Guilt trip | 4 | 5m | Strong words he remembers; repeated use builds resentment in his memories |
+| Bring up past failures | 4 | 5m | Quotes a long-term memory such as an eviction; strongest right after one, and he remembers being hit with it |
+| Hide the controller | 6 | 5m | Gaming unavailable until he finds it |
+| Hide his phone | 6 | 5m | Scrolling and stats unavailable until he finds it |
+| Play his game (`playHisGame`) | 0 | 30m | Just for fun, only while he's out. Needs the controller in the living area |
+| Dance around (`danceAround`) | 0 | 30m | Just for fun, only while he's out |
+| Nap on his bed (`napOnHisBed`) | 0 | 30m | Just for fun, only while he's out |
 
 **Rules for Kimi's actions:**
 
 - **Mando never sees what an action cost her.**
+- **Conversation is free, actions cost.** She can talk to him and praise him even at 0 points. Guilt trips and past failures are pressure, not conversation, so they cost (provisional). The conversation cap (6 lines in a row) still stops endless chat.
 - **Trust and resentment are memories, not numbers.** Being guilt-tripped, catching Kimi hiding something, or catching her in a lie are saved as big events in his long-term memory, so they shape how he treats her later.
 - **Catching her:** random chance, higher when he searches for a missing item. She can lie when asked, and a lie he uncovers later is saved as its own big event.
 - **"Easier" means a prompt line.** Unless the table gives a number, Kimi's help works by adding a line to Mando's prompt describing what she did. The AI decides whether it sways him.
 - **Repeating a lever** gets weaker because Mando remembers it, not because of a separate dial.
 - **Speech:**
   - **Talking actions** (talk, encourage, guilt trip, bring up past failures) need words. Mando must be able to hear: at home, awake, and not in a big action.
+  - **One answer as he gets going:** if he says something to her and starts a shift, sleep or another big action in the same turn, he still hears her answer, if she gives it there and then. Anything later has to wait until he's back or done. He remembers it, but doesn't reply until he next thinks.
   - **Note, plan and content idea:** her words are written down, not said aloud.
   - **Any other paid action:** her words are said aloud if he can hear, and go nowhere if he can't.
   - **Waiting** is silent and free.
+- **Her own fun** (provisional) costs no points and changes nothing at home, so it never helps or harms him. It's over the moment he walks in, and then he remembers what he walked in on ("you walked in on Kimi playing your game"). If it ends before that, he never knows. Its end doesn't make her think again: her next check comes when it would have, so it adds no AI calls.
 - **How long help lasts:**
   - A note: until he gets home and reads it.
   - A plan: the Sydney day it was made.

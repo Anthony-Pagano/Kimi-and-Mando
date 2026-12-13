@@ -1,6 +1,6 @@
 # Looking back over the last day (design)
 
-Status: approved by the author on 2026-12-13. Part 1 is built (plan: `2026-12-13-look-back-1-server-day.md`).
+Status: approved by the author on 2026-12-13. Built: part 1 (plan: `2026-12-13-look-back-1-server-day.md`), and parts 2 and 3 (plans in `packages/viewer/plans/`).
 
 ## Why
 
@@ -9,13 +9,13 @@ A visitor who arrives, or comes back, can't tell what led up to what they see. T
 ## What it looks like
 
 ```
- Looking back · Sat 6:40pm · Mando is cooking a meal · "She's going to love this"
+ Looking back · Sat 18:40 · Mando is cooking a meal · "She's going to love this"
  ◀ ▶  ────┃──┃─┃────●────┃──┃┃──────┃────────────  [ Back to live ]
       24 h ago                                now
 ```
 
 - **A slider along the bottom** covers the last 24 game hours and ends at now. The page opens on now and stays there until someone moves it.
-- **One line for both of them** (the author's choice): every action that started, Mando's or Kimi's, is a mark on the same track.
+- **One line for both of them** (the author's choice): every action that started, Mando's or Kimi's, is a mark on the same track. Kimi choosing to wait isn't one.
 - **◀ ▶** go to the previous or next action. Dragging goes to any 5-minute step.
 - **Looking back, the whole page is at that moment:** where they were, what they were doing, thinking and saying, the light, the sign, his needs, coins and rent. It stays there until the visitor moves on. Their movements loop, but game time stands still.
 - **A "Looking back" label and "Back to live"** show the whole time, so nobody mistakes the past for now. The world carries on meanwhile; looking back changes nothing in it.

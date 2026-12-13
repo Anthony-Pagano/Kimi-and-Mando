@@ -4,12 +4,17 @@
 // so the buttons stay hidden unless asked for.
 
 import type { Speed } from "@kimi-mando/shared";
+import { VISUALS } from "../config/visuals";
 import type { Connection, LiveSource } from "../data/live-source";
+
+/** What it says once it has been connecting for a while. */
+export const OFFLINE_NOTE = "The apartment is offline. Trying again…";
 
 /** What the note says for each connection; live shows no note. */
 export const CONNECTION_NOTES: Readonly<Record<Connection, string | null>> = {
   connecting: "Connecting to the apartment…",
   live: null,
+  full: "The apartment is full right now. You'll be let in when there's a place.",
   incompatible: "This page is out of date: reload it to watch.",
   badAddress: "The apartment's address in this page's link is wrong.",
 };
@@ -20,26 +25,42 @@ const SPEED_LABELS: Readonly<Record<Speed, string>> = {
   fastForward: "Fast-forward",
 };
 
+export interface LiveStatusOptions {
+  /** With the author's speed buttons. */
+  readonly controls: boolean;
+  /** Seconds of trying before it says the apartment is offline. Default: the one in visuals.ts. */
+  readonly offlineSeconds?: number;
+}
+
 export interface LiveStatus {
   readonly element: HTMLElement;
 }
 
-export function createLiveStatus(source: LiveSource, options: { readonly controls: boolean }): LiveStatus {
+export function createLiveStatus(source: LiveSource, { controls, offlineSeconds = VISUALS.live.offlineSeconds }: LiveStatusOptions): LiveStatus {
   const element = document.createElement("div");
   element.className = "live-status";
   const note = document.createElement("p");
   note.className = "connection";
   element.append(note);
 
+  let offlineTimer: ReturnType<typeof setTimeout> | undefined;
   function showConnection(connection: Connection): void {
     const text = CONNECTION_NOTES[connection];
     note.textContent = text ?? "";
     note.hidden = text === null;
+    // Offline: what's on the display along the top may be old, so the style sheet dims it.
+    element.classList.remove("offline");
+    clearTimeout(offlineTimer);
+    if (connection !== "connecting") return;
+    offlineTimer = setTimeout(() => {
+      note.textContent = OFFLINE_NOTE;
+      element.classList.add("offline");
+    }, offlineSeconds * 1000);
   }
   showConnection(source.connection);
   source.watchConnection(showConnection);
 
-  if (options.controls) {
+  if (controls) {
     const speeds = document.createElement("nav");
     speeds.className = "speeds";
     speeds.setAttribute("aria-label", "World speed");

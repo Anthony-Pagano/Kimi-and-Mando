@@ -32,12 +32,11 @@ function outFor(gag: string, { cloud }: Visuals): MandoActionName {
   return scenes.find(([, { gags }]) => gag in gags)?.[0] ?? "workShift";
 }
 
-/** The first room the action's look has a spot in; the living area when the look works anywhere. */
+/** The first room the action's look has a spot in, or out if it has none; the living area when the look works anywhere. */
 function roomFor(action: MandoActionName | null): MandoLocation {
   if (action === null) return "livingArea";
-  if (action === "workShift" || action === "groceryRun") return "away";
   const { where } = VISUALS.characters.mando.looks[action];
-  if (typeof where === "object" && "spots" in where) return (Object.keys(where.spots)[0] as Room | undefined) ?? "livingArea";
+  if (typeof where === "object" && "spots" in where) return (Object.keys(where.spots)[0] as Room | undefined) ?? "away";
   return "livingArea";
 }
 
@@ -119,7 +118,7 @@ export function studioLog(address: URLSearchParams): LogEntry[] {
   ];
 }
 
-/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, decent, flop, gained, noGain or lost. Or what he has found: found=phone or controller, and caught if he works out it was her. */
+/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, decent, flop, gained, noGain, lost, rentPaid or evicted. Or what he has found: found=phone or controller, and caught if he works out it was her. */
 export function studioPop(address: URLSearchParams): LogEntry[] {
   const at = studioState(address).time;
   const item = actionNamed<ItemName>(address.get("found"), ["phone", "controller"]);
@@ -127,12 +126,16 @@ export function studioPop(address: URLSearchParams): LogEntry[] {
   const name = actionNamed<EventPopName>(address.get("pop"), EVENT_POP_NAMES);
   if (name === null) return [];
   if (name === "gained" || name === "noGain" || name === "lost") return [{ kind: "event", event: { type: "statsChecked", at, followers: 100, gained: { gained: 12, noGain: 0, lost: -5 }[name] } }];
+  if (name === "rentPaid") return [{ kind: "event", event: { type: "rentPaid", at, rent: 100, coinsLeft: 12 } }];
+  if (name === "evicted") return [{ kind: "event", event: { type: "evicted", at, coinsTaken: 91, followersLost: 21 } }];
   return [{ kind: "event", event: { type: "contentPosted", at, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: name, coins: 1, followers: 2 } }];
 }
 
 export function studioState(address: URLSearchParams): WorldState {
-  const mandoAction = actionNamed(address.get("mando"), MANDO_ACTIONS);
   const kimiAction = actionNamed<KimiActionName>(address.get("kimi"), KIMI_ACTIONS);
+  // Her own fun is for while he's out, so he's at work unless the address says otherwise.
+  const herFun = kimiAction !== null && VISUALS.characters.kimi.looks[kimiAction].whileOut === true && !address.has("room");
+  const mandoAction = actionNamed(address.get("mando"), MANDO_ACTIONS) ?? (herFun ? "workShift" : null);
   const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
   // Noon unless told otherwise, so a look is judged in plain daylight.
   const time = Date.parse(VISUALS.mock.firstMidnight) + clockMinutes((address.get("time") ?? "12:00") as ClockTime) * MINUTE_MS;

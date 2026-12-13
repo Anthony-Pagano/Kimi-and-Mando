@@ -5,22 +5,23 @@
 // a speed change. If the connection drops, this tries again every few
 // seconds, and the next hello covers whatever was missed.
 
-import { PROTOCOL_VERSION, type PastMoment, type ServerMessage, type Speed, type WorldState } from "@kimi-mando/shared";
+import { PROTOCOL_VERSION, type EpochMs, type PastMoment, type ServerMessage, type Speed, type WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
 import type { UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import { MINUTE_MS } from "./mock-script";
 
 /**
- * Where the connection is: trying to connect, live, or given up because the
- * server speaks another protocol, or the address can't be used at all.
+ * Where the connection is: trying to connect, live, waiting for a place
+ * because too many are watching, or given up because the server speaks
+ * another protocol, or the address can't be used at all.
  */
-export type Connection = "connecting" | "live" | "incompatible" | "badAddress";
+export type Connection = "connecting" | "live" | "full" | "incompatible" | "badAddress";
 
 /** The parts of a browser WebSocket this uses, so tests can pass a stand-in. */
 export interface SocketLike {
   onopen: (() => void) | null;
   onmessage: ((message: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((event?: { readonly code: number }) => void) | null;
   readonly readyState: number;
   send(data: string): void;
   close(): void;
@@ -28,6 +29,9 @@ export interface SocketLike {
 
 /** A WebSocket's readyState when it's open (the standard's number, WebSocket.OPEN). */
 const OPEN = 1;
+
+/** The number the server closes with when it's full (the standard's "try again later"). */
+const TRY_AGAIN_LATER = 1013;
 
 export interface LiveSource extends WorldSource {
   /** Asks the server to change speed. Sent only while connected; every viewer then gets an update with the new clock. */
@@ -42,12 +46,16 @@ export interface LiveSourceOptions {
   readonly url: string;
   /** Seconds between tries when the connection drops. */
   readonly retrySeconds: number;
+  /** Seconds between tries when the server is full. */
+  readonly fullRetrySeconds: number;
   /** Opens a socket. Default: the browser's WebSocket. */
   readonly open?: (url: string) => SocketLike;
   /** How far ahead of the last update the shown time may run, and how fast-forward's pace is measured. */
   readonly displayClock: Visuals["displayClock"];
   /** The page's real time in milliseconds, for measuring fast-forward. Default: `performance.now`. */
   readonly realNow?: () => number;
+  /** The time on the visitor's own clock. Default: `Date.now`. */
+  readonly clockNow?: () => number;
 }
 
 /** When an update arrived: its game time and the real time it came. */
@@ -69,6 +77,20 @@ export function livePace(recent: readonly Arrival[], speed: Speed): number {
   const newest = recent.at(-1);
   if (!oldest || !newest || newest.realMs <= oldest.realMs) return 0;
   return (newest.gameMs - oldest.gameMs) / (newest.realMs - oldest.realMs);
+}
+
+/**
+ * How many milliseconds ago the world was like this, as a page opens on it in
+ * real time: the world only moves every few minutes, and its time is the real
+ * time, so the visitor's clock says how long it has been since. Never more
+ * than one step, and nothing when their clock can't be right: it's before the
+ * world's time, or so far past it that the next step would have come (or the
+ * world has been off, and is catching up).
+ */
+export function openedLate(worldTime: EpochMs, speed: Speed, clockNow: EpochMs, { stepMinutes, maxAheadMinutes }: Visuals["displayClock"]): number {
+  const late = clockNow - worldTime;
+  if (speed !== "realTime" || late < 0 || late > maxAheadMinutes * MINUTE_MS) return 0;
+  return Math.min(late, stepMinutes * MINUTE_MS);
 }
 
 /**
@@ -132,6 +154,7 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
   /** The speed they were measured at. */
   let measured: Speed | null = null;
   const realNow = options.realNow ?? (() => performance.now());
+  const clockNow = options.clockNow ?? (() => Date.now());
 
   function setConnection(next: Connection): void {
     if (next === connection) return;
@@ -151,15 +174,18 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
     socket?.close();
   }
 
-  /** How fast the shown time runs after this update, and how far it may go. */
-  function timing(state: WorldState, speed: Speed): Pick<WorldUpdate, "pace" | "until"> {
+  /** How fast the shown time runs after this update, from when, and how far it may go. */
+  function timing(state: WorldState, speed: Speed): Pick<WorldUpdate, "pace" | "until" | "ago"> {
     // A new speed is measured afresh, so time spent paused never counts.
     if (speed !== measured) arrivals = [];
     measured = speed;
+    // The first one (the hello, or the speed was changed) comes between two steps; the others as each is made.
+    const ago = arrivals.length === 0 ? openedLate(state.time, speed, clockNow(), options.displayClock) : 0;
     arrivals = [...arrivals, { gameMs: state.time, realMs: realNow() }].slice(-options.displayClock.paceSamples);
     return {
       pace: livePace(arrivals, speed),
       until: state.time + options.displayClock.maxAheadMinutes * MINUTE_MS,
+      ...(ago > 0 ? { ago } : {}),
     };
   }
 
@@ -175,7 +201,7 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
       greeted = true;
       setConnection("live");
       arrivals = [];
-      send({ state: message.state, clock: message.clock, log: [], backlog: message.backlog, ...needsBefore(message.past), ...timing(message.state, message.clock.speed) });
+      send({ state: message.state, clock: message.clock, log: [], backlog: message.backlog, ...needsBefore(message.past), ...(message.past ? { past: message.past } : {}), ...timing(message.state, message.clock.speed) });
       return;
     }
     if (!greeted) return;
@@ -202,13 +228,14 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
       if (reading.kind === "unreadable") console.warn("Skipped a message from the world server that the viewer can't read:", data);
       receive(reading);
     };
-    current.onclose = () => {
+    current.onclose = (event) => {
       // An old connection closing late (after a stop and start) mustn't touch the new one.
       if (socket !== current) return;
       socket = null;
       if (!running) return;
-      setConnection("connecting");
-      retry = setTimeout(connect, options.retrySeconds * 1000);
+      const full = event?.code === TRY_AGAIN_LATER;
+      setConnection(full ? "full" : "connecting");
+      retry = setTimeout(connect, (full ? options.fullRetrySeconds : options.retrySeconds) * 1000);
     };
   }
 

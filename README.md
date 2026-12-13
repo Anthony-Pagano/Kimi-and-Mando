@@ -31,6 +31,8 @@ npm run live -- --show-prompt mando   # print the prompt Mando would get, no key
 npm run live -- --show-prompt kimi    # the same for Kimi
 npm run live        # run Mando and Kimi as AI agents for a game day (needs a key in .env)
 npm run live -- --hours 6             # a shorter run
+npm run build       # build the 3D page
+npm run server      # run the live world in real time, and watch it at http://127.0.0.1:8787/ (needs a key in .env)
 npm run live -- --seed 1234           # repeat an earlier run's dice (the AI's replies still vary)
 ```
 

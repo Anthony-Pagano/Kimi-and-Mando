@@ -19,7 +19,7 @@ The apartment has four rooms and runs in real time: one game week is one real we
 - **Key objects:** TV, game controller, phone, bed, fridge, camera setup.
 - **Apartment mess:** a property of the world, separate from Mando's personal cleanliness. Dishes pile up.
 - **Rent deadline:** 12am Monday, Sydney time, so Sunday night can become a late-night grind. Rent is taken automatically at the deadline. Money left over stays with Mando and can later buy wants: things for the apartment he can use, such as a gaming chair (designed later).
-- **Away from home:** shifts and grocery runs take Mando out. Kimi stays home and prepares for his return.
+- **Away from home:** shifts, grocery runs and outings for fun (the beach, shopping, the arcade) take Mando out. Kimi stays home and prepares for his return.
 - **Fast-forward mode:** runs weeks of game time in minutes, for testing and tuning before launch.
 
 Since Kimi is an angel and doesn't eat or sleep, conflict comes from Mando's choices, not from sharing rooms.

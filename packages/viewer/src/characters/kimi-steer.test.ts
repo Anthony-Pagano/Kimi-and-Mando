@@ -9,6 +9,7 @@ import { VISUALS, degrees, type KimiLook, type KimiSpot, type KimiSpotName } fro
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
+import { besideHim } from "./beside-him";
 import { createDirector } from "./director";
 import { createKimiFlight, type KimiView } from "./kimi-flight";
 import { createKimiSteering } from "./kimi-steer";
@@ -72,7 +73,7 @@ const her = (() => {
   const movedSpots = { ...kimiSpots } as Record<string, KimiSpot>;
   // She never gives up on finding a way round (kimi-stuck.test.ts), so here it's the way she finds that has to get her there.
   const steering = { ...VISUALS.characters.kimi.steering, stuck: { after: Infinity, within: 0 } };
-  const visuals = { ...VISUALS, characters: { ...VISUALS.characters, kimiSpots: movedSpots, kimi: { ...VISUALS.characters.kimi, looks, steering } } } as typeof VISUALS;
+  const visuals = besideHim({ ...VISUALS, characters: { ...VISUALS.characters, kimiSpots: movedSpots, kimi: { ...VISUALS.characters.kimi, looks, steering } } } as typeof VISUALS);
   const kimi = createKimi(visuals);
   const flight = createKimiFlight(kimi, apartment, visuals, () => 0.5);
   let trip = 0;
@@ -258,7 +259,7 @@ describe.each([["at his ease", 0], ["in a hurry", 1]])("Kimi beside him as he co
         },
       };
     });
-    const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+    const director = createDirector(apartment, besideHim(VISUALS), { random: () => 0.5 });
     const day: [MandoLocation, MandoActionName, seconds: number][] = [
       ["away", "workShift", 1],
       // In through the front door, to the fridge and on to the stool.
@@ -298,7 +299,7 @@ describe.each([["at his ease", 0], ["in a hurry", 1]])("Kimi beside him as he co
 
   it("keeps out of his head as he walks between his spots, whatever he walks past", () => {
     setDoors("shut");
-    const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+    const director = createDirector(apartment, besideHim(VISUALS), { random: () => 0.5 });
     const round: [MandoLocation, MandoActionName, seconds: number][] = [
       ["bathroom", "shower", 1],
       // Out past the basin and the wall, with her on the side of both.
@@ -396,7 +397,7 @@ describe("Kimi fidgeting beside him", () => {
     const drifts = (at: Vector3, facing: number): number => {
       const spot: KimiSpot = { room: "livingArea", at: [at.x, at.z], up: at.y - floor, facing };
       const looks = { ...config.looks, wait: { stages: [{ from: 0, at: "camera", gesture: "fidget" }] } } as typeof config.looks;
-      const visuals = { ...VISUALS, characters: { ...VISUALS.characters, kimiSpots: { ...kimiSpots, camera: spot }, kimi: { ...config, looks } } } as typeof VISUALS;
+      const visuals = besideHim({ ...VISUALS, characters: { ...VISUALS.characters, kimiSpots: { ...kimiSpots, camera: spot }, kimi: { ...config, looks } } } as typeof VISUALS);
       const kimi = createKimi(visuals);
       const flight = createKimiFlight(kimi, apartment, visuals, () => 0.5);
       const { head, feet } = himAt("shower");
@@ -437,7 +438,7 @@ describe("Kimi fidgeting beside him", () => {
     const [head, feet] = [new Vector3(), new Vector3()];
     const fidgets = new Set<string>();
     places.forEach(([location, action], index) => {
-      const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+      const director = createDirector(apartment, besideHim(VISUALS), { random: () => 0.5 });
       const body = director.kimi.pieces.body!;
       const rest = body.position.clone();
       director.apply({ state: { ...start, mando: { ...start.mando, location, activity: action && { action, startedAt: index, endsAt: index + 1000 } }, kimi: { ...start.kimi, activity: null } }, log: [], pace: 0 });

@@ -6,6 +6,7 @@
 import { MANDO_ACTIONS } from "@kimi-mando/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDirector } from "../characters/director";
+import { createThinkFirst } from "../characters/think-first";
 import { VISUALS } from "../config/visuals";
 import type { WorldUpdate } from "../data/feed";
 import { MOCK_DAY } from "../data/mock-script";
@@ -23,9 +24,10 @@ describe("the first minute of the made-up day", () => {
     const source = createMadeUpDay(VISUALS);
     const visuals = { ...VISUALS, pictures: { ...VISUALS.pictures, perSecond: 0.01 } };
     const director = createDirector(createApartment(visuals), visuals, { random: () => 0.5 });
-    const bubbles = createBubbles(director, visuals, () => {});
+    const thinkFirst = createThinkFirst(director);
+    const bubbles = createBubbles({ ...director, begins: thinkFirst.begins }, visuals, () => {});
     const history = createHistoryStore(VISUALS.history.limit);
-    followWorld(source, history, { director, bubbles });
+    followWorld(source, history, { director: thinkFirst, bubbles });
     source.start();
     /** When each of them first says something for the other to hear, and what. */
     const lines: Partial<Record<"mando" | "kimi", { at: number; words: string }>> = {};
@@ -34,6 +36,9 @@ describe("the first minute of the made-up day", () => {
       const speech = stack.element.querySelector<HTMLElement>(".speech.aloud");
       return stack.visible && speech && !speech.hidden ? speech.textContent : null;
     };
+    /** Everything up to read, over either of them. */
+    const toRead = (): string[] =>
+      bubbles.group.children.flatMap((anchor) => [...(anchor as unknown as { element: HTMLElement }).element.querySelectorAll<HTMLElement>(".thought, .speech")].filter((each) => !each.hidden).map((each) => each.textContent!));
     const rooms = new Set<string>();
     let quiet = 0;
     let longestQuiet = 0;
@@ -48,6 +53,8 @@ describe("the first minute of the made-up day", () => {
         const words = said(who);
         if (words) lines[who] ??= { at: time, words };
       }
+      // One thing at a time.
+      expect(toRead().length, `${time}`).toBeLessThan(2);
       const anything = bubbles.group.children.some(({ visible }) => visible);
       quiet = anything ? 0 : quiet + step;
       longestQuiet = Math.max(longestQuiet, quiet);

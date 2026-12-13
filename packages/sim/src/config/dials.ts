@@ -38,6 +38,8 @@ export const DIALS = {
     tickMinutes: 5,
     /** Fast-forward's wait between ticks, in real milliseconds (the server's --step-ms default). 0: no wait; AI calls are what limit its speed. In real time a tick waits for the real clock instead. */
     fastForwardMsPerTick: 0,
+    /** When a fast-forward is slowed down to be watched (a wait above 0), a tick where somebody thinks or speaks lasts long enough to read it: this many real milliseconds for each thought and each line, and for each letter in them. The viewer's own reading time is `bubbles.readSeconds` in its visuals.ts. */
+    fastForwardReading: { msPerBubble: 1000, msPerLetter: 60 },
   },
 
   // ---------------------------------------------------------------------------
@@ -145,6 +147,7 @@ export const DIALS = {
   //   coins: money gained (positive) or spent (negative).
   //   fridgeMeals: meals added to (positive) or taken from (negative) the fridge.
   //   asleep: true = asleep rates apply during it.
+  //   daytimeOnly: true = he can only set off during the day (see outings).
   // ---------------------------------------------------------------------------
   mandoActions: {
     // Big actions
@@ -207,6 +210,37 @@ export const DIALS = {
       fridgeMeals: 12,
       /** Out of the house: a change of scene, so boredom holds steady. */
       boredomPerHour: 0,
+    },
+    // Three outings, just for fun (docs/plans/2026-12-13-outings.md). For
+    // comparison: the TV is -20 an hour and gaming -25, both free and at home.
+    /** Free, but he needs a shower after (sand), and he's tired for the shift. */
+    beachTrip: {
+      big: true,
+      daytimeOnly: true,
+      minutes: { min: 60, max: 120 },
+      energy: -8,
+      cleanliness: -15,
+      boredomPerHour: -20,
+    },
+    /** The quickest fun there is, for a third of a shift's pay. Lunch is in the price; nothing else he buys lasts. */
+    shoppingSpree: {
+      big: true,
+      daytimeOnly: true,
+      minutes: 60,
+      energy: -5,
+      coins: -10,
+      hunger: 35,
+      boredomPerHour: -35,
+    },
+    /** Games without his controller: it still works when Kimi has hidden it. A snack is in the price. */
+    arcadeTrip: {
+      big: true,
+      daytimeOnly: true,
+      minutes: { min: 60, max: 120 },
+      energy: -8,
+      coins: -6,
+      hunger: 20,
+      boredomPerHour: -30,
     },
 
     // Small actions
@@ -299,38 +333,43 @@ export const DIALS = {
   // Kimi's actions
   // docs/design/needs-and-actions.md, "Kimi" table
   // cost = points. minutes: 0 = instant. "Wait" has no fixed duration.
+  // Conversation is free, so she can always answer him; what she does costs.
   // ---------------------------------------------------------------------------
   kimiActions: {
     wait: { cost: 0 },
-    talkToMando: { cost: 1, minutes: 5 },
-    encourageOrPraise: { cost: 1, minutes: 5 },
-    leaveNote: { cost: 1, minutes: 5 },
-    makePlan: { cost: 2, minutes: 30 },
+    talkToMando: { cost: 0, minutes: 5 },
+    encourageOrPraise: { cost: 0, minutes: 5 },
+    leaveNote: { cost: 2, minutes: 5 },
+    makePlan: { cost: 3, minutes: 30 },
     prepareContentIdea: {
-      cost: 2,
+      cost: 3,
       minutes: 30,
       // Changes the payout odds: see contentPayouts.*.chanceWithKimiIdea.
     },
     setUpCamera: {
-      cost: 2,
+      cost: 3,
       minutes: 15,
       /** Mando's next filming session costs this much energy instead of 25. */
       filmingEnergy: -12,
       /** ...and lowers boredom this much per hour instead of 10. */
       filmingBoredomPerHour: -15,
     },
-    layOutWorkStuff: { cost: 2, minutes: 15 },
+    layOutWorkStuff: { cost: 3, minutes: 15 },
     prepMeal: {
-      cost: 2,
+      cost: 3,
       minutes: 30,
       /** Eating the prepped meal (as "eat from fridge") gives this much hunger instead of 35. */
       mealHunger: 60,
     },
-    tidyApartment: { cost: 2, minutes: 60, mess: -30 },
-    guiltTrip: { cost: 3, minutes: 5 },
-    bringUpPastFailures: { cost: 3, minutes: 5 },
-    hideController: { cost: 4, minutes: 5 },
-    hidePhone: { cost: 4, minutes: 5 },
+    tidyApartment: { cost: 3, minutes: 60, mess: -30 },
+    guiltTrip: { cost: 4, minutes: 5 },
+    bringUpPastFailures: { cost: 4, minutes: 5 },
+    hideController: { cost: 6, minutes: 5 },
+    hidePhone: { cost: 6, minutes: 5 },
+    // Fun of her own (`fun: true`): free, only while he's out, and over the moment he walks in. It changes nothing at home.
+    playHisGame: { cost: 0, minutes: 30, fun: true },
+    danceAround: { cost: 0, minutes: 30, fun: true },
+    napOnHisBed: { cost: 0, minutes: 30, fun: true },
   },
 
   // ---------------------------------------------------------------------------
@@ -344,6 +383,15 @@ export const DIALS = {
     stumbleChancePerHourAtHome: 0.03,
     /** When he finds it, the chance he works out Kimi hid it. */
     catchKimiChance: { whenSearching: 0.6, whenStumbling: 0.3 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Going out for fun: the beach, shopping and the arcade
+  // docs/design/needs-and-actions.md, "Outings"
+  // ---------------------------------------------------------------------------
+  outings: {
+    /** For the daytime: he can set off from the first hour and before the second (Sydney time). The longest is 2 hours, so he's home by 19:00, before it's dark. */
+    setOff: { from: 8, before: 17 },
   },
 
   // ---------------------------------------------------------------------------

@@ -54,6 +54,9 @@ export interface Director {
   readonly gagLasts: number;
   /** For the studio page: plays only this one from now on, over and over. */
   playGag(name: string): void;
+  /** What Kimi is at with her free time while he's home (characters/kimi-free-time.ts), or null; and for the studio page: only this one, whenever she's free (null: none, she stays beside him). */
+  readonly kimiPastime: string | null;
+  playPastime(name: string | null): void;
   /** The game time to show right now (the light goes by it), or null before the first update. */
   readonly time: EpochMs | null;
   /**
@@ -64,13 +67,11 @@ export interface Director {
   catchUp(entries: readonly LogEntry[]): void;
   /** Whether a character is where they'll say their next line: at their place, or on the way out (it has to come before he's gone). */
   inPlace(who: "mando" | "kimi"): boolean;
-  /** In about how many seconds a character will be out of the home: 0 once out, Infinity if they're staying (Kimi always is). */
-  leavesIn(who: "mando" | "kimi"): number;
   /** Someone says a line aloud, now, and it shows for `seconds`: they look at each other meanwhile. Left out: as long as Kimi's attention lasts. `action` is what it was said with, which he answers to: by now she may be at something else. */
   hear(who: "mando" | "kimi", seconds?: number, action?: MandoActionName | KimiActionName): void;
   /** Whether there are words up to read, a thought or a line: no gag at home takes the eye off them. */
   wordsUp(up: boolean): void;
-  /** Takes in a world update: sets where each of them is heading. */
+  /** Takes in a world update: sets where each of them is heading. With a `jump` in it, they're put straight in their places, and nothing is left of what they were at. */
   apply(update: WorldUpdate): void;
   /** Moves everything on by `seconds` (call every frame). */
   tick(seconds: number): void;
@@ -91,7 +92,7 @@ export interface DirectorOptions {
   readonly random?: () => number;
   /** The neon sign is off (the studio page, unless asked for). Default: it's on. */
   readonly signOff?: boolean;
-  /** Says whether whoever is watching asked their browser for less motion: then his cloud stays where it is, and nobody has a gag. Asked every frame, so it can change. Default: never. */
+  /** Says whether whoever is watching asked their browser for less motion: then his cloud stays where it is, nobody has a gag, and Kimi has her own fun quietly. Asked every frame, so it can change. Default: never. */
   readonly calm?: () => boolean;
 }
 
@@ -231,13 +232,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     reaction = null;
     newsOnPhone = null;
     found = null;
-    now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), moves.target, visuals);
+    // Not put on stage yet, or (after a jump) not where he'll be: he's nowhere.
+    const here = inSight ? moves.target : null;
+    now = mandoNow(world.mando, world.items, clock.now(elapsed * 1000), here, visuals);
     const action = actionNow();
     // Only an action he starts in front of us takes him by its stop on the way: a page opened in the middle finds him there.
     const started = action !== lastAction;
     const via = started && (now.viaFor === null || now.viaFor === pickingUp) ? now.via : null;
     lastAction = action;
-    if (moves.target === null) moves.placeAt(now.target);
+    if (here === null) moves.placeAt(now.target);
     // A new action also drops a stop still ahead for the one before it, even if it ends at the same spot.
     else if (now.target !== moves.target || via || (started && moves.stopAhead)) moves.goTo(now.target, via, secondsToGetThere(now, started), now.viaFor !== null);
   }
@@ -410,7 +413,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     const room = roomNow(
       world,
       now,
-      { settled: settled(), onFoot: onFoot(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRingLight: flight.ringLight, signOff: options.signOff },
+      { settled: settled(), onFoot: onFoot(), time: clock.now(elapsed * 1000), mando: moves.visible ? moves.position : null, kimi: [at.x, at.z], kimiEffects: flight.effects, kimiRoom: flight.room, kimiRingLight: flight.ringLight, signOff: options.signOff },
       moods.kimi,
       visuals,
     );
@@ -624,7 +627,9 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       answers: gagShown?.kimi ? { gesture: gagShown.kimi, seconds: gagInto } : null,
       lying: { phone: phoneRest !== null, controller: controllerOnTable },
       speaker: elapsed < attentionUntil && moves.visible ? speaker : null,
+      wordsUp: reading,
       mood: moods.kimi,
+      calm: calm(),
     });
     kimiProps.show({ holds: flight.holds, things: new Set([...left, ...(pickingUp ? [pickingUp] : []), ...flight.things]), gag: flight.inGag ?? aloneIn() });
     // His head's part in her gag, from its first moment; broken off, he looks back.
@@ -635,6 +640,70 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     }
     herGagShown = gagOfHers;
     kimiProps.update(seconds);
+  }
+
+  /** Moves everything on by `seconds`. */
+  function moveOn(seconds: number): void {
+    elapsed += seconds;
+    refresh();
+    moveMando(seconds);
+    showFace();
+    swingDoor(seconds);
+    moveKimi(seconds);
+    if (world !== null) moveCloud(seconds);
+    showLying();
+    gagStage.putBack();
+    showRoom();
+    reactions.update(seconds);
+    gagStage.show(gagShown, gagInto, moves.position, moves.facing);
+    const hers = aloneIn();
+    const pushed = hers && kimiAlone[hers.name]!.turns;
+    if (pushed) gagStage.turn(pushed, hers.seconds);
+    particles.update(seconds);
+  }
+
+  // --- Going to another moment -------------------------------------------------
+  /** Forgets all that was going on, so the next update finds everything as on a page that has just been opened. */
+  function startOver(): void {
+    world = null;
+    now = null;
+    lastAction = "none";
+    watchingUntil = reactsSince = greetsUntil = attentionUntil = -Infinity;
+    kept = null;
+    reaction = null;
+    newsOnPhone = null;
+    found = null;
+    phoneRest = null;
+    controllerOnTable = false;
+    mandoAt = null;
+    wasOut = false;
+    tillBack = Infinity;
+    inSight = false;
+    washingSince = null;
+    left = [];
+    pickingUp = null;
+    speaker = null;
+    gagShown = null;
+    gagInto = 0;
+    herGagShown = null;
+    headBefore = null;
+    reading = false;
+    outFor = Infinity;
+    turns.startOver();
+    gagStage.putBack();
+    cloud.startOver();
+    clothes.wear(true);
+    gaze.startOver();
+    mandoAnimator.startOver();
+    held.startOver();
+    flight.startOver();
+    particles.startOver();
+  }
+
+  /** Lets everything come to rest at this moment: the lights on, the doors shut, the steam up. */
+  function settle(): void {
+    const { seconds, steps } = visuals.lookBack.settles;
+    for (let step = 0; step < steps; step++) moveOn(seconds / steps);
   }
 
   return {
@@ -658,7 +727,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     get gagLasts() {
       return turns.on ? gagsByName[turns.on.name]!.seconds : 0;
     },
-    playGag: turns.only,
+    playGag(name) {
+      turns.only(name);
+      // Hers for waiting are beside him: she doesn't go off.
+      flight.playPastime(null);
+    },
+    get kimiPastime() {
+      return flight.pastime;
+    },
+    playPastime: flight.playPastime,
     get time() {
       return clock.now(elapsed * 1000);
     },
@@ -667,7 +744,6 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     },
     // While he still takes in what came of his video, he isn't where his next line belongs.
     inPlace: (who) => (who === "mando" ? !comingIn() && ((settled() && actionNow() === lastAction) || moves.target === "away") : flight.there),
-    leavesIn: (who) => (who === "mando" && moves.target === "away" && !comingIn() ? moves.secondsLeft : Infinity),
     hear(who, seconds = config.kimi.motion.listen.seconds, action) {
       speaker = who;
       attentionUntil = elapsed + seconds;
@@ -677,7 +753,8 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       reading = up;
     },
     apply(update) {
-      const { state, log } = update;
+      const { state, log, jump } = update;
+      if (jump) startOver();
       feel(nextMoods(moods, log));
       // Nothing bursts out for what happened before the page opened, or while he's out.
       const pops = world !== null && moves.visible ? popsFor(log) : [];
@@ -694,35 +771,24 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
       left = things;
       world = state;
       const before = clock.now(elapsed * 1000);
-      clock.receive(update, elapsed * 1000);
-      if (before !== null && Math.abs(clock.now(elapsed * 1000)! - before) > atHome.leap * 1000 * clock.pace) leaps += 1;
+      // Game time stands still while everything settles after a jump.
+      clock.receive(jump ? { ...update, pace: 0 } : update, elapsed * 1000);
+      if (!jump && before !== null && Math.abs(clock.now(elapsed * 1000)! - before) > atHome.leap * 1000 * clock.pace) leaps += 1;
       // A new spot, or the same place with a new action (he starts talking to Kimi from the couch).
       refresh();
       moveMando(0);
       showFace();
       moveKimi(0);
       showLying();
+      if (!jump) return;
+      settle();
+      clock.receive(update, elapsed * 1000);
     },
     tick(seconds) {
       // Nobody's on stage until the world says where they are. (Not hidden
       // from the start: warm-up.ts draws them once before the first frame.)
       group.visible = world !== null;
-      elapsed += seconds;
-      refresh();
-      moveMando(seconds);
-      showFace();
-      swingDoor(seconds);
-      moveKimi(seconds);
-      if (world !== null) moveCloud(seconds);
-      showLying();
-      gagStage.putBack();
-      showRoom();
-      reactions.update(seconds);
-      gagStage.show(gagShown, gagInto, moves.position, moves.facing);
-      const hers = aloneIn();
-      const pushed = hers && kimiAlone[hers.name]!.turns;
-      if (pushed) gagStage.turn(pushed, hers.seconds);
-      particles.update(seconds);
+      moveOn(seconds);
     },
   };
 }

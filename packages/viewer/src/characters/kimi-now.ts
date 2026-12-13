@@ -5,8 +5,9 @@
 // the job of kimi-flight.ts.
 
 import type { EpochMs, KimiActionName, WorldState } from "@kimi-mando/shared";
-import type { KimiLook, KimiStage, KimiThingName, Vec3, Visuals } from "../config/visuals";
+import type { KimiAfter, KimiLook, KimiStage, KimiThingName, Vec3, Visuals } from "../config/visuals";
 import { Vector3 } from "three";
+import { withStep } from "./home-gags";
 import { fractionDone } from "./look-now";
 
 // A scratch vector reused every frame, so hopping creates no garbage.
@@ -23,6 +24,33 @@ export function stageFor(stages: readonly KimiStage[], activity: WorldState["kim
   if (activity === null || time === null) return 0;
   const done = fractionDone(activity, time, visuals.characters.actionProgressCap);
   return Math.max(0, stages.findLastIndex((stage) => stage.from <= done));
+}
+
+/** What has changed `seconds` into a part that goes round and round (its `round`), laid over the rest. */
+export function inRound(stage: KimiStage, seconds: number): KimiStage {
+  const { round } = stage;
+  if (!round || seconds < round.after) return stage;
+  return withStep(stage, round, (seconds - round.after) % round.every);
+}
+
+/** A part of her action for someone who asked for less motion: its own calm version, if it has one. */
+export const calmly = (stage: KimiStage): KimiStage => (stage.calm ? { ...stage, ...stage.calm, round: undefined } : stage);
+
+/** How things stood as an action of hers ended. */
+export interface AsItEnded {
+  /** Where she was, if she was in her place. */
+  readonly at: KimiStage["at"] | null;
+  /** The last place she was at, or on her way to. */
+  readonly goingTo: KimiStage["at"];
+  /** What of his she had with her. */
+  readonly has: KimiStage["takes"] | null;
+  /** He's home. */
+  readonly home: boolean;
+}
+
+/** What she still has to do after an action that's over: see `KimiAfter`. */
+export function leftToDo({ after = [] }: KimiLook, { at, goingTo, has, home }: AsItEnded): KimiAfter[] {
+  return after.filter(({ caught, takes, at: place }) => (!caught || home) && (takes === undefined || takes === has) && (at !== null || place !== goingTo));
 }
 
 /** The calendar day of a moment, where the apartment is. */

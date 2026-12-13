@@ -16,7 +16,7 @@ export interface OpenOptions {
   readonly world: WorldState;
   /** Asked for only if it's a live game. */
   keys(): InstagramKeys;
-  /** Where files go: the repo's root. */
+  /** Where files go: the folder the game is kept in. */
   readonly root: string;
   readonly settings: Omit<(typeof SERVER_SETTINGS)["instagram"], "times" | "baseUrl"> & { readonly times: UploaderTimes; readonly baseUrl: string };
   readonly make: Make;

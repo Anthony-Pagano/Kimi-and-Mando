@@ -48,6 +48,8 @@ const AT_GRIP: Vec3 = [0, 0, 0];
 export interface HeldProps {
   /** Shows exactly these props, each in its hand; the rest go. They grow and shrink as they come and go, all but the first ones he's ever given, and those swapped `atOnce`. */
   show(holds: readonly PropHold[], atOnce?: boolean): void;
+  /** Empties his hands at once. What he's given next is there at once too, like the first ones. */
+  startOver(): void;
   /**
    * Puts what he holds the way its hold says. Upright and facing the way he
    * faces, however his hand is turned, so a plate never tips; then turned
@@ -94,6 +96,11 @@ export function createHeldProps(mando: CharacterModel, visuals: Visuals): HeldPr
   const handTurn = new Quaternion();
   const bodyTurn = new Quaternion();
   return {
+    startOver() {
+      for (const prop of showing.keys()) prop.visible = false;
+      showing.clear();
+      shown = null;
+    },
     update(seconds, at) {
       const step = propSeconds > 0 ? seconds / propSeconds : 1;
       for (const [prop, each] of showing) {

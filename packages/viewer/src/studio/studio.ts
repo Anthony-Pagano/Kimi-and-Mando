@@ -4,7 +4,9 @@
 // doesn't include it. What the address can ask for:
 //
 //   mando=cookMeal   his action (left out: none), at=0.5 how far through it
-//   kimi=leaveNote   hers, kimiAt=0.5
+//   kimi=leaveNote   hers, kimiAt=0.5. For her own fun (playHisGame, danceAround,
+//                    napOnHisBed) he's out at work, unless mando= or room= say otherwise
+//   calm             as for someone who asked their browser for less motion
 //   time=22:00       the time of day (left out: noon)
 //   room=bedroom     where he is (left out: where the action happens)
 //   mess=80  prepped=2  hidden=phone,controller  boosts=preppedMeal
@@ -13,9 +15,12 @@
 //   gag=spinningDough  one gag, over and over, with a little of the action between: the
 //                    page puts him or her into the action (the room, the moment) it's
 //                    for. A wrong name lists them all
+//   free=window      one thing Kimi does with her free time, whenever she has some. A
+//                    wrong name lists them all
 //   before=livingArea  he comes to it from this room, so he's seen on his way, and at his stop
 //   seated           with mando=talkToKimi: he talks from the couch
-//   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost):
+//   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost),
+//                    or the rent on rent night (rentPaid, evicted: nothing bursts):
 //                    each time the action ends, or with still, on `studio.pop()`
 //   found=phone      the same for what he finds (or controller; with caught, he
 //                    works out that Kimi hid it): with mando=searchForItem
@@ -84,7 +89,7 @@ const stage = createStage(VISUALS);
 const apartment = createApartment(VISUALS);
 stage.scene.add(apartment.group);
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
-const director = createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn });
+const director = createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn, calm: () => address.has("calm") });
 stage.scene.add(director.group);
 const daylight = createDaylight(stage, apartment, VISUALS);
 const beach = createBeach(stage, VISUALS);
@@ -92,11 +97,15 @@ const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
 /** The world as the sign shows it: none unless the address asks for it. */
 let signWorld: WorldState | null = null;
-const bubbles = createBubbles(director, VISUALS, () => {});
+const bubbles = createBubbles({ ...director, begins: () => {} }, VISUALS, () => {});
 stage.scene.add(bubbles.group);
 const orbit = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // Closer than the audience may go, to check hands and props.
 orbit.minDistance = VISUALS.studio.minDistance;
+// And from all sides, through the walls too, wherever it's told to look.
+orbit.minAzimuthAngle = -Infinity;
+orbit.maxAzimuthAngle = Infinity;
+orbit.maxTargetRadius = Infinity;
 
 function fit(): void {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -109,6 +118,8 @@ warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
 director.cloud.warmUp(renderer);
 const gag = address.get("gag");
 if (gag !== null) director.playGag(gag);
+const pastime = address.get("free");
+if (pastime !== null) director.playPastime(pastime);
 
 function draw(): void {
   orbit.update();

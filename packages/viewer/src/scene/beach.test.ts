@@ -75,16 +75,27 @@ describe("the beach behind the home", () => {
       for (const each of [sunAt(hour, places, 1440, VISUALS), moonAt(hour + 12, places, 1440, VISUALS)]) {
         if (!each) continue;
         // From its middle to the nearest point of the corner with his needs.
-        const gap = Math.hypot(Math.max(0, each.x - 293), Math.max(0, each.y - topCorners(1440, VISUALS).needs.foot));
+        const gap = Math.hypot(Math.max(0, each.x - 293), Math.max(0, each.y - topCorners(1440, 810, VISUALS).needs.foot));
         expect(gap, `${hour}`).toBeGreaterThan(each.radius);
       }
     }
     // On a phone or a tablet held upright, under them all the way.
     for (const [width, height] of [[390, 844], [768, 1024]] as const) {
       const tall = beachPlaces(width, height, VISUALS);
-      expect(sunAt(12.75, tall, width, VISUALS)!.y - tall.radius).toBeGreaterThan(topCorners(width, VISUALS).needs.foot);
-      expect(moonAt(18.5, tall, width, VISUALS)!.y - tall.radius).toBeGreaterThan(topCorners(width, VISUALS).needs.foot);
+      expect(sunAt(12.75, tall, width, VISUALS)!.y - tall.radius).toBeGreaterThan(topCorners(width, height, VISUALS).needs.foot);
+      expect(moonAt(18.5, tall, width, VISUALS)!.y - tall.radius).toBeGreaterThan(topCorners(width, height, VISUALS).needs.foot);
     }
+  });
+
+  it.each(WINDOWS)("has the whole boat on the water, so its sail is never in front of the sun, in a window of %i by %i", (width, height) => {
+    const stage = createStage(VISUALS);
+    const beach = createBeach(stage, VISUALS, () => false);
+    beach.show(at(18.5), 0, { width, height }, false);
+    const { home, sky, shore } = beachPlaces(width, height, VISUALS);
+    const [, y, long] = named(beach, "boat")[0]! as [number, number, number];
+    // Its sail is 1.13 times as tall as the boat is long (beach-things.glsl).
+    expect(y - 1.13 * long).toBeGreaterThan(sky);
+    expect(y).toBeLessThan(shore - home * VISUALS.beach.bends.reduce((sum, { far }) => sum + far, VISUALS.beach.foam.far));
   });
 
   it.each(WINDOWS)("has the small clouds over the sea all the time, in a window of %i by %i", (width, height) => {

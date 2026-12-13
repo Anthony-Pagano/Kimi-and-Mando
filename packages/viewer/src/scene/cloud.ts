@@ -68,6 +68,8 @@ export interface Cloud {
    * there a while. `gag` is the one that's on.
    */
   update(seconds: number, now: { readonly wanted: CloudSceneName | null; readonly atOnce?: boolean; readonly gag: string | null; readonly time: EpochMs | null }): void;
+  /** It's gone at once, without going down. */
+  startOver(): void;
   /** Draws it behind what's in the picture of the home, in a window (or canvas) this big, in CSS pixels. */
   draw(renderer: Drawer, width: number, height: number): void;
   /** Whether he's at this point of a window this big (CSS pixels from its top left), and nothing else of the cloud is in front of him there. Something at home may be. */
@@ -76,9 +78,9 @@ export interface Cloud {
   warmUp(renderer: Drawer): void;
 }
 
-/** How much of a window's top corners his needs (left) and his followers, coins and rent (right) take up, in a window this wide. */
-export function topCorners(width: number, { cloud: { place: { corners } } }: Visuals) {
-  return width < corners.narrow ? corners.small : corners.wide;
+/** How much of a window's top corners his needs (left) and his followers, coins and rent (right) take up, in a window this big. */
+export function topCorners(width: number, height: number, { cloud: { place: { corners } } }: Visuals) {
+  return width < corners.narrow || height < corners.low ? corners.small : corners.wide;
 }
 
 /**
@@ -88,7 +90,7 @@ export function topCorners(width: number, { cloud: { place: { corners } } }: Vis
  */
 export function cloudPlace(width: number, height: number, visuals: Visuals): { readonly x: number; readonly y: number; readonly width: number } {
   const { right, wall, foot, top, ends, most, spare, clear } = visuals.cloud.place;
-  const { needs, counts } = topCorners(width, visuals);
+  const { needs, counts } = topCorners(width, height, visuals);
   const { height: home, lower } = homeIn(width, height, visuals);
   /** How high its middle is, so far from the left. */
   const over = (x: number, size: number): number => height / 2 + lower - home * (wall.up + wall.rises * (right - (x - width / 2) / home)) - foot * size;
@@ -333,6 +335,13 @@ export function createCloud(mando: MandoModel, visuals: Visuals, calm: () => boo
       all.updateMatrixWorld(true);
       mover.look();
       for (const [name, thing] of built.things) mover.put(thing, act.things[name], into);
+    },
+    startOver() {
+      there = 0;
+      coming = false;
+      on = null;
+      act = null;
+      animator.startOver();
     },
     draw(renderer, width, height) {
       if (there === 0) return;

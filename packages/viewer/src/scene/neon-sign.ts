@@ -18,6 +18,8 @@ export interface NeonSign {
   follow(world: WorldState | null, time: EpochMs | null, inSight: boolean, seconds: number): void;
   /** Shows these words, with the lamps this far on (0 by day, 1 at night), `seconds` after the last frame. */
   show(words: SignWords | null, lamps: number, seconds: number): void;
+  /** The visitor has gone to another moment: the next words are there at once, without a flicker. */
+  startOver(): void;
 }
 
 /**
@@ -162,6 +164,10 @@ export function createNeonSign(visuals: Visuals, newCanvas: () => HTMLCanvasElem
   return {
     group,
     show,
+    startOver() {
+      painted = null;
+      paintedAt = flickerAt = -Infinity;
+    },
     follow(world, time, inSight, seconds) {
       if (world === null || time === null) show(null, 0, seconds);
       else show(signWords(world, time, inSight, visuals), lampsAt(time, visuals), seconds);

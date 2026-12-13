@@ -1,5 +1,6 @@
 import { KIMI_ACTIONS, kimiResponseSchema, mandoResponseSchema } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
+import { VISUALS } from "../config/visuals";
 import {
   applyPatch,
   checkScript,
@@ -120,6 +121,17 @@ describe("MOCK_DAY", () => {
   it("has Kimi do everything she can", () => {
     const done = new Set(MOCK_DAY.filter((beat) => beat.who === "kimi" && beat.rejected === undefined).map((beat) => beat.action));
     for (const action of KIMI_ACTIONS) expect(done, action).toContain(action);
+  });
+
+  it("has her own fun only while he's out, and over before he's back", () => {
+    const { looks } = VISUALS.characters.kimi;
+    const fun = MOCK_DAY.filter((beat) => beat.who === "kimi" && looks[beat.action].whileOut);
+    expect(fun.map(({ action }) => action).sort()).toEqual(["danceAround", "napOnHisBed", "playHisGame"]);
+    for (const { at, minutes, action } of fun) {
+      const [from, to] = [clockMinutes(at), clockMinutes(at) + minutes];
+      const out = MOCK_DAY.some((beat) => beat.who === "mando" && beat.room === "away" && clockMinutes(beat.at) <= from && to <= clockMinutes(beat.at) + beat.minutes);
+      expect(out, action).toBe(true);
+    }
   });
 
   it("shows every way words can go, and a refused action", () => {

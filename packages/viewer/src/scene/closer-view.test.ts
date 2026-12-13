@@ -6,7 +6,7 @@ import { liftFor } from "../characters/mando-clips";
 import { createNavGrid } from "../characters/nav-grid";
 import { VISUALS, degrees, type Spot, type SpotName } from "../config/visuals";
 import { createApartment } from "./apartment";
-import { createCloserView, type CloserView, type MandoPlace } from "./closer-view";
+import { createCloserView, opensClose, type CloserView, type MandoPlace } from "./closer-view";
 import { createStage } from "./create-stage";
 import { createOrbit } from "./orbit";
 
@@ -87,15 +87,14 @@ describe("createCloserView", () => {
     expectAtStart();
   });
 
-  it("glides back to where the visitor had put the camera", () => {
+  it("glides back to the view the page opened with, wherever the visitor had turned the camera before", () => {
     drag();
     pass(0.1, "kitchen");
-    const mine = camera.position.clone();
     view.toggle();
     pass(2, "kitchen");
     view.toggle();
     pass(2, "kitchen");
-    expect(camera.position.distanceTo(mine)).toBeLessThan(0.01);
+    expectAtStart();
   });
 
   it("isn't let go of again by what's left of a drag's own glide", () => {
@@ -111,6 +110,18 @@ describe("createCloserView", () => {
     pass(2, "kitchen");
     expect(view.on).toBe(true);
     expectIn("kitchen");
+  });
+
+  it("is on from the start on a phone held upright only, and its button still shows the whole home", () => {
+    for (const [width, height] of [[390, 844], [360, 740], [430, 932]] as const) expect(opensClose(width, height, VISUALS), `${width} by ${height}`).toBe(true);
+    for (const [width, height] of [[844, 390], [768, 1024], [820, 1180], [1440, 810], [500, 400]] as const) expect(opensClose(width, height, VISUALS), `${width} by ${height}`).toBe(false);
+    // Turned on before the first frame, as the page does.
+    view.toggle();
+    pass(2, "bedroom");
+    expectIn("bedroom");
+    view.toggle();
+    pass(2, "bedroom");
+    expectAtStart();
   });
 
   it("tells who's watching when it goes on and off", () => {

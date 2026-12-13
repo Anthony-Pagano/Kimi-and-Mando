@@ -27,7 +27,7 @@ Numbers such as needs, belief and fatigue become feelings in the prompt ("you're
 | State | Needs as feelings, location, time, money, time until rent | Points balance, time, time until rent |
 | Perception | What Kimi just said or did, notes, apartment state | What Mando is doing, his money and follower stats, apartment state |
 | Memory | Recent and relevant long-term memories | Recent and relevant long-term memories |
-| Options | Only actions possible right now | Only actions she can afford and perform right now |
+| Options | Only actions possible right now, with how long each takes and what it costs him in coins | Only actions she can afford and perform right now |
 | Response | thought, speech, action | thought, speech, action |
 
 ## Privacy rules

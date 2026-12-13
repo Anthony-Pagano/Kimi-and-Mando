@@ -27,7 +27,7 @@ export function createCloserButton(view: CloserView, page: Document): HTMLButton
   page.addEventListener("keydown", (event) => {
     // Held down, or with Ctrl and the like (Ctrl+C copies), it isn't meant for this.
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== CLOSER_KEY) return;
-    if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (event.target instanceof Element && event.target.closest("input:not([type=range]), textarea, select, [contenteditable]")) return;
     view.toggle();
   });
   return button;

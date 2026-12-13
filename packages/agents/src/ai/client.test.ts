@@ -41,6 +41,26 @@ describe("OpenRouter client", () => {
     expect(await createOpenRouterClient(KEY, fn).complete(PROMPT)).toBe('{"thought":"hi"}');
   });
 
+  it("tells what each reply cost, or null if it came without a price", async () => {
+    const prices: (number | null)[] = [];
+    const ask = (body: unknown, status = 200) => createOpenRouterClient(KEY, fakeFetch(status, body).fn, (dollars) => prices.push(dollars)).complete(PROMPT).catch(() => {});
+    await ask({ ...reply("{}"), usage: { cost: 0.0012 } });
+    await ask(reply("{}"));
+    await ask({ ...reply("{}"), usage: { cost: "free" } });
+    await ask({ ...reply("{}"), usage: { cost: -1 } });
+    expect(prices).toEqual([0.0012, null, null, null]);
+  });
+
+  it("tells the price of a reply that can't be used too, as it's charged all the same; a refused request costs nothing", async () => {
+    const prices: (number | null)[] = [];
+    const ask = (body: unknown, status = 200) => createOpenRouterClient(KEY, fakeFetch(status, body).fn, (dollars) => prices.push(dollars)).complete(PROMPT).catch(() => {});
+    await ask({ choices: [], usage: { cost: 0.002 } }); // no text in it
+    expect(prices).toEqual([0.002]);
+    await ask({ error: { message: "no provider available" } });
+    await ask({ error: "overloaded" }, 500);
+    expect(prices).toEqual([0.002]);
+  });
+
   it("throws on an error status, without leaking the key", async () => {
     const { fn } = fakeFetch(500, { error: "overloaded" });
     const error = await createOpenRouterClient(KEY, fn).complete(PROMPT).catch((e: unknown) => e);
@@ -52,7 +72,7 @@ describe("OpenRouter client", () => {
   it("gives up on a reply that never ends, so one call can't stop the world", async () => {
     const dripping = (async (_: unknown, init?: RequestInit) =>
       new Response(new ReadableStream({ start: (stream) => init?.signal?.addEventListener("abort", () => stream.error(init.signal?.reason)) }), { status: 200 })) as typeof fetch;
-    await expect(createOpenRouterClient(KEY, dripping, 20).complete(PROMPT)).rejects.toThrow(/^AI request failed: .*(timeout|timed out)/i);
+    await expect(createOpenRouterClient(KEY, dripping, () => {}, 20).complete(PROMPT)).rejects.toThrow(/^AI request failed: .*(timeout|timed out)/i);
   });
 
   it("throws when there's no reply text", async () => {

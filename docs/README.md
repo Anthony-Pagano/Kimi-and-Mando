@@ -22,6 +22,7 @@ Read the file for the area you're working on before changing code there.
 
 | File | What it's for |
 | --- | --- |
+| `hosting.md` | How to put the site online, what protects it, and what isn't covered. |
 | `workflow.md` | How each step is built: branch, plan, test-first, commits, review, handover. |
 | `plans/` | One implementation plan per roadmap step, reviewed by the author before coding. |
 | `progress.md` | Current step, what's done, what's next. Updated every session. |

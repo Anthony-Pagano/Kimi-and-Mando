@@ -12,6 +12,8 @@ export interface ChatClient {
 /** The parts of OpenRouter's response we read. */
 interface ChatResponse {
   readonly choices?: readonly { readonly message?: { readonly content?: unknown } }[];
+  /** What the reply cost, in dollars. OpenRouter sends it with every reply. */
+  readonly usage?: { readonly cost?: unknown };
 }
 
 /** The parts of an error reply we read. OpenRouter can send these even with status 200. */
@@ -19,7 +21,13 @@ interface ErrorResponse {
   readonly error?: { readonly message?: string };
 }
 
-export function createOpenRouterClient(apiKey: string, fetchFn: typeof fetch = fetch, longestReplyMs: number = MODEL_SETTINGS.longestReplyMs): ChatClient {
+/** `onPrice` is told what each reply cost, in dollars, or null if a reply came without a price. */
+export function createOpenRouterClient(
+  apiKey: string,
+  fetchFn: typeof fetch = fetch,
+  onPrice: (dollars: number | null) => void = () => {},
+  longestReplyMs: number = MODEL_SETTINGS.longestReplyMs,
+): ChatClient {
   /** Every failure goes through here: one prefix, and the key replaced if it ever appears. */
   const failure = (detail: string) => new Error(`AI request failed: ${detail.split(apiKey).join("[key]")}`);
 
@@ -57,6 +65,11 @@ export function createOpenRouterClient(apiKey: string, fetchFn: typeof fetch = f
       } catch {
         throw failure(`${response.status} the reply wasn't JSON: ${text.slice(0, 200)}`);
       }
+      // Before anything can go wrong with the reply itself: a useless one is charged too.
+      const cost = body.usage?.cost;
+      if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0) onPrice(cost);
+      else if (!body.error) onPrice(null);
+
       if (body.error?.message) throw failure(`${response.status} ${body.error.message}`);
 
       const content = body.choices?.[0]?.message?.content;

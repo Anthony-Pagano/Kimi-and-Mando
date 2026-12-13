@@ -1,15 +1,16 @@
 // Mando's view of the world: the values that fill the {{placeholders}} in
 // prompts/mando.md. See docs/design/brain-loop.md, "What goes into each prompt"
-// and "Privacy rules". Mando never sees luck, fortune or Kimi's points or
-// costs, and never learns an item was hidden: he only notices he can't find it.
+// and "Privacy rules". He sees what his own actions cost him in coins. He never
+// sees luck, fortune, Kimi's points or what hers cost, and never learns an
+// item was hidden: he only notices he can't find it.
 
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
-import { checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor, sydneyDate, VIDEO_ACTIONS, videosKept } from "@kimi-mando/sim";
+import { actionPrice, checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor, sydneyDate, VIDEO_ACTIONS, videosKept } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { MandoPlaceholder } from "../prompt/prompt-file";
-import { memoryText, mandoActivityText, ROOM_NAMES, whenValues } from "./common";
+import { memoryText, mandoActivityText, plural, ROOM_NAMES, whenValues } from "./common";
 import { describeConfidence, describeMess, describeNeeds, isGroggy } from "./feelings";
 import type { Situation } from "./situation";
 
@@ -120,11 +121,23 @@ function perceptionText(world: WorldState, situation: Situation): string {
 /** What an action is, where its name doesn't say enough. */
 const EXPLAINED: Partial<Record<MandoActionName, string>> = { editVideo: "reopen a video to rewrite, cut or bin it" };
 
+/** The food that's in the price of an outing: its name doesn't say so. How much it fills him up is in dials.ts. */
+const FOOD_INCLUDED: Partial<Record<MandoActionName, string>> = { shoppingSpree: "lunch included", arcadeTrip: "snack included" };
+
+/** One line of his list: the action, how long it takes, what it costs him if it isn't free, any food in the price, and which videos he can choose. */
 function optionLine({ action, minutes: { min, max }, videos }: Option, { content }: WorldState): string {
+  const price = actionPrice(action);
+  const food = FOOD_INCLUDED[action];
   const explained = EXPLAINED[action];
   const choices = videos?.map((video) => `${video} for "${content.drafts[video - 1]?.list.title}"`).join(", ");
-  const details = [
+  const basics = [
     min === max ? `${min} minutes` : `choose ${min} to ${max} minutes, in steps of ${DIALS.time.tickMinutes}`,
+    ...(price > 0 ? [`you pay ${plural(price, "coin")}`] : []),
+    ...(food === undefined ? [] : [food]),
+  ].join(", ");
+  // A semicolon before the longer parts: they have commas of their own.
+  const details = [
+    basics,
     ...(explained === undefined ? [] : [explained]),
     ...(choices === undefined ? [] : [`say which "video": ${choices}`]),
   ];

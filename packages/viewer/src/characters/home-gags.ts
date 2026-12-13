@@ -83,7 +83,7 @@ export const offToGagAt = (stage: KimiStage, at: KimiSpotName): KimiStage => ({ 
  * what a step leaves out is as it was without it. Once the gag is over, or
  * broken off, nothing of this is left: it's worked out afresh each frame.
  */
-export function withStep(stage: KimiStage, { steps = [] }: KimiActionGag, seconds: number): KimiStage {
+export function withStep(stage: KimiStage, { steps = [] }: Pick<KimiActionGag, "steps">, seconds: number): KimiStage {
   const step = steps.findLast(({ after }) => after <= seconds);
   if (!step) return stage;
   const { holds, shows, effects = stage.effects, ringLight, takes = stage.takes } = step;

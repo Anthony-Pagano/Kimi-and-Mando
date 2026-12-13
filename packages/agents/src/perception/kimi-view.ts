@@ -4,7 +4,7 @@
 // apartment. She never sees his thoughts or feelings: only what he says and does.
 
 import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
-import { checkKimiAction, DIALS, isTalking, isWriting, kimiCost, kimiMinutes, noShiftsLeftToday, planFor, shiftsToday, videosWaiting } from "@kimi-mando/sim";
+import { checkKimiAction, DIALS, isFun, isTalking, isWriting, kimiCost, kimiMinutes, mandoCanHear, noShiftsLeftToday, planFor, shiftsToday, videosWaiting } from "@kimi-mando/sim";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
@@ -18,25 +18,25 @@ const WRITTEN_AS: Partial<Record<KimiActionName, string>> = { leaveNote: "note",
 /**
  * The actions the simulation would allow her right now. Actions that need
  * words are checked with stand-in words. Talking is left out once the
- * conversation has hit its cap.
+ * conversation has hit its cap. `justSpoke`: he has just spoken to her, so he
+ * hears her answer whatever he's starting.
  */
-export function kimiOptions(world: WorldState, talkAllowed: boolean): readonly KimiActionName[] {
+export function kimiOptions(world: WorldState, talkAllowed: boolean, justSpoke = false): readonly KimiActionName[] {
   return KIMI_ACTIONS.filter((action) => {
     if (isTalking(action) && !talkAllowed) return false;
     const words = isTalking(action) || isWriting(action) ? "…" : "";
-    return checkKimiAction(world, { action, words }) === null;
+    return checkKimiAction(world, { action, words }, justSpoke) === null;
   });
 }
 
-function optionLine(action: KimiActionName, points: number): string {
+function optionLine(action: KimiActionName): string {
+  if (isFun(action)) return `- ${action} (free, ${kimiMinutes(action)} minutes): just for fun while he's out; it ends when he gets home`;
+  if (action === "wait") return `- ${action} (free): say nothing and do nothing for now`;
   const cost = kimiCost(action);
-  if (cost === 0) {
-    const broke = points === 0 ? "; you can't afford to speak until your points reset at the rent deadline" : "";
-    return `- ${action} (free): say nothing and do nothing for now${broke}`;
-  }
+  const price = cost === 0 ? "free" : plural(cost, "point");
   const writtenAs = WRITTEN_AS[action];
   const hint = writtenAs === undefined ? "" : `: your speech is written down as the ${writtenAs}, not said aloud`;
-  return `- ${action} (${plural(cost, "point")}, ${kimiMinutes(action)} minutes)${hint}`;
+  return `- ${action} (${price}, ${kimiMinutes(action)} minutes)${hint}`;
 }
 
 /** Where an item is, as Kimi knows it: she knows what she hid. */
@@ -49,8 +49,10 @@ function itemPlace(location: ItemLocation): string {
 function perceptionText(world: WorldState, situation: Situation): string {
   const { help, items } = world;
   const plan = planFor(world);
+  // He's off to something where he won't hear her any more: without this she'd think it's too late already.
+  const lastChance = situation.justSpoke && !mandoCanHear(world) ? " He'll still hear one answer before he gets going." : "";
   return [
-    ...(situation.heard === null ? [] : [`Mando just said to you: "${situation.heard}"`]),
+    ...(situation.heard === null ? [] : [`Mando just said to you: "${situation.heard}"${lastChance}`]),
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `He has ${videosWaiting(world)} filmed videos not posted yet.`,
     `Weeks he's made rent: ${world.record.weeksSurvived}. Times evicted: ${world.record.evictions}.`,
@@ -90,8 +92,6 @@ export function kimiPromptValues(
     apartment_state: apartmentText(world),
     recent_memories: memoryText(memory),
     long_term_memories: longTermText(longTerm),
-    available_actions_with_costs: kimiOptions(world, situation.talkAllowed)
-      .map((action) => optionLine(action, world.kimi.points))
-      .join("\n"),
+    available_actions_with_costs: kimiOptions(world, situation.talkAllowed, situation.justSpoke).map(optionLine).join("\n"),
   };
 }

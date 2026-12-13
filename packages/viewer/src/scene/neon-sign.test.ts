@@ -165,7 +165,7 @@ describe("the neon sign", () => {
     pass({ ...tv(), bottom: "a great deal more than fits on one line of it" }, FRAME);
     for (const line of drawn.written) expect(wide(line)).toBeLessThanOrEqual(drawn.canvas.width * (1 - 2 * neonSign.margin) + 1e-6);
     const full = neonSign.lines.bottom.size;
-    for (const bottom of [...Object.values(DOING_WORDS), "back at 17:20", "off shopping", "doing nothing"]) {
+    for (const bottom of [...Object.values(DOING_WORDS), "back at 17:20", "off shopping", "off to the arcade", "doing nothing"]) {
       pass({ ...tv(), bottom }, FRAME);
       const metres = (drawn.written[1]!.size / drawn.canvas.width) * neonSign.size[0];
       expect(metres, bottom).toBeGreaterThan(full * 0.8);
@@ -197,11 +197,25 @@ describe("the neon sign", () => {
 
   it("is on the real page, and on the studio's only when the address asks for it", () => {
     // Neither page can run in a test (they draw), so this only reads them.
-    expect(pageCode).toContain('sign.follow(world, director.time, director.mandoAt !== "away", seconds);');
-    expect(pageCode).toContain("source.subscribe(({ state }) => (world = state));");
+    expect(pageCode).toContain('sign.follow(thinkFirst.world, director.time, director.mandoAt !== "away", seconds);');
+    // It goes by the world as it's shown, so it doesn't say what he'll do while he's still thinking.
+    expect(pageCode).toContain("followWorld(source, history, { director: thinkFirst, bubbles });");
     expect(studioCode).toContain('const signOn = address.has("sign");');
-    expect(studioCode).toContain("createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn })");
+    expect(studioCode).toContain("createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn");
     expect(studioCode.match(/signWorld = /g)).toHaveLength(2);
     expect(studioCode.match(/if \(signOn\) signWorld = update\.state;/g)).toHaveLength(2);
+  });
+});
+
+describe("the neon sign, when the visitor goes to another moment", () => {
+  it("has the new words at once, without a flicker, also if only its clock is different", () => {
+    const steady = pass(tv("21:04"), 3).at(-1)!;
+    sign.startOver();
+    const after = pass(tv("09:30"), 2);
+    expect(text()).toEqual(["09:30", "watching TV"]);
+    for (const light of after) expect(light).toBeCloseTo(steady);
+    sign.startOver();
+    for (const light of pass({ ...tv("09:35"), bottom: "cooking" }, 2)) expect(light).toBeCloseTo(steady);
+    expect(text()).toEqual(["09:35", "cooking"]);
   });
 });

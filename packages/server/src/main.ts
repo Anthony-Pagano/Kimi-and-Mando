@@ -1,4 +1,4 @@
-// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--videos] [--step-ms N]`.
+// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--data FOLDER] [--scripted] [--videos] [--controls] [--open] [--dollars-a-day N] [--step-ms N]`.
 //
 // It carries on the saved game (data/game.json), or starts a new one at the
 // current time. It steps the world at its speed, saves after every step, and
@@ -9,20 +9,22 @@
 // instagram/mode.ts.
 
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createOpenRouterClient, eventForLog, loadPromptSet, loadVideoTools, MODEL_SETTINGS } from "@kimi-mando/agents";
-import type { LogEntry } from "@kimi-mando/shared";
+import type { LogEntry, Speed } from "@kimi-mando/shared";
 import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
 import { isLive, readKeys } from "./instagram/mode";
 import { openInstagram, saveThenSend } from "./instagram/open";
 import { howFarFromRealTime, runGame } from "./pace";
+import { loadPage } from "./page";
 import { pastFile, saveAll } from "./past-store";
 import { runVideoMaker } from "./run-video-maker";
 import { scriptedAgents } from "./scripted";
 import { SERVER_SETTINGS } from "./settings";
+import { openSpending, type Spending } from "./spending";
 import { fileStore } from "./store";
 import { openVideoQueue } from "./video-queue";
 import { startViewerServer } from "./viewers";
@@ -39,11 +41,11 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function realAgents(): Agents {
+function realAgents(spending: Spending): Agents {
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
   const apiKey = process.env[MODEL_SETTINGS.apiKeyEnv];
   if (!apiKey) fail(`No API key. Copy .env.example to .env and set ${MODEL_SETTINGS.apiKeyEnv}, or run with --scripted (no AI).`);
-  const client = createOpenRouterClient(apiKey);
+  const client = createOpenRouterClient(apiKey, fetch, spending.add);
   return { ...loadPromptSet(), mandoClient: client, kimiClient: client, videos: loadVideoTools(client) };
 }
 
@@ -66,14 +68,21 @@ async function main() {
     fail(error instanceof Error ? error.message : String(error));
   }
 
+  const data = resolve(REPO_ROOT, args.data);
+  const savePath = join(data, SERVER_SETTINGS.saveFile);
   let agents: Agents;
+  let spending: Spending | null = null; // scripted agents cost nothing
   try {
-    agents = args.scripted ? scriptedAgents() : realAgents();
+    if (!args.scripted) {
+      const { spendingFile, assumedDollarsPerReply } = SERVER_SETTINGS;
+      spending = openSpending({ path: join(data, spendingFile), dollarsPerDay: args.dollarsPerDay, assumedDollarsPerReply, now: Date.now });
+    }
+    agents = spending === null ? scriptedAgents() : realAgents(spending);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
 
-  const store = fileStore(join(REPO_ROOT, SERVER_SETTINGS.savePath));
+  const store = fileStore(savePath);
   let saved;
   try {
     saved = args.fresh ? null : store.load();
@@ -96,7 +105,7 @@ async function main() {
   }
 
   // The last game day for viewers. A new game has none: the old one's is another world.
-  const pastStore = pastFile(join(REPO_ROOT, SERVER_SETTINGS.pastPath), console.log);
+  const pastStore = pastFile(join(data, SERVER_SETTINGS.pastFile), console.log);
   let videoTrouble = "";
   const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world), {
     instagram: { working: (worldTime) => uploader?.working(worldTime) ?? false, outcome: (video) => uploader?.outcome(video) ?? null },
@@ -111,17 +120,24 @@ async function main() {
     },
   });
   if (args.speed !== null) game.setSpeed(args.speed);
+  const page = loadPage(join(REPO_ROOT, SERVER_SETTINGS.pagePath));
   // The port is taken before a new game is saved, so a failed start (port in use) never replaces the old save.
   let viewers: Awaited<ReturnType<typeof startViewerServer>>;
+  // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
+  const changeSpeed = (speed: Speed): void => {
+    const update = game.setSpeed(speed);
+    if (update !== null) viewers.broadcast(update);
+  };
   try {
     viewers = await startViewerServer({
       port: args.port,
+      open: args.open,
+      // Only where data costs money.
+      ...(args.open ? { dataPerMonth: { limit: SERVER_SETTINGS.dataPerMonth, path: join(data, SERVER_SETTINGS.dataSentFile), now: Date.now } } : {}),
       hello: game.hello,
-      // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
-      onSetSpeed: (speed) => {
-        const update = game.setSpeed(speed);
-        if (update !== null) viewers.broadcast(update);
-      },
+      page,
+      // Without --controls nobody watching can change the speed.
+      ...(args.controls ? { onSetSpeed: changeSpeed } : {}),
     });
   } catch (error) {
     fail(`Couldn't listen for viewers on port ${args.port} (${error instanceof Error ? error.message : String(error)}). Is the server already running? Use --port to pick another.`);
@@ -129,21 +145,25 @@ async function main() {
   if (fresh) {
     pastStore.save(game.past());
     store.startOver(game.saved());
-    console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}. (Any old save is kept as ${SERVER_SETTINGS.savePath}.bak.)`);
+    console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}. (Any old save is kept as ${savePath}.bak.)`);
   } else {
     console.log(`Carrying on the saved game at ${toSydneyTime(game.world().time).label} Sydney time.`);
   }
   const gap = howFarFromRealTime(game.world().time, game.speed(), Date.now());
   if (gap !== null) console.log(gap);
+  if (args.controls) console.log("Speed controls are on: anyone watching can change the speed. Don't use --controls on a public site.");
+  if (args.open) console.log("Open to other computers: meant for a rented machine with a front door of its own (docs/hosting.md).");
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
-  console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
+  if (spending !== null) console.log(`AI spending today: $${spending.today().toFixed(3)} of at most $${args.dollarsPerDay.toFixed(2)} a day.`);
+  console.log(page.size > 0 ? `Watch at http://${viewers.host}:${viewers.port}/` : "The page hasn't been built (npm run build), so only the live world is given out.");
+  console.log(`Live world: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 
   // Opened only now, with the port taken, so starting the server twice doesn't make the same videos twice.
   const { folder, waitsMs, longestMs, graceMs } = SERVER_SETTINGS.video;
   const makesVideos = !live && (args.videos || !args.scripted);
   const make = runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
-  const videos = makesVideos ? openVideoQueue({ folder: join(REPO_ROOT, folder), make, waitsMs, say: console.log }) : null;
-  const uploader = openInstagram({ world: game.world(), keys: () => readKeys(process.env), root: REPO_ROOT, settings: SERVER_SETTINGS.instagram, make, say: console.log });
+  const videos = makesVideos ? openVideoQueue({ folder: join(data, folder), make, waitsMs, say: console.log }) : null;
+  const uploader = openInstagram({ world: game.world(), keys: () => readKeys(process.env), root: data, settings: SERVER_SETTINGS.instagram, make, say: console.log });
   console.log(live ? "LIVE: his videos go to the real Instagram." : "Practice: nothing is posted anywhere.");
 
   let stopping = false;
@@ -172,6 +192,8 @@ async function main() {
     onAiFailure: (reason, waitMs, streak) => {
       if (streak === 1) console.log(`AI request failed (${reason}). Waiting ${waitMs / 1000} s, then longer each time it fails, up to ${SERVER_SETTINGS.aiFailureBackoffMs.max / 60_000} min.`);
     },
+    outOfMoney: () => spending?.usedUp() ?? false,
+    onHold: () => console.log(`Today's AI money is used up ($${args.dollarsPerDay.toFixed(2)}). The world waits until midnight in Sydney, then catches up. To go on now, start again with a higher --dollars-a-day.`),
     stepMs: args.stepMs,
     save: () => saveThenSend(() => saveAll(game, pastStore, store), game.world(), uploader),
     onUpdate: (update) => {

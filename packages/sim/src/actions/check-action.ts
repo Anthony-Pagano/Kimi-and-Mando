@@ -2,10 +2,11 @@
 // An impossible request gets a plain-English reason and is never quietly fixed.
 
 import type { ActionRequest, WorldState } from "@kimi-mando/shared";
+import { toSydneyTime } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
 import { videosKept, whyNotPosting } from "../content/going-up";
-import { effect, isForced, lengthRange, VIDEO_ACTIONS } from "./catalogue";
+import { actionPrice, effect, isDaytimeOnly, isForced, lengthRange, VIDEO_ACTIONS } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
 /** How long a request will take: the chosen minutes, or the fixed length. */
@@ -38,10 +39,17 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   }
 
   // Costs he must be able to pay at the start.
-  const cost = -effect(action, "coins");
+  const cost = actionPrice(action);
   if (cost > 0 && world.coins < cost) return `Not enough coins: ${action} costs ${cost}, he has ${world.coins}.`;
   const mealsNeeded = -effect(action, "fridgeMeals");
   if (mealsNeeded > 0 && world.apartment.fridge.meals < mealsNeeded) return "The fridge is empty.";
+
+  // Going out for fun is for the daytime.
+  const { from, before } = DIALS.outings.setOff;
+  const { hour } = toSydneyTime(world.time);
+  if (isDaytimeOnly(action) && (hour < from || hour >= before)) {
+    return `That's a daytime thing: he can set off between ${from}:00 and ${before}:00.`;
+  }
 
   // Things he needs to have.
   if (action === "gamingMarathon" && world.items.controller !== "livingArea") {
@@ -55,7 +63,7 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   }
   if (action === "eatInstantNoodles") {
     if (world.apartment.fridge.meals > 0) return "There's food in the fridge: noodles are for when there's nothing else.";
-    const groceries = -effect("groceryRun", "coins");
+    const groceries = actionPrice("groceryRun");
     if (world.coins >= groceries) return `He can afford a grocery run (${groceries} coins): noodles are for when he's broke.`;
   }
   if (action === "filmContent") {

@@ -558,6 +558,10 @@
   font: var(--stats-font-size) / 1.35 system-ui, sans-serif;
   pointer-events: none;
 }
+/* The apartment is offline: what they say may be old. */
+:has(> .live-status.offline) > :is(.needs, .counts) {
+  opacity: var(--stats-offline);
+}
 /* Two by two, in the empty corner: in one row they'd reach the bed, and what he says there. */
 .needs {
   left: var(--stats-inset);
@@ -682,6 +686,10 @@
   border-radius: 999px;
   background: var(--band);
   transition: width 0.6s ease;
+}
+/* However low it is, there's a dot of its colour, also at nothing: the worst ones have to be the easiest to see. */
+.needs :is(.warning, .bad) .fill {
+  min-width: var(--stats-bar-height);
 }
 /* A bad one rocks gently. */
 :is(.needs, .counts) .bad .picture {
@@ -843,9 +851,185 @@
 :has(> .history:not([hidden])) > .counts {
   right: calc(var(--history-width) + var(--stats-inset));
 }
+/* The banner when the rent is taken: along the bottom, over the corner buttons (and over `--under`, whatever has a row of its own under those). */
+.moments {
+  position: absolute;
+  inset-inline: var(--who-edge);
+  bottom: calc(var(--who-over-closer) + var(--who-edge) + var(--under, 0px));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.moment {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.7em 1.8em 0.8em;
+  border-radius: var(--history-round);
+  background: var(--moment-panel);
+  color: var(--moment-text);
+  font: var(--moment-text-size) / 1.35 system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 0.2em 1.2em rgb(0 0 0 / 35%);
+  animation:
+    moment-comes var(--moment-comes) ease-out,
+    moment-goes var(--moment-goes) ease-in calc(var(--moment-seconds) - var(--moment-goes)) forwards;
+}
+.moment p {
+  margin: 0;
+  text-wrap: balance;
+}
+.moment .title {
+  font-family: ui-rounded, "Trebuchet MS", "DejaVu Sans", sans-serif;
+  font-size: var(--moment-title);
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: 0 0 0.45em currentcolor;
+}
+.moment.evicted .title {
+  color: var(--moment-evicted);
+}
+.moment.paid .title {
+  color: var(--moment-paid);
+}
+@keyframes moment-comes {
+  from {
+    opacity: 0;
+    translate: 0 1em;
+  }
+}
+@keyframes moment-goes {
+  to {
+    opacity: 0;
+  }
+}
+.moment.moved .title {
+  color: var(--moment-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment {
+    animation: none;
+  }
+}
+/* He has moved out: the whole home goes dark for a moment, with the words under where he'd be saying something, and is there again. */
+@media (prefers-reduced-motion: no-preference) {
+  .moment.moved {
+    position: fixed;
+    inset: 0;
+    display: block;
+    padding-top: 62vh;
+    border-radius: 0;
+    box-shadow: none;
+    animation:
+      moment-darkens var(--moment-comes) ease-out,
+      moment-goes var(--moment-dark-goes) ease-in-out calc(var(--moment-dark-seconds) - var(--moment-dark-goes)) forwards;
+  }
+  :has(> .history:not([hidden])) > .moments > .moved {
+    right: var(--history-width);
+  }
+}
+@keyframes moment-darkens {
+  from {
+    opacity: 0;
+  }
+}
+/* A window wider than it's tall has free ground in front of the home on the left: there it's over nobody. */
+@media (orientation: landscape) {
+  .moments {
+    right: 35%;
+  }
+  :has(> .who-card:not([hidden])) > .moments {
+    left: calc(var(--who-width) + 2 * var(--who-edge));
+  }
+}
+/* A low one has little of it: all on one line, in the corner. */
+@media (max-height: 26em) {
+  .moments {
+    right: var(--who-edge);
+    bottom: calc(var(--who-over-closer) + var(--under, 0px));
+    justify-items: start;
+  }
+  .moment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6em;
+    padding: 0.2em 1em 0.3em;
+  }
+}
+/* Beside the open history. */
+:has(> .history:not([hidden])) > .moments {
+  right: calc(var(--history-width) + var(--who-edge));
+}
+/* With no room beside the open who's-who card: in the sky, under the counts, or between those and the needs. */
+@media (orientation: portrait) {
+  :has(> .who-card:not([hidden])) > .moments {
+    top: calc(var(--moment-under-counts) + var(--who-edge));
+    bottom: auto;
+  }
+}
+@media (max-height: 26em) and (orientation: landscape) {
+  :has(> .who-card:not([hidden])) > .moments {
+    inset: var(--stats-inset) var(--moment-beside-counts) auto;
+    justify-items: center;
+  }
+}
 /* The live status goes under the needs. */
 .live-status {
   top: calc(var(--stats-inset) * 2 + var(--stats-picture) * 2);
+}
+
+/* For a thumb the small buttons are too small: each has an unseen part round it that can be touched too. None reaches into another's. */
+@media (pointer: coarse) {
+  .closer::after,
+  .who-button::after,
+  .history-button::after,
+  .who-card button::after,
+  .history button::after,
+  .needs .gauge::after {
+    content: "";
+    position: absolute;
+    inset: calc((100% - var(--touch)) / 2) 0;
+  }
+  .who-button,
+  .history-button,
+  .who-card button,
+  .history button {
+    position: relative;
+  }
+  /* Hardly wider than a finger's tip: to both sides as well. */
+  .history .close::after {
+    inset-inline: calc((100% - var(--touch)) / 2);
+  }
+  /* Upwards only: the card's words are over it, and the buttons of the corners under it. */
+  .who-card button::after {
+    top: calc(100% - var(--touch));
+    bottom: 0;
+  }
+  /* Half of the gap between the two rows, and the rest of it above the upper one and below the lower one. */
+  .needs .gauge::after {
+    --half: calc((0.35em + var(--picture) * 0.16) / 2);
+    inset: calc(100% + var(--half) - var(--touch)) 0 calc(var(--half) * -1) calc(var(--picture) * -0.4);
+  }
+  .needs .need:nth-child(n + 3) .gauge::after {
+    top: calc(var(--half) * -1);
+    bottom: calc(100% + var(--half) - var(--touch));
+  }
+}
+/* On a window taller than it's wide only upwards, away from the window's edge and what's down there. */
+@media (pointer: coarse) and (orientation: portrait) {
+  .closer::after,
+  .who-button::after,
+  .history-button::after {
+    top: calc(100% - var(--touch));
+    bottom: 0;
+  }
+}
+/* Where the history's button is only its picture, a little to both sides too. */
+@media (pointer: coarse) and (max-width: 44em) {
+  .history-button::after {
+    left: -0.2em;
+    right: calc(100% + 0.2em - var(--touch));
+  }
 }
 
 /* What's behind the scenes, for the author (only with ?stats): one slim line, bottom left, over the who's-who button. */
@@ -869,8 +1053,9 @@
 .history:not([hidden]) ~ .behind-scenes {
   max-width: calc(100% - var(--history-width) - 2 * var(--stats-inset));
 }
-/* The open who's-who card has its place: it waits until that's closed. */
-.who-card:not([hidden]) ~ .behind-scenes {
+/* The open who's-who card has its place, or the banner when the rent is taken: it waits until that's gone. */
+.who-card:not([hidden]) ~ .behind-scenes,
+.moments:not(:empty) ~ .behind-scenes {
   display: none;
 }
 .behind-scenes p,
@@ -912,9 +1097,9 @@
     display: none;
   }
 }
-/* On a narrow screen everything along the top is smaller, and the open history covers it all. 44em is too wide for the row: a media query can't read the
-   theme's variables. */
-@media (max-width: 44em) {
+/* On a narrow screen, or a low one (a phone held sideways), everything along the top is smaller. Both as in `corners` in visuals.ts: a media
+   query can't read the theme's variables. */
+@media (max-width: 44em), (max-height: 26em) {
   .needs,
   .counts {
     --picture: var(--stats-picture-narrow);
@@ -922,12 +1107,294 @@
     --rent-bar: var(--stats-rent-bar-narrow);
     gap: 0.4em;
   }
+  .moment .title {
+    font-size: var(--moment-title-narrow);
+  }
+}
+/* On a narrow one the open history covers it all. */
+@media (max-width: 44em) {
   /* Under the rent too, which is taller here. */
   .live-status {
     top: calc(var(--stats-inset) * 4 + var(--stats-picture) * 2);
   }
   :has(> .history:not([hidden])) > .needs,
   .history:not([hidden]) ~ .behind-scenes {
+    display: none;
+  }
+}
+
+/* The slider back through the last game day, along the bottom: between the corner buttons, or (on a window
+   taller than it's wide) in a row of its own under them. What's beside it still turns the camera. */
+.look-back {
+  --left: var(--look-back-left);
+  --right: var(--look-back-right);
+  position: absolute;
+  left: var(--left);
+  right: var(--right);
+  bottom: calc(var(--who-edge) / 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  font: var(--history-font-size) / 1.4 system-ui, sans-serif;
+  color: var(--history-text);
+  pointer-events: none;
+}
+.look-back .bar,
+.look-back .looking-back {
+  box-sizing: border-box;
+  max-width: var(--look-back-most);
+  background: var(--history-background);
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 12%);
+  border-radius: 999px;
+  pointer-events: auto;
+}
+.look-back .bar {
+  width: 100%;
+  height: var(--look-back-height);
+  display: flex;
+  align-items: center;
+  padding: 0 1em 0 0.4em;
+}
+.look-back button {
+  flex: none;
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.look-back :is(.earlier, .later) {
+  width: var(--look-back-button);
+  height: var(--look-back-button);
+  padding: 0;
+}
+.look-back button:hover:enabled {
+  background: rgb(0 0 0 / 8%);
+}
+.look-back button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.look-back :is(button, input):focus-visible {
+  outline: 0.2em solid var(--kimi-speech-edge);
+  outline-offset: 0.1em;
+}
+.look-back .track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-left: 0.5em;
+}
+/* The slider itself is see-through, over the line and its marks. Its middle goes from the middle of the thumb at one end to that at the other. */
+.look-back input {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(var(--look-back-thumb) * 1.2);
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.look-back input:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.look-back input::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: var(--look-back-thumb);
+  height: var(--look-back-thumb);
+  border: 0.2em solid var(--history-background);
+  border-radius: 50%;
+  background: var(--history-text);
+  box-shadow: 0 0 0.3em rgb(0 0 0 / 35%);
+}
+.look-back input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--look-back-thumb);
+  height: var(--look-back-thumb);
+  border: 0.2em solid var(--history-background);
+  border-radius: 50%;
+  background: var(--history-text);
+  box-shadow: 0 0 0.3em rgb(0 0 0 / 35%);
+}
+.look-back .marks {
+  position: absolute;
+  top: calc(var(--look-back-thumb) * 0.6);
+  left: calc(var(--look-back-thumb) / 2);
+  right: calc(var(--look-back-thumb) / 2);
+}
+.look-back .marks::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--look-back-line) / -2) calc(var(--look-back-line) / -2);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 12%);
+}
+.look-back .marks span {
+  position: absolute;
+  width: var(--look-back-mark-width);
+  height: var(--look-back-mark-height);
+  translate: -50% -50%;
+  border-radius: 999px;
+}
+/* His reach up from the line and hers down, so two at the same moment both show. */
+.look-back .marks .mando {
+  height: calc(var(--look-back-mark-height) / 2);
+  translate: -50% -100%;
+  background: var(--mando-speech-edge);
+}
+.look-back .marks .kimi {
+  height: calc(var(--look-back-mark-height) / 2);
+  translate: -50% 0;
+  background: var(--kimi-speech-edge);
+}
+.look-back .marks .rent {
+  background: var(--stats-good);
+}
+.look-back .marks .evicted {
+  background: var(--stats-bad);
+}
+.look-back .ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -0.2em;
+  font-size: 0.75em;
+  line-height: 1.1;
+  color: var(--history-muted);
+}
+/* The line over it, only while looking back: which moment this is, and the way back. */
+.look-back .looking-back {
+  max-width: min(100%, var(--look-back-most));
+  height: var(--look-back-row);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0 0.35em 0 1.1em;
+}
+.look-back .looking-back[hidden] {
+  display: none;
+}
+.look-back .looking-back p {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.look-back .to-live {
+  padding: 0.3em 0.9em;
+  font-weight: 600;
+  background: rgb(0 0 0 / 8%);
+}
+/* Beside the open who's-who card. */
+.who-card:not([hidden]) ~ .look-back {
+  --left: calc(var(--who-width) + 2 * var(--who-edge));
+}
+/* Beside the open history. */
+.history:not([hidden]) ~ .look-back {
+  --right: calc(var(--history-width) + var(--look-back-right));
+}
+@media (max-width: 60em) {
+  /* The who's-who button has stepped aside, and so has the card. */
+  .history:not([hidden]) ~ .look-back {
+    --left: var(--who-edge);
+  }
+}
+/* With little width, the words get two lines, or what they were doing would be cut off. (Up to 75em the open history leaves little too.) */
+@media (orientation: portrait), (max-width: 75em) {
+  .look-back .looking-back {
+    height: var(--look-back-row-tall);
+    border-radius: var(--history-round);
+  }
+  .look-back .looking-back p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    font-size: 0.95em;
+    line-height: 1.3;
+  }
+}
+/* A window taller than it's wide: a row of its own, with the corner buttons over it. */
+@media (orientation: portrait) {
+  .look-back,
+  .who-card:not([hidden]) ~ .look-back {
+    --left: var(--who-edge);
+    --right: var(--who-edge);
+  }
+  .history:not([hidden]) ~ .look-back {
+    --right: calc(var(--history-width) + var(--who-edge));
+  }
+  :has(> .look-back) {
+    --under: calc(var(--look-back-height) + var(--who-edge) / 2);
+  }
+  :has(> .look-back .looking-back:not([hidden])) {
+    --under: calc(var(--look-back-height) + var(--look-back-row-tall) + var(--who-edge));
+  }
+  .closer {
+    bottom: calc(1em + var(--under, 0px));
+  }
+  .corner-buttons {
+    bottom: calc(var(--who-edge) + var(--under, 0px));
+  }
+  .behind-scenes,
+  .who-card {
+    bottom: calc(var(--who-over-closer) + var(--under, 0px));
+  }
+}
+/* Under the open card on a phone there's no room for both: the slider waits until it's read. Looking back it stays, to say so. */
+@media (orientation: portrait), (max-width: 44em) {
+  .who-card:not([hidden]) ~ .look-back:has(.looking-back[hidden]) {
+    display: none;
+  }
+  :has(> .who-card:not([hidden])):has(> .look-back .looking-back[hidden]) {
+    --under: 0px;
+  }
+}
+/* Beside the open history there's too little width left between the corner buttons: the slider goes over them. */
+@media (max-width: 75em) and (orientation: landscape) {
+  .history:not([hidden]) ~ .look-back {
+    --left: var(--who-edge);
+    --right: calc(var(--history-width) + var(--who-edge));
+    bottom: var(--who-over-closer);
+  }
+}
+@media (min-width: 60em) and (max-width: 75em) and (orientation: landscape) {
+  .history:not([hidden]) ~ .who-card:not([hidden]) ~ .look-back {
+    --left: calc(var(--who-width) + 2 * var(--who-edge));
+  }
+}
+/* There the banner for the rent goes over the slider. */
+@media (max-width: 75em) and (orientation: landscape) {
+  :has(> .history:not([hidden])):has(> .look-back) > .moments {
+    --under: calc(var(--look-back-height) + var(--who-edge) / 2);
+  }
+}
+/* The line behind the scenes goes over the slider and its row, wherever they are. */
+@media (orientation: landscape) {
+  .behind-scenes:has(~ .look-back .looking-back:not([hidden])) {
+    bottom: calc(var(--look-back-height) + var(--look-back-row-tall) + var(--who-edge) * 1.5);
+  }
+}
+@media (max-width: 75em) and (orientation: landscape) {
+  .history:not([hidden]) ~ .behind-scenes {
+    bottom: calc(var(--who-over-closer) + var(--look-back-height) + var(--who-edge) / 2);
+  }
+  .history:not([hidden]) ~ .behind-scenes:has(~ .look-back .looking-back:not([hidden])) {
+    bottom: calc(var(--who-over-closer) + var(--look-back-height) + var(--look-back-row-tall) + var(--who-edge));
+  }
+}
+/* On a narrow screen the open history covers the whole page, so none of the past shows beside it without a word. */
+@media (max-width: 40em) {
+  .history {
+    width: 100%;
+  }
+  .history:not([hidden]) ~ .look-back {
     display: none;
   }
 }

@@ -12,7 +12,7 @@
 // later tick, so there's never a loop within one tick.
 
 import type { Draft, WorldEvent, WorldState } from "@kimi-mando/shared";
-import { DIALS, isForced, tick } from "@kimi-mando/sim";
+import { DIALS, isForced, mandoCanHear, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import type { VideoTools } from "../content/write-video";
@@ -138,6 +138,9 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   let { world, mando, kimi, lies, turns, linesInARow, mandoHeard, kimiHeard, mandoFailed, kimiFailed } = state;
   const now = (): RunState => ({ world, mando, kimi, lies, turns, linesInARow, mandoHeard, kimiHeard, mandoFailed, kimiFailed, begun: true });
 
+  /** He has said something to her in this step. If she thinks now, he hears her answer whatever he's starting; by the next step it's too late. */
+  let justSpoke = false;
+
   /** Counts a line of speech, or resets the count when someone actually does something. */
   const updateConversation = (talking: boolean, spoken: string | null) => {
     if (!talking) linesInARow = 0;
@@ -162,6 +165,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
     }
     if (result.spoken !== null) {
       kimiHeard = result.spoken;
+      justSpoke = true;
       lies = heardMando(lies, result.spoken);
       kimi = { ...kimi, memory: remember(kimi.memory, world.time, `Mando said "${result.spoken}"`) };
     }
@@ -169,7 +173,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   };
 
   const kimiTakesTurn = async (trigger: string) => {
-    const result = await kimiTurn(world, kimi, kimiClient, kimiPrompt, trigger, { heard: kimiHeard, talkAllowed: linesInARow < cap }, kimiRandom);
+    const result = await kimiTurn(world, kimi, kimiClient, kimiPrompt, trigger, { heard: kimiHeard, justSpoke, talkAllowed: linesInARow < cap }, kimiRandom);
     world = result.world;
     kimi = result.mind;
     lies = syncWatch(lies, world);
@@ -179,7 +183,8 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
     lies = kimiTurnEnded(lies, result.spoken);
     if (result.record.outcome === "started") updateConversation(result.talking, result.spoken);
     if (result.spoken !== null) {
-      mandoHeard = result.spoken;
+      // Said as he got going, it's hours old by his next turn: he remembers it, but it isn't what she has "just said".
+      if (mandoCanHear(world)) mandoHeard = result.spoken;
       mando = { ...mando, memory: remember(mando.memory, world.time, `Kimi said "${result.spoken}"`) };
       const action = result.record.action?.action ?? "";
       mando = { ...mando, longTerm: keepBig(mando.longTerm, world.time, fightMomentForMando(action, result.spoken)) };

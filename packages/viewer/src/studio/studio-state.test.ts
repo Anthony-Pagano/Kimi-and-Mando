@@ -32,7 +32,17 @@ describe("the studio's world", () => {
     // A gag needs him out at work, unless told otherwise.
     expect(studioState(withGagsAction(new URLSearchParams("gag=proudLoop"))).mando).toMatchObject({ location: "away", activity: { action: "workShift" } });
     expect(studioState(withGagsAction(new URLSearchParams("gag=slowRide"))).mando).toMatchObject({ location: "away", activity: { action: "groceryRun" } });
+    expect(studioState(withGagsAction(new URLSearchParams("gag=hatTower"))).mando).toMatchObject({ location: "away", activity: { action: "shoppingSpree" } });
     expect(studioState(withGagsAction(new URLSearchParams("gag=hisSpot&mando=groceryRun"))).mando.activity?.action).toBe("groceryRun");
+  });
+
+  it("has him out at work for her own fun, unless told otherwise", () => {
+    for (const action of ["playHisGame", "danceAround", "napOnHisBed"]) {
+      expect(ask(`kimi=${action}`)).toMatchObject({ mando: { location: "away", activity: { action: "workShift" } }, kimi: { activity: { action } } });
+      expect(ask(`kimi=${action}&mando=groceryRun`).mando.activity?.action).toBe("groceryRun");
+      expect(ask(`kimi=${action}&room=livingArea`).mando).toMatchObject({ location: "livingArea", activity: null });
+    }
+    expect(ask("kimi=tidyApartment").mando.location).toBe("livingArea");
   });
 
   it("finds the room and the moment for a gag at home, his or hers", () => {
@@ -120,6 +130,7 @@ describe("the studio's world", () => {
 
   it("takes every action there is, and refuses one there isn't", () => {
     for (const action of MANDO_ACTIONS) expect(ask(`mando=${action}`).mando.activity!.action).toBe(action);
+    for (const action of ["workShift", "groceryRun", "beachTrip", "shoppingSpree", "arcadeTrip"]) expect(ask(`mando=${action}`).mando.location, action).toBe("away");
     for (const action of KIMI_ACTIONS) expect(ask(`kimi=${action}`).kimi.activity!.action).toBe(action);
     expect(() => ask("mando=juggle")).toThrow(/juggle/);
     expect(() => ask("kimi=juggle")).toThrow(/juggle/);

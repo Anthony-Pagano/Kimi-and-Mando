@@ -72,12 +72,9 @@ describe("the cloud he's in while he's out", () => {
     const director = page();
     director.apply(world("away", "workShift", { gone: 20 }));
     run(director, 5);
-    // Out there, and on his way out, a line is said before he's gone.
-    expect(director.leavesIn("mando")).toBe(0);
     director.apply(world("livingArea", "talkToKimi"));
     for (let t = 0; t < 30 && !(director.mando.root.visible && director.inPlace("mando")); t += FRAME) {
       expect(director.inPlace("mando"), `${t.toFixed(2)} s in`).toBe(false);
-      expect(director.leavesIn("mando"), `${t.toFixed(2)} s in`).toBe(Infinity);
       director.tick(FRAME);
     }
     expect(director.inPlace("mando")).toBe(true);
@@ -184,13 +181,23 @@ describe("the cloud he's in while he's out", () => {
     };
     director.apply(world("away", "workShift", { gone: 20 }));
     run(director, 3);
-    expect([shows("pizzaShop"), shows("supermarket")]).toEqual([true, false]);
+    const shown = (): string[] => ["pizzaShop", "supermarket", "clothesShop", "arcade", "beachTrip"].filter(shows);
+    expect(shown()).toEqual(["pizzaShop"]);
     director.apply(world("away", "groceryRun"));
     run(director, 10);
-    expect([shows("pizzaShop"), shows("supermarket")]).toEqual([false, true]);
+    expect(shown()).toEqual(["supermarket"]);
+    director.apply(world("away", "shoppingSpree"));
+    run(director, 10);
+    expect(shown()).toEqual(["clothesShop"]);
+    director.apply(world("away", "arcadeTrip"));
+    run(director, 10);
+    expect(shown()).toEqual(["arcade"]);
+    director.apply(world("away", "beachTrip"));
+    run(director, 10);
+    expect(shown()).toEqual(["beachTrip"]);
   }, 300_000);
 
-  it.each(["workShift", "groceryRun"] as const)("keeps him at it (%s), with a gag now and then, for as long as time stands still", (action) => {
+  it.each(["workShift", "groceryRun", "shoppingSpree", "arcadeTrip", "beachTrip"] as const)("keeps him at it (%s), with a gag now and then, for as long as time stands still", (action) => {
     const director = page();
     director.apply({ ...world("away", action, { gone: 20 }), pace: 0 });
     const gags = new Set<string>();
@@ -199,6 +206,19 @@ describe("the cloud he's in while he's out", () => {
       if (director.gag?.who === "mando") gags.add(director.gag.name);
     }
     expect(gags).toEqual(new Set(Object.keys(VISUALS.cloud.scenes[action]!.gags)));
+  }, 300_000);
+
+  it.each(["beachTrip", "shoppingSpree", "arcadeTrip"] as const)("simply isn't there while he's out at something with no scene (%s), and he comes home as ever", (action) => {
+    // Only the pizza shop, whatever scenes there are by now.
+    const { workShift } = VISUALS.cloud.scenes;
+    const bare = { ...VISUALS, cloud: { ...VISUALS.cloud, scenes: { workShift } } };
+    const director = createDirector(apartment, bare, { random: () => 0.5 });
+    director.apply(world("away", action, { gone: 20 }));
+    expect(run(director, 10)).toEqual({ cloud: [], him: [] });
+    expect(director.mando.root.visible).toBe(false);
+    director.apply(world("livingArea", null));
+    expect(run(director, 5).cloud).toEqual([]);
+    expect(director.mando.root.visible).toBe(true);
   }, 300_000);
 
   it("lets him finish his gag through a line, but starts none while it's on", () => {

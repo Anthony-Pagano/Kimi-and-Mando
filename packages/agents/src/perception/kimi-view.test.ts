@@ -42,9 +42,13 @@ describe("kimiPromptValues", () => {
     expect(values(one).perception).toContain("He's worked 1 shift today; the pizza shop gives him at most 2 a day.");
   });
 
-  it("at 0 points, her wait option says she can't afford to speak until the week resets", () => {
+  it("at 0 points she can still talk to him and wait, but not do anything for him", () => {
     const broke = values({ ...fresh(), kimi: { points: 0, activity: null } }).available_actions_with_costs;
-    expect(broke).toContain("- wait (free): say nothing and do nothing for now; you can't afford to speak until your points reset at the rent deadline");
+    expect(broke.split("\n")).toEqual([
+      "- wait (free): say nothing and do nothing for now",
+      "- talkToMando (free, 5 minutes)",
+      "- encourageOrPraise (free, 5 minutes)",
+    ]);
   });
 
   it("shows the scoreboard", () => {
@@ -56,6 +60,21 @@ describe("kimiPromptValues", () => {
     expect(values({ ...fresh(), items: { controller: "hidden", phone: "withMando" } }).perception).toContain("you hid it");
   });
 
+  it("with him starting something big as he speaks, she's told he'll still hear one answer, and offered to talk", () => {
+    const asleep = startAction(fresh(), { action: "sleep", minutes: 480 });
+    if (!asleep.ok) throw new Error(asleep.reason);
+    const note = "He'll still hear one answer before he gets going.";
+    const now = values(asleep.world, { heard: "Night, Kimi.", justSpoke: true });
+    expect(now.perception).toContain(`Mando just said to you: "Night, Kimi." ${note}`);
+    expect(now.available_actions_with_costs).toContain("- talkToMando");
+    // Said a while ago: he's asleep by now.
+    const later = values(asleep.world, { heard: "Night, Kimi." });
+    expect(later.perception).not.toContain(note);
+    expect(later.available_actions_with_costs).not.toContain("- talkToMando");
+    // Idle, he hears her anyway.
+    expect(values(fresh(), { heard: "Hey.", justSpoke: true }).perception).not.toContain(note);
+  });
+
   it("shows what Mando just said to her, and why her last choice didn't work", () => {
     const v = values(fresh(), { heard: "Yeah nah.", lastRejection: "Mando is asleep." });
     expect(v.perception).toContain('Mando just said to you: "Yeah nah."');
@@ -64,10 +83,10 @@ describe("kimiPromptValues", () => {
 
   it("lists actions with their costs, and explains the writing ones", () => {
     const list = values(fresh()).available_actions_with_costs;
-    expect(list).toContain("- talkToMando (1 point, 5 minutes)");
-    expect(list).toContain("- hideController (4 points, 5 minutes)");
+    expect(list).toContain("- talkToMando (free, 5 minutes)");
+    expect(list).toContain("- hideController (6 points, 5 minutes)");
     expect(list).toContain("- wait (free): say nothing and do nothing for now");
-    expect(list).toContain("- makePlan (2 points, 30 minutes): your speech is written down as the plan");
+    expect(list).toContain("- makePlan (3 points, 30 minutes): your speech is written down as the plan");
   });
 });
 
@@ -102,9 +121,37 @@ describe("kimiOptions", () => {
   });
 });
 
+describe("what Kimi sees while he's out for fun", () => {
+  it("is what she sees on a grocery run: that he's out, the action's name and until when; she can leave a note, not talk", () => {
+    const prompts = [{ action: "groceryRun" }, { action: "shoppingSpree" }, { action: "beachTrip", minutes: 60 }, { action: "arcadeTrip", minutes: 60 }] as const;
+    for (const request of prompts) {
+      const out = startAction(fresh(), request);
+      if (!out.ok) throw new Error(out.reason);
+      const v = values(out.world);
+      expect(v.mando_location).toBe("outside world");
+      expect(v.mando_activity).toBe(`busy with ${request.action} until 09:00`);
+      expect(kimiOptions(out.world, true)).toContain("leaveNote");
+      expect(kimiOptions(out.world, true)).not.toContain("talkToMando");
+    }
+  });
+});
+
 describe("long-term memory in Kimi's prompt", () => {
   it("fills {{long_term_memories}} from her own long-term memory", () => {
     const longTerm = rememberReflection(EMPTY_LONG_TERM, { week: 1, at: 0, text: "He made rent. I pushed hard." });
     expect(kimiPromptValues(fresh(), EMPTY_MEMORY, longTerm, quiet).long_term_memories).toContain('Week 1: "He made rent. I pushed hard."');
+  });
+});
+
+describe("her own fun, in her list", () => {
+  it("is there while he's out, free, with how long it takes and that it's only for fun", () => {
+    const out = startAction(fresh(), { action: "groceryRun" });
+    if (!out.ok) throw new Error(out.reason);
+    const list = values(out.world).available_actions_with_costs.split("\n");
+    for (const action of ["playHisGame", "danceAround", "napOnHisBed"]) {
+      expect(list).toContain(`- ${action} (free, 30 minutes): just for fun while he's out; it ends when he gets home`);
+      expect(values(fresh()).available_actions_with_costs).not.toContain(action);
+    }
+    expect(list).toContain("- wait (free): say nothing and do nothing for now");
   });
 });

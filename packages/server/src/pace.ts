@@ -43,27 +43,44 @@ export interface LoopDeps {
   stopped(): boolean;
   onUpdate(update: Update): void;
   save(game: SavedGame): void;
-  /** At least this long (real milliseconds) between steps, so a fast-forward can be watched. 0 or missing: no wait. */
+  /** At least this long (real milliseconds) between steps, so a fast-forward can be watched, and longer after a step with something to read in it. 0 or missing: no wait. */
   stepMs?: number;
+  /** Whether the day's AI money is used up. The world then stands still, and catches up once there's money again. */
+  outOfMoney?(): boolean;
+  /** Called once each time the world begins to wait for money. */
+  onHold?(): void;
   /** After a step where an AI call failed (a turn, or one for his videos): why, how long the loop now waits, and how many failed steps in a row. */
   onAiFailure?(reason: string, waitMs: number, streak: number): void;
 }
 
-/** Why the step's first failed AI turn failed, or null if none failed; undefined if the step had no turns. */
-function failureIn(update: Update): string | null | undefined {
+/** Whether one of the step's AI turns failed; undefined if the step had no turns. */
+function failedIn(update: Update): boolean | undefined {
   let sawTurn = false;
   for (const entry of update.log) {
     if (entry.kind !== "mind") continue;
     sawTurn = true;
-    if (entry.mind.outcome === "failed") return entry.mind.reason ?? "no reason given";
+    if (entry.mind.outcome === "failed") return true;
   }
-  return sawTurn ? null : undefined;
+  return sawTurn ? false : undefined;
+}
+
+/** How long reading an update's thoughts and lines takes, in real milliseconds: the viewer shows them one after the other. */
+export function readingMs(update: Update): number {
+  const { msPerBubble, msPerLetter } = DIALS.time.fastForwardReading;
+  let ms = 0;
+  for (const entry of update.log) {
+    if (entry.kind !== "mind" || entry.mind.response === null) continue;
+    const { thought, speech } = entry.mind.response;
+    for (const text of [thought, speech]) if (text !== "") ms += msPerBubble + msPerLetter * text.length;
+  }
+  return ms;
 }
 
 /** Steps the game at its speed until stopped, saving after every step. */
 export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
   const { first, max } = SERVER_SETTINGS.aiFailureBackoffMs;
   let streak = 0; // steps in a row with a failed AI call
+  let holding = false; // waiting for money
   while (!deps.stopped()) {
     const saved = game.saved();
     const delay = nextStepDelay({ worldTime: saved.run.world.time, begun: saved.run.begun }, game.speed(), deps.now());
@@ -71,6 +88,13 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
       await deps.sleep(Math.min(delay ?? SERVER_SETTINGS.idleCheckMs, SERVER_SETTINGS.idleCheckMs));
       continue;
     }
+    if (deps.outOfMoney?.()) {
+      if (!holding) deps.onHold?.();
+      holding = true;
+      await deps.sleep(SERVER_SETTINGS.idleCheckMs);
+      continue;
+    }
+    holding = false;
     const update = await game.step();
     deps.save(game.saved());
     deps.onUpdate(update);
@@ -78,19 +102,20 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
     // tick, as fast as fast-forward goes: back off, and start again from the
     // shortest wait once a turn succeeds.
     // His videos count too: they're tried again every tick, and each try costs money.
-    const failure = game.videoTrouble() ?? failureIn(update);
-    if (failure === null) streak = 0;
-    if (typeof failure === "string") {
+    const videoTrouble = game.videoTrouble();
+    const failed = videoTrouble !== null ? true : failedIn(update);
+    if (failed === false) streak = 0;
+    if (failed) {
       streak++;
       const backoff = Math.min(first * 2 ** (streak - 1), max);
-      deps.onAiFailure?.(failure, backoff, streak);
+      deps.onAiFailure?.(game.whyAiFailed() ?? videoTrouble ?? "no reason given", backoff, streak);
       await deps.sleep(Math.max(deps.stepMs ?? 0, backoff));
       continue;
     }
     // Let everything else run before the next step: with agents that answer
     // instantly (scripted), the loop would otherwise never give Ctrl+C, viewer
     // messages or socket sends a turn.
-    if (deps.stepMs) await deps.sleep(deps.stepMs);
+    if (deps.stepMs) await deps.sleep(game.speed() === "fastForward" ? Math.max(deps.stepMs, readingMs(update)) : deps.stepMs);
     else await new Promise((resolve) => setImmediate(resolve));
   }
 }

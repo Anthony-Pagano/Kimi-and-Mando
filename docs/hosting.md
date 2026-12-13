@@ -1,0 +1,154 @@
+# Hosting the site
+
+How the apartment is put online for people to watch. **It's live at https://kimi-and-mando.fly.dev,** since 14 December 2026.
+
+**The plan: [Fly.io](https://fly.io).** Their world never stops, so it needs a machine that's always on, with a disk that keeps their story. Vercel can't do that: it starts a program when someone visits, stops it after at most 5 minutes (on the free plan), and keeps no files.
+
+## How it fits together
+
+```
+a visitor's browser  --https-->  the front door  -->  the server  -->  the AI (OpenRouter)
+                                 (Fly's own)          port 8787
+```
+
+- **One program is the whole site.** `npm run server` gives out the page and the live world, both on port 8787.
+- **The secure connection isn't ours.** The front door takes visitors in, does https (it gets and renews the certificate by itself), and passes them on. So there's no security code of ours to get wrong.
+- **By itself it can't be reached from outside.** It listens on its own machine only, unless it's started with `--open`, which the Fly setup does. `--open` refuses to start together with `--controls`.
+- **Visitors only watch.** The server ignores everything they send.
+
+## First: a private week on your own computer
+
+```sh
+npm run build                 # the page, into packages/viewer/dist
+npm run server -- --new       # a new game, in real time, with the AI (needs the key in .env)
+```
+
+Watch at http://127.0.0.1:8787/. `?demo` after the address shows the made-up day. Only this computer can open it.
+
+To try something else meanwhile, give it a folder of its own, so it can't touch the real story: `npm run server -- --data data/try-out --scripted --port 8800`.
+
+Ctrl+C stops and saves; `npm run server` (without `--new`) carries on. While it's stopped, or the computer is asleep, the world waits, and afterwards it catches up with everything it missed. After changing the page, build it again and restart the server.
+
+What to look at: is it still interesting at real speed, does it come back well after a stop, and what does a day cost (the server says today's spending when it starts).
+
+## Before it goes online
+
+- [ ] **Its own AI key.** Make a new one on OpenRouter just for the site, with a credit limit that resets weekly (a dollar is plenty). Then no mistake here can cost more, and the other projects' keys aren't touched.
+- [ ] **A Fly.io account, with a card on it.** It should cost about $3.85 a month, plus $0.02 to $0.06 for each GB visitors load (a first visit is about 5 MB). Fly's free plan covers up to $5 a month, only in your personal organization. **Go over $5 and the whole month is charged, not just the part above it,** and the plan changes to Pay As You Go. Fly emails you when $1 is left. Without a card, Fly stops the machine every 5 minutes.
+- [ ] **A look on a real phone.**
+
+## On Fly.io
+
+Three files in the repo describe the site: `Dockerfile` (how it's packed), `.dockerignore` (what may go in: never a key or a saved game) and `fly.toml` (one small machine in Virginia, Fly's cheapest place, always on, with a 1 GB disk).
+
+1. Get Fly's tool, and sign in (it opens your browser):
+
+   ```sh
+   curl -L https://fly.io/install.sh | sh
+   fly auth login
+   ```
+
+2. In the repo's folder, take the site's name. If someone has it already, pick another, and change `app` in `fly.toml` to match:
+
+   ```sh
+   fly apps create kimi-and-mando
+   ```
+
+3. Give Fly the site's AI key. This asks for it without showing it, and it isn't kept in your terminal's history:
+
+   ```sh
+   read -rsp "Key: " KEY && echo "OPENROUTER_API_KEY=$KEY" | fly secrets import; unset KEY
+   ```
+
+4. Put it online. `--ha=false` matters: without it Fly starts two machines, so two worlds, each paying for its own AI.
+
+   ```sh
+   fly deploy --ha=false
+   ```
+
+5. Watch at https://kimi-and-mando.fly.dev. `fly logs` shows what they're up to, and `fly status` should show exactly one machine.
+
+It starts a new story. The one on your computer isn't sent, and goes on separately.
+
+**Updating it:** get the new code, then `fly deploy --ha=false`. It saves, stops, and carries on with the new code. Viewers' pages connect again by themselves; they see the new page after a reload.
+
+**Taking it offline:** `fly scale count 0` removes the machine and keeps the disk, so their story stays, and the world catches up when it's back (each missed day costs the AI's usual price). **Never** `fly volumes destroy` or `fly apps destroy`: that deletes their story.
+
+**Backups:** Fly copies the disk every day and keeps each copy for 5 days.
+
+## Instead of Fly: a rented server of your own
+
+You'd need a small server that's always on, with Node.js 22.12 or newer and [Caddy](https://caddyserver.com) as the front door, and a name (a domain) that points at it. 1 GB of memory is enough for 200 viewers. Don't use `--open` there: Caddy is on the same machine.
+
+1. Get the code there, then `npm ci` and `npm run build`.
+2. Put the new key in `.env` (see `.env.example`), readable only by the user the site runs as: `chmod 600 .env`.
+3. Let the system start it, and start it again if it ever stops. In `/etc/systemd/system/kimi-mando.service`, with your own user name and folder:
+
+   ```ini
+   [Unit]
+   Description=Kimi and Mando
+   After=network-online.target
+
+   [Service]
+   User=kimi
+   WorkingDirectory=/home/kimi/Kimi-and-Mando
+   # Not "npm run server": that passes the stop signal on twice, which means "stop at once, without saving this turn".
+   ExecStart=/usr/bin/node --import tsx packages/server/src/main.ts
+   Restart=always
+   RestartSec=30
+   # Time to finish the turn it's on, and save.
+   TimeoutStopSec=120
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   Then `sudo systemctl enable --now kimi-mando`. `journalctl -u kimi-mando -f` shows what they're up to.
+4. The front door, in `/etc/caddy/Caddyfile`, with your own name:
+
+   ```
+   kimi.example.com {
+       reverse_proxy 127.0.0.1:8787
+   }
+   ```
+
+   Then `sudo systemctl reload caddy`.
+5. Only ports 80 and 443 (Caddy) and your own way in (SSH) should be open in the firewall.
+
+**Never use `--controls` there.** It lets anyone watching change the speed. To change it yourself, stop the service and start the server once with `--speed`.
+
+**Never start it with `sudo`.** The files it saves would belong to the administrator, and the service couldn't write them any more. Use the service's own user.
+
+### Updating it later
+
+Their story is in `data/`, and it isn't in git. So:
+
+1. `sudo systemctl stop kimi-mando`
+2. Copy the `data` folder somewhere safe.
+3. Get the new code, then `npm ci` and `npm run build`.
+4. `sudo systemctl start kimi-mando`, and look at what it says: `journalctl -u kimi-mando -n 20`.
+
+If it says it can't use the save, go back to the code from before. Don't use `--new`, though the message suggests it: that starts another story. And never run `git clean -x` there: it deletes `data/`, as git doesn't know it.
+
+## What protects it
+
+The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
+
+| If | Then |
+| --- | --- |
+| The AI costs more than $0.25 in a day (a usual day is about $0.05) | The world waits until midnight in Sydney, then catches up. `--dollars-a-day N` changes the limit. The count is in `data/spending.json`, so restarting doesn't reset it |
+| The site has used today's share of its data: 15 GB a month, shared equally over the days left, so about 100 first visits a day, more after quiet days and never fewer than 50 | New visitors see "Full house today, come back tomorrow"; whoever is watching goes on, and so does the world. Data is the only cost on Fly that grows with visitors, and this keeps a month within the free $5. The count is in `data-sent.json`, beside the save. To change it: `dataPerMonth`, then deploy again |
+| More than 200 people watch at once | The next one is told it's full, and their page tries again every 30 seconds |
+| Someone's connection can't keep up | They're cut off; their page comes back by itself and starts from now |
+| Someone's computer disappears without a goodbye | They're let go within a minute |
+| The disk is full, or `data/` can't be written | It doesn't start, so it can't pay for the AI without counting it |
+| The AI is down | The server tries again after 5 seconds, then longer each time, up to 5 minutes |
+| Another site tries to show ours inside its own, or something nasty gets into the page | The browser refuses: every answer carries rules (`SAFETY` in `page.ts`) that allow only this site's own files |
+| The server restarts | It carries on from its save, and everyone's page connects again by itself |
+
+## Not covered
+
+- **A flood of requests on purpose.** Even the "full" answer is a little data, and Fly has no spending limit, only an email alert (set one at $4 on its Billing page). If it ever happens, take the site offline for a while.
+- **One person taking all 200 places** with a script. The server can't tell visitors apart behind the front door. If it ever happens, a service like Cloudflare in front can.
+- **Two servers on one save.** Nothing stops you starting a second one on another port; don't.
+- **A backup of the save, on a server of your own** (Fly makes one every day). If the machine is lost, so is their story. Copying `data/` somewhere else each night would do.

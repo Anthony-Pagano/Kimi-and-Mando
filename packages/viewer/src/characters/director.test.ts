@@ -6,6 +6,7 @@ import type { LogEntry, Words, WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
 import { createNavGrid } from "./nav-grid";
+import { besideHim } from "./beside-him";
 import { createDirector, type Director } from "./director";
 import { popsFor } from "./event-pops";
 import { distanceToLeg } from "./mando-moves";
@@ -69,7 +70,7 @@ const visibleProps = (director: Director): string[] => {
  * have their own tests, and each makes him or her do something else for a
  * while: here it's about what they do without one.
  */
-const NO_GAGS: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, kimi: {}, mandoHome: {}, kimiHome: {} } };
+const NO_GAGS: Visuals = besideHim({ ...VISUALS, gags: { ...VISUALS.gags, kimi: {}, mandoHome: {}, kimiHome: {} } });
 /** The same without his cloud's scenes either: most of what it takes to make a director. For tests at home that make many. */
 const AT_HOME: Visuals = { ...NO_GAGS, cloud: { ...VISUALS.cloud, scenes: {} } };
 
@@ -449,19 +450,10 @@ describe("the director", () => {
     run(director, 15);
     expect([director.inPlace("mando"), director.inPlace("kimi")]).toEqual([true, true]);
     // Leaving: he says it as he goes.
-    expect(director.leavesIn("mando")).toBe(Infinity);
     director.apply(update("away", "workShift"));
-    const leavesIn = director.leavesIn("mando");
     run(director, 0.5);
     expect(director.inPlace("mando")).toBe(true);
-    // About as long as it takes him.
-    let seconds = 0.5;
-    while (director.mando.root.visible && seconds < 30) {
-      run(director, 0.1);
-      seconds += 0.1;
-    }
-    expect(Math.abs(seconds - leavesIn)).toBeLessThan(2);
-    expect(director.leavesIn("mando")).toBe(0);
+    for (let seconds = 0; director.mando.root.visible && seconds < 30; seconds += 0.1) run(director, 0.1);
     // Alone she just flies about: one place is as good as another, also on her way between two.
     run(director, 12);
     run(director, 20, () => expect(director.inPlace("kimi")).toBe(true));
@@ -684,6 +676,24 @@ describe("the director", () => {
       const refused = { kind: "mind", mind: { at: 2, who: "mando", response: { thought: "…", speech: "", action: "postContent" }, trigger: "heartbeat", outcome: "rejected", reason: "No.", words: null } } as never;
       director.apply(withLog(update("livingArea", "postContent"), [refused]));
       expect(comeOut()).toEqual({});
+    });
+
+    it("slumps or cheers when the rent is taken, if he's on his phone, with nothing bursting out of it; not asleep, nor out", () => {
+      const taken = (type: "rentPaid" | "evicted"): LogEntry =>
+        type === "evicted" ? { kind: "event", event: { type, at: 1, coinsTaken: 91, followersLost: 21 } } : { kind: "event", event: { type, at: 1, rent: 100, coinsLeft: 12 } };
+      const clipsAt = (base: WorldUpdate, type: "rentPaid" | "evicted"): Set<string> => {
+        director = createDirector(createApartment(VISUALS), AT_HOME);
+        director.apply(base);
+        run(director, 2);
+        director.apply(withLog(base, [taken(type)]));
+        const clips = new Set<string>();
+        run(director, 1, () => clips.add(director.mandoClip ?? "none"));
+        expect(comeOut()).toEqual({});
+        return clips;
+      };
+      expect(clipsAt(update("livingArea", "scrollPhone"), "evicted")).toEqual(new Set(["slump"]));
+      expect(clipsAt(update("livingArea", "scrollPhone"), "rentPaid")).toEqual(new Set(["cheer"]));
+      for (const base of [update("bedroom", "sleep"), update("away", "workShift")]) expect(clipsAt(base, "evicted").has("slump")).toBe(false);
     });
 
     const staysFor = (entry: LogEntry): number => VISUALS.popReactions[popsFor([entry])[0]!].seconds;

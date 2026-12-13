@@ -62,6 +62,8 @@ export interface GagTurns {
   readonly on: { readonly who: GagWho; readonly name: string; readonly seconds: number; readonly doing: string | undefined } | null;
   /** Moves on by `seconds` (call every frame). */
   update(seconds: number, moment: GagMoment): void;
+  /** Everything they were at is gone, and the gag that was on with it: whatever they're at next, they're at that for a while before the first. Their shuffled orders go on, so it isn't the same one again. */
+  startOver(): void;
   /** For the studio page: only this one from now on, over and over. */
   only(name: string): void;
 }
@@ -159,6 +161,12 @@ export function createGagTurns(rules: GagRules, random: () => number): GagTurns 
         left[who] = left[who].filter((each) => each !== name);
         return;
       }
+    },
+    startOver() {
+      on = null;
+      quietUntil = time;
+      due.mando = due.kimi = null;
+      doing.mando = doing.kimi = undefined;
     },
     only(name) {
       if (!gags[name]) throw new Error(`There's no gag called "${name}". Try one of: ${Object.keys(gags).join(", ")}`);

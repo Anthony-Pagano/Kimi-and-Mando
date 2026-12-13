@@ -4,7 +4,7 @@
 // already seen, and those must never pop up bubbles or catch Kimi's attention
 // a second time.
 
-import type { LogEntry } from "../data/feed";
+import { timeOf, type LogEntry } from "../data/feed";
 
 /** Whose history: one character's, or everything. */
 export type HistoryTab = "mando" | "kimi" | "both";
@@ -22,13 +22,6 @@ export interface HistoryStore {
   all(): readonly LogEntry[];
   /** Calls `listener` whenever the history changes (new entries, or a restart). Returns a function that stops it. */
   subscribe(listener: () => void): () => void;
-}
-
-/** When an entry happened. */
-export function timeOf(entry: LogEntry): number {
-  if (entry.kind === "event") return entry.event.at;
-  if (entry.kind === "mind") return entry.mind.at;
-  return entry.reflection.at;
 }
 
 /** Whose entry it is, or null for a world event (which belongs to everyone). */

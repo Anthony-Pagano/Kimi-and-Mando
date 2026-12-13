@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import type { Clock, Speed } from "@kimi-mando/shared";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { VISUALS } from "../config/visuals";
 import type { UpdateListener } from "../data/feed";
 import type { Connection, LiveSource } from "../data/live-source";
 import { mockStartState } from "../data/mock-script";
-import { CONNECTION_NOTES, createLiveStatus } from "./live-status";
+import { CONNECTION_NOTES, createLiveStatus, OFFLINE_NOTE } from "./live-status";
 
 const state = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
 
@@ -36,10 +36,14 @@ function fakeLive() {
   return { source, asked, connect, clockAt };
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("the live status", () => {
   it("says it's connecting until it's live, and again if the connection drops", () => {
     const { source, connect } = fakeLive();
-    const { element } = createLiveStatus(source, { controls: false });
+    const { element } = createLiveStatus(source, { controls: false, offlineSeconds: 10 });
     const note = element.querySelector<HTMLElement>(".connection")!;
     expect(note.hidden).toBe(false);
     expect(note.textContent).toBe(CONNECTION_NOTES.connecting);
@@ -51,9 +55,32 @@ describe("the live status", () => {
     expect(note.textContent).toBe(CONNECTION_NOTES.incompatible);
   });
 
+  it("says the apartment is offline once it has tried for a while, and not for a short break", () => {
+    vi.useFakeTimers();
+    const { source, connect } = fakeLive();
+    const { element } = createLiveStatus(source, { controls: false, offlineSeconds: 10 });
+    const note = element.querySelector<HTMLElement>(".connection")!;
+    vi.advanceTimersByTime(9_900);
+    expect(note.textContent).toBe(CONNECTION_NOTES.connecting);
+    expect(element.classList.contains("offline")).toBe(false);
+    vi.advanceTimersByTime(200);
+    expect(note.textContent).toBe(OFFLINE_NOTE);
+    expect(element.classList.contains("offline")).toBe(true);
+    connect("live");
+    expect(note.hidden).toBe(true);
+    expect(element.classList.contains("offline")).toBe(false);
+    // Away for 5 seconds, and back.
+    connect("connecting");
+    vi.advanceTimersByTime(5_000);
+    expect(note.textContent).toBe(CONNECTION_NOTES.connecting);
+    connect("live");
+    vi.advanceTimersByTime(60_000);
+    expect(element.classList.contains("offline")).toBe(false);
+  });
+
   it("shows no speed buttons to visitors", () => {
     const { source } = fakeLive();
-    expect(createLiveStatus(source, { controls: false }).element.querySelector("button")).toBeNull();
+    expect(createLiveStatus(source, { controls: false, offlineSeconds: 10 }).element.querySelector("button")).toBeNull();
   });
 
   it("has none for a game that posts to Instagram, which always runs in real time", () => {
@@ -67,7 +94,7 @@ describe("the live status", () => {
 
   it("gives the author speed buttons that ask the server, and shows the speed the world is at", () => {
     const { source, asked, clockAt, connect } = fakeLive();
-    const { element } = createLiveStatus(source, { controls: true });
+    const { element } = createLiveStatus(source, { controls: true, offlineSeconds: 10 });
     const buttons = [...element.querySelectorAll("button")];
     // Not usable until connected.
     expect(buttons.every((button) => button.disabled)).toBe(true);
@@ -84,7 +111,7 @@ describe("the live status", () => {
 
   it("disables the speed buttons when the connection drops", () => {
     const { source, connect } = fakeLive();
-    const { element } = createLiveStatus(source, { controls: true });
+    const { element } = createLiveStatus(source, { controls: true, offlineSeconds: 10 });
     connect("live");
     connect("connecting");
     expect([...element.querySelectorAll("button")].every((button) => button.disabled)).toBe(true);

@@ -2,7 +2,7 @@
 import type { Clock, Needs, WorldState } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
-import type { NeedSample, UpdateListener, WorldSource } from "../data/feed";
+import type { Jump, NeedSample, UpdateListener, WorldSource } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { addTopDisplay, needBand, needFeeling } from "./top-display";
 
@@ -25,8 +25,8 @@ function fakeSource() {
     start() {},
     stop() {},
   };
-  const send = (state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[]): void => {
-    for (const listener of listeners) listener({ state, log: [], ...(clock ? { clock } : {}), ...(needsBefore ? { needsBefore } : {}) });
+  const send = (state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[], jump?: Jump): void => {
+    for (const listener of listeners) listener({ state, log: [], ...(clock ? { clock } : {}), ...(needsBefore ? { needsBefore } : {}), ...(jump ? { jump } : {}) });
   };
   return { source, send };
 }
@@ -38,13 +38,13 @@ function display() {
   const { source, send } = fakeSource();
   const bubbles = document.createElement("div");
   container.append(bubbles);
-  addTopDisplay(bubbles, source, VISUALS);
+  const { at } = addTopDisplay(bubbles, source, VISUALS);
   const need = (name: keyof Needs) => container.querySelector<HTMLElement>(`[data-need="${name}"]`)!;
   const gauge = (name: keyof Needs) => need(name).querySelector("button")!;
   const count = (name: string) => container.querySelector<HTMLElement>(`[data-count="${name}"]`)!;
   /** How many samples the need's graph is drawn through. */
   const points = (name: keyof Needs) => need(name).querySelector("polyline")!.getAttribute("points")!.split(" ").filter(Boolean).length;
-  return { bubbles, send, need, gauge, count, points };
+  return { bubbles, send, at, need, gauge, count, points };
 }
 
 describe("the display along the top", () => {
@@ -159,6 +159,25 @@ describe("the display along the top", () => {
       expect(count("rent").classList.contains("good")).toBe(false);
     });
 
+    it("counts down with the game time on show, between updates too, and each update begins at its own time", () => {
+      const { send, at, count } = display();
+      const due = (): string => part(count("rent"), ".due").textContent!;
+      // Nothing to show yet.
+      at(null);
+      send({ ...start, coins: 30 }, clock(1));
+      expect(due()).toBe("70 to go, due in 1 h");
+      at(start.time + 4 * 60_000);
+      expect(due()).toBe("70 to go, due in 56 min");
+      // Past the hour, while the world's next step is slow to come.
+      at(start.time + HOUR + 60_000);
+      expect(due()).toBe("70 to go, due in 0 min");
+      // To another moment: its own time, wherever the shown one had got to.
+      send({ ...start, coins: 30, time: start.time - HOUR }, clock(1));
+      expect(due()).toBe("70 to go, due in 2 h");
+      at(start.time - HOUR);
+      expect(due()).toBe("70 to go, due in 2 h");
+    });
+
     it("opens a card with what's at stake and how they've done so far", () => {
       const { send, count } = display();
       send({ ...start, record: { weeksSurvived: 7, evictions: 1 } }, clock(112));
@@ -170,6 +189,20 @@ describe("the display along the top", () => {
       expect([...count("rent").querySelectorAll(".record")].map((line) => line.textContent)).toEqual(["Weeks survived: 7", "Evictions: 1"]);
       button.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       expect(button.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("says they're evicted, from that midnight until he has moved out", () => {
+      const { send, count } = display();
+      const due = (change: Partial<WorldState["mando"]>): string => {
+        send({ ...start, coins: 0, mando: { ...start.mando, ...change } }, clock(167));
+        return part(count("rent"), ".due").textContent!;
+      };
+      expect(due({ movingOutPending: true })).toBe("Evicted, moving out next");
+      expect(count("rent").classList.contains("bad")).toBe(true);
+      expect(count("rent").querySelector("button")!.getAttribute("aria-label")).toBe("Rent: 0 of 100 coins. Evicted, moving out next");
+      expect(due({ activity: { action: "movingOut", startedAt: start.time, endsAt: start.time + 4 * HOUR } })).toBe("Evicted, moving out now");
+      expect(due({ activity: null })).toBe("100 to go, due in 6 days 23 h");
+      expect(count("rent").classList.contains("warning")).toBe(true);
     });
   });
 
@@ -241,5 +274,41 @@ describe("a need's band", () => {
     expect(needFeeling("hunger", 10, VISUALS)).toBe("starving");
     expect(needFeeling("boredom", 90, VISUALS)).toBe("resists work");
     expect(needFeeling("boredom", 90.1, VISUALS)).toBe("unbearable");
+  });
+});
+
+describe("the display when the visitor goes to another moment", () => {
+  const before = [1, 2, 3, 4, 5].map((hoursAgo) => ({ at: start.time - hoursAgo * HOUR, needs: start.mando.needs })).reverse();
+  const words = (card: HTMLElement): string[] => [...card.querySelectorAll("svg text")].map((each) => each.textContent!).filter((each) => /[a-z]/.test(each));
+
+  it("just shows the numbers of then: nothing floats off them, there or back", () => {
+    const { send, count } = display();
+    send({ ...start, coins: 30 });
+    send({ ...start, coins: 10 }, undefined, before, { to: "past", turn: null });
+    expect(count("coins").querySelector(".value")!.textContent).toBe("10");
+    expect(count("coins").querySelector(".change")).toBeNull();
+    send({ ...start, coins: 45 }, undefined, before, { to: "now" });
+    expect(count("coins").querySelector(".value")!.textContent).toBe("45");
+    expect(count("coins").querySelector(".change")).toBeNull();
+    send({ ...start, coins: 50 });
+    expect(count("coins").querySelector(".change")!.textContent).toBe("+5");
+  });
+
+  it("takes away a change still floating off", () => {
+    const { send, count } = display();
+    send({ ...start, coins: 30 });
+    send({ ...start, coins: 45 });
+    send({ ...start, coins: 10 }, undefined, before, { to: "past", turn: null });
+    expect(count("coins").querySelector(".change")).toBeNull();
+  });
+
+  it("says the graphs end then, not now, until the visitor is back", () => {
+    const { send, need } = display();
+    send(start, undefined, before);
+    expect(words(need("hunger"))).toEqual(["Fills in as you watch", "24 h ago", "now"]);
+    send(start, undefined, before, { to: "past", turn: null });
+    expect(words(need("hunger"))).toEqual(["Nothing kept from before this", "24 h before", "then"]);
+    send(start, undefined, before, { to: "now" });
+    expect(words(need("hunger"))).toEqual(["Fills in as you watch", "24 h ago", "now"]);
   });
 });

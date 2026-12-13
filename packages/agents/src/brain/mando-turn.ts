@@ -33,7 +33,7 @@ export interface MandoMind {
 export const NEW_MIND: MandoMind = { memory: EMPTY_MEMORY, longTerm: EMPTY_LONG_TERM, lastThoughtAt: null, lastRejection: null };
 
 /** The conversation as one agent's turn sees it: what was just said to them, and whether talking is still allowed. */
-export type Hearing = Pick<Situation, "heard" | "talkAllowed">;
+export type Hearing = Pick<Situation, "heard" | "justSpoke" | "talkAllowed">;
 export const QUIET: Hearing = { heard: null, talkAllowed: true };
 
 /** What happened in one turn, for the log. */

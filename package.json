@@ -22,6 +22,7 @@
     "sample-world": "tsx packages/sim/src/demo/sample-world.ts",
     "protocol-samples": "tsx packages/agents/src/protocol/write-samples.ts",
     "compare-lessons": "tsx packages/agents/src/run/compare-lessons.ts",
+    "build": "npm run build -w @kimi-mando/viewer",
     "server": "tsx packages/server/src/main.ts",
     "video": "tsx packages/video/src/main.ts",
     "voice-samples": "tsx packages/video/src/voice-samples.ts"

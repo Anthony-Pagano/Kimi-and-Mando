@@ -20,6 +20,9 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   // "Whole apartment" in the design; he ends up in the living area.
   deepClean: ["livingArea"],
   groceryRun: ["away"],
+  beachTrip: ["away"],
+  shoppingSpree: ["away"],
+  arcadeTrip: ["away"],
   eatFromFridge: ["kitchen"],
   cookMeal: ["kitchen"],
   eatInstantNoodles: ["kitchen"],
@@ -58,6 +61,7 @@ interface ActionDial extends Partial<Record<EffectKey | "boredomPerHour" | "ener
   readonly big: boolean;
   readonly minutes: number | Range;
   readonly asleep?: boolean;
+  readonly daytimeOnly?: boolean;
 }
 
 function dial(action: MandoActionName): ActionDial {
@@ -67,6 +71,11 @@ function dial(action: MandoActionName): ActionDial {
 /** An action's one-off effect on `key`, or 0 if it has none. */
 export function effect(action: MandoActionName, key: EffectKey): number {
   return dial(action)[key] ?? 0;
+}
+
+/** What the action costs him in coins, paid as it starts; 0 if it's free or earns him something. */
+export function actionPrice(action: MandoActionName): number {
+  return Math.max(0, -effect(action, "coins"));
 }
 
 /** The action's own boredom rate per hour, if it has one (it replaces the idle rate). */
@@ -93,6 +102,11 @@ export function isBig(action: MandoActionName): boolean {
 /** Whether Mando is asleep while doing it (sleep, nap). */
 export function sleepsDuring(action: MandoActionName): boolean {
   return dial(action).asleep === true;
+}
+
+/** Whether he can only set off for it during the day (DIALS.outings). */
+export function isDaytimeOnly(action: MandoActionName): boolean {
+  return dial(action).daytimeOnly === true;
 }
 
 /** How long the action can last, in minutes. A fixed length gives min = max. */

@@ -1,5 +1,5 @@
 import type { Draft, WorldState } from "@kimi-mando/shared";
-import { createWorld, DIALS, sydneyDate } from "@kimi-mando/sim";
+import { actionPrice, createWorld, DIALS, sydneyDate } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { EMPTY_LONG_TERM, rememberReflection } from "../memory/long-term";
 import { EMPTY_MEMORY } from "../memory/short-term";
@@ -101,6 +101,19 @@ describe("availableOptions", () => {
     expect(actions(shiftsDone())).toContain("lateNightGrind");
   });
 
+  it("offers the outings he can pay for: the beach is free, the arcade costs 6 coins and shopping 10", () => {
+    const outings = (coins: number) => actions({ ...fresh(), coins }).filter((a) => ["beachTrip", "shoppingSpree", "arcadeTrip"].includes(a));
+    expect(outings(10)).toEqual(["beachTrip", "shoppingSpree", "arcadeTrip"]);
+    expect(outings(9)).toEqual(["beachTrip", "arcadeTrip"]);
+    expect(outings(5)).toEqual(["beachTrip"]);
+  });
+
+  it("offers no outing at night, and the pizza shop and the groceries as ever", () => {
+    const night = actions({ ...fresh(), time: START + 14 * 3_600_000 }); // Wed 22:00
+    for (const outing of ["beachTrip", "shoppingSpree", "arcadeTrip"]) expect(night).not.toContain(outing);
+    for (const open of ["workShift", "groceryRun"]) expect(night).toContain(open);
+  });
+
   it("gives each option its length range", () => {
     expect(availableOptions(fresh()).find((o) => o.action === "sleep")?.minutes).toEqual({ min: 360, max: 540 });
   });
@@ -157,6 +170,19 @@ describe("mandoPromptValues", () => {
     const actionsText = values(fresh()).available_actions;
     expect(actionsText).toContain("sleep (choose 360 to 540 minutes, in steps of 5)");
     expect(actionsText).toContain("workShift (240 minutes)");
+    expect(actionsText).toContain("beachTrip (choose 60 to 120 minutes, in steps of 5)");
+    expect(actionsText).toContain("arcadeTrip (choose 60 to 120 minutes, in steps of 5, you pay 6 coins, snack included)");
+    expect(actionsText).toContain("shoppingSpree (60 minutes, you pay 10 coins, lunch included)");
+  });
+
+  it("says what an action costs him, at the price he'd pay, and only for one that costs something", () => {
+    const lines = values(fresh()).available_actions.split("\n");
+    expect(lines).toContain("- groceryRun (60 minutes, you pay 8 coins)");
+    expect(lines).toContain("- orderTakeout (30 minutes, you pay 15 coins)");
+    const priced = lines.filter((line) => line.includes("you pay")).length;
+    expect(priced).toBe(availableOptions(fresh()).filter(({ action }) => actionPrice(action) > 0).length);
+    // A shift pays him: that's no price.
+    expect(lines).toContain("- workShift (240 minutes)");
   });
 
   it("has nothing in long-term memory yet", () => {

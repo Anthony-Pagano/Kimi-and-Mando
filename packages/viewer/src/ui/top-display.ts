@@ -13,11 +13,11 @@
 // by blender/build_icons.py; colours and sizes come from VISUALS.stats
 // (through theme.ts and ui.css).
 
-import type { Clock, Needs, WorldState } from "@kimi-mando/shared";
+import type { Clock, EpochMs, Needs, WorldState } from "@kimi-mando/shared";
 import type { Visuals } from "../config/visuals";
-import type { NeedSample, WorldSource } from "../data/feed";
+import type { Jump, NeedSample, WorldSource } from "../data/feed";
 import { createNeedSamples } from "./need-samples";
-import { rentBand, rentWords } from "./rent-words";
+import { evictedWords, rentBand, rentWords } from "./rent-words";
 
 /** How good a need is: good, starting to be felt, or bad. */
 export type Band = "good" | "warning" | "bad";
@@ -132,18 +132,24 @@ function trendGraph(need: keyof Needs, visuals: Visuals) {
   const line = svgPart("polyline", { "stroke-width": trend.lineWidth });
   const dot = svgPart("circle", { r: trend.dotRadius, "stroke-width": trend.ring });
   // With too little before now for a line (a new game, or a server that has only just begun to keep the day), it says why.
-  const hint = svgPart("text", { class: "hint", x: (left + right) / 2, y: heightOf(trend.hint.at, visuals), "text-anchor": "middle", "dominant-baseline": "central" }, "Fills in as you watch");
+  const hint = svgPart("text", { class: "hint", x: (left + right) / 2, y: heightOf(trend.hint.at, visuals), "text-anchor": "middle", "dominant-baseline": "central" });
+  const from = svgPart("text", { x: left, y: height - trend.labelLift });
+  const to = svgPart("text", { x: right, y: height - trend.labelLift, "text-anchor": "end" });
   svg.append(
     area,
     line,
     dot,
     hint,
-    svgPart("text", { x: left, y: height - trend.labelLift }, "24 h ago"),
-    svgPart("text", { x: right, y: height - trend.labelLift, "text-anchor": "end" }, "now"),
+    from,
+    to,
   );
   return {
     svg,
-    show(now: number, samples: readonly NeedSample[]): void {
+    /** Draws the line up to `now`. `past`: that's a moment the visitor is looking back at. */
+    show(now: number, samples: readonly NeedSample[], past: boolean): void {
+      hint.textContent = past ? "Nothing kept from before this" : "Fills in as you watch";
+      from.textContent = past ? "24 h before" : "24 h ago";
+      to.textContent = past ? "then" : "now";
       const points = trendPoints(samples, need, now, visuals);
       const all = points.split(" ");
       // The dot sits on the newest point (the last one, at the right edge).
@@ -194,7 +200,7 @@ function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
 
   return {
     item,
-    show(now: number, current: number, samples: readonly NeedSample[]): void {
+    show(now: number, current: number, samples: readonly NeedSample[], past: boolean): void {
       const full = fullness(need, current, visuals);
       const words = needFeeling(need, current, visuals);
       item.classList.remove("good", "warning", "bad");
@@ -203,7 +209,7 @@ function needGauge(need: keyof Needs, icon: string, visuals: Visuals) {
       feeling.textContent = words;
       value.textContent = String(Math.round(full));
       button.setAttribute("aria-label", `${label}: ${Math.round(full)} out of 100${words && `, ${words}`}`);
-      graph.show(now, samples);
+      graph.show(now, samples, past);
     },
   };
 }
@@ -217,7 +223,12 @@ function counter(key: string, label: string) {
   let last: number | null = null;
   return {
     item,
-    show(now: number): void {
+    /** `jumped`: the visitor has gone to another moment, so a different number isn't a change. */
+    show(now: number, jumped: boolean): void {
+      if (jumped) {
+        last = null;
+        item.querySelector(".change")?.remove();
+      }
       if (now === last) return;
       value.textContent = now.toLocaleString("en-AU");
       item.querySelector(".change")?.remove();
@@ -233,6 +244,8 @@ function counter(key: string, label: string) {
     },
   };
 }
+
+const minuteOf = (time: EpochMs): number => Math.floor(time / 60_000);
 
 /** The rent: how much of it his coins cover, what's missing and the time left, and a card with what happens if he's short. */
 function rentTag(visuals: Visuals) {
@@ -254,15 +267,23 @@ function rentTag(visuals: Visuals) {
   const evictions = el("p", "record");
   card.append(el("p", "stakes", "Taken at 12am every Monday. If he's short, they're evicted. Only he can earn it."), survived, evictions);
   item.append(button, card);
+  /** The latest world, and the minute the time left was last worked out for. */
+  let latest: { readonly state: WorldState; readonly clock: Clock | undefined; minute: number } | null = null;
   return {
     item,
-    show(state: WorldState, clock: Clock | undefined): void {
-      const msLeft = clock ? clock.rentDueAt - state.time : null;
+    /** The time left goes by the game time on show, which runs on between updates. */
+    at(time: EpochMs | null): void {
+      if (time !== null && latest && minuteOf(time) !== latest.minute) this.show(latest.state, latest.clock, time);
+    },
+    show(state: WorldState, clock: Clock | undefined, time: EpochMs = state.time): void {
+      latest = { state, clock, minute: minuteOf(time) };
+      const msLeft = clock ? clock.rentDueAt - time : null;
       // Anything over the rent is his: his coins are right above.
       const has = Math.min(state.coins, rent);
-      const words = rentWords(state.coins, msLeft, visuals);
+      const evicted = evictedWords(state.mando);
+      const words = evicted ?? rentWords(state.coins, msLeft, visuals);
       item.classList.remove("good", "warning", "bad");
-      item.classList.add(rentBand(state.coins, msLeft, visuals));
+      item.classList.add(evicted ? "bad" : rentBand(state.coins, msLeft, visuals));
       value.textContent = `${has} / ${rent}`;
       fill.style.width = `${(has / rent) * 100}%`;
       due.replaceChildren(...words.flatMap((part, i) => [i > 0 ? " " : "", el("span", "part", part)]));
@@ -278,12 +299,15 @@ export interface TopDisplay {
   readonly needs: HTMLElement;
   /** Top right: what he has, and the rent he needs it for. */
   readonly counts: HTMLElement;
+  /** Keeps the time left for the rent in step with the game time on show, the sign's too (call every frame). An update, a jump's too, begins at its own time. */
+  at(time: EpochMs | null): void;
   /**
    * Shows a world state, and adds its needs to the graphs. The clock says
    * when the rent is due; `needsBefore` is how his needs went before it, and
    * the graphs start over from that.
+   * `jump` says the visitor has gone to this moment.
    */
-  show(state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[]): void;
+  show(state: WorldState, clock?: Clock, needsBefore?: readonly NeedSample[], jump?: Jump): void;
 }
 
 export function createTopDisplay(visuals: Visuals): TopDisplay {
@@ -302,7 +326,7 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
   return {
     needs,
     counts,
-    show(state, clock, needsBefore) {
+    show(state, clock, needsBefore, jump) {
       const { time, mando } = state;
       if (needsBefore) {
         // The source's own day takes the place of what this page has seen: it's fuller, and after a new game it's another world's.
@@ -310,10 +334,11 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
         for (const { at, needs } of needsBefore) samples.add(at, needs);
       }
       samples.add(time, mando.needs);
-      for (const { need, gauge } of gauges) gauge.show(time, mando.needs[need], samples.list());
-      for (const { read, counter } of counters) counter.show(read(state));
+      for (const { need, gauge } of gauges) gauge.show(time, mando.needs[need], samples.list(), jump?.to === "past");
+      for (const { read, counter } of counters) counter.show(read(state), jump !== undefined);
       rent.show(state, clock);
     },
+    at: (time) => rent.at(time),
   };
 }
 
@@ -324,6 +349,6 @@ export function createTopDisplay(visuals: Visuals): TopDisplay {
 export function addTopDisplay(bubbleLayer: HTMLElement, source: WorldSource, visuals: Visuals): TopDisplay {
   const display = createTopDisplay(visuals);
   bubbleLayer.before(display.needs, display.counts);
-  source.subscribe(({ state, clock, needsBefore }) => display.show(state, clock, needsBefore));
+  source.subscribe(({ state, clock, needsBefore, jump }) => display.show(state, clock, needsBefore, jump));
   return display;
 }

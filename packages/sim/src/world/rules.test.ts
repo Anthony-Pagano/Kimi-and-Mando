@@ -81,8 +81,12 @@ describe("ruleBreaks", () => {
     expect(ruleBreaks({ ...w, luck: { ...w.luck, positiveThisWeek: 60 } })).toEqual([]);
   });
 
-  it("he's only away on a shift or a grocery run", () => {
-    expect(ruleBreaks({ ...fresh(), mando: { ...fresh().mando, location: "away" } })).toEqual(["Mando is away but not on a shift or a grocery run."]);
-    expect(ruleBreaks({ ...doing(fresh(), "workShift"), mando: { ...doing(fresh(), "workShift").mando, location: "away" } })).toEqual([]);
+  it("he's only away for something that happens outside", () => {
+    const away = (w: WorldState): WorldState => ({ ...w, mando: { ...w.mando, location: "away" } });
+    expect(ruleBreaks(away(fresh()))).toEqual(["Mando is away but not doing anything that happens outside."]);
+    expect(ruleBreaks(away(doing(fresh(), "watchTv")))).toEqual(["Mando is away but not doing anything that happens outside."]);
+    for (const action of ["workShift", "groceryRun", "beachTrip", "shoppingSpree", "arcadeTrip"] as const) {
+      expect(ruleBreaks(away(doing(fresh(), action))), action).toEqual([]);
+    }
   });
 });

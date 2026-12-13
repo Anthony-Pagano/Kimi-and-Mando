@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { kimiTurn, mandoTurn } from "../ui/test-entries";
 import type { WorldUpdate } from "./feed";
-import { createLiveSource, livePace, readMessage, type Connection, type SocketLike } from "./live-source";
+import { createLiveSource, livePace, openedLate, readMessage, type Connection, type SocketLike } from "./live-source";
 import { mockStartState } from "./mock-script";
 
 const state = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
@@ -15,7 +15,7 @@ const update = (log: unknown[], speed: Clock["speed"] = "fastForward"): string =
 class FakeSocket implements SocketLike {
   onopen: (() => void) | null = null;
   onmessage: ((message: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event?: { code: number }) => void) | null = null;
   readyState = 0;
   sent: string[] = [];
   closed = false;
@@ -36,14 +36,16 @@ class FakeSocket implements SocketLike {
   says(data: string): void {
     this.onmessage?.({ data });
   }
-  drops(): void {
+  drops(code?: number): void {
     this.readyState = 3;
-    this.onclose?.();
+    this.onclose?.(code === undefined ? undefined : { code });
   }
 }
 
 /** The real time the source reads (a stand-in for the page's clock), in milliseconds. */
 let realNow = 0;
+/** The time on the visitor's own clock. */
+let clockNow = 0;
 
 function setUp() {
   realNow = 0;
@@ -51,8 +53,10 @@ function setUp() {
   const source = createLiveSource({
     url: "ws://127.0.0.1:9999/",
     retrySeconds: 3,
+    fullRetrySeconds: 30,
     displayClock: VISUALS.displayClock,
     realNow: () => realNow,
+    clockNow: () => clockNow,
     open: (url) => {
       const socket = new FakeSocket(url);
       sockets.push(socket);
@@ -97,9 +101,12 @@ describe("the live world source", () => {
     const past = [moment(10, 80), moment(5, 70), moment(0, 60)];
     last().says(JSON.stringify({ ...JSON.parse(hello()), past }));
     expect(updates[0]!.needsBefore).toEqual(past.map((each) => ({ at: each.state.time, needs: each.state.mando.needs })));
+    // The moments themselves go along, for looking back.
+    expect(updates[0]!.past).toEqual(past);
     // Only with the hello: after it, each update says how he is now.
     last().says(update([]));
     expect(updates[1]!.needsBefore).toBeUndefined();
+    expect(updates[1]!.past).toBeUndefined();
   });
 
   it("tells a world with no past yet (a new game) from a server that sends none", () => {
@@ -196,6 +203,7 @@ describe("the live world source", () => {
     const source = createLiveSource({
       url: "not an address",
       retrySeconds: 3,
+      fullRetrySeconds: 30,
       displayClock: VISUALS.displayClock,
       open: () => {
         throw new SyntaxError("The URL 'not an address' is invalid.");
@@ -226,6 +234,25 @@ describe("the live world source", () => {
     old.says(update([mandoTurn(9, "From the old connection.")]));
     source.setSpeed("paused");
     expect(last().sent).toHaveLength(1);
+  });
+
+  it("says when the apartment is full, and tries again less often", () => {
+    const { source, sockets, last } = setUp();
+    source.start();
+    last().opens();
+    last().drops(1013);
+    expect(source.connection).toBe("full");
+    vi.advanceTimersByTime(29_000);
+    expect(sockets).toHaveLength(1);
+    vi.advanceTimersByTime(1_000);
+    expect(sockets).toHaveLength(2);
+    expect(source.connection).toBe("full"); // still, until there's a place
+    last().opens();
+    last().says(hello());
+    expect(source.connection).toBe("live");
+    last().drops();
+    vi.advanceTimersByTime(3_000);
+    expect(sockets).toHaveLength(3); // an ordinary drop is tried again soon
   });
 
   it("stops: closes, and doesn't try again", () => {
@@ -286,6 +313,35 @@ describe("the live world source", () => {
     realNow = 1000;
     last().says(update([], "realTime"));
     expect(updates.at(-1)).toMatchObject({ pace: 1, until: limit });
+  });
+
+  it("in real time, says how long ago the world was like this as the page opens on it, but not at the steps after", () => {
+    const { source, updates, last } = setUp();
+    clockNow = state.time + 3 * 60_000;
+    source.start();
+    last().opens();
+    last().says(JSON.stringify({ ...JSON.parse(hello()), clock: { ...clock, speed: "realTime" } }));
+    expect(updates.at(-1)!.ago).toBe(3 * 60_000);
+    last().says(update([], "realTime"));
+    expect(updates.at(-1)).not.toHaveProperty("ago");
+    // The connection dropped and is back: it's somewhere between two steps again.
+    last().drops();
+    vi.advanceTimersByTime(3000);
+    last().opens();
+    clockNow += 60_000;
+    last().says(JSON.stringify({ ...JSON.parse(hello()), clock: { ...clock, speed: "realTime" } }));
+    expect(updates.at(-1)!.ago).toBe(4 * 60_000);
+  });
+
+  it("goes by the visitor's clock for one step at most, and not at all if it's plainly wrong", () => {
+    const late = (minutes: number, speed: Clock["speed"] = "realTime"): number => openedLate(0, speed, minutes * 60_000, VISUALS.displayClock) / 60_000;
+    expect(late(2)).toBe(2);
+    // The next step is a little slow to come (the AI is thinking).
+    expect(late(5.5)).toBe(5);
+    expect(late(-60)).toBe(0);
+    expect(late(60)).toBe(0);
+    expect(late(2, "fastForward")).toBe(0);
+    expect(late(2, "paused")).toBe(0);
   });
 
   describe("the pace in fast-forward", () => {

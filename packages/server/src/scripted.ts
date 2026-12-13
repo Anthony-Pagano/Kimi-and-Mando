@@ -16,15 +16,21 @@ export const MANDO_SCRIPT: readonly string[] = [
   line({ thought: "Content time.", speech: "", action: "filmContent", mood: "excited", reflection: "Filmed something decent for once." }),
   line({ thought: "That ending needs work.", speech: "", action: "editVideo", minutes: 30, mood: "smug", reflection: "Spent ages on one video. Worth it." }),
   line({ thought: "Let's see if it hits.", speech: "", action: "postContent", mood: "excited", reflection: "Posted. Nobody watched. Classic." }),
+  line({ thought: "Sun's out. So am I.", speech: "Going to the beach. Back later.", action: "beachTrip", minutes: 90, mood: "excited", reflection: "There was a beach day. Worth it." }),
   line({ thought: "Couch.", speech: "", action: "watchTv", minutes: 60, mood: "bored", reflection: "Mostly the couch, if I'm honest." }),
+  line({ thought: "Just looking. Probably.", speech: "Popping out to the shops.", action: "shoppingSpree", mood: "smug", reflection: "Went shopping. Lunch was good, at least." }),
   line({ thought: "Quick nap.", speech: "", action: "nap", minutes: 30, mood: "bored", reflection: "Slept a lot. No regrets." }),
+  line({ thought: "One go on the claw machine.", speech: "Off to the arcade!", action: "arcadeTrip", minutes: 60, mood: "excited", reflection: "The arcade ate my coins again." }),
 ];
 
 export const KIMI_SCRIPT: readonly string[] = [
   line({ thought: "Start gently.", speech: "Morning! Big day?", action: "talkToMando", mood: "calm", reflection: "He tried a little. I'll take it." }),
   line({ thought: "Let him be for a bit.", speech: "", action: "wait", mood: "calm", reflection: "Patience is all I have left." }),
+  line({ thought: "He's out. Nobody has to know.", speech: "", action: "playHisGame", mood: "calm", reflection: "I had a little fun too, when he was out." }),
   line({ thought: "Praise the small stuff.", speech: "That was actually great.", action: "encourageOrPraise", mood: "calm", reflection: "Praise works better than pushing." }),
   line({ thought: "He needs a plan.", speech: "Shift at two, film at six.", action: "makePlan", mood: "calm", reflection: "Plans help, when he reads them." }),
+  line({ thought: "An empty living room. Music on.", speech: "", action: "danceAround", mood: "calm", reflection: "I danced. I needed that." }),
+  line({ thought: "Just resting my eyes.", speech: "", action: "napOnHisBed", mood: "calm", reflection: "His bed is far too comfortable." }),
   line({ thought: "Ugh, again.", speech: "Rent, Mando. Rent.", action: "talkToMando", mood: "frustrated", reflection: "Sunday again, and here we are." }),
 ];
 

@@ -9,7 +9,7 @@ import { DOING_WORDS, signWords } from "./sign-words";
 
 const START = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
 const at = (clock: string): number => Date.parse(`2026-12-09T${clock}:00+11:00`);
-const OUT: readonly MandoActionName[] = ["workShift", "groceryRun"];
+const OUT: readonly MandoActionName[] = ["workShift", "groceryRun", "beachTrip", "shoppingSpree", "arcadeTrip"];
 
 /** The world with him doing this (or nothing), until then. */
 function doing(action: MandoActionName | null, endsAt = at("17:20"), change: Partial<WorldState> = {}): WorldState {
@@ -27,12 +27,14 @@ describe("the neon sign's words", () => {
   it("are where he is and when he's back, while he's out", () => {
     expect(says(doing("workShift"))).toEqual({ top: "AT WORK", bottom: "back at 17:20", clock: false, quiet: false });
     expect(says(doing("groceryRun", at("09:05")))).toMatchObject({ top: "SHOPPING", bottom: "back at 09:05" });
+    expect(OUT.slice(2).map((action) => says(doing(action)).top)).toEqual(["AT THE BEACH", "SHOPPING FOR FUN", "AT THE ARCADE"]);
   });
 
   it("say he's off there, not there already, until he's out of the door", () => {
     // For the world he's away the moment he sets off; on the screen he still has to walk to the door.
     expect(says(doing("workShift"), "13:20", true)).toEqual({ top: "13:20", bottom: "off to work", clock: true, quiet: false });
     expect(says(doing("groceryRun"), "13:20", true).bottom).toBe("off shopping");
+    expect(OUT.slice(2).map((action) => says(doing(action), "13:20", true).bottom)).toEqual(["off to the beach", "off to the shops", "off to the arcade"]);
     const out = { ...doing(null), mando: { ...doing(null).mando, location: "away" as const } };
     expect(says(out, "13:20", true).bottom).toBe("going out");
   });
@@ -50,6 +52,16 @@ describe("the neon sign's words", () => {
       expect(each.length, each).toBeGreaterThan(3);
       expect(each.length, each).toBeLessThanOrEqual(16);
     }
+  });
+
+  it("say they're evicted too, whatever he's doing, until he has moved out", () => {
+    const evicted = (state: WorldState): WorldState => ({ ...state, mando: { ...state.mando, movingOutPending: true } });
+    expect(says(evicted(doing("sleep")))).toEqual({ top: "EVICTED 21:04", bottom: "asleep", clock: true, quiet: true });
+    expect(says(evicted(doing(null))).bottom).toBe("doing nothing");
+    expect(says(evicted(doing("workShift")))).toEqual({ top: "EVICTED", bottom: "at work till 17:20", clock: false, quiet: false });
+    expect(says(evicted(doing("groceryRun")), "13:20", true)).toMatchObject({ top: "EVICTED 13:20", bottom: "off shopping" });
+    // Moving out itself is the last of it: by then nothing is pending any more.
+    expect(says(doing("movingOut"))).toMatchObject({ top: "EVICTED 21:04", bottom: "moving out" });
   });
 
   it("are quiet while he's asleep", () => {

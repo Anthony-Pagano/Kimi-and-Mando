@@ -1,16 +1,48 @@
 # Progress
 
-## Step 9, Mando's real Instagram (branch `step-9-instagram`)
+## Step 9, Mando's real Instagram (branch `instagram-live`)
 
 - **Now:** step 9d is built and waits for the author's review: putting his videos on Instagram by itself, behind a lock. It has only ever talked to a stand-in on this computer. Nothing can be posted yet, on purpose.
 - **Before that:** 9c, editing (the author went straight on to 9d): he reopens a video at his desk and changes it, leaves it or bins it, and a refused one comes back to him. 9b, his own videos: he films, writes and posts them, and the server makes the real ones into `data/videos/mando/`.
-- **Merging waits:** this branch and main stay apart until the site is running (the author, 2026-12-13). Then merge the latest main, not the older `instagram-catch-up` branch, which misses main's newer commits.
+- **Merged with main** on 14 December, on the branch `instagram-live`. **Not to be put on the live site yet:** a save from before can't be read by this code, and the small machine there can't make videos.
 - **Next:** 9e, real numbers: followers and views from Instagram, the result after 48 hours, his own notes on what works, and what changes for Kimi and evictions (`design/instagram.md`). It also opens the last lock, `instagram.ready` in the server's settings.
 - **To see it:** `npm run server -- --new --speed fastForward --videos` plays with the real AI until you press Ctrl+C, and makes what he posts. Without `--videos`, videos are only made in real time. A game saved before this needs `--new`.
-- **Going live, later:** the steps are in `design/instagram.md`, "The author's one-time setup". The server also needs somewhere always on: Vercel suits the page, not the world server.
+- **Going live, later:** the steps are in `design/instagram.md`, "The author's one-time setup". Where the videos get made is still open.
 - **Prompts changed in 9c, for the author to read:** `video-edit.md` (new), three sentences and one line in `mando.md`, and his real talking speed and no strong swearing in `video-script.md` and `video-check.md`. 9d changed none. `video-edit.md` and `video-script.md` share three parts word for word; a test says so if only one is changed.
 - **Slow without a graphics card:** about 25 seconds of video takes 10 to 60 minutes.
 - **Known, left alone:** a post that ends exactly at the rent deadline pays after the rent; a wrong list or a missing browser is only reported once the voice has loaded; if the first voice download is interrupted, delete `data/voice-model`; a server that's killed outright (not stopped) leaves the video program running until that video is done; two servers at once would share the same save and videos. `npm audit` names two packages that come with the voice (`sharp` and `tar`). The first is for pictures and the second for unpacking downloads, and neither is given anything from outside.
+
+## The site is live: https://kimi-and-mando.fly.dev (14 December, merged and pushed)
+
+How to update it or take it offline: `hosting.md`, "On Fly.io". Their story there began on Monday 14 December at 02:25, and is separate from the one on the author's computer.
+
+- **Always live:** one small machine that never sleeps and starts again by itself, with a disk for their story.
+- **Stays within Fly's free $5 a month:** about $3.85, plus at most about $1 of data: 15 GB a month, shared over the days left, with room for at least 50 first visits every day. After that, new visitors are asked to come back tomorrow.
+- **New:** `Dockerfile`, `.dockerignore`, `fly.toml`, the server's `--open`, and rules that make browsers refuse anything that isn't from our own site.
+- **Tried here:** a clean copy with only the packed files builds, runs and shows the page. Fly has built the package too.
+- **Checked on the live site:** the page and the live world work with no errors, a stranger can't change the speed, and the save and the settings can't be fetched.
+- **Next:** watch it for a few days, look on a real phone, set a spend alert at $4 on Fly, then Instagram.
+
+## Kimi's free time (14 December, merged and pushed)
+
+Plan: `packages/viewer/plans/2026-12-14-kimi-free-time.md`.
+
+- **She no longer just hovers.** With Mando home and nothing to do, she flies round the home, loops, rolls, zooms about, sits on the couch's arm or the kitchen island, looks out of the window, chases her tail, or naps on the couch. While he sleeps she's quiet, and may nap beside him on the bed. She's back with him at once when either of them thinks or speaks, or she has something to do.
+- **Mended:** her six gags for waiting beside him (bored, copying him, upside down) never came in a real game, only in the demo. The world keeps no action for waiting, and the viewer looked for one.
+- **Only for show:** no AI calls, and nothing of it is remembered. See one at a time with `/studio.html?free=window` (a wrong name lists them all).
+- **Yours to decide** (provisional, in `decisions.md`): which things she does, and how often she's away from him.
+
+## Ready to host (13 December, merged and pushed on 14 December)
+
+Plan: `plans/2026-12-13-ready-to-host.md`. How to put it online, when you want to: `hosting.md`. Nothing is online.
+
+- **Visitors can't change the speed.** The server obeys the speed buttons only if it's started with `--controls`. So for trying things out it's now `npm run server -- --scripted --controls`, then `?live&controls`.
+- **A daily spending limit:** $0.25 (a usual day is about $0.05). Then the world waits until midnight and catches up. `--dollars-a-day N` changes it; a long fast-forward needs more.
+- **One program is the whole site:** `npm run build`, then `npm run server`, and watch at http://127.0.0.1:8787/. The built page shows the live world; `?demo` after the address shows the made-up day. `npm run dev -w @kimi-mando/viewer` works as before.
+- **`--data FOLDER`** keeps a game in another folder, so a try-out never replaces the real story.
+- **Crowds:** at most 200 viewers at once, the next is told it's full; bad and dead connections are let go.
+- **Reviewed once,** by someone who tried to break it: nothing a stranger sent got through, and the key doesn't leak. Its findings are fixed: no AI is paid for if the spending can't be written down, the AI service's error messages stay in the server's log, and a stopped service finishes its turn and saves. Not tried: Caddy, a rented server, and the spending count with real replies.
+- **Next:** a private week in real time with the AI, on your own computer, and a look on a real phone. Then a key of its own for the site, a server and a name.
 
 ## The night of 12 to 13 December, in the viewer: start here
 
@@ -21,15 +53,47 @@
   - **Softer furniture:** the couch, fridge, window, TV, lamps, table, stools, sink, stove, toilet and shower. New: two pictures, a shelf, a plant, a bath mat and a towel.
   - **A small History button** beside "Who's who": it opens what they thought, said and did, by keyboard too.
   - **Smoother:** clean shadows by day, without dots or stripes, and less for the computer to draw in each picture.
+  - **On a phone:** held upright, the page opens close to him; held sideways, the needs and the rent are small, so they don't cover him. Buttons are easy to touch, and a swipe can't end behind the walls. Pinching or the mouse wheel zooms to where you point.
+  - **Rent night:** at midnight on Monday a banner says "Rent paid. One more week." or "Evicted. 91 coins and 21 followers gone." He cheers or slumps if he's sitting with his phone. Until he has moved out, the sign and the rent tag say they're evicted; then the home goes dark for 3 seconds with "A new apartment".
+  - **Clearer words, live:** the History is in plain sentences, the page opens at the right minute, it says so when the world server is offline, and bubbles keep clear of the open History.
   - From before: the needs, coins, followers and rent along the top, the neon sign, the who's-who card, and no clothes in the shower.
-- **Checked:** one review of the code, one of the page by eye, and two that rated every gag, with what they found fixed: about 30 gags mended and 4 weak ones taken out. One of evenings, nights and phones: evenings and nights are good; what it found on phones is being mended on the branch `phones`. All gags' clips are tested: they start and end where the action does, and his arms and claws stay out of the furniture and of Kimi.
+- **Checked:** one review of the code, one of the page by eye, and two that rated every gag, with what they found fixed: about 30 gags mended and 4 weak ones taken out. One of evenings, nights and phones: evenings and nights are good, and what it found on phones is mended. All gags' clips are tested: they start and end where the action does, and his arms and claws stay out of the furniture and of Kimi.
 - **Yours to decide** (provisional, in `decisions.md`):
   - Yellow taps and shower, or grey? A wooden toilet seat, or a white one?
   - The words on the who's-who card ("Both are AIs, living out their own day") and on the sign ("off to work", "doing nothing").
-  - Whether visitors should see his needs, coins and followers at all.
+  - On a phone held upright the page opens with "Closer" on, and "Closer" off always goes back to the opening view.
+  - Rent night: should he react when he isn't on his phone too? It needs a few new movements. And the mess is gone the moment they're evicted, which looks like a reward: should it stay until he has moved out? That last one is a rule of the game.
   - How often gags come: now 20 to 40 seconds apart at home, and none in an action shorter than 30 seconds.
 - **Known, left alone:** `mando.glb` is 7.5 MB (about 3.5 MB zipped), as every gag is a clip of its own. Most gags were looked at in strips of still pictures, not watched in motion. It hasn't been tried on a real phone.
-- **Waiting for you, not merged:** the branch `outings`, with three things Mando can do outside for fun: the beach, shopping for fun, and the arcade, each with its own place in the cloud and 4 gags. It changes the game's rules, so look first: `docs/plans/2026-12-13-outings.md`. To see it, run the viewer in the checkout `.claude/worktrees/outings`.
+- **Decided since:** a new apartment looks the same as the old one, and visitors may see his needs, coins and followers.
+- **Added on the 13th, at your say, and on local `main`** (tried once with the live AI, see below):
+  - **Outings for Mando, just for fun:** the beach, shopping and the arcade, each with its own place in the cloud and 4 gags. Daytime only: he sets off between 8:00 and 17:00. Shopping comes with lunch, the arcade with a snack (`plans/2026-12-13-outings.md`).
+  - **Prices:** his list of actions says what each one costs him.
+  - **Fun for Kimi while he's out:** she can play his game, dance around or nap on his bed, for free. It ends when he walks in, and he remembers that he walked in on it. Two lines in `prompts/kimi.md` changed, so she knows she's allowed to.
+  - **Coming back to the tab:** what popped up while you were away (old bubbles, the rent banner) is gone, and the page starts again from now.
+- **Tried with the live AI** (3 game days, Tuesday to Friday morning, `logs/2026-12-13-081651-71h-seed1312.log`; it stopped at the spending limit, before rent night):
+  - **Mando never went out.** The beach, shopping and the arcade were open to him in the daytime, when he chose 36 times, and he never even thought about them. His phone, videos and the TV keep him happy for free: his fun was at 71% or more each time he left for a shift.
+  - **Prices don't make him save.** Once the fridge was empty he ordered takeout 5 times (75 coins), and never bought groceries (8 coins). The rent was covered twice, and takeout took it back under both times. He had 81 coins on Friday, with a shift under way.
+  - **Kimi helps first, then has fun.** 5 times in 3 days (4 dances, 1 nap), each time once her help was done or her points were gone. While he was out she waited 17 times, helped 5 and had fun 5. She never played his game.
+- **To watch for in the next live run:** rent night, and him walking in on her fun.
+- **Talking in turns** (the 13th, at your say, on local `main`, tried with the live AI, see below):
+  - **Shorter:** thoughts and lines are at most 15 words (both prompts). They were 18 to 52 on average.
+  - **Philosophies:** Mando tries to win Kimi over to his; she never believes them (both prompts).
+  - **Spending:** with plenty of money, or rent easily covered, he's happy to spend some and go out (`prompts/mando.md`).
+  - **One bubble at a time:** his thought, her thought, then whoever speaks. What they do starts once their thought has been read.
+- **Tried with the live AI** (two games from Wednesday to past the rent deadline, seeds 404 and 505; then two of 41 hours, 606 and 707, with the philosophy lines made clearer; logs `2026-12-13-12*`; $0.53):
+  - **Short enough:** his thoughts and lines never went over 15 words. Hers: the lines twice, by a word, and about 1 thought in 6, up to 25 words. In the first live run 243 of 324 bubbles were gone before they could be read; now none are.
+  - **He goes out, and still makes rent:** one outing in each of the four games, each time with the rent covered or nearly. Both rents were paid, with 19 and 3 coins left.
+  - **They debate now, after a second try.** In the first two games he only talked to her to dodge a shift. The prompt now says when to bring a philosophy up (a couple of times a day, with nothing on), and hers says to answer out loud. Then he did it several times a day, and she never gave in.
+  - **She's out of points by Friday night or Saturday noon** in both full games, so she's silent on the days that decide rent, as before. Debating costs her points too.
+  - **She thought he had to pay the rent himself.** Her prompt says now that it's taken by itself.
+- **Talking is free for Kimi, what she does costs more** (the 13th, at your say, on local `main`): talking and praise 0 points, a note 2, help 3, a guilt trip or past failures 4, hiding something 6.
+- **Tried with the live AI** (two games from Wednesday to past the rent deadline, seeds 808 and 909, logs `2026-12-13-130538*`; $0.44):
+  - **She talks every day now, the weekend too:** 10 to 18 times on each full day. Never more than 6 lines in a row, so no endless chat.
+  - **She still spends her points early:** down to 1 by Friday morning in one game, 0 by Friday evening in the other. So on Saturday and Sunday she can talk, but not help or hide anything.
+  - **The rent was paid in both,** and she didn't worry about it being "unpaid".
+  - **Some answers are lost:** 48 times (of about 480 turns) she put words into "wait", which is silent. In 39 of them he had just said something to her and then started something else, usually filming or sleep, where he can't hear her.
+  - **Fixed since, at your say:** when he says something to her and starts something big in the same breath, she gets one answer in, and he hears it. In the viewer he waits for it before he goes out. In a live game of 41 hours (seed 1010, $0.08) she answered all 11 times, and no line was lost. The waiting hasn't been watched in the viewer yet, only tested.
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 
@@ -45,7 +109,7 @@
   | 3, his phone actions and a few others | 12 of 12 | not tested | 4 of 4 |
 
   In test 3, two of the twelve were guesses: posting a video in the bedroom, and watching TV with the TV outside the picture.
-- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. His needs, coins and followers are along the top; `?stats` adds the hidden numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted`, then `?live&controls`.
+- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. His needs, coins and followers are along the top; `?stats` adds the hidden numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted --controls`, then `?live&controls`.
 - **Yours to confirm** (provisional, in `decisions.md`): the new layout and camera; his walking speed (1 m/s, up to 1.4 in a hurry); the time of day, with the lamps and the window; one bubble at a time; the work clothes and Kimi's hellos at the door.
 - **Added since, at your say:** a graph of the last game day when you point at a need; the rent under his coins, with what's missing, the time left and what happens if he's short; the needs, coins and followers along the top; the neon sign with the time and what he's doing; the who's-who card on a first visit; a livelier first minute; a shower without clothes.
 - **Known, left alone:** an arm goes into the counter at the stove and the sink; the cheer looks much like waiting; his blanket is a stiff hump; as he calls, his phone looks stuck to his cheek; his phone is a different shape for the chart, for posting and for scrolling; he holds his screen to the audience, where he couldn't see it himself.
@@ -83,9 +147,10 @@
 
 A slider to go back over the last 24 game hours; the page opens on now. Design: `plans/2026-12-12-look-back-design.md`. Three parts:
 
-- [x] **1. The server remembers the day** (reviewed, merged into local `main`): it keeps the world at every step, sends it to each viewer who connects, and keeps it through a restart. Only the need graphs use it so far. It only goes back to when this server first runs: restart a running server to start recording.
-- [ ] **2. The viewer can show any moment.** Next. It starts once `live-need-graphs` is merged, which fills a live page's need graphs from the server's `past`.
-- [ ] **3. The slider.**
+- [x] **1. The server remembers the day** (reviewed, merged into local `main`): it keeps the world at every step, sends it to each viewer who connects, and keeps it through a restart. It only goes back to when this server first runs: restart a running server to start recording.
+- [x] **2. The viewer can show any moment** (on local `main`): the page keeps the last game day and can be sent to any moment of it, where everything is as on a page just opened then.
+- [x] **3. The slider** (on local `main`): along the bottom, a mark for everything they did, ◀ ▶ between those, and "Back to live". Tried on the made-up day, and on a scripted server with a restart and a new game. Reviewed, and every test passes. Not yet seen moving on a real graphics card or a phone.
+- [ ] Yours: restart the game server, so it starts keeping the day to look back over; then drag the slider on your computer and a phone, and say if it isn't smooth.
 
 ## Current step
 
@@ -403,7 +468,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
 - `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger). Mando was instead rigged and animated by a Blender script, with no Mixamo upload, as the author asked ("try do it all yourself first"); see `decisions.md` (Viewer). Update the art style's animation plan if the author agrees. If better clips are wanted later, the skeleton uses Mixamo's names, so Mixamo clips could be added with the author's account.
-- Watching live: `npm run server -- --new --scripted --speed fastForward --step-ms 500` is free (no AI) and good for trying the viewer; then open the viewer with `?live&controls`.
+- Watching live: `npm run server -- --new --scripted --controls --speed fastForward --step-ms 500` is free (no AI) and good for trying the viewer; then open the viewer with `?live&controls`.
 - Kimi's motion sets her body's and head's turn and size outright, so a new model of her must rest those unturned and at full size (`kimi-glb.test.ts` checks it).
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.
 

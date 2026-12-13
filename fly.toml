@@ -1,0 +1,49 @@
+# How the site runs on Fly.io. The steps are in docs/hosting.md.
+# The AI key is never here: it's entered with `fly secrets set`.
+
+# The site's address is this name + .fly.dev, so it must be one nobody has yet.
+app = "kimi-and-mando"
+# Ashburn, Virginia: Fly's cheapest. Sydney costs about a quarter more, which would come too close to the $5 a month that's free.
+# The world runs on Sydney time wherever it is.
+primary_region = "iad"
+
+# How it's told to stop: finish the turn, save, then end. It gets two minutes.
+kill_signal = "SIGTERM"
+kill_timeout = 120
+
+[http_service]
+  internal_port = 8787 # the same as SERVER_SETTINGS.port
+  force_https = true
+  # Never put it to sleep when nobody is watching: their lives go on.
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  # A viewer is one connection that stays open. The server itself says "full" at 200, so this is only a safety net above it.
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 250
+    hard_limit = 400
+
+  # Is it still answering?
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "60s"
+    timeout = "10s"
+    method = "GET"
+    path = "/up"
+
+# The lasting disk: their story, and what the AI has cost today.
+[mounts]
+  source = "their_story"
+  destination = "/data"
+  initial_size = "1gb"
+
+# If it ever stops by itself, start it again.
+[[restart]]
+  policy = "always"
+  retries = 10
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -9,13 +9,17 @@ import type { StepResult } from "../actions/finish-action";
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
 import { isAsleep } from "../world/status";
-import { isTalking, isWriting, kimiCost, kimiMinutes } from "./kimi-catalogue";
+import { isFun, isTalking, isWriting, kimiCost, kimiMinutes } from "./kimi-catalogue";
 import { videosWaiting } from "../content/videos";
 
 const MS_PER_MINUTE = 60 * 1000;
 
-/** Why Mando can't hear her right now, or null if he can: home, awake, and not in a big action. */
-export function whyMandoCantHear(world: WorldState): string | null {
+/**
+ * Why Mando can't hear her right now, or null if he can: home, awake, and not in a big action.
+ * `justSpoke`: he said something to her this very moment. Then he hears her answer, whatever he's starting.
+ */
+export function whyMandoCantHear(world: WorldState, justSpoke = false): string | null {
+  if (justSpoke) return null;
   const { location, activity } = world.mando;
   if (location === "away") return "Mando is out.";
   if (isAsleep(world)) return "Mando is asleep.";
@@ -27,8 +31,8 @@ export function whyMandoCantHear(world: WorldState): string | null {
 
 export const mandoCanHear = (world: WorldState): boolean => whyMandoCantHear(world) === null;
 
-/** `null` if Kimi can do this now; otherwise the reason she can't. */
-export function checkKimiAction(world: WorldState, request: KimiRequest): string | null {
+/** `null` if Kimi can do this now; otherwise the reason she can't. `justSpoke`: see `whyMandoCantHear`. */
+export function checkKimiAction(world: WorldState, request: KimiRequest, justSpoke = false): string | null {
   const { action, words } = request;
   const { kimi, help, items, apartment } = world;
   const hasWords = words.trim() !== "";
@@ -38,12 +42,13 @@ export function checkKimiAction(world: WorldState, request: KimiRequest): string
   if (kimi.points < cost) return `Not enough points: ${action} costs ${cost}, you have ${kimi.points}.`;
 
   if (action === "wait") {
-    return hasWords ? "Talking costs a point: choose talkToMando to say that, or wait in silence." : null;
+    return hasWords ? "Waiting is silent: to be heard, choose talkToMando when it's on your list. It's free." : null;
   }
   if ((isTalking(action) || isWriting(action)) && !hasWords) {
     return `${action} needs words: put them in speech.`;
   }
-  if (isTalking(action)) return whyMandoCantHear(world);
+  if (isTalking(action)) return whyMandoCantHear(world, justSpoke);
+  if (isFun(action) && world.mando.location !== "away") return "That's for when Mando is out.";
 
   switch (action) {
     case "leaveNote":
@@ -63,6 +68,8 @@ export function checkKimiAction(world: WorldState, request: KimiRequest): string
     case "hideController":
       if (items.controller === "hidden") return "The controller's already hidden.";
       return world.mando.activity?.action === "gamingMarathon" ? "He's using the controller right now." : null;
+    case "playHisGame":
+      return items.controller === "livingArea" ? null : "The controller isn't in the living area.";
     case "hidePhone":
       if (items.phone === "hidden") return "His phone's already hidden.";
       return items.phone === "withMando" && !isAsleep(world) ? "He has his phone on him." : null;
@@ -75,9 +82,9 @@ export type KimiStartResult =
   | { readonly ok: true; readonly world: WorldState; readonly event: WorldEvent | null }
   | { readonly ok: false; readonly reason: string };
 
-/** Pays the points and starts her action. Waiting changes nothing and has no event. */
-export function startKimiAction(world: WorldState, request: KimiRequest): KimiStartResult {
-  const reason = checkKimiAction(world, request);
+/** Pays the points and starts her action. Waiting changes nothing and has no event. `justSpoke`: see `whyMandoCantHear`. */
+export function startKimiAction(world: WorldState, request: KimiRequest, justSpoke = false): KimiStartResult {
+  const reason = checkKimiAction(world, request, justSpoke);
   if (reason !== null) return { ok: false, reason };
   const { action, words } = request;
   if (action === "wait") return { ok: true, world, event: null };
@@ -129,7 +136,7 @@ export function finishKimiAction(world: WorldState): StepResult {
       case "hidePhone":
         return { ...done, items: { ...items, phone: "hidden" } };
       default:
-        // Talking: the words were heard when she started.
+        // Talking: the words were heard when she started. Her own fun leaves nothing behind.
         return done;
     }
   })();

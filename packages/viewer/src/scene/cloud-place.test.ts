@@ -11,8 +11,8 @@ import { createStage } from "./create-stage";
 import { fitCamera } from "./fit-camera";
 
 /** The corners of the window with his needs, and with his followers, coins and rent when they're big numbers, in CSS pixels, as measured on the page. */
-const corners = (width: number) =>
-  width < 704 ? { needs: { width: 160, foot: 77 }, counts: { width: 197, foot: 133 } } : { needs: { width: 293, foot: 98 }, counts: { width: 243, foot: 130 } };
+const corners = (width: number, height: number) =>
+  width < 704 || height < 416 ? { needs: { width: 160, foot: 77 }, counts: { width: 197, foot: 133 } } : { needs: { width: 293, foot: 98 }, counts: { width: 243, foot: 130 } };
 const home: Object3D = createApartment(VISUALS).group;
 home.updateMatrixWorld(true);
 
@@ -39,7 +39,7 @@ describe("the cloud's place in the window", () => {
   it.each(windows)("has his head and claws over the wall in a window of %i by %i, clear of the corners, and the cloud's foot behind the home", (width, height) => {
     const place = cloudPlace(width, height, VISUALS);
     const inHome = homeIn(width, height);
-    const { needs, counts } = corners(width);
+    const { needs, counts } = corners(width, height);
     // The pizza at the top of its toss and his cap, then down to his chest, as wide as he reaches with both arms; and the boxes.
     for (const [up, rights] of [[0.24, [-0.28, -0.18]], [0.19, [0, 0.1, 0.2]], [0.1, [-0.2, 0, 0.1, 0.2]], [0, [-0.2, 0, 0.22]], [-0.07, [-0.2, 0, 0.18, 0.37]]] as const) {
       for (const right of rights) {

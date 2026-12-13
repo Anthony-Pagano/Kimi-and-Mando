@@ -22,6 +22,8 @@ export interface Particles {
   show(names: readonly EffectName[]): void;
   /** Lets each of these out once: as many as its `burst` says, then no more. */
   burst(names: readonly EffectName[]): void;
+  /** Takes away everything that's out, and whatever was still to come. */
+  startOver(): void;
   /** Moves every particle on by `seconds`, and lets out new ones (call every frame). */
   update(seconds: number): void;
   /** How many of an effect's particles are out right now. For tests. */
@@ -204,6 +206,14 @@ export function createParticles(
         emitter.toCome = emitter.spec.burst ?? 0;
         // The first comes out at once.
         emitter.waiting = emitter.spec.every;
+      }
+    },
+    startOver() {
+      for (const emitter of emitters.values()) {
+        for (const { mesh } of emitter.particles) mesh.visible = false;
+        emitter.on = false;
+        emitter.toCome = emitter.waiting = 0;
+        emitter.left = 1;
       }
     },
     update(seconds) {

@@ -85,8 +85,8 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
   const { gestures } = visuals.characters.kimi;
   /** What the gestures add this frame (reused, so no new object is made each time). */
   const add = restingOffsets();
-  /** Every gesture still showing: how much (0 to 1), and how many seconds in. The old ones fade as the new one comes in. */
-  const showing = new Map<KimiGestureName, { weight: number; seconds: number }>();
+  /** Every gesture still showing: how much (0 to 1), and how many seconds in. The old ones fade as the new one comes in, held at the moment they were broken off: going on, a turn would come to its end, and back to nothing at once. */
+  const showing = new Map<KimiGestureName, { weight: number; seconds: number; shortest: boolean }>();
   // The resting angles from the model, which the motion swings around.
   const rest = {
     body: body.position.clone(),
@@ -113,13 +113,15 @@ export function createKimiAnimator(kimi: CharacterModel, visuals: Visuals): Kimi
       // A gesture says where she looks itself, unless it lets her listen.
       const lookAt = gestures[gesture.name].listens ? heard : null;
       Object.assign(add, AT_REST);
-      if (!showing.has(gesture.name)) showing.set(gesture.name, { weight: showing.size === 0 ? 1 : 0, seconds: 0 });
+      if (!showing.has(gesture.name)) showing.set(gesture.name, { weight: showing.size === 0 ? 1 : 0, seconds: 0, shortest: false });
       for (const [name, each] of showing) {
         const current = name === gesture.name;
+        if (current) [each.seconds, each.shortest] = [gesture.seconds, false];
+        // Nearly all of her was in it, so the short way round looks the same at this moment.
+        else if (each.weight > motion.turnsOnFrom) each.shortest = true;
         each.weight = ease(each.weight, current ? 1 : 0, blendRate, seconds);
-        each.seconds = current ? gesture.seconds : each.seconds + seconds;
         if (!current && each.weight < GONE) showing.delete(name);
-        else addGesture(add, gestures[name], each.seconds, each.weight);
+        else addGesture(add, gestures[name], each.seconds, each.weight, each.shortest);
       }
       flying = ease(flying, Math.min(1, speed / topSpeed), blendRate, seconds);
       listening = ease(listening, lookAt ? 1 : 0, blendRate, seconds);

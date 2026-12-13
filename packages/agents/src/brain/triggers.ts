@@ -12,10 +12,11 @@
 //   on her heartbeat: 15 minutes while he can hear her, a slower 30 to 60
 //   minutes while he's out or in a big action, and 2 to 3 hours while he sleeps.
 //   Finishing her own talking doesn't call her again while he's mid-action:
-//   he can't answer until he's done, and she'd only talk over him.
+//   he can't answer until he's done, and she'd only talk over him. Nor does
+//   the end of her own fun: her next check comes when it would have anyway.
 
 import type { EpochMs, WorldEvent, WorldState } from "@kimi-mando/shared";
-import { DIALS, isAsleep, isBig, isTalking, mandoCanHear } from "@kimi-mando/sim";
+import { DIALS, isAsleep, isBig, isFun, isTalking, mandoCanHear } from "@kimi-mando/sim";
 import { describeConfidence, describeMess, describeNeeds } from "../perception/feelings";
 import type { KimiMind } from "./kimi-turn";
 
@@ -66,7 +67,8 @@ export function kimiTrigger(
   if (mandoSpoke) return "Mando spoke to you";
 
   for (const event of events) {
-    if (event.type === "kimiActionFinished") {
+    // Her own fun asks nothing of her as it ends; if he has just come home, that's what she thinks about.
+    if (event.type === "kimiActionFinished" && !isFun(event.action)) {
       const heCanAnswer = after.mando.activity === null;
       if (!isTalking(event.action) || heCanAnswer) return `you finished ${event.action}`;
     }

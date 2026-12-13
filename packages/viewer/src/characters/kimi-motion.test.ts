@@ -192,4 +192,23 @@ describe("Kimi's animator", () => {
     const side = new Vector3().crossVectors(forward, new Vector3(0, 1, 0)).normalize();
     expect(Math.abs(up.dot(side))).toBeLessThan(0.05);
   });
+
+  it("never snaps round when a loop or a roll is broken off, at whatever moment", () => {
+    for (const name of ["loopsRound", "rollsOver"] as const) {
+      for (let stopsAt = 0; stopsAt < 2.5; stopsAt += 0.05) {
+        const kimi = createKimi(VISUALS);
+        const animator = createKimiAnimator(kimi, VISUALS);
+        const turned = kimi.pieces.body!.quaternion;
+        const still = { speed: 0, lookAt: null, speaker: null } as const;
+        // She hovers first, as she always does before one.
+        collect(1, () => animator.update(FRAME, still));
+        const before = turned.clone();
+        for (let t = 0; t < stopsAt + 2; t += FRAME) {
+          animator.update(FRAME, t < stopsAt ? { ...still, gesture: { name, seconds: t } } : still);
+          expect((turned.angleTo(before) * 180) / Math.PI, `${name} broken off at ${stopsAt.toFixed(2)} s, ${t.toFixed(2)} s in`).toBeLessThan(20);
+          before.copy(turned);
+        }
+      }
+    }
+  });
 });

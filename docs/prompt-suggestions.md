@@ -4,9 +4,7 @@ Changes to `prompts/` that wait for the author. Each one has the exact wording, 
 
 ## 1. Kimi speaks while waiting (`prompts/kimi.md`)
 
-**What happens:** across three test weeks, Kimi tried to say something with `wait` 29 times. `wait` is free and silent, so each try was refused and he never heard her. There are two cases:
-- **22 tries came when she had 0 points** (Sunday, after spending her week): she couldn't afford to talk, so no prompt wording fixes those. In code, her `wait` option will say she can't afford to speak until the week resets. Whether she should be able to say a free line at 0 points is your call (the step 4 leftover "At 0 points, Kimi can't answer him").
-- **7 tries came with points to spare:** the suggestion below is for these.
+**What happens:** across three test weeks, Kimi tried to say something with `wait` 29 times. `wait` is silent, so each try was refused and he never heard her. 22 of them came when she had 0 points and couldn't afford to talk; talking is free now, so that can't happen any more. The suggestion below is for the other 7.
 
 **Logs:**
 - `logs/2026-12-11-233819-113h-seed404.log`

@@ -40,6 +40,30 @@ describe("runBoth: privacy", () => {
   });
 });
 
+describe("runBoth: privacy while he's out for fun", () => {
+  it("Kimi learns where he went and nothing of what he thinks about it, and he never learns what she thinks at home", async () => {
+    const mandoActions = [reply("beachTrip", 60), reply("shoppingSpree"), reply("arcadeTrip", 60), reply("talkToKimi", undefined, "", "I'm back.")];
+    const kimiActions = [kimiReply("leaveNote", "Rent's on Sunday."), kimiReply("wait"), kimiReply("talkToMando", "Nice day out?")];
+    const withThought = (json: string, thought: string) => JSON.stringify({ ...JSON.parse(json), thought });
+    const mandoClient = scriptedClient((n) => withThought(mandoActions[n % mandoActions.length] ?? "", `MANDO-THOUGHT-${n}`));
+    const kimiClient = scriptedClient((n) => withThought(kimiActions[n % kimiActions.length] ?? "", `KIMI-THOUGHT-${n}`));
+
+    await runBoth(createWorld(START), { ...prompts, minutes: 6 * 60, mandoClient, kimiClient });
+
+    for (const action of ["beachTrip", "shoppingSpree", "arcadeTrip"]) {
+      expect(kimiClient.prompts.some((p) => p.user.includes(`busy with ${action} until`)), action).toBe(true);
+      expect(kimiClient.prompts.some((p) => p.user.includes(`Mando finished ${action}`)), action).toBe(true);
+      expect(mandoClient.prompts.some((p) => p.user.includes(`finished ${action}`)), action).toBe(true);
+    }
+    expect(mandoClient.prompts.some((p) => p.user.includes('Kimi left you a note: "Rent\'s on Sunday."'))).toBe(true);
+    for (const p of kimiClient.prompts) expect(p.system + p.user).not.toContain("MANDO-THOUGHT");
+    for (const p of mandoClient.prompts) {
+      expect(p.system + p.user).not.toContain("KIMI-THOUGHT");
+      expect(p.user).not.toMatch(/points?\b|fortune|luck|hidden|hid\b/i);
+    }
+  });
+});
+
 describe("runBoth: privacy through rent day", () => {
   it("across an eviction, a hidden item and luck every day, thoughts stay private and Mando never sees luck, points or hiding", async () => {
     const sundayEvening = Date.parse("2026-12-20T09:00:00Z"); // Sun 20:00 Sydney, 30 coins: evicted at midnight
@@ -243,16 +267,25 @@ describe("runBoth: lies uncovered", () => {
     expect(result.kimi.longTerm.events.map((e) => e.text).join("\n")).not.toContain("hidden it herself");
   });
 
-  it("asking on the way out to a shift isn't answered by her greeting when he's back", async () => {
+  /** He asks about the controller on his way out to a shift, and finds it when he's back. Returns what he remembers for good. */
+  async function askedOnTheWayOut(...sheSays: string[]): Promise<string> {
     const start = createWorld(START);
     const controllerHidden = { ...start, items: { ...start.items, controller: "hidden" as const } };
     const mandoClient = fakeClient(reply("workShift", undefined, "Hm.", "Where's my controller? Whatever, off to work."), reply("searchForItem"), reply("scrollPhone", 30));
-    const kimiClient = fakeClient(kimiReply("talkToMando", "Welcome back! How was work?"));
-    const result = await runBoth(controllerHidden, { ...prompts, minutes: 330, mandoClient, kimiClient, findRandom: () => 0.1 });
-
+    const result = await runBoth(controllerHidden, { ...prompts, minutes: 330, mandoClient, kimiClient: fakeClient(...sheSays), findRandom: () => 0.1 });
     const his = result.mando.longTerm.events.map((e) => e.text);
     expect(his.some((t) => t.includes("worked out Kimi hid it"))).toBe(true);
-    expect(his.join("\n")).not.toContain("Welcome back");
+    return his.join("\n");
+  }
+
+  it("asking on the way out to a shift isn't answered by her greeting when he's back", async () => {
+    expect(await askedOnTheWayOut(kimiReply("wait"), kimiReply("talkToMando", "Welcome back! How was work?"))).not.toContain("Welcome back");
+  });
+
+  it("what she answers as he leaves counts, and what she says later doesn't", async () => {
+    const his = await askedOnTheWayOut(kimiReply("talkToMando", "No idea. Off you go!"), kimiReply("talkToMando", "Welcome back! How was work?"));
+    expect(his).toContain('Kimi told you: "No idea. Off you go!"');
+    expect(his).not.toContain("Welcome back");
   });
 });
 
@@ -339,6 +372,57 @@ describe("runBoth: points", () => {
     });
     expect(lowest).toBeGreaterThanOrEqual(0);
     expect(result.world.kimi.points).toBeLessThan(3);
+  });
+});
+
+describe("runBoth: one answer as he gets going", () => {
+  /** He says goodnight and sleeps at 22:00; she answers with a line every time she can. */
+  async function night(sheSays: string) {
+    const mandoClient = fakeClient(reply("sleep", 480, "Bed.", "Night, Kimi."), reply("scrollPhone", 30));
+    const kimiClient = fakeClient(kimiReply("talkToMando", sheSays));
+    const spoken: (string | null)[] = [];
+    await runBoth(createWorld(Date.parse("2026-12-16T11:00:00Z")), {
+      ...prompts,
+      minutes: 8 * 60 + 5,
+      mandoClient,
+      kimiClient,
+      onTurn: (who, _record, _world, words) => {
+        if (who === "kimi") spoken.push(words);
+      },
+    });
+    return { mandoClient, kimiClient, spoken };
+  }
+
+  it("she answers his goodnight once, and can't talk to him again while he sleeps", async () => {
+    const { spoken, kimiClient } = await night("Sleep well.");
+    expect(spoken[0]).toBe("Sleep well.");
+    const asleep = kimiClient.prompts.findIndex((p) => p.user.includes("asleep until") && !p.user.includes("He'll still hear one answer"));
+    expect(asleep).toBeGreaterThan(0);
+    expect(spoken[asleep]).toBeNull();
+  });
+
+  it("he remembers it when he wakes, but not as something she has only just said", async () => {
+    const { mandoClient } = await night("Sleep well.");
+    const waking = mandoClient.prompts[1]!.user;
+    expect(waking).toContain('Kimi said "Sleep well."');
+    expect(waking).not.toContain("Kimi just said to you");
+  });
+
+  it("if she's busy as he says it, it's too late once she's free", async () => {
+    const mandoClient = fakeClient(reply("scrollPhone", 10), reply("sleep", 480, "Bed.", "Night, Kimi."));
+    const kimiClient = fakeClient(kimiReply("makePlan", "Shift at 2."), kimiReply("talkToMando", "Sleep well."));
+    const turns: (string | null)[] = [];
+    await runBoth(createWorld(Date.parse("2026-12-16T11:00:00Z")), {
+      ...prompts,
+      minutes: 60,
+      mandoClient,
+      kimiClient,
+      onTurn: (who, record) => {
+        if (who === "kimi") turns.push(record.outcome);
+      },
+    });
+    expect(kimiClient.prompts[1]!.user).toContain('Mando just said to you: "Night, Kimi."');
+    expect(turns.slice(0, 2)).toEqual(["started", "rejected"]);
   });
 });
 

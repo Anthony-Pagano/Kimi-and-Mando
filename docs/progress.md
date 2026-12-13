@@ -1,14 +1,15 @@
 # Progress
 
-## Ready for Fly.io (14 December, on the branch `host-on-fly`, not merged, nothing online)
+## The site is live: https://kimi-and-mando.fly.dev (14 December, from the branch `host-on-fly`, not merged)
 
-The steps are in `hosting.md`, "On Fly.io".
+How to update it or take it offline: `hosting.md`, "On Fly.io". Their story there began on Monday 14 December at 02:25, and is separate from the one on the author's computer.
 
 - **Always live:** one small machine that never sleeps and starts again by itself, with a disk for their story.
 - **Stays within Fly's free $5 a month:** about $3.85, plus at most about $1 of data: 15 GB a month, shared over the days left, with room for at least 50 first visits every day. After that, new visitors are asked to come back tomorrow.
 - **New:** `Dockerfile`, `.dockerignore`, `fly.toml`, the server's `--open`, and rules that make browsers refuse anything that isn't from our own site.
 - **Tried here:** a clean copy with only the packed files builds, runs and shows the page. Fly has built the package too.
-- **Needs the author:** a Fly.io account with a card, and an AI key of the site's own with a small limit.
+- **Checked on the live site:** the page and the live world work with no errors, a stranger can't change the speed, and the save and the settings can't be fetched.
+- **Next:** watch it for a few days, look on a real phone, set a spend alert at $4 on Fly, then Instagram.
 
 ## Kimi's free time (14 December, merged and pushed)
 

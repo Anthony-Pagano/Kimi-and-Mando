@@ -1,6 +1,6 @@
 # Hosting the site
 
-How to put the apartment online for people to watch. Nothing here has been done yet: it's the recipe for when the author decides to.
+How the apartment is put online for people to watch. **It's live at https://kimi-and-mando.fly.dev,** since 14 December 2026.
 
 **The plan: [Fly.io](https://fly.io).** Their world never stops, so it needs a machine that's always on, with a disk that keeps their story. Vercel can't do that: it starts a program when someone visits, stops it after at most 5 minutes (on the free plan), and keeps no files.
 

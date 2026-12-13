@@ -1,6 +1,6 @@
 # Progress
 
-## Ready to host (13 December, on the branch `ready-to-host`, not merged)
+## Ready to host (13 December, merged into local `main` on 14 December, not pushed)
 
 Plan: `plans/2026-12-13-ready-to-host.md`. How to put it online, when you want to: `hosting.md`. Nothing is online.
 

@@ -75,7 +75,23 @@ describe("the viewer server", () => {
     a.socket.close();
   });
 
-  it("accepts a setSpeed, and ignores junk without crashing or dropping anyone", async () => {
+  it("takes no speed changes from anyone unless it was started with them allowed", async () => {
+    const game = openGame(newGame(createWorld(T), 1, "realTime"), {
+      ...loadPromptSet(),
+      mandoClient: fakeClient(JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 })),
+      kimiClient: fakeClient(JSON.stringify({ thought: "Hm.", speech: "", action: "wait" })),
+    });
+    server = await startViewerServer({ port: 0, hello: game.hello });
+    const a = await viewer(server.port);
+    a.socket.send(JSON.stringify({ type: "setSpeed", speed: "fastForward" }));
+    await settle();
+    server.broadcast(await game.step());
+    await a.until(2); // still connected, and still at the same speed
+    expect(a.got[1]).toMatchObject({ type: "update", clock: { speed: "realTime" } });
+    a.socket.close();
+  });
+
+  it("with them allowed, accepts a setSpeed, and ignores junk without crashing or dropping anyone", async () => {
     const speeds: Speed[] = [];
     server = await startViewerServer({ port: 0, hello: () => ({ type: "hello" }) as never, onSetSpeed: (s) => speeds.push(s) });
     const a = await viewer(server.port);

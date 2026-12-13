@@ -1,4 +1,4 @@
-// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--step-ms N]`.
+// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--scripted] [--controls] [--step-ms N]`.
 //
 // It carries on the saved game (data/game.json), or starts a new one at the
 // current time. It steps the world at its speed, saves after every step, and
@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createOpenRouterClient, eventForLog, loadPromptSet, MODEL_SETTINGS } from "@kimi-mando/agents";
-import type { LogEntry } from "@kimi-mando/shared";
+import type { LogEntry, Speed } from "@kimi-mando/shared";
 import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
@@ -83,15 +83,17 @@ async function main() {
   if (args.speed !== null) game.setSpeed(args.speed);
   // The port is taken before a new game is saved, so a failed start (port in use) never replaces the old save.
   let viewers: Awaited<ReturnType<typeof startViewerServer>>;
+  // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
+  const changeSpeed = (speed: Speed): void => {
+    const update = game.setSpeed(speed);
+    if (update !== null) viewers.broadcast(update);
+  };
   try {
     viewers = await startViewerServer({
       port: args.port,
       hello: game.hello,
-      // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
-      onSetSpeed: (speed) => {
-        const update = game.setSpeed(speed);
-        if (update !== null) viewers.broadcast(update);
-      },
+      // Without --controls nobody watching can change the speed.
+      ...(args.controls ? { onSetSpeed: changeSpeed } : {}),
     });
   } catch (error) {
     fail(`Couldn't listen for viewers on port ${args.port} (${error instanceof Error ? error.message : String(error)}). Is the server already running? Use --port to pick another.`);
@@ -105,6 +107,7 @@ async function main() {
   }
   const gap = howFarFromRealTime(game.world().time, game.speed(), Date.now());
   if (gap !== null) console.log(gap);
+  if (args.controls) console.log("Speed controls are on: anyone watching can change the speed. Don't use --controls on a public site.");
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
   console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 

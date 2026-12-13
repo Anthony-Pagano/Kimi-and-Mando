@@ -15,6 +15,8 @@ export interface ServerArgs {
   readonly port: number;
   /** Scripted agents instead of the AI: free, for testing the viewer. */
   readonly scripted: boolean;
+  /** Anyone watching may change the speed. Only for the author's own machine, never for a public site. */
+  readonly controls: boolean;
   /** At least this many real milliseconds between steps, so a fast-forward can be watched (0: no wait). */
   readonly stepMs: number;
 }
@@ -28,11 +30,12 @@ function wholeNumber(value: string | undefined, name: string, max: number): numb
 }
 
 export function parseServerArgs(args: readonly string[]): ServerArgs {
-  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false, stepMs: DIALS.time.fastForwardMsPerTick };
+  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, scripted: false, controls: false, stepMs: DIALS.time.fastForwardMsPerTick };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--new") result = { ...result, fresh: true };
     else if (arg === "--scripted") result = { ...result, scripted: true };
+    else if (arg === "--controls") result = { ...result, controls: true };
     else if (arg === "--speed") {
       const speed = args[++i];
       if (speed === undefined || !isSpeed(speed)) throw new Error(`--speed needs one of: ${SPEEDS.join(", ")}.`);
@@ -40,7 +43,7 @@ export function parseServerArgs(args: readonly string[]): ServerArgs {
     } else if (arg === "--seed") result = { ...result, seed: wholeNumber(args[++i], "--seed", 2 ** 32 - 1) };
     else if (arg === "--port") result = { ...result, port: wholeNumber(args[++i], "--port", 65535) };
     else if (arg === "--step-ms") result = { ...result, stepMs: wholeNumber(args[++i], "--step-ms", 60_000) };
-    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --scripted, --step-ms <n>.`);
+    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --scripted, --controls, --step-ms <n>.`);
   }
   return result;
 }

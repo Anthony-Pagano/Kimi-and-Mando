@@ -1,8 +1,9 @@
 // The viewers' WebSocket (docs/design/server-protocol.md). Each viewer gets a
-// `hello` on connecting and every update after that. The only thing a viewer
-// can do is change the speed: every message is checked against
-// `viewerMessageSchema`, and anything else is ignored. Nothing a viewer sends
-// ever reaches an agent.
+// `hello` on connecting and every update after that. Viewers only watch:
+// what they send is ignored, unless the author started the server with the
+// speed controls on. Then a viewer can change the speed and nothing else:
+// every message is checked against `viewerMessageSchema`. Nothing a viewer
+// sends ever reaches an agent.
 
 import { viewerMessageSchema, type ServerMessage, type Speed } from "@kimi-mando/shared";
 import { WebSocket, WebSocketServer } from "ws";
@@ -20,7 +21,8 @@ export interface ViewerServer {
 export interface ViewerServerOptions {
   readonly port: number;
   readonly hello: () => ServerMessage;
-  readonly onSetSpeed: (speed: Speed) => void;
+  /** Called when a viewer asks for another speed. Left out, viewers can't change it: a stranger in fast-forward would spend the AI money. */
+  readonly onSetSpeed?: (speed: Speed) => void;
 }
 
 /** The speed asked for, or null if the message isn't a valid setSpeed. */
@@ -53,6 +55,7 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
   server.on("connection", (socket) => {
     socket.on("error", () => socket.terminate());
     socket.on("message", (data) => {
+      if (!options.onSetSpeed) return;
       const speed = speedAskedFor(data);
       if (speed !== null) options.onSetSpeed(speed);
     });

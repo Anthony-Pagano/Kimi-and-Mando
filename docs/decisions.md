@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | A game saved by the public site before his videos were real (version 1) is brought up to date when it's opened (`old-saves.ts`), so their story carries on. Versions 2 and 3 were only used while building, and are still refused (provisional) | People are watching one story now; starting over for every change would throw it away. A video he had only been counted as having becomes one he has filmed and not written |
 | 2026-12-14 | The site must be live always, so it goes on Fly.io, not Vercel: one small machine that never sleeps, with a lasting disk | Vercel stops a program after at most 5 minutes (free plan) and keeps no files. Fly is about $3.85 a month, and free while a month stays under $5 (over that, the whole month is charged) |
 | 2026-12-14 | The site sends at most 15 GB a month (`SERVER_SETTINGS.dataPerMonth`). Each day gets an equal share of what's left, with room for at least 50 first visits. Then new visitors are asked to come back tomorrow; the world and those already watching go on | Fly has no spending limit, and data is the only part that grows. 15 GB keeps a month within the free $5, and quiet days save up for busy ones |
 | 2026-12-14 | `--open` lets the server be reached from other computers, and won't start together with `--controls` | Fly's front door isn't on the same machine as the server, as Caddy would be. Together the two would let strangers spend the AI money |

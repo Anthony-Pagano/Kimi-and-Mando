@@ -183,7 +183,7 @@ In live mode, real numbers replace the dice. In practice mode the dice stay, wit
 
 ## What changes in the project
 
-- **World state:** drafts and posted videos replace the `unpostedVideos` and `ideaVideos` counts. Old saves are refused, as the project already does when the save's shape changes.
+- **World state:** drafts and posted videos replace the `unpostedVideos` and `ideaVideos` counts. A save from before is brought up to date when it's opened, as a practice game: a video he was counted as having becomes footage he hasn't written yet.
 - **What `main` already does about videos** (`de48a52`, `fa10ce3`), which drafts must keep:
   - Kimi can't write a content idea while he's filming or has a video waiting to be posted, so the same goes for a draft waiting to be posted.
   - In both memories, "filmed and posted a video" takes the place of the filming. With drafts it must follow the draft he chose, and a binned draft is no longer remembered as waiting.

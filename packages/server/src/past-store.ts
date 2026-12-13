@@ -8,10 +8,11 @@ import { isDeepStrictEqual } from "node:util";
 import { forViewers } from "@kimi-mando/agents";
 import type { PastMoment, WorldState } from "@kimi-mando/shared";
 import type { Game } from "./game";
+import { upToDate } from "./old-saves";
 import type { GameStore } from "./store";
 import { writeWhole } from "./write-whole";
 
-/** Bumped whenever PastMoment changes shape, so an old file is left out instead of misread. A test fingerprints the shape and fails until this is bumped. */
+/** Bumped whenever PastMoment changes shape, so an old file is brought up to date (old-saves.ts) or left out, never misread. A test fingerprints the shape and fails until this is bumped. */
 export const PAST_VERSION = 4;
 
 export interface PastStore {
@@ -37,7 +38,7 @@ function isMoment(value: unknown): value is PastMoment {
 
 /** The moments in the file at `path`. Throws if it can't be read or isn't a past this code can use. */
 function read(path: string): PastMoment[] {
-  const data: unknown = JSON.parse(readFileSync(path, "utf8"));
+  const data = upToDate(JSON.parse(readFileSync(path, "utf8")));
   if (!isObject(data) || !Array.isArray(data.past)) throw new Error("it's damaged");
   if (data.version !== PAST_VERSION) throw new Error(`it's version ${String(data.version)}, and this server reads version ${PAST_VERSION}`);
   if (!data.past.every(isMoment)) throw new Error("it's damaged");

@@ -8,9 +8,10 @@
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import type { DiceStates, RunState } from "@kimi-mando/agents";
 import { SPEEDS, type LogEntry, type Speed } from "@kimi-mando/shared";
+import { upToDate } from "./old-saves";
 import { writeWhole } from "./write-whole";
 
-/** Bumped whenever SavedGame changes shape, so an old save is refused instead of misread. A test fingerprints the shape and fails until this is bumped. */
+/** Bumped whenever SavedGame changes shape, so an old save is brought up to date (old-saves.ts) or refused, never misread. A test fingerprints the shape and fails until this is bumped. */
 export const SAVE_VERSION = 4;
 
 /** Everything needed to carry on: the run, its dice, the speed, and the viewers' last game day. */
@@ -63,7 +64,7 @@ export function fileStore(path: string): GameStore {
       } catch {
         throw new Error(`The save at ${path} is damaged (it isn't JSON). ${START_AGAIN}`);
       }
-      return check(data, path);
+      return check(upToDate(data), path);
     },
     save,
     startOver(game) {

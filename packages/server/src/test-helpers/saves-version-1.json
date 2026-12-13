@@ -1,0 +1,826 @@
+{
+ "game": {
+  "version": 1,
+  "speed": "realTime",
+  "run": {
+   "world": {
+    "time": 1797177000000,
+    "coins": 30,
+    "fortune": 0.6,
+    "mando": {
+     "location": "bedroom",
+     "activity": {
+      "action": "sleep",
+      "startedAt": 1797176400000,
+      "endsAt": 1797205200000
+     },
+     "wokeAt": null,
+     "shiftsToday": {
+      "date": "2026-12-14",
+      "count": 0
+     },
+     "movingOutPending": false,
+     "belief": 60,
+     "needs": {
+      "hunger": 56.83333333333332,
+      "cleanliness": 58.83333333333332,
+      "energy": 91.29166666666666,
+      "boredom": 41.25
+     }
+    },
+    "kimi": {
+     "points": 50,
+     "activity": null
+    },
+    "help": {
+     "note": null,
+     "plan": null,
+     "contentIdea": null,
+     "cameraSetUp": false,
+     "workStuffLaidOut": false
+    },
+    "apartment": {
+     "mess": 20.125000000000004,
+     "fridge": {
+      "meals": 6,
+      "preppedMeals": 0
+     }
+    },
+    "items": {
+     "controller": "livingArea",
+     "phone": "withMando"
+    },
+    "content": {
+     "unpostedVideos": 0,
+     "followers": 100,
+     "followersAtLastCheck": 100,
+     "ideaVideos": 0
+    },
+    "record": {
+     "weeksSurvived": 0,
+     "evictions": 0
+    },
+    "luck": {
+     "week": "typical",
+     "positiveThisWeek": 0,
+     "scheduled": []
+    }
+   },
+   "mando": {
+    "memory": {
+     "actions": [
+      {
+       "at": 1797175500000,
+       "text": "said \"Just a quick scroll, then sleep. Probably.\""
+      },
+      {
+       "at": 1797175500000,
+       "text": "started scrollPhone (15 min)"
+      },
+      {
+       "at": 1797175500000,
+       "text": "Kimi said \"Quick scroll, then sleep. Tomorrow we start with two shifts, yeah?\""
+      },
+      {
+       "at": 1797176400000,
+       "text": "finished scrollPhone"
+      },
+      {
+       "at": 1797176400000,
+       "text": "said \"Yeah, maybe. Night, Kimi.\""
+      },
+      {
+       "at": 1797176400000,
+       "text": "started sleep (480 min)"
+      },
+      {
+       "at": 1797176400000,
+       "text": "Kimi said \"Night. Two shifts tomorrow, then. I'll get you up at ten.\""
+      }
+     ],
+     "thoughts": [
+      {
+       "at": 1797175500000,
+       "text": "Rent's days away and I've got thirty coins. Future me can stress."
+      },
+      {
+       "at": 1797176400000,
+       "text": "Two shifts? Nah. Sleep now, worry later."
+      }
+     ]
+    },
+    "longTerm": {
+     "events": [],
+     "reflections": []
+    },
+    "lastThoughtAt": 1797176400000,
+    "lastRejection": null
+   },
+   "kimi": {
+    "memory": {
+     "actions": [
+      {
+       "at": 1797175500000,
+       "text": "Mando started scrollPhone (15 min)"
+      },
+      {
+       "at": 1797175500000,
+       "text": "Mando said \"Just a quick scroll, then sleep. Probably.\""
+      },
+      {
+       "at": 1797175500000,
+       "text": "you said \"Quick scroll, then sleep. Tomorrow we start with two shifts, yeah?\" (talkToMando)"
+      },
+      {
+       "at": 1797175800000,
+       "text": "you finished talkToMando"
+      },
+      {
+       "at": 1797176400000,
+       "text": "Mando finished scrollPhone"
+      },
+      {
+       "at": 1797176400000,
+       "text": "Mando started sleep (480 min)"
+      },
+      {
+       "at": 1797176400000,
+       "text": "Mando said \"Yeah, maybe. Night, Kimi.\""
+      },
+      {
+       "at": 1797176400000,
+       "text": "you said \"Night. Two shifts tomorrow, then. I'll get you up at ten.\" (talkToMando)"
+      },
+      {
+       "at": 1797176700000,
+       "text": "you finished talkToMando"
+      }
+     ],
+     "thoughts": [
+      {
+       "at": 1797175500000,
+       "text": "2:25am and he's scrolling. Tomorrow can't be another zero-shift day."
+      },
+      {
+       "at": 1797176400000,
+       "text": "Maybe means yes in his language. I'll take it and hold him to it."
+      }
+     ]
+    },
+    "longTerm": {
+     "events": [],
+     "reflections": []
+    },
+    "lastThoughtAt": 1797176400000,
+    "nextAloneCheckMinutes": 30,
+    "nextAsleepCheckMinutes": 145,
+    "lastRejection": null
+   },
+   "lies": [],
+   "turns": 4,
+   "linesInARow": 1,
+   "mandoHeard": null,
+   "kimiHeard": null,
+   "mandoFailed": false,
+   "kimiFailed": false,
+   "begun": true
+  },
+  "dice": {
+   "world": 48432534,
+   "find": 2631171119,
+   "kimi": 1001830353,
+   "luck": 3226577827
+  },
+  "history": [
+   {
+    "kind": "mind",
+    "mind": {
+     "at": 1797175500000,
+     "trigger": "the day begins",
+     "outcome": "started",
+     "reason": null,
+     "words": "aloud",
+     "who": "mando",
+     "response": {
+      "thought": "Rent's days away and I've got thirty coins. Future me can stress.",
+      "speech": "Just a quick scroll, then sleep. Probably.",
+      "action": "scrollPhone",
+      "minutes": 15
+     }
+    }
+   },
+   {
+    "kind": "mind",
+    "mind": {
+     "at": 1797175500000,
+     "trigger": "the day begins",
+     "outcome": "started",
+     "reason": null,
+     "words": "aloud",
+     "who": "kimi",
+     "response": {
+      "thought": "2:25am and he's scrolling. Tomorrow can't be another zero-shift day.",
+      "speech": "Quick scroll, then sleep. Tomorrow we start with two shifts, yeah?",
+      "action": "talkToMando"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "event": {
+     "type": "kimiActionFinished",
+     "at": 1797175800000,
+     "action": "talkToMando",
+     "words": "Quick scroll, then sleep. Tomorrow we start with two shifts, yeah?"
+    }
+   },
+   {
+    "kind": "event",
+    "event": {
+     "type": "actionFinished",
+     "at": 1797176400000,
+     "action": "scrollPhone"
+    }
+   },
+   {
+    "kind": "mind",
+    "mind": {
+     "at": 1797176400000,
+     "trigger": "finished scrollPhone",
+     "outcome": "started",
+     "reason": null,
+     "words": "aloud",
+     "who": "mando",
+     "response": {
+      "thought": "Two shifts? Nah. Sleep now, worry later.",
+      "speech": "Yeah, maybe. Night, Kimi.",
+      "action": "sleep",
+      "minutes": 480
+     }
+    }
+   },
+   {
+    "kind": "mind",
+    "mind": {
+     "at": 1797176400000,
+     "trigger": "Mando spoke to you",
+     "outcome": "started",
+     "reason": null,
+     "words": "aloud",
+     "who": "kimi",
+     "response": {
+      "thought": "Maybe means yes in his language. I'll take it and hold him to it.",
+      "speech": "Night. Two shifts tomorrow, then. I'll get you up at ten.",
+      "action": "talkToMando"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "event": {
+     "type": "kimiActionFinished",
+     "at": 1797176700000,
+     "action": "talkToMando",
+     "words": "Night. Two shifts tomorrow, then. I'll get you up at ten."
+    }
+   }
+  ]
+ },
+ "past": {
+  "version": 1,
+  "past": [
+   {
+    "state": {
+     "time": 1797175500000,
+     "coins": 30,
+     "fortune": 0.6,
+     "mando": {
+      "location": "bedroom",
+      "activity": {
+       "action": "scrollPhone",
+       "startedAt": 1797175500000,
+       "endsAt": 1797176400000
+      },
+      "wokeAt": null,
+      "shiftsToday": {
+       "date": "2026-12-14",
+       "count": 0
+      },
+      "movingOutPending": false,
+      "belief": 60,
+      "needs": {
+       "hunger": 60,
+       "cleanliness": 60,
+       "energy": 90,
+       "boredom": 45
+      }
+     },
+     "kimi": {
+      "points": 50,
+      "activity": {
+       "action": "talkToMando",
+       "words": "Quick scroll, then sleep. Tomorrow we start with two shifts, yeah?",
+       "startedAt": 1797175500000,
+       "endsAt": 1797175800000
+      }
+     },
+     "help": {
+      "note": null,
+      "plan": null,
+      "contentIdea": null,
+      "cameraSetUp": false,
+      "workStuffLaidOut": false
+     },
+     "apartment": {
+      "mess": 20,
+      "fridge": {
+       "meals": 6,
+       "preppedMeals": 0
+      }
+     },
+     "items": {
+      "controller": "livingArea",
+      "phone": "withMando"
+     },
+     "content": {
+      "unpostedVideos": 0,
+      "followers": 100,
+      "followersAtLastCheck": 100,
+      "ideaVideos": 0
+     },
+     "record": {
+      "weeksSurvived": 0,
+      "evictions": 0
+     },
+     "luck": {
+      "week": "typical",
+      "positiveThisWeek": 0,
+      "scheduled": []
+     }
+    },
+    "clock": {
+     "speed": "realTime",
+     "rentDueAt": 1797771600000,
+     "week": 1
+    },
+    "log": [
+     {
+      "kind": "mind",
+      "mind": {
+       "at": 1797175500000,
+       "trigger": "the day begins",
+       "outcome": "started",
+       "reason": null,
+       "words": "aloud",
+       "who": "mando",
+       "response": {
+        "thought": "Rent's days away and I've got thirty coins. Future me can stress.",
+        "speech": "Just a quick scroll, then sleep. Probably.",
+        "action": "scrollPhone",
+        "minutes": 15
+       }
+      }
+     },
+     {
+      "kind": "mind",
+      "mind": {
+       "at": 1797175500000,
+       "trigger": "the day begins",
+       "outcome": "started",
+       "reason": null,
+       "words": "aloud",
+       "who": "kimi",
+       "response": {
+        "thought": "2:25am and he's scrolling. Tomorrow can't be another zero-shift day.",
+        "speech": "Quick scroll, then sleep. Tomorrow we start with two shifts, yeah?",
+        "action": "talkToMando"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "state": {
+     "time": 1797175800000,
+     "coins": 30,
+     "fortune": 0.6,
+     "mando": {
+      "location": "bedroom",
+      "activity": {
+       "action": "scrollPhone",
+       "startedAt": 1797175500000,
+       "endsAt": 1797176400000
+      },
+      "wokeAt": null,
+      "shiftsToday": {
+       "date": "2026-12-14",
+       "count": 0
+      },
+      "movingOutPending": false,
+      "belief": 60,
+      "needs": {
+       "hunger": 59.166666666666664,
+       "cleanliness": 59.666666666666664,
+       "energy": 89.875,
+       "boredom": 43.75
+      }
+     },
+     "kimi": {
+      "points": 50,
+      "activity": null
+     },
+     "help": {
+      "note": null,
+      "plan": null,
+      "contentIdea": null,
+      "cameraSetUp": false,
+      "workStuffLaidOut": false
+     },
+     "apartment": {
+      "mess": 20.041666666666668,
+      "fridge": {
+       "meals": 6,
+       "preppedMeals": 0
+      }
+     },
+     "items": {
+      "controller": "livingArea",
+      "phone": "withMando"
+     },
+     "content": {
+      "unpostedVideos": 0,
+      "followers": 100,
+      "followersAtLastCheck": 100,
+      "ideaVideos": 0
+     },
+     "record": {
+      "weeksSurvived": 0,
+      "evictions": 0
+     },
+     "luck": {
+      "week": "typical",
+      "positiveThisWeek": 0,
+      "scheduled": []
+     }
+    },
+    "clock": {
+     "speed": "realTime",
+     "rentDueAt": 1797771600000,
+     "week": 1
+    },
+    "log": [
+     {
+      "kind": "event",
+      "event": {
+       "type": "kimiActionFinished",
+       "at": 1797175800000,
+       "action": "talkToMando",
+       "words": "Quick scroll, then sleep. Tomorrow we start with two shifts, yeah?"
+      }
+     }
+    ]
+   },
+   {
+    "state": {
+     "time": 1797176100000,
+     "coins": 30,
+     "fortune": 0.6,
+     "mando": {
+      "location": "bedroom",
+      "activity": {
+       "action": "scrollPhone",
+       "startedAt": 1797175500000,
+       "endsAt": 1797176400000
+      },
+      "wokeAt": null,
+      "shiftsToday": {
+       "date": "2026-12-14",
+       "count": 0
+      },
+      "movingOutPending": false,
+      "belief": 60,
+      "needs": {
+       "hunger": 58.33333333333333,
+       "cleanliness": 59.33333333333333,
+       "energy": 89.75,
+       "boredom": 42.5
+      }
+     },
+     "kimi": {
+      "points": 50,
+      "activity": null
+     },
+     "help": {
+      "note": null,
+      "plan": null,
+      "contentIdea": null,
+      "cameraSetUp": false,
+      "workStuffLaidOut": false
+     },
+     "apartment": {
+      "mess": 20.083333333333336,
+      "fridge": {
+       "meals": 6,
+       "preppedMeals": 0
+      }
+     },
+     "items": {
+      "controller": "livingArea",
+      "phone": "withMando"
+     },
+     "content": {
+      "unpostedVideos": 0,
+      "followers": 100,
+      "followersAtLastCheck": 100,
+      "ideaVideos": 0
+     },
+     "record": {
+      "weeksSurvived": 0,
+      "evictions": 0
+     },
+     "luck": {
+      "week": "typical",
+      "positiveThisWeek": 0,
+      "scheduled": []
+     }
+    },
+    "clock": {
+     "speed": "realTime",
+     "rentDueAt": 1797771600000,
+     "week": 1
+    },
+    "log": []
+   },
+   {
+    "state": {
+     "time": 1797176400000,
+     "coins": 30,
+     "fortune": 0.6,
+     "mando": {
+      "location": "bedroom",
+      "activity": {
+       "action": "sleep",
+       "startedAt": 1797176400000,
+       "endsAt": 1797205200000
+      },
+      "wokeAt": null,
+      "shiftsToday": {
+       "date": "2026-12-14",
+       "count": 0
+      },
+      "movingOutPending": false,
+      "belief": 60,
+      "needs": {
+       "hunger": 57.49999999999999,
+       "cleanliness": 58.99999999999999,
+       "energy": 89.625,
+       "boredom": 41.25
+      }
+     },
+     "kimi": {
+      "points": 50,
+      "activity": {
+       "action": "talkToMando",
+       "words": "Night. Two shifts tomorrow, then. I'll get you up at ten.",
+       "startedAt": 1797176400000,
+       "endsAt": 1797176700000
+      }
+     },
+     "help": {
+      "note": null,
+      "plan": null,
+      "contentIdea": null,
+      "cameraSetUp": false,
+      "workStuffLaidOut": false
+     },
+     "apartment": {
+      "mess": 20.125000000000004,
+      "fridge": {
+       "meals": 6,
+       "preppedMeals": 0
+      }
+     },
+     "items": {
+      "controller": "livingArea",
+      "phone": "withMando"
+     },
+     "content": {
+      "unpostedVideos": 0,
+      "followers": 100,
+      "followersAtLastCheck": 100,
+      "ideaVideos": 0
+     },
+     "record": {
+      "weeksSurvived": 0,
+      "evictions": 0
+     },
+     "luck": {
+      "week": "typical",
+      "positiveThisWeek": 0,
+      "scheduled": []
+     }
+    },
+    "clock": {
+     "speed": "realTime",
+     "rentDueAt": 1797771600000,
+     "week": 1
+    },
+    "log": [
+     {
+      "kind": "event",
+      "event": {
+       "type": "actionFinished",
+       "at": 1797176400000,
+       "action": "scrollPhone"
+      }
+     },
+     {
+      "kind": "mind",
+      "mind": {
+       "at": 1797176400000,
+       "trigger": "finished scrollPhone",
+       "outcome": "started",
+       "reason": null,
+       "words": "aloud",
+       "who": "mando",
+       "response": {
+        "thought": "Two shifts? Nah. Sleep now, worry later.",
+        "speech": "Yeah, maybe. Night, Kimi.",
+        "action": "sleep",
+        "minutes": 480
+       }
+      }
+     },
+     {
+      "kind": "mind",
+      "mind": {
+       "at": 1797176400000,
+       "trigger": "Mando spoke to you",
+       "outcome": "started",
+       "reason": null,
+       "words": "aloud",
+       "who": "kimi",
+       "response": {
+        "thought": "Maybe means yes in his language. I'll take it and hold him to it.",
+        "speech": "Night. Two shifts tomorrow, then. I'll get you up at ten.",
+        "action": "talkToMando"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "state": {
+     "time": 1797176700000,
+     "coins": 30,
+     "fortune": 0.6,
+     "mando": {
+      "location": "bedroom",
+      "activity": {
+       "action": "sleep",
+       "startedAt": 1797176400000,
+       "endsAt": 1797205200000
+      },
+      "wokeAt": null,
+      "shiftsToday": {
+       "date": "2026-12-14",
+       "count": 0
+      },
+      "movingOutPending": false,
+      "belief": 60,
+      "needs": {
+       "hunger": 57.16666666666666,
+       "cleanliness": 58.91666666666666,
+       "energy": 90.45833333333333,
+       "boredom": 41.25
+      }
+     },
+     "kimi": {
+      "points": 50,
+      "activity": null
+     },
+     "help": {
+      "note": null,
+      "plan": null,
+      "contentIdea": null,
+      "cameraSetUp": false,
+      "workStuffLaidOut": false
+     },
+     "apartment": {
+      "mess": 20.125000000000004,
+      "fridge": {
+       "meals": 6,
+       "preppedMeals": 0
+      }
+     },
+     "items": {
+      "controller": "livingArea",
+      "phone": "withMando"
+     },
+     "content": {
+      "unpostedVideos": 0,
+      "followers": 100,
+      "followersAtLastCheck": 100,
+      "ideaVideos": 0
+     },
+     "record": {
+      "weeksSurvived": 0,
+      "evictions": 0
+     },
+     "luck": {
+      "week": "typical",
+      "positiveThisWeek": 0,
+      "scheduled": []
+     }
+    },
+    "clock": {
+     "speed": "realTime",
+     "rentDueAt": 1797771600000,
+     "week": 1
+    },
+    "log": [
+     {
+      "kind": "event",
+      "event": {
+       "type": "kimiActionFinished",
+       "at": 1797176700000,
+       "action": "talkToMando",
+       "words": "Night. Two shifts tomorrow, then. I'll get you up at ten."
+      }
+     }
+    ]
+   },
+   {
+    "state": {
+     "time": 1797177000000,
+     "coins": 30,
+     "fortune": 0.6,
+     "mando": {
+      "location": "bedroom",
+      "activity": {
+       "action": "sleep",
+       "startedAt": 1797176400000,
+       "endsAt": 1797205200000
+      },
+      "wokeAt": null,
+      "shiftsToday": {
+       "date": "2026-12-14",
+       "count": 0
+      },
+      "movingOutPending": false,
+      "belief": 60,
+      "needs": {
+       "hunger": 56.83333333333332,
+       "cleanliness": 58.83333333333332,
+       "energy": 91.29166666666666,
+       "boredom": 41.25
+      }
+     },
+     "kimi": {
+      "points": 50,
+      "activity": null
+     },
+     "help": {
+      "note": null,
+      "plan": null,
+      "contentIdea": null,
+      "cameraSetUp": false,
+      "workStuffLaidOut": false
+     },
+     "apartment": {
+      "mess": 20.125000000000004,
+      "fridge": {
+       "meals": 6,
+       "preppedMeals": 0
+      }
+     },
+     "items": {
+      "controller": "livingArea",
+      "phone": "withMando"
+     },
+     "content": {
+      "unpostedVideos": 0,
+      "followers": 100,
+      "followersAtLastCheck": 100,
+      "ideaVideos": 0
+     },
+     "record": {
+      "weeksSurvived": 0,
+      "evictions": 0
+     },
+     "luck": {
+      "week": "typical",
+      "positiveThisWeek": 0,
+      "scheduled": []
+     }
+    },
+    "clock": {
+     "speed": "realTime",
+     "rentDueAt": 1797771600000,
+     "week": 1
+    },
+    "log": []
+   }
+  ]
+ }
+}

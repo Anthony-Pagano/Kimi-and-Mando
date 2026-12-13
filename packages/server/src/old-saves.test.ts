@@ -1,0 +1,94 @@
+// The save and the last game day here are the live site's own, from its first night (version 1).
+
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { WorldState } from "@kimi-mando/shared";
+import { describe, expect, it } from "vitest";
+import { openGame } from "./game";
+import { upToDate } from "./old-saves";
+import { pastFile } from "./past-store";
+import { scriptedAgents } from "./scripted";
+import { fileStore, SAVE_VERSION, type SavedGame } from "./store";
+import saved from "./test-helpers/saves-version-1.json" with { type: "json" };
+
+const file = (name: string, data: unknown): string => {
+  const path = join(mkdtempSync(join(tmpdir(), "old-save-")), name);
+  writeFileSync(path, JSON.stringify(data));
+  return path;
+};
+/** The same old save with something changed in its world. */
+const withWorld = (change: (world: any) => void): unknown => {
+  const game = structuredClone(saved.game) as any;
+  change(game.run.world);
+  return game;
+};
+const load = (data: unknown): SavedGame => fileStore(file("game.json", data)).load()!;
+
+describe("a save from before his videos were real (version 1)", () => {
+  it("carries on as the same story: everything is kept, and he has no videos yet", () => {
+    const game = load(saved.game);
+    expect(game.version).toBe(SAVE_VERSION);
+    expect(game.run.mando).toEqual(saved.game.run.mando);
+    expect(game.run.kimi).toEqual(saved.game.run.kimi);
+    expect(game.dice).toEqual(saved.game.dice);
+    expect(game.history).toEqual(saved.game.history);
+    const { content, ...rest } = game.run.world;
+    const { content: _, ...before } = saved.game.run.world;
+    expect(rest).toEqual(before);
+    expect(content).toEqual({ footage: null, drafts: [], posting: null, editing: null, live: null, followers: 100, followersAtLastCheck: 100 });
+  });
+
+  it("still has its last game day to look back at", () => {
+    const game = load(saved.game);
+    const warnings: string[] = [];
+    expect(pastFile(file("past-day.json", saved.past), (text) => warnings.push(text)).load(game.run.world)).toHaveLength(saved.past.past.length);
+    expect(warnings).toEqual([]);
+  });
+
+  it("really plays on, for two game days", async () => {
+    const game = openGame(load(saved.game), scriptedAgents());
+    const start = game.world().time;
+    while (game.world().time < start + 2 * 24 * 60 * 60_000) await game.step();
+    expect(game.world().content.live).toBeNull();
+  });
+
+  it("keeps a video he had filmed but not posted: he writes it next, as it had no words yet", async () => {
+    const old = withWorld((world) => Object.assign(world.content, { unpostedVideos: 2, ideaVideos: 1 }));
+    const { time, apartment, content } = load(old).run.world;
+    expect(content.footage).toEqual({ filmedAt: time, mess: apartment.mess, kimisIdea: null });
+    const game = openGame(load(old), scriptedAgents());
+    await game.step();
+    expect(game.world().content.drafts).toHaveLength(1);
+  });
+
+  it("lets go of a post he was in the middle of, as there's no such video now", async () => {
+    const old = withWorld((world) => {
+      world.mando.activity = { action: "postContent", startedAt: world.time, endsAt: world.time + 300_000 };
+      world.content.unpostedVideos = 1;
+    });
+    const world: WorldState = load(old).run.world;
+    expect(world.mando.activity).toBeNull();
+    const game = openGame(load(old), scriptedAgents());
+    for (let i = 0; i < 5; i++) await game.step();
+  });
+
+  it("goes on filming Kimi's idea, though only that it was hers had been kept", async () => {
+    const old = withWorld((world) => {
+      world.mando.activity = { action: "filmContent", startedAt: world.time, endsAt: world.time + 300_000, boosts: { camera: true, idea: true } };
+    });
+    expect(load(old).run.world.mando.activity?.boosts).toEqual({ camera: true });
+  });
+
+  it("gives older posts in the history a name, so the page can show them", () => {
+    const old = structuredClone(saved.game) as any;
+    old.history.push({ kind: "event", event: { type: "contentPosted", at: 5, outcome: "eh", coins: 1, followers: 3 } });
+    expect(load(old).history.at(-1)).toEqual({ kind: "event", event: { type: "contentPosted", at: 5, video: { filmedAt: 5, title: "An old video" }, outcome: "eh", coins: 1, followers: 3 } });
+  });
+
+  it("leaves anything else alone: damaged files, and versions it doesn't know", () => {
+    for (const other of [null, 5, "x", { version: 1 }, { version: 99, run: {} }, { version: SAVE_VERSION, a: 1 }]) expect(upToDate(other)).toEqual(other);
+    expect(() => load({ version: 1 })).toThrow(/--new/);
+    expect(() => load({ ...saved.game, version: 2 })).toThrow(/version 2/);
+  });
+});

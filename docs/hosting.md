@@ -137,6 +137,7 @@ The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
 | If | Then |
 | --- | --- |
 | The AI costs more than $0.25 in a day (a usual day is about $0.05) | The world waits until midnight in Sydney, then catches up. `--dollars-a-day N` changes the limit. The count is in `data/spending.json`, so restarting doesn't reset it |
+| The site has sent 0.5 GB in a day (about 100 first visits) | New visitors see "Full house today, come back tomorrow"; whoever is watching goes on, and so does the world. Data is the only cost on Fly that grows with visitors, and this keeps a month within the free $5. To change it: `dataPerDay`, then deploy again |
 | More than 200 people watch at once | The next one is told it's full, and their page tries again every 30 seconds |
 | Someone's connection can't keep up | They're cut off; their page comes back by itself and starts from now |
 | Someone's computer disappears without a goodbye | They're let go within a minute |
@@ -147,6 +148,7 @@ The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
 
 ## Not covered
 
+- **A flood of requests on purpose.** Even the "full" answer is a little data, and Fly has no spending limit, only an email alert (set one at $4 on its Billing page). If it ever happens, take the site offline for a while.
 - **One person taking all 200 places** with a script. The server can't tell visitors apart behind the front door. If it ever happens, a service like Cloudflare in front can.
 - **Two servers on one save.** Nothing stops you starting a second one on another port; don't.
 - **A backup of the save, on a server of your own** (Fly makes one every day). If the machine is lost, so is their story. Copying `data/` somewhere else each night would do.

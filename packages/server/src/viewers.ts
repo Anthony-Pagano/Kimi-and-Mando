@@ -9,6 +9,7 @@
 import { createServer } from "node:http";
 import { viewerMessageSchema, type ServerMessage, type Speed } from "@kimi-mando/shared";
 import { WebSocket, WebSocketServer } from "ws";
+import { limitData, type DataPerDay } from "./data-limit";
 import { givePage, type Page } from "./page";
 import { SERVER_SETTINGS } from "./settings";
 
@@ -38,6 +39,10 @@ export interface ViewerServerOptions {
   readonly hello: () => ServerMessage;
   /** The built page to give out. Left out, there's only the live world. */
   readonly page?: Page;
+  /** The most data to send in a day. Left out, there's no limit. */
+  readonly dataPerDay?: DataPerDay;
+  /** The time, for the daily limit. Left out, the computer's clock. */
+  readonly now?: () => number;
   /** Other limits than SERVER_SETTINGS, for tests. */
   readonly limits?: Partial<ViewerLimits>;
   /** Called when a viewer asks for another speed. Left out, viewers can't change it: a stranger in fast-forward would spend the AI money. */
@@ -59,7 +64,8 @@ function speedAskedFor(data: unknown): Speed | null {
 export async function startViewerServer(options: ViewerServerOptions): Promise<ViewerServer> {
   const { maxViewers, maxBehindBytes, pingMs }: ViewerLimits = { ...SERVER_SETTINGS, ...options.limits };
   const page: Page = options.page ?? new Map();
-  const web = createServer((request, response) => givePage(page, request, response));
+  const web = createServer((request, response) => givePage(page, request, response, dataLimit));
+  const dataLimit = options.dataPerDay ? limitData(web, options.dataPerDay, options.now ?? Date.now) : null;
   // Messages over maxPayload (unpacked) close that one connection; the rest carry on.
   // What's sent is compressed: a hello with a whole game day in it is several
   // hundred kilobytes, and very repetitive.
@@ -81,7 +87,7 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
 
   server.on("connection", (socket) => {
     socket.on("error", () => socket.terminate());
-    if (watching.size >= maxViewers) {
+    if (watching.size >= maxViewers || dataLimit?.restOfPage() === false) {
       socket.close(TRY_AGAIN_LATER);
       return;
     }

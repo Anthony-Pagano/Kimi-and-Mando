@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, relative, sep } from "node:path";
 import { gzipSync } from "node:zlib";
+import type { DataLimit } from "./data-limit";
 
 /** The kinds of file a page is made of; any other file isn't given out. `zip`: whether zipping makes it smaller (a PNG is already packed). */
 const KINDS: Readonly<Record<string, { readonly type: string; readonly zip: boolean }>> = {
@@ -81,11 +82,33 @@ function say(response: ServerResponse, status: number, text: string): void {
   response.writeHead(status, { ...SAFETY, "content-type": "text/plain; charset=utf-8" }).end(`${text}\n`);
 }
 
-/** Answers one request for a file of the page. */
-export function givePage(page: Page, request: IncomingMessage, response: ServerResponse): void {
+/** What a new visitor sees once today's data is used up (data-limit.ts). */
+const FULL_TODAY = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kimi and Mando</title>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; font: 1.1rem system-ui, sans-serif; background: #3d3f73; color: #fbf8f1; }</style>
+<main>
+<h1>Full house today</h1>
+<p>So many people came to see Kimi and Mando that there's no room left.<br>Their day goes on. Come and see them tomorrow.</p>
+</main>
+</html>
+`;
+
+/** Answers one request for a file of the page. `limit`: the daily data limit, if there is one. */
+export function givePage(page: Page, request: IncomingMessage, response: ServerResponse, limit: DataLimit | null = null): void {
   if (request.method !== "GET" && request.method !== "HEAD") return say(response, 405, "This site is only for watching.");
   const path = (request.url ?? "/").split("?")[0] ?? "/";
-  const file = page.get(path === "/" ? "/index.html" : path);
+  // The host asks this every minute to see if the server works. It must say yes even when today's data is used up.
+  if (path === "/up") return say(response, 200, "Up.");
+  const address = path === "/" ? "/index.html" : path;
+  if (limit !== null && address.endsWith(".html") && !limit.newVisitors()) {
+    response.writeHead(503, { ...SAFETY, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }).end(FULL_TODAY);
+    return;
+  }
+  if (limit !== null && !limit.restOfPage()) return say(response, 503, "Full for today.");
+  const file = page.get(address);
   if (file === undefined) {
     return say(response, 404, page.size === 0 ? "The page hasn't been built. Run npm run build, then start the server again." : "There's nothing here.");
   }

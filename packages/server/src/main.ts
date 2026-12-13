@@ -102,6 +102,8 @@ async function main() {
     viewers = await startViewerServer({
       port: args.port,
       open: args.open,
+      // Only where data costs money.
+      ...(args.open ? { dataPerDay: SERVER_SETTINGS.dataPerDay } : {}),
       hello: game.hello,
       page,
       // Without --controls nobody watching can change the speed.

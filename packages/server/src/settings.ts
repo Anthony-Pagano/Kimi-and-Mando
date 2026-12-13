@@ -22,6 +22,8 @@ export const SERVER_SETTINGS = {
   maxBehindBytes: 4_000_000,
   /** How often to check that each viewer is still there. It also keeps quiet connections open: front doors and phone networks close one with nothing on it for a minute or so. */
   pingMs: 30_000,
+  /** With --open: the most data to send in a day (Sydney time), as the host charges for it. A first visit is about 5 MB, so this is about 100 new visitors. A month of full days keeps the site within the $5 that's free on Fly.io (docs/hosting.md). */
+  dataPerDay: { bytes: 500_000_000, finishBytes: 50_000_000 },
   /** Where the built page is, from the repo root (`npm run build`). */
   pagePath: "packages/viewer/dist",
   /** The most the AI may cost in one day (Sydney time), in US dollars. A usual day in real time is about 0.05; after a stop, catching up costs as much as the days missed. */

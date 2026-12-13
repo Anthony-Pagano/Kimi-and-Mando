@@ -31,7 +31,7 @@ kill_timeout = 120
     interval = "60s"
     timeout = "10s"
     method = "GET"
-    path = "/"
+    path = "/up"
 
 # The lasting disk: their story, and what the AI has cost today.
 [mounts]

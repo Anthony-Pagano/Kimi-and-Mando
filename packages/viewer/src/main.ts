@@ -4,10 +4,10 @@
 // sized to the window, and redraws every frame. Everything visual comes from
 // VISUALS.
 
-import type { WorldState } from "@kimi-mando/shared";
 import { NeutralToneMapping, PCFShadowMap, Scene, SRGBColorSpace, Timer, WebGLRenderer } from "three";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createDirector } from "./characters/director";
+import { createThinkFirst } from "./characters/think-first";
 import { findKimi } from "./characters/load-kimi";
 import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
@@ -83,14 +83,14 @@ const daylight = createDaylight(stage, apartment, VISUALS);
 const beach = createBeach(stage, VISUALS, calm);
 const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
-/** The latest world, for the sign. */
-let world: WorldState | null = null;
 // Everything that has happened, the history panel showing it, and the
 // bubbles. Clicking a character or their bubbles opens their history.
 const history = createHistoryStore(VISUALS.history.limit);
 const panel = createHistoryPanel(history, VISUALS);
 container.appendChild(panel.element);
-const bubbles = createBubbles(director, VISUALS, (who) => panel.open(who));
+// What they do waits until the bubbles have shown what they think.
+const thinkFirst = createThinkFirst(director);
+const bubbles = createBubbles({ ...director, begins: thinkFirst.begins }, VISUALS, (who) => panel.open(who));
 // On a stage of their own: looking for them in all of the home takes a while, every frame.
 const bubbleScene = new Scene();
 bubbleScene.add(bubbles.group);
@@ -132,7 +132,7 @@ renderer.setAnimationLoop((now) => {
   daylight.show(director.time, seconds);
   beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight }, director.cloud.there);
   topDisplay.at(director.time);
-  sign.follow(world, director.time, director.mandoAt !== "away", seconds);
+  sign.follow(thinkFirst.world, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);
@@ -165,11 +165,10 @@ if (liveUrl === null) {
 // What the page follows: that world as it goes on, or a moment of its last
 // game day, once the visitor looks back.
 const source = createLookBack(origin, { hours: VISUALS.lookBack.hours, historyLimit: VISUALS.history.limit });
-// Every update goes through the history to the characters and bubbles.
-followWorld(source, history, { director, bubbles });
+// Every update goes through the history to the characters (and the sign, which says what he is seen doing) and bubbles.
+followWorld(source, history, { director: thinkFirst, bubbles });
 // A banner when the rent is taken, and the dark when he has moved out: over the home, and under all the rest.
 addMoments(renderer.domElement, source, VISUALS);
-source.subscribe(({ state }) => (world = state));
 // Gone to another moment: its light and its sign are there at once.
 source.subscribe(({ jump }) => {
   if (!jump) return;

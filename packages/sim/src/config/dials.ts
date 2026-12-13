@@ -38,6 +38,8 @@ export const DIALS = {
     tickMinutes: 5,
     /** Fast-forward's wait between ticks, in real milliseconds (the server's --step-ms default). 0: no wait; AI calls are what limit its speed. In real time a tick waits for the real clock instead. */
     fastForwardMsPerTick: 0,
+    /** When a fast-forward is slowed down to be watched (a wait above 0), a tick where somebody thinks or speaks lasts long enough to read it: this many real milliseconds for each thought and each line, and for each letter in them. The viewer's own reading time is `bubbles.readSeconds` in its visuals.ts. */
+    fastForwardReading: { msPerBubble: 1000, msPerLetter: 60 },
   },
 
   // ---------------------------------------------------------------------------

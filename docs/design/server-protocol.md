@@ -110,7 +110,7 @@ npm run server -- --new --scripted --speed fastForward --step-ms 500   # no AI, 
 | `--seed N` | Seed for a new game's dice |
 | `--port N` | The viewers' port (default 8787). The server listens on 127.0.0.1 only: `ws://127.0.0.1:8787/` |
 | `--scripted` | Scripted agents instead of the AI: they go round a fixed list of replies |
-| `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched (default `DIALS.time.fastForwardMsPerTick`, 0) |
+| `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched, and longer after a step with thoughts or lines in it, so they can be read (default `DIALS.time.fastForwardMsPerTick`, 0: no waiting at all) |
 
 - **Saving:** after every step, to `data/game.json` (git-ignored), written whole or not at all. Ctrl+C finishes the step, saves and stops; starting again carries on exactly where it stopped, dice included.
 - **The last game day:** saved just before the game each time, to `data/past-day.json`. It's a separate file so the game never depends on it. If it's damaged, can't be read or saved, or belongs to another game (you put `game.json.bak` back), the server says so and carries on with nothing to look back at yet. `--new` empties it, and it has no backup.

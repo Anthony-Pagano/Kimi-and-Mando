@@ -1,8 +1,8 @@
 import { fakeClient, loadPromptSet } from "@kimi-mando/agents";
-import { createWorld } from "@kimi-mando/sim";
+import { createWorld, DIALS } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { newGame, openGame, type Update } from "./game";
-import { howFarFromRealTime, nextStepDelay, runGame } from "./pace";
+import { howFarFromRealTime, nextStepDelay, readingMs, runGame } from "./pace";
 
 const T = Date.parse("2026-12-15T21:00:00Z");
 const MIN = 60_000;
@@ -103,7 +103,7 @@ describe("runGame: fast-forward with instant agents", () => {
 });
 
 describe("runGame: a slower fast-forward for watching", () => {
-  it("with stepMs set, fast-forward waits that long between steps", async () => {
+  it("with stepMs set, fast-forward waits that long between steps, and longer to let both their thoughts be read", async () => {
     const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
       ...loadPromptSet(),
       mandoClient: { complete: async () => JSON.stringify({ thought: "Eh.", speech: "", action: "scrollPhone", minutes: 30 }) },
@@ -121,7 +121,27 @@ describe("runGame: a slower fast-forward for watching", () => {
       save: () => {},
       stepMs: 250,
     });
-    expect(waits).toEqual([250, 250, 250]);
+    const { msPerBubble, msPerLetter } = DIALS.time.fastForwardReading;
+    // The opening step has "Eh." and "Hm."; then he scrolls on, and nobody thinks.
+    expect(waits).toEqual([2 * msPerBubble + 6 * msPerLetter, 250, 250]);
+  });
+
+  it("counts every thought and line there is to read, and nothing for a turn with no answer", () => {
+    const { msPerBubble, msPerLetter } = DIALS.time.fastForwardReading;
+    const common = { at: T, trigger: "heartbeat", reason: null };
+    const world = createWorld(T);
+    const update: Update = {
+      type: "update",
+      state: world,
+      clock: { speed: "fastForward", rentDueAt: T, week: 1 },
+      log: [
+        { kind: "mind", mind: { ...common, who: "mando", outcome: "started", words: "aloud", response: { thought: "12345", speech: "123", action: "nap" } } },
+        { kind: "mind", mind: { ...common, who: "kimi", outcome: "failed", words: null, response: null } },
+        { kind: "event", event: { type: "actionFinished", at: T, action: "nap" } },
+      ],
+    };
+    expect(readingMs(update)).toBe(2 * msPerBubble + 8 * msPerLetter);
+    expect(readingMs({ ...update, log: [] })).toBe(0);
   });
 });
 
@@ -173,7 +193,8 @@ describe("runGame: when the AI keeps failing", () => {
       save: () => {},
       stepMs: 1,
     });
-    expect(waits.filter((ms) => ms > 1)).toEqual([5_000, 10_000, 5_000]);
+    // The other waits are for reading "Eh." and "Hm.", well under 5 s.
+    expect(waits.filter((ms) => ms >= 5_000)).toEqual([5_000, 10_000, 5_000]);
     expect(waits.every((ms) => ms >= 1)).toBe(true);
   });
 });

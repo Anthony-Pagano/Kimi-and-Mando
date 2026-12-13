@@ -197,8 +197,9 @@ describe("the neon sign", () => {
 
   it("is on the real page, and on the studio's only when the address asks for it", () => {
     // Neither page can run in a test (they draw), so this only reads them.
-    expect(pageCode).toContain('sign.follow(world, director.time, director.mandoAt !== "away", seconds);');
-    expect(pageCode).toContain("source.subscribe(({ state }) => (world = state));");
+    expect(pageCode).toContain('sign.follow(thinkFirst.world, director.time, director.mandoAt !== "away", seconds);');
+    // It goes by the world as it's shown, so it doesn't say what he'll do while he's still thinking.
+    expect(pageCode).toContain("followWorld(source, history, { director: thinkFirst, bubbles });");
     expect(studioCode).toContain('const signOn = address.has("sign");');
     expect(studioCode).toContain("createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn");
     expect(studioCode.match(/signWorld = /g)).toHaveLength(2);

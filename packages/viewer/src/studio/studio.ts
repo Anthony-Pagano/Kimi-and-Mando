@@ -95,7 +95,7 @@ const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
 /** The world as the sign shows it: none unless the address asks for it. */
 let signWorld: WorldState | null = null;
-const bubbles = createBubbles(director, VISUALS, () => {});
+const bubbles = createBubbles({ ...director, begins: () => {} }, VISUALS, () => {});
 stage.scene.add(bubbles.group);
 const orbit = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // Closer than the audience may go, to check hands and props.

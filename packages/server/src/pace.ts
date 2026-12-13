@@ -43,7 +43,7 @@ export interface LoopDeps {
   stopped(): boolean;
   onUpdate(update: Update): void;
   save(game: SavedGame): void;
-  /** At least this long (real milliseconds) between steps, so a fast-forward can be watched. 0 or missing: no wait. */
+  /** At least this long (real milliseconds) between steps, so a fast-forward can be watched, and longer after a step with something to read in it. 0 or missing: no wait. */
   stepMs?: number;
   /** After a step where an AI turn failed: why, how long the loop now waits, and how many failed steps in a row. */
   onAiFailure?(reason: string, waitMs: number, streak: number): void;
@@ -58,6 +58,18 @@ function failureIn(update: Update): string | null | undefined {
     if (entry.mind.outcome === "failed") return entry.mind.reason ?? "no reason given";
   }
   return sawTurn ? null : undefined;
+}
+
+/** How long reading an update's thoughts and lines takes, in real milliseconds: the viewer shows them one after the other. */
+export function readingMs(update: Update): number {
+  const { msPerBubble, msPerLetter } = DIALS.time.fastForwardReading;
+  let ms = 0;
+  for (const entry of update.log) {
+    if (entry.kind !== "mind" || entry.mind.response === null) continue;
+    const { thought, speech } = entry.mind.response;
+    for (const text of [thought, speech]) if (text !== "") ms += msPerBubble + msPerLetter * text.length;
+  }
+  return ms;
 }
 
 /** Steps the game at its speed until stopped, saving after every step. */
@@ -89,7 +101,7 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
     // Let everything else run before the next step: with agents that answer
     // instantly (scripted), the loop would otherwise never give Ctrl+C, viewer
     // messages or socket sends a turn.
-    if (deps.stepMs) await deps.sleep(deps.stepMs);
+    if (deps.stepMs) await deps.sleep(game.speed() === "fastForward" ? Math.max(deps.stepMs, readingMs(update)) : deps.stepMs);
     else await new Promise((resolve) => setImmediate(resolve));
   }
 }

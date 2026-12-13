@@ -32,6 +32,12 @@
   - **Prices don't make him save.** Once the fridge was empty he ordered takeout 5 times (75 coins), and never bought groceries (8 coins). The rent was covered twice, and takeout took it back under both times. He had 81 coins on Friday, with a shift under way.
   - **Kimi helps first, then has fun.** 5 times in 3 days (4 dances, 1 nap), each time once her help was done or her points were gone. While he was out she waited 17 times, helped 5 and had fun 5. She never played his game.
 - **To watch for in the next live run:** rent night, and him walking in on her fun.
+- **Talking in turns** (the 13th, at your say, on branch `talk-in-turns`, not tried with the live AI yet):
+  - **Shorter:** thoughts and lines are at most 15 words (both prompts). They were 18 to 52 on average.
+  - **Philosophies:** Mando tries to win Kimi over to his; she never believes them (both prompts).
+  - **Spending:** with plenty of money, or rent easily covered, he's happy to spend some and go out (`prompts/mando.md`).
+  - **One bubble at a time:** his thought, her thought, then whoever speaks. What they do starts once their thought has been read.
+  - **To check in the next live run:** whether they keep to 15 words, whether he goes out now, and whether he still makes rent.
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 

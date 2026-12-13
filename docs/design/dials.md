@@ -31,6 +31,7 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Need decay rates | See the Needs section | How fast hunger, energy, cleanliness and boredom change |
 | Clock tick | 5 game minutes | Smallest step of time |
 | Fast-forward wait between ticks | 0 ms | No wait: the AI's answers set the pace. The server's `--step-ms` default |
+| Fast-forward reading time | 1000 ms for each thought and line, plus 60 ms a letter | With `--step-ms` set, a tick where somebody thinks or speaks lasts long enough to read it |
 | Grocery run | 8 coins for a full fridge (12 meals) | Cost of eating at home |
 | Beach (provisional) | Free, 1 to 2 hours; boredom −20 an hour, energy −8, cleanliness −15 | How good free fun is, and what it costs him in showers and energy |
 | Shopping for fun (provisional) | 10 coins, 1 hour; boredom −35 an hour, energy −5, hunger +35 (lunch) | What the quickest fun costs him in rent |

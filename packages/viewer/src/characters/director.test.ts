@@ -449,19 +449,10 @@ describe("the director", () => {
     run(director, 15);
     expect([director.inPlace("mando"), director.inPlace("kimi")]).toEqual([true, true]);
     // Leaving: he says it as he goes.
-    expect(director.leavesIn("mando")).toBe(Infinity);
     director.apply(update("away", "workShift"));
-    const leavesIn = director.leavesIn("mando");
     run(director, 0.5);
     expect(director.inPlace("mando")).toBe(true);
-    // About as long as it takes him.
-    let seconds = 0.5;
-    while (director.mando.root.visible && seconds < 30) {
-      run(director, 0.1);
-      seconds += 0.1;
-    }
-    expect(Math.abs(seconds - leavesIn)).toBeLessThan(2);
-    expect(director.leavesIn("mando")).toBe(0);
+    for (let seconds = 0; director.mando.root.visible && seconds < 30; seconds += 0.1) run(director, 0.1);
     // Alone she just flies about: one place is as good as another, also on her way between two.
     run(director, 12);
     run(director, 20, () => expect(director.inPlace("kimi")).toBe(true));

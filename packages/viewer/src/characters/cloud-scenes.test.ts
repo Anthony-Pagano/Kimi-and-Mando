@@ -72,12 +72,9 @@ describe("the cloud he's in while he's out", () => {
     const director = page();
     director.apply(world("away", "workShift", { gone: 20 }));
     run(director, 5);
-    // Out there, and on his way out, a line is said before he's gone.
-    expect(director.leavesIn("mando")).toBe(0);
     director.apply(world("livingArea", "talkToKimi"));
     for (let t = 0; t < 30 && !(director.mando.root.visible && director.inPlace("mando")); t += FRAME) {
       expect(director.inPlace("mando"), `${t.toFixed(2)} s in`).toBe(false);
-      expect(director.leavesIn("mando"), `${t.toFixed(2)} s in`).toBe(Infinity);
       director.tick(FRAME);
     }
     expect(director.inPlace("mando")).toBe(true);

@@ -13819,7 +13819,7 @@ export const VISUALS = {
     /** Corner rounding of a speech bubble. Thought bubbles are fully rounded clouds. */
     round: 16,
     edgeWidth: 2,
-    /** Space between a character's two bubbles (both show at once only when time runs too fast for one after the other). */
+    /** Space between a character's two bubbles (both show at once only when time runs too fast for one after the other, and looking back). */
     gap: 6,
     /** How close to the window's edges they may come (CSS pixels); they slide inwards to stay inside. */
     margin: 8,
@@ -13839,12 +13839,12 @@ export const VISUALS = {
      * never under min or over max.
      */
     readSeconds: { start: 1, perCharacter: 0.06, min: 2.5, max: 9 },
-    /** After the thought, the line waits for whoever says it to get to their place: at most this many seconds more. */
+    /** Someone who isn't yet where they say their line (or has only just come home, and isn't there to be seen thinking) is waited for at most this many seconds. */
     waitForPlace: 5,
-    /** On the way out of the home, the thought before a line stays at most this many seconds, so the line can be read before he's gone. With no time even for that, both show at once. */
-    leavingThought: 3,
-    /** A line still waiting behind its thought as the next turn comes: it gets this many seconds before that turn begins. */
-    waitingLine: 2.5,
+    /** What they do waits until their thought has been read, if that takes no more than this share of its own time. In a fast-forward it's often more: then they begin as they think. */
+    thinkShare: 0.5,
+    /** With newer turns waiting, what's up and the lines before them get this many seconds each, not all the time they take to read. */
+    hurried: 2.5,
     /** The puff: how many seconds it stays, the last `fade` of them fading away. */
     puffSeconds: { up: 3, fade: 0.6 },
   },

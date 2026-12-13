@@ -38,8 +38,6 @@ export interface MandoMoves {
   readonly speed: number;
   /** He has a stop to make before his target. */
   readonly stopAhead: boolean;
-  /** About how many seconds he still needs to get to his target, at the speed he goes. */
-  readonly secondsLeft: number;
   /** The way he still has to walk, as points close together, to his stop or else his target. Empty when he isn't walking. */
   readonly wayAhead: readonly FloorPoint[];
   /** He has made his stop, and is on his way from it with what he got there. */
@@ -110,8 +108,6 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
   let madeStop = false;
   /** The seconds he still has to get there at an easy walk; with less, he hurries. */
   let timeLeft = Infinity;
-  /** The seconds the trip still needs, once somebody has asked: worked out once, and counted down from there. */
-  let needs: number | null = null;
   let there = false;
   let visible = false;
   let pose: Pose = "stand";
@@ -161,16 +157,6 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
     const way = wayInTo(spots[name]);
     const metres = lengthOf(grid.route(walker.position, way)) + lengthOf(grid.route(way, next === "away" ? outside : wayInTo(spots[next])));
     return (on ? hop.seconds : 0) + metres / walking.hurrySpeed + visuals.characters.fridge.lingerSeconds <= timeLeft;
-  }
-
-  /** The way he still has to walk to his target, by way of his stop if it's still to come. */
-  function wayLeft(): FloorPoint[] {
-    if (target === null) return [];
-    const end = target === "away" ? outside : wayInTo(spots[target]);
-    const { position } = walker;
-    if (!stop) return grid.route(position, end);
-    const way = wayInTo(spots[stop.name]);
-    return [...grid.route(position, way), ...grid.route(way, end)];
   }
 
   function raiseTo(wanted: number): void {
@@ -347,14 +333,6 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
     get stopAhead() {
       return stop !== null;
     },
-    get secondsLeft() {
-      if (there) return 0;
-      if (needs === null) {
-        const metres = lengthOf(wayLeft());
-        needs = (on ? hop.seconds : 0) + metres / paceFor(metres) + (stop?.left ?? 0);
-      }
-      return Math.max(0, needs);
-    },
     get wayAhead() {
       return move || there ? [] : walker.ahead;
     },
@@ -380,7 +358,6 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
       timeLeft = seconds;
       stop = via && (!ifTime || timeFor(via, next)) ? { name: via, left: visuals.characters.fridge.lingerSeconds } : null;
       madeStop = false;
-      needs = null;
       there = false;
       // Off the floor he finishes what he's doing first, and goes from there.
       if (move) return;
@@ -399,7 +376,6 @@ export function createMandoMoves(grid: NavGrid, doorstep: FloorPoint, visuals: V
       // Nowhere to be until he's been put somewhere.
       if (target === null) return;
       timeLeft -= seconds;
-      if (needs !== null) needs -= seconds;
       if (move) {
         carryOn(move, seconds);
         return;

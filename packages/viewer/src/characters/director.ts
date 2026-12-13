@@ -64,8 +64,6 @@ export interface Director {
   catchUp(entries: readonly LogEntry[]): void;
   /** Whether a character is where they'll say their next line: at their place, or on the way out (it has to come before he's gone). */
   inPlace(who: "mando" | "kimi"): boolean;
-  /** In about how many seconds a character will be out of the home: 0 once out, Infinity if they're staying (Kimi always is). */
-  leavesIn(who: "mando" | "kimi"): number;
   /** Someone says a line aloud, now, and it shows for `seconds`: they look at each other meanwhile. Left out: as long as Kimi's attention lasts. `action` is what it was said with, which he answers to: by now she may be at something else. */
   hear(who: "mando" | "kimi", seconds?: number, action?: MandoActionName | KimiActionName): void;
   /** Whether there are words up to read, a thought or a line: no gag at home takes the eye off them. */
@@ -734,7 +732,6 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     },
     // While he still takes in what came of his video, he isn't where his next line belongs.
     inPlace: (who) => (who === "mando" ? !comingIn() && ((settled() && actionNow() === lastAction) || moves.target === "away") : flight.there),
-    leavesIn: (who) => (who === "mando" && moves.target === "away" && !comingIn() ? moves.secondsLeft : Infinity),
     hear(who, seconds = config.kimi.motion.listen.seconds, action) {
       speaker = who;
       attentionUntil = elapsed + seconds;

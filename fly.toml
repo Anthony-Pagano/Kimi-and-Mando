@@ -11,6 +11,10 @@ primary_region = "iad"
 kill_signal = "SIGTERM"
 kill_timeout = 120
 
+# The site's own address: Instagram fetches his videos from it. (Posting for real is off until INSTAGRAM_POSTING is set too.)
+[env]
+  SITE_URL = "https://kimi-and-mando.fly.dev"
+
 [http_service]
   internal_port = 8787 # the same as SERVER_SETTINGS.port
   force_https = true

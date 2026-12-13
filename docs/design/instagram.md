@@ -117,7 +117,7 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
 2. `GET /<CONTAINER_ID>?fields=status_code` once a minute (Meta asks for no more) until `FINISHED` or `ERROR`.
 3. `POST /<IG_USER_ID>/media_publish` with the `creation_id`.
 
-- **`video_url` must be public**, so the video first goes to online storage, with a random name. **(proposed)** Cloudflare R2, whose free allowance (10 GB) is plenty, deleting each file a week after it's posted.
+- **`video_url` must be public**, so the video first goes to online storage, with a random name. **(changed while building, for the author to confirm)** That's the site itself, under `/videos/`, deleting each file a week after it's posted. It was going to be Cloudflare R2, which needs one more account, with a card.
 - **What to upload** is the list of videos that the saved world says are on their way up, so nothing else can ever go up. Each one's progress is written down after every step, in `data/instagram/videos/`.
 - **The account** is a professional one whose bio says Mando is an AI character. An app that only serves its owner's account needs no Meta app review.
 - **(proposed) At most 2 uploads in a real Sydney day**, his natural limit. After that the action isn't offered until tomorrow.
@@ -139,9 +139,9 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
 
 **The author's one-time setup**, at deployment, once build step 5 is done. All keys stay in the server's environment:
 
-1. **The server:** an always-on computer with Node, the project, and a font with emoji (on Linux, `fonts-noto-color-emoji`), or the emoji in his videos come out as empty boxes.
+1. **The server:** an always-on computer with Node and the project. The computer that makes the videos also needs a font with emoji (on Linux, `fonts-noto-color-emoji`), or the emoji in his videos come out as empty boxes.
 2. **Instagram:** a professional account whose bio says Mando is an AI character. In the Meta app's dashboard, add the account and generate its login, with permission to read the account and publish: `INSTAGRAM_ACCESS_TOKEN`. The server renews it from then on.
-3. **Storage:** a Cloudflare R2 bucket with public access, and a key that can write to it: `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and the bucket's public address, `R2_PUBLIC_URL`.
+3. **The site's address,** where Instagram fetches his videos: `SITE_URL`, like `https://kimi-and-mando.fly.dev`. And **the video worker** and its key, as the site's machine is too small to make them (docs/hosting.md, "The video worker").
 4. **The AI:** `OPENROUTER_API_KEY`, with a credit limit set on it at OpenRouter.
 5. **Start it once** with `INSTAGRAM_POSTING=live` and `--new`, and from then on without `--new`, which would start his life over. It says "LIVE", and then whose account it posts as.
 

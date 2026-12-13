@@ -22,12 +22,12 @@ let web: Server;
 let address: string;
 let worker: VideoWorker;
 
-const open = (change: { perMonth?: number; longestMs?: number; wake?: null } = {}): VideoWorker =>
+const open = (change: { perMonth?: number; longestMs?: number; byItselfMs?: number; wake?: null } = {}): VideoWorker =>
   openVideoWorker({
     key: KEY,
     wake: change.wake === null ? null : { url: `${address}/wake`, key: "wake-key" },
     path: join(folder, "worker.json"),
-    settings: { perMonth: change.perMonth ?? 60, triesPerVideo: 2, longestMs: change.longestMs ?? 60_000, maxBytes: 1_000_000, longestCallMs: 1000 },
+    settings: { perMonth: change.perMonth ?? 60, triesPerVideo: 2, longestMs: change.longestMs ?? 60_000, byItselfMs: change.byItselfMs ?? 60_000, maxBytes: 1_000_000, longestCallMs: 1000 },
     now: () => now,
   });
 
@@ -201,13 +201,19 @@ describe("the video worker, as the server sees it", () => {
     expect(worker.hasRoom(1)).toBe(false);
   });
 
-  it("needs nothing to wake when the worker looks for work by itself", async () => {
-    worker = open({ wake: null });
-    const video = make();
-    const { id } = await job();
-    await ask(`/${id}`, { method: "PUT", body: VIDEO });
-    expect(await video.done).toBe("made");
+  it("waits longer for a worker that looks for work by itself, and doesn't count: that's the author's own computer, so it's free and may be off", async () => {
+    worker = open({ wake: null, perMonth: 1, longestMs: 1 });
+    for (const title of ["One", "Two", "Two", "Two"]) {
+      expect(worker.hasRoom(9)).toBe(true);
+      const video = make("a", title);
+      const { id } = await job();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await ask(`/${id}`, { method: "PUT", body: VIDEO });
+      expect(await video.done).toBe("made");
+    }
     expect(woken).toEqual([]);
+    worker = open({ wake: null, byItselfMs: 30 });
+    expect(await make().done).toMatch(/too long/);
   });
 
   it("won't start with a damaged count: taking it for 0 would lift the limit", () => {

@@ -7,8 +7,8 @@
 // service needs to know nothing about his videos, and any service can be used,
 // or the author's own computer.
 //
-// Every start costs something, so starts are counted: only so many a month,
-// and only so many tries a video. The count is kept in a file, with the one
+// Every start of a service costs something, so starts are counted: only so many
+// a month, and only so many tries a video. The count is kept in a file, with the one
 // being made, so a restart neither loses the count nor starts the worker twice.
 
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -28,6 +28,8 @@ export interface WorkerSettings {
   readonly triesPerVideo: number;
   /** A video that isn't back this long after the start is given up on. */
   readonly longestMs: number;
+  /** The same for a worker that looks for work by itself: the author's own computer, which may be off for a while. */
+  readonly byItselfMs: number;
   /** The biggest video it may send. */
   readonly maxBytes: number;
   /** How long its service gets to answer. */
@@ -104,7 +106,7 @@ interface Current {
 }
 
 export function openVideoWorker({ key, wake, path, settings, now }: WorkerOptions): VideoWorker {
-  const { perMonth, triesPerVideo, longestMs, maxBytes, longestCallMs } = settings;
+  const { perMonth, triesPerVideo, longestMs, byItselfMs, maxBytes, longestCallMs } = settings;
   let saved = readNote(path);
   let current: Current | null = null;
 
@@ -119,17 +121,17 @@ export function openVideoWorker({ key, wake, path, settings, now }: WorkerOption
     saved = next;
   }
 
-  /** Starts the worker for this video, unless it's already busy with it. Returns when it started. */
+  /** Starts the worker for this video, unless it's already busy with it. Returns when to give up on it. */
   async function start(id: string): Promise<number> {
+    if (wake === null) return now() + byItselfMs; // it comes by itself, and costs nothing
     const before = note();
     const same = before.video?.id === id ? before.video : null;
-    if (same?.startedAt != null && now() - same.startedAt < longestMs) return same.startedAt;
+    if (same?.startedAt != null && now() - same.startedAt < longestMs) return same.startedAt + longestMs;
     if ((same?.tries ?? 0) >= triesPerVideo) throw new Error(`the video worker has tried it ${triesPerVideo} times already`);
     if (before.starts >= perMonth) throw new Error(`the video worker has made all it may this month (${perMonth})`);
     const startedAt = now();
     // Counted before it's asked: if the answer gets lost, it may have started.
     write({ ...before, starts: before.starts + 1, video: { id, tries: (same?.tries ?? 0) + 1, startedAt } });
-    if (wake === null) return startedAt;
     let answer: Response;
     try {
       answer = await fetch(wake.url, {
@@ -140,13 +142,13 @@ export function openVideoWorker({ key, wake, path, settings, now }: WorkerOption
       });
       await answer.body?.cancel();
     } catch {
-      return startedAt; // it may have started; if not, the time runs out
+      return startedAt + longestMs; // it may have started; if not, the time runs out
     }
     if (!answer.ok) {
       write(before); // it said no, so nothing was started
       throw new Error(`Couldn't start the video worker: its service said ${answer.status}`);
     }
-    return startedAt;
+    return startedAt + longestMs;
   }
 
   const make: Make = async (job, stop) => {
@@ -166,11 +168,11 @@ export function openVideoWorker({ key, wake, path, settings, now }: WorkerOption
     stop.addEventListener("abort", stopped, { once: true });
     let tooLong: NodeJS.Timeout | undefined;
     try {
-      const startedAt = await start(id);
+      const until = await start(id);
       tooLong = setTimeout(() => {
         done(null);
         settle("the video worker took too long");
-      }, startedAt + longestMs - now());
+      }, until - now());
       await made;
     } finally {
       clearTimeout(tooLong);
@@ -231,6 +233,7 @@ export function openVideoWorker({ key, wake, path, settings, now }: WorkerOption
     make,
     /** Each day adds its share of the month's, so they don't all go in its first days. */
     hasRoom(waiting) {
+      if (wake === null) return true;
       const [year = 0, inMonth = 1, date = 1] = sydneyDate(now()).split("-").map(Number);
       const days = new Date(Date.UTC(year, inMonth, 0)).getUTCDate(); // "day 0" of the next month is the last of this one
       return note().starts + waiting < Math.ceil((perMonth * date) / days);

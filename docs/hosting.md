@@ -76,6 +76,24 @@ It starts a new story. The one on your computer isn't sent, and goes on separate
 
 **Backups:** Fly copies the disk every day and keeps each copy for 5 days.
 
+## The video worker
+
+Making one of Mando's videos keeps a big computer busy for 10 to 20 minutes. The site's small machine can't do that, so another computer does: the **worker**. The site holds the video to make, the worker fetches it with a key, makes it, and sends it back. A practice game on the site makes no videos (he still films, writes, edits and posts; the dice say how it does), so this is only needed for posting for real, or with `--videos`.
+
+There are two ways to have one:
+
+- **Your own computer, free, no account.** It looks for work every minute. A video waits up to a day for it, then he gets it back as "the upload failed". In the repo's folder, after `npm ci` and `npx playwright-core install chromium-headless-shell`:
+
+  ```sh
+  VIDEO_WORKER_KEY=the-same-key npm run video-worker -- --site https://kimi-and-mando.fly.dev --wait
+  ```
+
+- **A service that starts one when there's a video** (Trigger.dev or Modal; not chosen yet). The site sends one POST to `VIDEO_WORKER_WAKE_URL`, with `VIDEO_WORKER_WAKE_KEY` as its key, and the service then runs the command above without `--wait`. The short file that tells the service how isn't written: it can only be tried out with an account there. The site starts it at most 6 times a month (`SERVER_SETTINGS.video.worker.perMonth`), spread over the month, so it stays inside Trigger.dev's free $5. When this month's share is used, he's told Instagram isn't working at the moment.
+
+The key is one you make up, the same on both sides: `openssl rand -hex 32`. On Fly it's a secret, like the AI key (step 3 above, with `VIDEO_WORKER_KEY`).
+
+The finished videos wait for Instagram on the site itself, at a random address under `/videos/`, and are deleted a week after he posted them.
+
 ## Instead of Fly: a rented server of your own
 
 You'd need a small server that's always on, with Node.js 22.12 or newer and [Caddy](https://caddyserver.com) as the front door, and a name (a domain) that points at it. 1 GB of memory is enough for 200 viewers. Don't use `--open` there: Caddy is on the same machine.
@@ -128,7 +146,7 @@ Their story is in `data/`, and it isn't in git. So:
 3. Get the new code, then `npm ci` and `npm run build`.
 4. `sudo systemctl start kimi-mando`, and look at what it says: `journalctl -u kimi-mando -n 20`.
 
-If it says it can't use the save, go back to the code from before. Don't use `--new`, though the message suggests it: that starts another story. And never run `git clean -x` there: it deletes `data/`, as git doesn't know it.
+A save from older code is brought up to date by itself. If it says it can't use the save, go back to the code from before. Don't use `--new`, though the message suggests it: that starts another story. And never run `git clean -x` there: it deletes `data/`, as git doesn't know it.
 
 ## What protects it
 
@@ -142,6 +160,8 @@ The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
 | Someone's connection can't keep up | They're cut off; their page comes back by itself and starts from now |
 | Someone's computer disappears without a goodbye | They're let go within a minute |
 | The disk is full, or `data/` can't be written | It doesn't start, so it can't pay for the AI without counting it |
+| The video worker breaks, or its service costs more than expected | A video is tried twice at most, and it's started at most 6 times a month. The count is in `video-worker.json`, beside the save |
+| Someone without the worker's key asks for a video to make, or sends one | They get the same answer as for a page that isn't there |
 | The AI is down | The server tries again after 5 seconds, then longer each time, up to 5 minutes |
 | Another site tries to show ours inside its own, or something nasty gets into the page | The browser refuses: every answer carries rules (`SAFETY` in `page.ts`) that allow only this site's own files |
 | The server restarts | It carries on from its save, and everyone's page connects again by itself |

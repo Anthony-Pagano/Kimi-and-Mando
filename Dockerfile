@@ -7,7 +7,9 @@ WORKDIR /app
 COPY . .
 
 # Exactly the versions in package-lock.json, then the page into packages/viewer/dist.
-RUN npm ci && npm run build
+# Only what the server and the page need: his videos are made on another computer
+# (the video worker), and what that takes is big.
+RUN npm ci --include-workspace-root -w @kimi-mando/server -w @kimi-mando/viewer && npm run build
 
 # The host mounts the lasting disk on /data, owned by the administrator. So this
 # gives it to the ordinary user "node", and then becomes that user: the program

@@ -66,7 +66,7 @@ export const SERVER_SETTINGS = {
      * When another computer makes them (video-worker.ts). `perMonth` is what keeps it free: Trigger.dev's free $5 a month is
      * about 6 videos, and Modal's free $30 is more than the 60 he could ever post. A start that fails counts too, as it costs the same.
      */
-    worker: { file: "video-worker.json", perMonth: 6, triesPerVideo: 2, longestMs: 2 * HOUR, maxBytes: 100_000_000, longestCallMs: 30_000 },
+    worker: { file: "video-worker.json", perMonth: 6, triesPerVideo: 2, longestMs: 2 * HOUR, byItselfMs: DAY, maxBytes: 100_000_000, longestCallMs: 30_000 },
   },
   /** Putting his videos on the real Instagram, in a live game (instagram/mode.ts). */
   instagram: {

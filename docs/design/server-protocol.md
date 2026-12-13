@@ -118,7 +118,7 @@ With the page built (`npm run build`), watch at http://127.0.0.1:8787/. `docs/ho
 | `--port N` | The viewers' port (default 8787). The server listens on 127.0.0.1 only: `ws://127.0.0.1:8787/` |
 | `--open` | Listen to other computers too, for a host with a front door of its own (`../hosting.md`). Refused together with `--controls` |
 | `--scripted` | Scripted agents instead of the AI: they go round a fixed list of replies |
-| `--videos` | Make every video he posts into a real one. Without it that happens only in real time with the AI |
+| `--videos` | Make every video he posts into a real one. Without it that happens only in real time with the AI, and never with `--open` in a practice game. With `--open` it takes a video worker (docs/hosting.md) |
 | `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched, and longer after a step with thoughts or lines in it, so they can be read (default `DIALS.time.fastForwardMsPerTick`, 0: no waiting at all) |
 
 - **Saving:** after every step, to `data/game.json` (git-ignored), written whole or not at all. Ctrl+C finishes the step, saves and stops; starting again carries on exactly where it stopped, dice included.

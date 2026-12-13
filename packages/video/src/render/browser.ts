@@ -1,11 +1,10 @@
 // Draws shots in a browser with no window, on the viewer's film page
-// (packages/viewer/film.html). It serves the page itself, on this computer only.
+// (packages/viewer/film.html), given out by film-page.ts.
 
 import type { FilmJob } from "@kimi-mando/shared";
 import { chromium, type Browser, type Page } from "playwright-core";
-import { createServer } from "vite";
 import { VIDEO_SETTINGS } from "../config/settings";
-import { PATHS } from "../paths";
+import { openFilmPage } from "./film-page";
 import type { Filmer } from "./make-video";
 
 /** What the film page offers (packages/viewer/src/film/film.ts). */
@@ -29,21 +28,17 @@ async function launchBrowser(): Promise<Browser> {
 export async function browserFilmer(): Promise<BrowserFilmer> {
   // Drawn by the processor when there's no graphics card (a server has none).
   const browser = await launchBrowser();
-  const server = await createServer({
-    root: PATHS.viewer,
-    logLevel: "error",
-    // Not watching for changes: an edit to the code halfway would reload the page under the drawing.
-    server: { host: "127.0.0.1", port: 0, hmr: false, watch: null },
+  const filmPage = await openFilmPage().catch(async (error: unknown) => {
+    await browser.close();
+    throw error;
   });
-  await server.listen();
-  const address = `${server.resolvedUrls!.local[0]!}film.html`;
 
   async function film(page: Page, job: FilmJob, onFrame: (jpeg: Buffer) => Promise<void>): Promise<void> {
     // What goes wrong on the page is otherwise only seen in its own console.
     let pageError: Error | null = null;
     page.on("pageerror", (error) => (pageError ??= error));
     page.setDefaultTimeout(0);
-    await page.goto(address);
+    await page.goto(filmPage.address);
     await page.waitForFunction(() => !!(globalThis as FilmWindow).film, null, { timeout: VIDEO_SETTINGS.pageOpensWithin }).catch((error: unknown) => {
       throw pageError ?? error;
     });
@@ -66,7 +61,7 @@ export async function browserFilmer(): Promise<BrowserFilmer> {
     },
     async close() {
       await browser.close();
-      await server.close();
+      await filmPage.close();
     },
   };
 }

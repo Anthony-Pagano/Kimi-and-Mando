@@ -4,6 +4,9 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | The site must be live always, so it goes on Fly.io, not Vercel: one small machine that never sleeps, with a lasting disk | Vercel stops a program after at most 5 minutes (free plan) and keeps no files. Fly is about $4 a month, and its first $5 of use is free |
+| 2026-12-14 | `--open` lets the server be reached from other computers, and won't start together with `--controls` | Fly's front door isn't on the same machine as the server, as Caddy would be. Together the two would let strangers spend the AI money |
+| 2026-12-14 | Provisional: Los Angeles, 512 MB of memory, a 1 GB disk (`fly.toml`) | Sydney costs about a quarter more. The game needed about 135 MB with one viewer, and the rest is for crowds |
 | 2026-12-14 | With Mando home and nothing to do, Kimi has a life of her own: she flies round the home, does loops, sits on the couch's arm or the kitchen island, looks out of the window and naps. In between she's back at his shoulder. This replaces "when he's home she hovers at his shoulder" | The author's idea: it looked boring. In a five-day test she had no action for about 87% of the time (with him home or out) |
 | 2026-12-14 | That's only for show: not chosen by her, not in the history, not remembered, and free. Her fun while he's out (his game, dancing, his pillow) stays a real action (provisional) | Choosing it would cost an AI call each time. She drops it at once when either of them thinks or speaks, or she has something to do, so it never hides what really happens |
 | 2026-12-14 | Provisional: which ten things she does, how long each takes (about 10 to 45 seconds, a nap on his bed up to 100), and two in a row before she's back for 14 to 24 seconds (`characters.kimi.freeTime` in `visuals.ts`). While he sleeps, only the quiet ones | To be tuned by watching |

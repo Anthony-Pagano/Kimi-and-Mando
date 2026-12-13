@@ -43,6 +43,11 @@ describe("the viewer server", () => {
     expect(server.host).toBe("127.0.0.1");
   });
 
+  it("listens to other computers only when it's told to", async () => {
+    server = await startViewerServer({ port: 0, open: true, hello: () => ({ type: "update" }) as unknown as ServerMessage });
+    expect(server.host).toBe("0.0.0.0");
+  });
+
   it("greets each viewer with a hello, then sends every update to all of them", async () => {
     const game = openGame(newGame(createWorld(T), 1, "fastForward"), {
       ...loadPromptSet(),

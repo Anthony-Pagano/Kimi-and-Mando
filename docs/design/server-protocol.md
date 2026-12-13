@@ -7,7 +7,7 @@ Status: agreed with the viewer session on 2026-12-12. The server (`packages/serv
 ## The connection
 
 - One WebSocket, JSON text frames, one message per frame. Messages are compressed if the viewer can take it, as every browser does: a scripted day's `hello` is about 310 KB, and 10 KB on the wire.
-- Address: `ws://127.0.0.1:8787/` while developing (`SERVER_SETTINGS` in `packages/server/src/settings.ts`, not a game dial). It listens on this machine only. The same port gives out the built page, which finds the world at its own address (`wss://` on a secure site, see `../hosting.md`).
+- Address: `ws://127.0.0.1:8787/` while developing (`SERVER_SETTINGS` in `packages/server/src/settings.ts`, not a game dial). It listens on this machine only, unless started with `--open` (for a host with a front door of its own, see `../hosting.md`). The same port gives out the built page, which finds the world at its own address (`wss://` on a secure site, see `../hosting.md`).
 - The server talks; the viewer listens. The only thing a viewer can send is a speed change, and the server ignores it unless it was started with `--controls`.
 - At most 200 viewers at once. One more is closed with code 1013 ("try again later") and no `hello`; the viewer says it's full and tries again every 30 seconds.
 - The server pings every viewer every 30 seconds (a browser answers by itself) and lets go of those who didn't answer the last one. It cuts off a viewer with more than 4 MB still waiting to be sent.
@@ -116,6 +116,7 @@ With the page built (`npm run build`), watch at http://127.0.0.1:8787/. `docs/ho
 | `--controls` | Viewers can change the speed, with the buttons that `?controls` in the page's address shows. Never on a public site |
 | `--dollars-a-day N` | The most the AI may cost in one day, in US dollars (default 0.25; up to 20) |
 | `--port N` | The viewers' port (default 8787). The server listens on 127.0.0.1 only: `ws://127.0.0.1:8787/` |
+| `--open` | Listen to other computers too, for a host with a front door of its own (`../hosting.md`). Refused together with `--controls` |
 | `--scripted` | Scripted agents instead of the AI: they go round a fixed list of replies |
 | `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched, and longer after a step with thoughts or lines in it, so they can be read (default `DIALS.time.fastForwardMsPerTick`, 0: no waiting at all) |
 

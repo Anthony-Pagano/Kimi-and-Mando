@@ -19,6 +19,8 @@ export interface ServerArgs {
   readonly scripted: boolean;
   /** Anyone watching may change the speed. Only for the author's own machine, never for a public site. */
   readonly controls: boolean;
+  /** Listen to other computers too, not only this one. For a rented machine whose own front door does the secure connection (docs/hosting.md). */
+  readonly open: boolean;
   /** The most the AI may cost in a day, in US dollars. Then the world waits for the next day. */
   readonly dollarsPerDay: number;
   /** At least this many real milliseconds between steps, so a fast-forward can be watched (0: no wait). */
@@ -40,12 +42,13 @@ function dollars(value: string | undefined, name: string, max: number): number {
 }
 
 export function parseServerArgs(args: readonly string[]): ServerArgs {
-  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, data: SERVER_SETTINGS.dataFolder, scripted: false, controls: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick };
+  let result: ServerArgs = { fresh: false, speed: null, seed: null, port: SERVER_SETTINGS.port, data: SERVER_SETTINGS.dataFolder, scripted: false, controls: false, open: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--new") result = { ...result, fresh: true };
     else if (arg === "--scripted") result = { ...result, scripted: true };
     else if (arg === "--controls") result = { ...result, controls: true };
+    else if (arg === "--open") result = { ...result, open: true };
     else if (arg === "--speed") {
       const speed = args[++i];
       if (speed === undefined || !isSpeed(speed)) throw new Error(`--speed needs one of: ${SPEEDS.join(", ")}.`);
@@ -58,7 +61,9 @@ export function parseServerArgs(args: readonly string[]): ServerArgs {
       if (data === undefined || data === "" || data.startsWith("--")) throw new Error("--data needs the name of a folder to keep the game in.");
       result = { ...result, data };
     } else if (arg === "--step-ms") result = { ...result, stepMs: wholeNumber(args[++i], "--step-ms", 60_000) };
-    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --data <folder>, --scripted, --controls, --dollars-a-day <n>, --step-ms <n>.`);
+    else throw new Error(`Unknown option ${String(arg)}. Options: --new, --speed <${SPEEDS.join("|")}>, --seed <n>, --port <n>, --data <folder>, --scripted, --controls, --open, --dollars-a-day <n>, --step-ms <n>.`);
   }
+  // Together they'd let any stranger put the world in fast-forward, which spends the AI money.
+  if (result.open && result.controls) throw new Error("--open can't be used with --controls: anyone on the internet could change the speed.");
   return result;
 }

@@ -1,5 +1,14 @@
 # Progress
 
+## Ready for Fly.io (14 December, on the branch `host-on-fly`, not merged, nothing online)
+
+The steps are in `hosting.md`, "On Fly.io".
+
+- **Always live:** one small machine that never sleeps and starts again by itself, with a disk for their story.
+- **New:** `Dockerfile`, `.dockerignore`, `fly.toml`, the server's `--open`, and rules that make browsers refuse anything that isn't from our own site.
+- **Tried here:** a clean copy with only the packed files builds, runs and shows the page. Docker isn't on this computer, so the package itself gets its first real try on Fly.
+- **Needs the author:** a Fly.io account with a card, and an AI key of the site's own with a small limit.
+
 ## Kimi's free time (14 December, merged and pushed)
 
 Plan: `packages/viewer/plans/2026-12-14-kimi-free-time.md`.

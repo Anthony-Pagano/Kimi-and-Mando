@@ -5,7 +5,7 @@ import { SERVER_SETTINGS } from "./settings";
 
 describe("parseServerArgs", () => {
   it("has defaults: carry on the saved game, at its own speed, on the usual port, with the real AI", () => {
-    expect(parseServerArgs([])).toEqual({ fresh: false, speed: null, seed: null, port: 8787, data: "data", scripted: false, controls: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick });
+    expect(parseServerArgs([])).toEqual({ fresh: false, speed: null, seed: null, port: 8787, data: "data", scripted: false, controls: false, open: false, dollarsPerDay: SERVER_SETTINGS.dollarsPerDay, stepMs: DIALS.time.fastForwardMsPerTick });
   });
 
   it("reads every option", () => {
@@ -17,9 +17,15 @@ describe("parseServerArgs", () => {
       data: "trial",
       scripted: true,
       controls: true,
+      open: false,
       dollarsPerDay: 1.5,
       stepMs: 250,
     });
+  });
+
+  it("opens to other computers only when asked, and never together with the speed controls", () => {
+    expect(parseServerArgs(["--open"])).toMatchObject({ open: true, controls: false });
+    for (const both of [["--open", "--controls"], ["--controls", "--open"]]) expect(() => parseServerArgs(both)).toThrow(/--open.*--controls/);
   });
 
   it("explains a bad value instead of guessing", () => {

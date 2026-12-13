@@ -6,6 +6,8 @@ export const SERVER_SETTINGS = {
   port: 8787,
   /** Listen only on this machine. On a public site, the front door that does the secure connection is on the same machine (docs/hosting.md). */
   host: "127.0.0.1",
+  /** With --open: listen to other computers too. Only where the host's own front door is in front of it. */
+  openHost: "0.0.0.0",
   /** The folder everything is kept in, from the repo root. Git-ignored. --data picks another, so trying something out never touches the real game. */
   dataFolder: "data",
   /** In it, the saved game. */

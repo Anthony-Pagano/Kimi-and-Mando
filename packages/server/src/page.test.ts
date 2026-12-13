@@ -71,6 +71,19 @@ describe("giving out the page", () => {
     expect((await get(port, "/", {}, "POST")).status).toBe(405);
   });
 
+  it("tells the browser to run only this site's own files, and to let no other site show it inside a page of theirs", async () => {
+    const port = await start(builtPage());
+    for (const path of ["/", "/nothing-here"]) {
+      const { headers } = await get(port, path);
+      expect(headers["x-content-type-options"]).toBe("nosniff");
+      expect(headers["referrer-policy"]).toBe("no-referrer");
+      const rules = String(headers["content-security-policy"]).split("; ");
+      expect(rules).toContain("default-src 'self'");
+      expect(rules).toContain("frame-ancestors 'none'");
+      expect(rules.find((rule) => rule.startsWith("script-src"))).toBeUndefined(); // so scripts follow default-src: only our own files
+    }
+  });
+
   it("zips a file for a browser that can unzip it", async () => {
     const port = await start(builtPage());
     const zipped = await get(port, "/assets/index-abc.js", { "accept-encoding": "gzip, br" });

@@ -1,4 +1,4 @@
-// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--data FOLDER] [--scripted] [--controls] [--dollars-a-day N] [--step-ms N]`.
+// The world server: `npm run server -- [--new] [--speed realTime|fastForward|paused] [--seed N] [--port N] [--data FOLDER] [--scripted] [--controls] [--open] [--dollars-a-day N] [--step-ms N]`.
 //
 // It carries on the saved game (data/game.json), or starts a new one at the
 // current time. It steps the world at its speed, saves after every step, and
@@ -101,6 +101,7 @@ async function main() {
   try {
     viewers = await startViewerServer({
       port: args.port,
+      open: args.open,
       hello: game.hello,
       page,
       // Without --controls nobody watching can change the speed.
@@ -119,6 +120,7 @@ async function main() {
   const gap = howFarFromRealTime(game.world().time, game.speed(), Date.now());
   if (gap !== null) console.log(gap);
   if (args.controls) console.log("Speed controls are on: anyone watching can change the speed. Don't use --controls on a public site.");
+  if (args.open) console.log("Open to other computers: meant for a rented machine with a front door of its own (docs/hosting.md).");
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
   if (spending !== null) console.log(`AI spending today: $${spending.today().toFixed(3)} of at most $${args.dollarsPerDay.toFixed(2)} a day.`);
   console.log(page.size > 0 ? `Watch at http://${viewers.host}:${viewers.port}/` : "The page hasn't been built (npm run build), so only the live world is given out.");

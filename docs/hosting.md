@@ -2,15 +2,18 @@
 
 How to put the apartment online for people to watch. Nothing here has been done yet: it's the recipe for when the author decides to.
 
+**The plan: [Fly.io](https://fly.io).** Their world never stops, so it needs a machine that's always on, with a disk that keeps their story. Vercel can't do that: it starts a program when someone visits, stops it after at most 5 minutes (on the free plan), and keeps no files.
+
 ## How it fits together
 
 ```
-a visitor's browser  --https-->  the front door (Caddy)  -->  npm run server  -->  the AI (OpenRouter)
-                                 on the same machine          127.0.0.1:8787
+a visitor's browser  --https-->  the front door  -->  the server  -->  the AI (OpenRouter)
+                                 (Fly's own)          port 8787
 ```
 
 - **One program is the whole site.** `npm run server` gives out the page and the live world, both on port 8787.
-- **It can't be reached from outside by itself.** It listens on its own machine only. The front door, [Caddy](https://caddyserver.com), takes visitors in, does the secure connection (it gets and renews the certificate by itself), and passes them on. So there's no security code of ours to get wrong.
+- **The secure connection isn't ours.** The front door takes visitors in, does https (it gets and renews the certificate by itself), and passes them on. So there's no security code of ours to get wrong.
+- **By itself it can't be reached from outside.** It listens on its own machine only, unless it's started with `--open`, which the Fly setup does. `--open` refuses to start together with `--controls`.
 - **Visitors only watch.** The server ignores everything they send.
 
 ## First: a private week on your own computer
@@ -31,11 +34,51 @@ What to look at: is it still interesting at real speed, does it come back well a
 ## Before it goes online
 
 - [ ] **Its own AI key.** Make a new one on OpenRouter just for the site, with a credit limit that resets weekly (a dollar is plenty). Then no mistake here can cost more, and the other projects' keys aren't touched.
-- [ ] **A small rented server** that's always on, with Node.js 22.12 or newer and Caddy. 1 GB of memory is enough for 200 viewers.
-- [ ] **A name** (a domain) that points at it.
+- [ ] **A Fly.io account, with a card on it.** It should cost about $4 a month, and Fly's free plan covers the first $5 of use. Anything above that is charged to the card.
 - [ ] **A look on a real phone.**
 
-## On the server
+## On Fly.io
+
+Three files in the repo describe the site: `Dockerfile` (how it's packed), `.dockerignore` (what may go in: never a key or a saved game) and `fly.toml` (one small machine in Los Angeles, always on, with a 1 GB disk).
+
+1. Get Fly's tool, and sign in (it opens your browser):
+
+   ```sh
+   curl -L https://fly.io/install.sh | sh
+   fly auth login
+   ```
+
+2. In the repo's folder, take the site's name. If someone has it already, pick another, and change `app` in `fly.toml` to match:
+
+   ```sh
+   fly apps create kimi-and-mando
+   ```
+
+3. Give Fly the site's AI key. This asks for it without showing it, and it isn't kept in your terminal's history:
+
+   ```sh
+   read -rsp "Key: " KEY && echo "OPENROUTER_API_KEY=$KEY" | fly secrets import; unset KEY
+   ```
+
+4. Put it online. `--ha=false` matters: without it Fly starts two machines, so two worlds, each paying for its own AI.
+
+   ```sh
+   fly deploy --ha=false
+   ```
+
+5. Watch at https://kimi-and-mando.fly.dev. `fly logs` shows what they're up to, and `fly status` should show exactly one machine.
+
+It starts a new story. The one on your computer isn't sent, and goes on separately.
+
+**Updating it:** get the new code, then `fly deploy --ha=false`. It saves, stops, and carries on with the new code. Viewers' pages connect again by themselves; they see the new page after a reload.
+
+**Taking it offline:** `fly scale count 0` removes the machine and keeps the disk, so their story stays, and the world catches up when it's back (each missed day costs the AI's usual price). **Never** `fly volumes destroy` or `fly apps destroy`: that deletes their story.
+
+**Backups:** Fly copies the disk every day and keeps each copy for 5 days.
+
+## Instead of Fly: a rented server of your own
+
+You'd need a small server that's always on, with Node.js 22.12 or newer and [Caddy](https://caddyserver.com) as the front door, and a name (a domain) that points at it. 1 GB of memory is enough for 200 viewers. Don't use `--open` there: Caddy is on the same machine.
 
 1. Get the code there, then `npm ci` and `npm run build`.
 2. Put the new key in `.env` (see `.env.example`), readable only by the user the site runs as: `chmod 600 .env`.
@@ -76,7 +119,7 @@ What to look at: is it still interesting at real speed, does it come back well a
 
 **Never start it with `sudo`.** The files it saves would belong to the administrator, and the service couldn't write them any more. Use the service's own user.
 
-## Updating it later
+### Updating it later
 
 Their story is in `data/`, and it isn't in git. So:
 
@@ -99,10 +142,11 @@ The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
 | Someone's computer disappears without a goodbye | They're let go within a minute |
 | The disk is full, or `data/` can't be written | It doesn't start, so it can't pay for the AI without counting it |
 | The AI is down | The server tries again after 5 seconds, then longer each time, up to 5 minutes |
+| Another site tries to show ours inside its own, or something nasty gets into the page | The browser refuses: every answer carries rules (`SAFETY` in `page.ts`) that allow only this site's own files |
 | The server restarts | It carries on from its save, and everyone's page connects again by itself |
 
 ## Not covered
 
 - **One person taking all 200 places** with a script. The server can't tell visitors apart behind the front door. If it ever happens, a service like Cloudflare in front can.
 - **Two servers on one save.** Nothing stops you starting a second one on another port; don't.
-- **A backup of the save.** If the machine is lost, so is their story. Copying `data/` somewhere else each night would do.
+- **A backup of the save, on a server of your own** (Fly makes one every day). If the machine is lost, so is their story. Copying `data/` somewhere else each night would do.

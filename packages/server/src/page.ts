@@ -20,6 +20,27 @@ const KINDS: Readonly<Record<string, { readonly type: string; readonly zip: bool
   ".png": { type: "image/png", zip: false },
 };
 
+/**
+ * Rules the browser follows for everything we give out, as a second lock: if
+ * something nasty ever got into the page, the browser still wouldn't run it.
+ */
+const SAFETY = {
+  // Trust the kind of file we say it is; never guess.
+  "x-content-type-options": "nosniff",
+  // Don't tell other sites which page a visitor came from.
+  "referrer-policy": "no-referrer",
+  "content-security-policy": [
+    "default-src 'self'", // scripts, files and the live world: only from this site
+    "style-src 'self' 'unsafe-inline'", // the page has a little styling written in it
+    "img-src 'self' blob:", // blob: the pictures inside a 3D model, unpacked by the browser
+    "connect-src 'self' blob:", // the same pictures, and the live world
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'", // there's nothing to fill in here
+    "frame-ancestors 'none'", // no other site may show this one inside its own
+  ].join("; "),
+} as const;
+
 interface PageFile {
   readonly type: string;
   readonly body: Buffer;
@@ -57,7 +78,7 @@ export function loadPage(folder: string): Page {
 }
 
 function say(response: ServerResponse, status: number, text: string): void {
-  response.writeHead(status, { "content-type": "text/plain; charset=utf-8" }).end(`${text}\n`);
+  response.writeHead(status, { ...SAFETY, "content-type": "text/plain; charset=utf-8" }).end(`${text}\n`);
 }
 
 /** Answers one request for a file of the page. */
@@ -74,7 +95,7 @@ export function givePage(page: Page, request: IncomingMessage, response: ServerR
     "cache-control": file.caching,
     etag: file.etag,
     vary: "accept-encoding",
-    "x-content-type-options": "nosniff",
+    ...SAFETY,
   };
   if (request.headers["if-none-match"] === file.etag) {
     response.writeHead(304, headers).end();

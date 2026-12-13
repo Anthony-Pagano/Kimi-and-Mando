@@ -15,7 +15,7 @@ import { SERVER_SETTINGS } from "./settings";
 export interface ViewerServer {
   /** The port it listens on (useful when started on port 0, which picks a free one). */
   readonly port: number;
-  /** The address it listens on: only this machine (SERVER_SETTINGS.host). */
+  /** The address it listens on: only this machine (SERVER_SETTINGS.host), unless it was started with --open. */
   readonly host: string;
   broadcast(message: ServerMessage): void;
   close(): Promise<void>;
@@ -33,6 +33,8 @@ const TRY_AGAIN_LATER = 1013;
 
 export interface ViewerServerOptions {
   readonly port: number;
+  /** Listen to other computers too. Left out, only this machine can reach it. */
+  readonly open?: boolean;
   readonly hello: () => ServerMessage;
   /** The built page to give out. Left out, there's only the live world. */
   readonly page?: Page;
@@ -69,7 +71,7 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);
-    web.listen(options.port, SERVER_SETTINGS.host);
+    web.listen(options.port, options.open ? SERVER_SETTINGS.openHost : SERVER_SETTINGS.host);
   });
 
   /** Everyone watching, and whether they've answered since the last check. */

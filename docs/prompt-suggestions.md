@@ -63,3 +63,17 @@ Left as it is, each week runs one shift a day after real persuasion, then a Sund
 **Placeholders you can use:** `{{week}}`, `{{how_it_ended}}` (the rent-day line in their own words), `{{recent_memories}}`, `{{long_term_memories}}`.
 
 **What to decide:** rewrite them in your voice, or keep them. The persona lines are shorter copies of yours; if you'd rather the reflection reuse the whole stable part of `mando.md`/`kimi.md`, say so and the code can do that.
+
+## 5. Kimi thinks he has to pay the rent himself (`prompts/kimi.md`)
+
+**What happens:** the rent is taken by itself at the deadline, but nothing in her prompt says so. With 119 coins in hand on Sunday she worried all day that it was "unpaid" ("Coins aren't a paid rent. Set that 100 aside"), and afterwards she was "a little ashamed".
+
+**Log:** `logs/2026-12-13-120804-118h-seed404.log`, all of Sunday 20 December.
+
+**Suggested change**, in the first paragraph:
+
+> rent is due every week, and if he can't pay it, he gets evicted.
+
+becomes
+
+> rent is taken from his coins by itself at 12am every Monday, and if he hasn't got enough by then, he gets evicted.

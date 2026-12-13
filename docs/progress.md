@@ -32,12 +32,17 @@
   - **Prices don't make him save.** Once the fridge was empty he ordered takeout 5 times (75 coins), and never bought groceries (8 coins). The rent was covered twice, and takeout took it back under both times. He had 81 coins on Friday, with a shift under way.
   - **Kimi helps first, then has fun.** 5 times in 3 days (4 dances, 1 nap), each time once her help was done or her points were gone. While he was out she waited 17 times, helped 5 and had fun 5. She never played his game.
 - **To watch for in the next live run:** rent night, and him walking in on her fun.
-- **Talking in turns** (the 13th, at your say, on branch `talk-in-turns`, not tried with the live AI yet):
+- **Talking in turns** (the 13th, at your say, on local `main`, tried with the live AI, see below):
   - **Shorter:** thoughts and lines are at most 15 words (both prompts). They were 18 to 52 on average.
   - **Philosophies:** Mando tries to win Kimi over to his; she never believes them (both prompts).
   - **Spending:** with plenty of money, or rent easily covered, he's happy to spend some and go out (`prompts/mando.md`).
   - **One bubble at a time:** his thought, her thought, then whoever speaks. What they do starts once their thought has been read.
-  - **To check in the next live run:** whether they keep to 15 words, whether he goes out now, and whether he still makes rent.
+- **Tried with the live AI** (two games from Wednesday to past the rent deadline, seeds 404 and 505; then two of 41 hours, 606 and 707, with the philosophy lines made clearer; logs `2026-12-13-12*`; $0.53):
+  - **Short enough:** his thoughts and lines never went over 15 words. Hers: the lines twice, by a word, and about 1 thought in 6, up to 25 words. In the first live run 243 of 324 bubbles were gone before they could be read; now none are.
+  - **He goes out, and still makes rent:** one outing in each of the four games, each time with the rent covered or nearly. Both rents were paid, with 19 and 3 coins left.
+  - **They debate now, after a second try.** In the first two games he only talked to her to dodge a shift. The prompt now says when to bring a philosophy up (a couple of times a day, with nothing on), and hers says to answer out loud. Then he did it several times a day, and she never gave in.
+  - **She's out of points by Friday night or Saturday noon** in both full games, so she's silent on the days that decide rent, as before. Debating costs her points too.
+  - **She thinks he has to pay the rent himself** (`prompt-suggestions.md`, 5).
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 

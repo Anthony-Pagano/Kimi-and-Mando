@@ -49,7 +49,7 @@
   - **She still spends her points early:** down to 1 by Friday morning in one game, 0 by Friday evening in the other. So on Saturday and Sunday she can talk, but not help or hide anything.
   - **The rent was paid in both,** and she didn't worry about it being "unpaid".
   - **Some answers are lost:** 48 times (of about 480 turns) she put words into "wait", which is silent. In 39 of them he had just said something to her and then started something else, usually filming or sleep, where he can't hear her.
-  - **Yours to decide:** may she get one answer in when he speaks to her as he starts something like that?
+  - **Fixed since, at your say:** when he says something to her and starts something big in the same breath, she gets one answer in, and he hears it. In the viewer he waits for it before he goes out. In a live game of 41 hours (seed 1010, $0.08) she answered all 11 times, and no line was lost. The waiting hasn't been watched in the viewer yet, only tested.
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 

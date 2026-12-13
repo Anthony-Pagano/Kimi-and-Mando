@@ -60,6 +60,21 @@ describe("kimiPromptValues", () => {
     expect(values({ ...fresh(), items: { controller: "hidden", phone: "withMando" } }).perception).toContain("you hid it");
   });
 
+  it("with him starting something big as he speaks, she's told he'll still hear one answer, and offered to talk", () => {
+    const asleep = startAction(fresh(), { action: "sleep", minutes: 480 });
+    if (!asleep.ok) throw new Error(asleep.reason);
+    const note = "He'll still hear one answer before he gets going.";
+    const now = values(asleep.world, { heard: "Night, Kimi.", justSpoke: true });
+    expect(now.perception).toContain(`Mando just said to you: "Night, Kimi." ${note}`);
+    expect(now.available_actions_with_costs).toContain("- talkToMando");
+    // Said a while ago: he's asleep by now.
+    const later = values(asleep.world, { heard: "Night, Kimi." });
+    expect(later.perception).not.toContain(note);
+    expect(later.available_actions_with_costs).not.toContain("- talkToMando");
+    // Idle, he hears her anyway.
+    expect(values(fresh(), { heard: "Hey.", justSpoke: true }).perception).not.toContain(note);
+  });
+
   it("shows what Mando just said to her, and why her last choice didn't work", () => {
     const v = values(fresh(), { heard: "Yeah nah.", lastRejection: "Mando is asleep." });
     expect(v.perception).toContain('Mando just said to you: "Yeah nah."');

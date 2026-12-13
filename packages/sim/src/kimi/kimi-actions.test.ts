@@ -82,6 +82,14 @@ describe("talking and writing", () => {
     expect(checkKimiAction(mandoDoing(fresh(), "scrollPhone", 15), ask("talkToMando", "Hey"))).toBeNull();
   });
 
+  it("when he has just spoken to her he hears her answer, even starting a shift, his sleep or a big action", () => {
+    for (const world of [mandoDoing(fresh(), "workShift"), mandoDoing(fresh(), "sleep", 480), mandoDoing(fresh(), "gamingMarathon", 180)]) {
+      expect(checkKimiAction(world, ask("talkToMando", "Night!"), true)).toBeNull();
+      expect(startKimiAction(world, ask("talkToMando", "Night!"), true).ok).toBe(true);
+      expect(startKimiAction(world, ask("talkToMando", "Night!")).ok).toBe(false);
+    }
+  });
+
   it("waiting is free and silent: words are rejected, and silence changes nothing", () => {
     expect(checkKimiAction(fresh(), ask("wait", "Fine."))).toBe("Waiting is silent: to be heard, choose talkToMando when it's on your list. It's free.");
     const w = fresh();

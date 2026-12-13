@@ -111,6 +111,7 @@ Posting is separate from filming, so Mando can film something and never post it.
 - **Repeating a lever** gets weaker because Mando remembers it, not because of a separate dial.
 - **Speech:**
   - **Talking actions** (talk, encourage, guilt trip, bring up past failures) need words. Mando must be able to hear: at home, awake, and not in a big action.
+  - **One answer as he gets going:** if he says something to her and starts a shift, sleep or another big action in the same turn, he still hears her answer, if she gives it there and then. Anything later has to wait until he's back or done. He remembers it, but doesn't reply until he next thinks.
   - **Note, plan and content idea:** her words are written down, not said aloud.
   - **Any other paid action:** her words are said aloud if he can hear, and go nowhere if he can't.
   - **Waiting** is silent and free.

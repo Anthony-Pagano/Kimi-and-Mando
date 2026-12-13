@@ -3,7 +3,7 @@
 // action goes ahead. See docs/design/brain-loop.md.
 //
 // Her speech reaches Mando only when he can hear it (home, awake, not in a big
-// action) and the action goes ahead. For the writing actions (note, plan, idea)
+// action, or he has just spoken to her) and the action goes ahead. For the writing actions (note, plan, idea)
 // her words are written down instead of said.
 
 import type { EpochMs, KimiActionName, WorldState } from "@kimi-mando/shared";
@@ -89,8 +89,8 @@ export async function kimiTurn(
   const said = { at, trigger, thought, speech, action: { action }, ...(mood === undefined ? {} : { mood }) };
 
   const capped = isTalking(action) && !hearing.talkAllowed ? "You've been talking a while: do something instead, or wait." : null;
-  const cantHear = whyMandoCantHear(world);
-  const started = capped === null ? startKimiAction(world, { action, words: speech }) : { ok: false as const, reason: capped };
+  const cantHear = whyMandoCantHear(world, hearing.justSpoke);
+  const started = capped === null ? startKimiAction(world, { action, words: speech }, hearing.justSpoke) : { ok: false as const, reason: capped };
   if (!started.ok) {
     const reason = `You tried ${action}: ${started.reason}`;
     return {

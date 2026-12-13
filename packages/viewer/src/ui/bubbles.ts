@@ -189,6 +189,8 @@ export function createBubbles(
   let steps: Step[] = [];
   /** What's up to read now, since when and until when. */
   let on: { readonly step: Step; readonly since: number; until: number } | null = null;
+  /** He's off out, and stays until she has answered him: his turn, and hers. */
+  let staying: { readonly his: Turn; readonly hers: Turn } | null = null;
   /** Since when the next step has been waiting for whoever it is to get to their place, or null. */
   let waitingSince: number | null = null;
 
@@ -205,6 +207,9 @@ export function createBubbles(
     // A line whose thought has shown is still said; a turn nobody has seen anything of is left to the history.
     const toldOf = new Set(steps.filter(({ part }) => part === "thought").map(({ turn }) => turn));
     for (const turn of toldOf) begin(turn);
+    // Time's up for her answer too.
+    if (staying) begin(staying.his);
+    staying = null;
     steps = [...steps.filter(({ turn }) => !toldOf.has(turn)), ...inOrder(turns)];
     moveOn();
   }
@@ -255,12 +260,18 @@ export function createBubbles(
     if (line.words === "aloud") stage.hear(mind.who, seconds, mind.response.action);
   }
 
-  /** Whether he says something and then goes out: he stays to say it, if his time out is long enough for that. */
-  function saysGoodbye({ mind, words, update }: Turn): boolean {
+  /** The seconds it takes to read a turn's thought and line. */
+  const toRead = ({ words }: Turn): number => readingSeconds(words.thought.length, visuals) + (words.speech ? readingSeconds(words.speech.text.length, visuals) : 0);
+
+  /** Whether he says something and then goes out: he stays to say it, if his time out is long enough for that. With `answer`, long enough to hear her turn's line as well. */
+  function saysGoodbye(his: Turn, answer?: Turn): boolean {
+    const { mind, words, update } = his;
     if (mind.who !== "mando" || words.speech === null || update.state.mando.location !== "away") return false;
-    const needs = readingSeconds(words.thought.length, visuals) + readingSeconds(words.speech.text.length, visuals);
-    return needs <= secondsFor(mind, update) * visuals.bubbles.thinkShare;
+    return toRead(his) + (answer ? toRead(answer) : 0) <= secondsFor(mind, update) * visuals.bubbles.thinkShare;
   }
+
+  /** Her turn in the same update as this one of his, if it has a line he hears that's still to come. */
+  const answerTo = (his: Turn): Turn | undefined => steps.find(({ turn, part }) => part === "line" && turn.mind.who === "kimi" && turn.update === his.update && turn.words.speech?.words === "aloud")?.turn;
 
   /** Takes down what has been read. */
   function finish({ step }: NonNullable<typeof on>): void {
@@ -271,7 +282,18 @@ export function createBubbles(
     // The puff says there's more to come; or else it fades away.
     puff.hidden = false;
     bubbles.puffUntil = more ? Infinity : now + visuals.bubbles.puffSeconds.up;
-    if (!more || !saysGoodbye(step.turn)) begin(step.turn);
+    if (more) {
+      if (!saysGoodbye(step.turn)) begin(step.turn);
+      return;
+    }
+    const answer = answerTo(step.turn);
+    if (answer && saysGoodbye(step.turn, answer)) staying = { his: step.turn, hers: answer };
+    else begin(step.turn);
+    // She has answered: off he goes.
+    if (staying?.hers === step.turn) {
+      begin(staying.his);
+      staying = null;
+    }
   }
 
   /** Whether the next step can show: whoever it is has got to where they think or say it, or has had long enough to. */
@@ -311,7 +333,7 @@ export function createBubbles(
   /** The visitor has gone to another moment: nothing is left of before. In the past, that moment's turn is up, thought and line together, until they go on. */
   function jump(update: WorldUpdate): void {
     steps = [];
-    on = waitingSince = null;
+    on = waitingSince = staying = null;
     for (const bubbles of Object.values(all)) {
       const { thought, speech, puff } = bubbles;
       thought.hidden = speech.hidden = puff.hidden = true;

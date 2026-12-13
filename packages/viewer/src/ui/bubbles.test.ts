@@ -142,6 +142,38 @@ describe("the bubbles", () => {
       expect(begun).toEqual(["mando 1"]);
     });
 
+    it("and he stays to hear her answer before he goes, if she has one and there's time for it", () => {
+      const out = { ...start, mando: { ...start.mando, location: "away" as const, activity: { action: "workShift" as const, startedAt: start.time, endsAt: start.time + 60 * MINUTE } } };
+      const his = mandoTurn(start.time, "Work.", "I'm off!", "aloud");
+      const hers = kimiTurn(start.time, "He's going!", "Proud of you.", "aloud");
+      /** Who has begun after each of the four things there are to read, with his shift taking `seconds` here. */
+      const begins = (log: LogEntry[], seconds: number): number[] => {
+        const { bubbles, begun } = setUp();
+        bubbles.show(log, { state: out, pace: (60 * MINUTE) / (seconds * 1000) });
+        return ["Work.", "I'm off!", "He's going!", "Proud of you."].map((text) => {
+          bubbles.tick(reading(text));
+          return begun.filter((each) => each.startsWith("mando")).length;
+        });
+      };
+      expect(begins([his, hers], 1000).map((times) => times > 0)).toEqual([false, false, false, true]);
+      // Too fast for all of it: he goes after his own line.
+      const [own, all] = [["Work.", "I'm off!"], ["Work.", "I'm off!", "He's going!", "Proud of you."]].map((texts) => texts.reduce((sum, text) => sum + reading(text), 0));
+      expect(begins([his, hers], (own! + all!) / 2 / thinkShare).map((times) => times > 0)).toEqual([false, true, true, true]);
+      // Nothing said back: nothing to stay for.
+      expect(begins([his, kimiTurn(start.time, "He's going!")], 1000).map((times) => times > 0)).toEqual([false, true, true, true]);
+    });
+
+    it("and he goes at once if the next turns come before she has answered", () => {
+      const { bubbles, begun } = setUp();
+      const out = { ...start, mando: { ...start.mando, location: "away" as const } };
+      bubbles.show([mandoTurn(1, "Work.", "I'm off!", "aloud"), kimiTurn(1, "He's going!", "Proud of you.", "aloud")], { state: out });
+      bubbles.tick(reading("Work."));
+      bubbles.tick(reading("I'm off!"));
+      expect(begun).toEqual([]);
+      bubbles.show([kimiTurn(2, "Quiet here.")], { state: out });
+      expect(begun).toContain("mando 1");
+    });
+
     it("and nobody waits for the thoughts of someone who's out, but for someone coming in they do", () => {
       const { bubbles, both, begun, characters } = setUp();
       characters.mando.root.visible = false;

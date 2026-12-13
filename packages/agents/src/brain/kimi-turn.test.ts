@@ -55,6 +55,17 @@ describe("kimiTurn", () => {
     expect(away.mind.memory.actions.map((m) => m.text)).toContain('you said "There." but Mando didn\'t hear: Mando is out.');
   });
 
+  it("he hears her answer, and her words with a helping action, if he has just spoken to her as he left", async () => {
+    const out = startAction(createWorld(START), { action: "workShift" });
+    if (!out.ok) throw new Error(out.reason);
+    const hearing = { heard: "Off to work.", talkAllowed: true, justSpoke: true };
+    for (const answer of [kimiReply("talkToMando", "Proud of you."), kimiReply("tidyApartment", "Proud of you.")]) {
+      const { record, spoken } = await kimiTurn(out.world, NEW_KIMI_MIND, fakeClient(answer), PROMPT, "Mando spoke to you", hearing, half);
+      expect(record.outcome).toBe("started");
+      expect(spoken).toBe("Proud of you.");
+    }
+  });
+
   it("can't keep talking once the conversation has hit its cap", async () => {
     const { record } = await kimiTurn(createWorld(START), NEW_KIMI_MIND, fakeClient(kimiReply("talkToMando", "And another thing")), PROMPT, "heartbeat", { heard: null, talkAllowed: false }, half);
     expect(record.outcome).toBe("rejected");

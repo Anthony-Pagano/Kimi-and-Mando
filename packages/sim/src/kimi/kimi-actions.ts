@@ -13,8 +13,12 @@ import { isFun, isTalking, isWriting, kimiCost, kimiMinutes } from "./kimi-catal
 
 const MS_PER_MINUTE = 60 * 1000;
 
-/** Why Mando can't hear her right now, or null if he can: home, awake, and not in a big action. */
-export function whyMandoCantHear(world: WorldState): string | null {
+/**
+ * Why Mando can't hear her right now, or null if he can: home, awake, and not in a big action.
+ * `justSpoke`: he said something to her this very moment. Then he hears her answer, whatever he's starting.
+ */
+export function whyMandoCantHear(world: WorldState, justSpoke = false): string | null {
+  if (justSpoke) return null;
   const { location, activity } = world.mando;
   if (location === "away") return "Mando is out.";
   if (isAsleep(world)) return "Mando is asleep.";
@@ -26,8 +30,8 @@ export function whyMandoCantHear(world: WorldState): string | null {
 
 export const mandoCanHear = (world: WorldState): boolean => whyMandoCantHear(world) === null;
 
-/** `null` if Kimi can do this now; otherwise the reason she can't. */
-export function checkKimiAction(world: WorldState, request: KimiRequest): string | null {
+/** `null` if Kimi can do this now; otherwise the reason she can't. `justSpoke`: see `whyMandoCantHear`. */
+export function checkKimiAction(world: WorldState, request: KimiRequest, justSpoke = false): string | null {
   const { action, words } = request;
   const { kimi, help, items, apartment } = world;
   const hasWords = words.trim() !== "";
@@ -42,7 +46,7 @@ export function checkKimiAction(world: WorldState, request: KimiRequest): string
   if ((isTalking(action) || isWriting(action)) && !hasWords) {
     return `${action} needs words: put them in speech.`;
   }
-  if (isTalking(action)) return whyMandoCantHear(world);
+  if (isTalking(action)) return whyMandoCantHear(world, justSpoke);
   if (isFun(action) && world.mando.location !== "away") return "That's for when Mando is out.";
 
   switch (action) {
@@ -77,9 +81,9 @@ export type KimiStartResult =
   | { readonly ok: true; readonly world: WorldState; readonly event: WorldEvent | null }
   | { readonly ok: false; readonly reason: string };
 
-/** Pays the points and starts her action. Waiting changes nothing and has no event. */
-export function startKimiAction(world: WorldState, request: KimiRequest): KimiStartResult {
-  const reason = checkKimiAction(world, request);
+/** Pays the points and starts her action. Waiting changes nothing and has no event. `justSpoke`: see `whyMandoCantHear`. */
+export function startKimiAction(world: WorldState, request: KimiRequest, justSpoke = false): KimiStartResult {
+  const reason = checkKimiAction(world, request, justSpoke);
   if (reason !== null) return { ok: false, reason };
   const { action, words } = request;
   if (action === "wait") return { ok: true, world, event: null };

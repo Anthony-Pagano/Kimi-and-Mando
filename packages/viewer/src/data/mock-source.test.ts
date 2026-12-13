@@ -57,7 +57,7 @@ const SCRIPT: readonly Beat[] = [
     room: "livingArea",
     thought: "Go, video.",
     speech: "",
-    onFinish: [{ type: "contentPosted", video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "flop", coins: 1, followers: 2 }],
+    onFinish: [{ type: "contentPosted", video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "dead", coins: 1, followers: 2 }],
   },
   {
     at: "22:00",
@@ -297,7 +297,7 @@ describe("createMockSource", () => {
     const update = play(7);
     expect(eventsOf(update).slice(0, 2)).toEqual([
       { type: "actionFinished", at: at(13, 5), action: "postContent" },
-      { type: "contentPosted", at: at(13, 5), video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "flop", coins: 1, followers: 2 },
+      { type: "contentPosted", at: at(13, 5), video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "dead", coins: 1, followers: 2 },
     ]);
   });
 

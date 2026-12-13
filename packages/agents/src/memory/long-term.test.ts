@@ -1,4 +1,4 @@
-import type { WorldEvent } from "@kimi-mando/shared";
+import type { ContentOutcome, WorldEvent } from "@kimi-mando/shared";
 import { createWorld, DIALS } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import {
@@ -19,7 +19,7 @@ const AT = Date.parse("2026-12-15T21:00:00Z"); // Wed 16 Dec 08:00 Sydney
 const world = createWorld(AT);
 const finished = (action: string): WorldEvent => ({ type: "actionFinished", at: AT, action } as WorldEvent);
 const filmed = (filmedAt: number, title: string): WorldEvent => ({ type: "videoFilmed", at: filmedAt, video: { filmedAt, title } });
-const posted = (outcome: "flop" | "decent" | "viral", at = AT, video = { filmedAt: AT, title: "Fridge" }): WorldEvent => ({ type: "contentPosted", at, video, outcome, coins: 1, followers: 9 });
+const posted = (outcome: ContentOutcome, at = AT, video = { filmedAt: AT, title: "Fridge" }): WorldEvent => ({ type: "contentPosted", at, video, outcome, coins: 1, followers: 9 });
 
 describe("big moments", () => {
   it("Mando keeps his big actions, his posts, rent day and catching Kimi; not sleep or small things", () => {
@@ -66,9 +66,9 @@ describe("a posted video", () => {
   const hers = (events: readonly WorldEvent[]) => events.reduce(rememberEventForKimi, EMPTY_LONG_TERM);
 
   it("its post takes the place of the filming, for both of them", () => {
-    const events = [filmed(AT, "Fridge"), finished("workShift"), posted("flop", AT + 1)];
-    expect(texts(his(events))).toEqual(["finished workShift", 'filmed and posted "Fridge": flop, +1 coins, +9 followers']);
-    expect(texts(hers(events))).toEqual(["Mando finished workShift", 'Mando filmed and posted "Fridge": flop, +1 coins, +9 followers']);
+    const events = [filmed(AT, "Fridge"), finished("workShift"), posted("dead", AT + 1)];
+    expect(texts(his(events))).toEqual(["finished workShift", 'filmed and posted "Fridge": dead, +1 coins, +9 followers']);
+    expect(texts(hers(events))).toEqual(["Mando finished workShift", 'Mando filmed and posted "Fridge": dead, +1 coins, +9 followers']);
   });
 
   it("a video still waiting to be posted is still remembered as filmed", () => {
@@ -83,10 +83,25 @@ describe("a posted video", () => {
     }
   });
 
-  it("only a viral one is a key moment; the rest are routine, like the filming was", () => {
-    expect(his([posted("flop")]).events[0]?.routine).toBe(true);
-    expect(his([posted("decent")]).events[0]?.routine).toBe(true);
-    expect(his([posted("viral")]).events[0]?.routine).toBeUndefined();
+  const result = (outcome: ContentOutcome, views: number | null = 312): WorldEvent => ({ type: "videoResult", at: AT + 2, video: { filmedAt: AT, title: "Fridge" }, outcome, coins: 0, views, likes: 4 });
+
+  it("only big and viral ones are key moments; the rest are routine, like the filming was", () => {
+    for (const [outcome, routine] of [["dead", true], ["eh", true], ["decent", true], ["big", undefined], ["viral", undefined]] as const) {
+      expect([outcome, his([posted(outcome)]).events[0]?.routine, his([result(outcome)]).events[0]?.routine]).toEqual([outcome, routine, routine]);
+    }
+  });
+
+  it("in a live game, the result takes the place of its going up, for both of them", () => {
+    const up: WorldEvent = { type: "videoUp", at: AT + 1, video: { filmedAt: AT, title: "Fridge" } };
+    expect(texts(his([filmed(AT, "Fridge"), up, result("dead")]))).toEqual(['filmed and posted "Fridge": 312 views after 2 days, dead, +0 coins']);
+    expect(texts(hers([filmed(AT, "Fridge"), up, result("dead")]))).toEqual(['Mando filmed and posted "Fridge": 312 views after 2 days, dead, +0 coins']);
+  });
+
+  it("five dead in a row is a key moment, on top of the videos themselves", () => {
+    const died: WorldEvent = { type: "videosAllDied", at: AT + 2, count: 5 };
+    expect(his([result("dead"), died]).events).toMatchObject([{ routine: true }, { text: "your last 5 videos all died" }]);
+    expect(hers([result("dead"), died]).events).toMatchObject([{ routine: true }, { text: "Mando's last 5 videos all died" }]);
+    expect(his([died]).events[0]?.routine).toBeUndefined();
   });
 });
 

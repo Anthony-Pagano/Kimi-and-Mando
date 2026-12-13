@@ -656,8 +656,11 @@ describe("the director", () => {
       director.apply(update("livingArea", "postContent"));
       const cases: [LogEntry, Record<string, number>][] = [
         [posted("viral"), { popHearts: 7, popStars: 7 }],
+        [posted("big"), { popHearts: 7 }],
         [posted("decent"), { popFewHearts: 5 }],
-        [posted("flop"), { popPuff: 1 }],
+        [posted("eh"), { popArrows: 4 }],
+        [{ kind: "event", event: { type: "videoResult", at: 1, video: { filmedAt: 0, title: "Fridge" }, outcome: "dead", coins: 0, views: 3, likes: 0 } }, { popPuff: 1 }],
+        [posted("dead"), { popPuff: 1 }],
         [checked(4), { popArrows: 4 }],
         [checked(0), { popPuff: 1 }],
         [checked(-4), { popPuff: 1 }],
@@ -732,14 +735,14 @@ describe("the director", () => {
       director.apply(update("livingArea", "postContent"));
       run(director, 3.5);
       expect(fromHome()).toBeGreaterThan(0.5);
-      director.apply(withLog(update("kitchen", null), [posted("flop")]));
+      director.apply(withLog(update("kitchen", null), [posted("dead")]));
       let slumped = 0;
-      run(director, VISUALS.newsKeeps + staysFor(posted("flop")), () => {
+      run(director, VISUALS.newsKeeps + staysFor(posted("dead")), () => {
         if (director.mandoClip !== "slump") return;
         slumped += 1 / 30;
         expect(at(director, "couch")).toBe(true);
       });
-      expect(slumped).toBeGreaterThan(staysFor(posted("flop")) - 0.1);
+      expect(slumped).toBeGreaterThan(staysFor(posted("dead")) - 0.1);
       run(director, 8);
       expect(fromHome()).toBeLessThan(0.1);
     });
@@ -748,8 +751,10 @@ describe("the director", () => {
     const LOST = checked(-4);
     const NEWS: readonly [LogEntry, ClipName | null][] = [
       [posted("viral"), "cheer"],
+      [posted("big"), "cheer"],
       [posted("decent"), "cheer"],
-      [posted("flop"), "slump"],
+      [posted("eh"), null],
+      [posted("dead"), "slump"],
       [checked(4), "cheer"],
       [LOST, "slump"],
       [checked(0), null],
@@ -857,7 +862,7 @@ describe("the director", () => {
     it("isn't in place to say his next line while he's still taking the news in", () => {
       director.apply(update("livingArea", "postContent"));
       run(director, 0.5);
-      director.apply(withLog(update("kitchen", "cookMeal"), [posted("flop")]));
+      director.apply(withLog(update("kitchen", "cookMeal"), [posted("dead")]));
       run(director, 1);
       expect(director.inPlace("mando")).toBe(false);
     });
@@ -865,9 +870,9 @@ describe("the director", () => {
     it("stops reacting if he stays where he is", () => {
       director.apply(update("livingArea", "postContent"));
       run(director, 0.5);
-      director.apply(withLog(update("livingArea", "scrollPhone"), [posted("flop")]));
+      director.apply(withLog(update("livingArea", "scrollPhone"), [posted("dead")]));
       expect(director.mandoClip).toBe("slump");
-      run(director, staysFor(posted("flop")) + 0.1);
+      run(director, staysFor(posted("dead")) + 0.1);
       expect(director.mandoClip).toBe("sitPhone");
     });
 
@@ -876,8 +881,8 @@ describe("the director", () => {
       const ending = { ...posting, state: { ...posting.state, time: 1 }, pace: 1, until: 1 };
       director.apply(posting);
       run(director, 0.5);
-      director.apply(withLog(ending, [posted("flop")]));
-      run(director, staysFor(posted("flop")) - 0.1);
+      director.apply(withLog(ending, [posted("dead")]));
+      run(director, staysFor(posted("dead")) - 0.1);
       expect(director.mandoClip).toBe("slump");
     });
 
@@ -890,7 +895,7 @@ describe("the director", () => {
       const state = { ...start.state, time: activity.startedAt };
       director.apply(update("livingArea", "postContent"));
       run(director, 0.5);
-      director.apply({ state, log: [posted("flop")], pace, until: activity.endsAt });
+      director.apply({ state, log: [posted("dead")], pace, until: activity.endsAt });
       run(director, VISUALS.newsGets - 0.1);
       expect(director.mandoClip).toBe("slump");
       run(director, 0.2);
@@ -909,10 +914,10 @@ describe("the director", () => {
       const activity = start.state.mando.activity!;
       director.apply(update("livingArea", "postContent"));
       run(director, 0.5);
-      director.apply({ state: { ...start.state, time: activity.startedAt }, log: [posted("flop")], pace: (activity.endsAt - activity.startedAt) / 4000, until: activity.endsAt });
+      director.apply({ state: { ...start.state, time: activity.startedAt }, log: [posted("dead")], pace: (activity.endsAt - activity.startedAt) / 4000, until: activity.endsAt });
       // Shorter than this and it's over as his head has only just gone down.
-      expect(staysFor(posted("flop"))).toBeGreaterThanOrEqual(3);
-      run(director, staysFor(posted("flop")) - 0.1);
+      expect(staysFor(posted("dead"))).toBeGreaterThanOrEqual(3);
+      run(director, staysFor(posted("dead")) - 0.1);
       expect(director.mandoClip).toBe("slump");
       run(director, 0.2);
       expect(director.mandoClip).toBe("watch");
@@ -1015,13 +1020,13 @@ describe("the director", () => {
         const each = createDirector(createApartment(VISUALS), AT_HOME, { random: () => 0.5 });
         each.apply(update("livingArea", "postContent"));
         run(each, 1);
-        each.apply({ ...update("livingArea", "postContent"), log: [{ kind: "event", event: { type: "contentPosted", at: 1, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "flop", coins: 1, followers: 2 } }] });
+        each.apply({ ...update("livingArea", "postContent"), log: [{ kind: "event", event: { type: "contentPosted", at: 1, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "dead", coins: 1, followers: 2 } }] });
         run(each, 0.2);
         return each;
       }) as [Director, Director];
       const apart = (): number => pair[0].mando.pieces.head!.quaternion.angleTo(pair[1].mando.pieces.head!.quaternion);
       pair[0].hear("kimi", 5, "guiltTrip");
-      const slumps = VISUALS.popReactions.flop.seconds;
+      const slumps = VISUALS.popReactions.dead.seconds;
       for (let t = 0.3; t < slumps - 0.1; t += 1 / 30) {
         for (const each of pair) each.tick(1 / 30);
         expect(apart()).toBeLessThan(degrees(0.1));

@@ -56,6 +56,33 @@ describe("the weekly cycle, as each of them meets it", () => {
   });
 });
 
+describe("how his videos do", () => {
+  const video = { filmedAt: 1, title: "Fridge" };
+  const result = (more: object): WorldEvent => ({ type: "videoResult", at: START, video, outcome: "viral", coins: 40, views: 1_204_551, likes: 9, ...more }) as WorldEvent;
+
+  it("a result says the views, and why it paid less if it did", () => {
+    expect(eventForMando(result({}), home())).toBe('your video "Fridge": 1,204,551 views after 2 days, viral, +40 coins');
+    expect(eventForKimi(result({}))).toBe('Mando\'s video "Fridge": 1,204,551 views after 2 days, viral, +40 coins');
+    expect(eventForMando(result({ coins: 5, capped: true }), home())).toContain("viral, +5 coins (that's all your videos can pay this week)");
+    expect(eventForKimi(result({ coins: 5, capped: true }))).toContain("+5 coins (that's all his videos can pay this week)");
+    expect(eventForMando(result({ outcome: "dead", coins: 0, views: null, likes: null }), home())).toBe('your video "Fridge": no views that anyone counted, dead, +0 coins');
+    expect(eventForLog(result({}))).toContain("1,204,551 views");
+  });
+
+  it("checking his stats tells him each video's numbers, and that people left; Kimi only sees the followers", () => {
+    const checked = { type: "statsChecked", at: START, followers: 212, gained: -3, videos: [{ video, views: 1, likes: null }, { video: { filmedAt: 2, title: "Couch" }, views: 312, likes: 1 }] } as const;
+    expect(eventForMando(checked, home())).toBe('checked stats: 212 followers, -3 since the last check; "Fridge" has 1 view; "Couch" has 312 views, 1 like');
+    expect(eventForKimi(checked)).toBe("Mando checked his stats: 212 followers, -3 since the last check");
+  });
+
+  it("an eviction that cost no followers doesn't mention them", () => {
+    const evicted = { ...EVICTED, followersLost: 0 } as WorldEvent;
+    expect(eventForMando(evicted, home())).toBe("you couldn't pay the rent and got evicted: all 70 of your coins went as back rent, and the fridge is empty");
+    expect(eventForKimi(evicted)).toBe("Mando couldn't pay the rent and was evicted: all 70 of his coins went as back rent, and the fridge is empty");
+    expect(eventForLog(evicted)).toBe("EVICTED: 70 coins taken as back rent");
+  });
+});
+
 describe("eventForMando", () => {
   it("never tells him she hid something", () => {
     expect(eventForMando(kimiDid("hideController"), home())).toBeNull();

@@ -1,4 +1,4 @@
-import type { WorldState } from "@kimi-mando/shared";
+import type { PostedVideo, WorldState } from "@kimi-mando/shared";
 import { createWorld, DIALS, startAction, sydneyDate } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { EMPTY_LONG_TERM, rememberReflection } from "../memory/long-term";
@@ -153,5 +153,33 @@ describe("her own fun, in her list", () => {
       expect(values(fresh()).available_actions_with_costs).not.toContain(action);
     }
     expect(list).toContain("- wait (free): say nothing and do nothing for now");
+  });
+});
+
+describe("his videos that are up, as Kimi sees them", () => {
+  const video = (n: number, more: Partial<PostedVideo> = {}): PostedVideo => ({
+    filmedAt: n, postedAt: n, upAt: START, views: null, likes: null, result: null,
+    list: { title: `Video ${n}`, caption: `caption ${n}`, shots: [shot(`line ${n}`, `SCREEN ${n}`), shot("", "")] },
+    ...more,
+  });
+  const shot = (line: string, onScreen: string) => ({ pose: "vlog", angle: "wide", face: "smug", line, onScreen, move: "still", sound: "none", speed: "normal" }) as const;
+  const seen = (live: boolean, ...posted: PostedVideo[]): string => {
+    const w = createWorld(START, live);
+    return values({ ...w, content: { ...w.content, posted } }).perception;
+  };
+
+  it("are the last three with how they did, and every word of the newest", () => {
+    const text = seen(true, video(1, { result: "eh", views: 1_500 }), video(2, { result: "dead", views: 1 }), video(3, { result: "dead" }), video(4));
+    expect(text).not.toContain("Video 1");
+    expect(text).toContain('- "Video 2": 1 view, dead');
+    expect(text).toContain('- "Video 3": dead');
+    expect(text).toContain('- "Video 4": up since Wed 16 Dec 08:00. How it does is settled on Fri 18 Dec 08:00, and only then does it pay');
+    expect(text).toContain('In "Video 4" he says: "line 4". On screen: "SCREEN 4". Caption: "caption 4".');
+    expect(text).not.toContain("line 3");
+  });
+
+  it("in practice have their result at once", () => {
+    expect(seen(false, video(1, { result: "decent" }))).toContain('- "Video 1": decent');
+    expect(seen(false)).not.toContain("latest videos");
   });
 });

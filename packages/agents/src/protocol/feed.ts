@@ -67,8 +67,9 @@ function entryTime(entry: LogEntry): number {
 
 /**
  * The world as viewers get it: his videos without their scripts, only their
- * titles. Nobody should read a joke before it's up, and a day of updates with
- * every script in them would be megabytes.
+ * titles, and without the ones that are up: what happens to them is in the
+ * history. Nobody should read a joke before it's up, and a day of updates with
+ * all that in them would be megabytes.
  */
 export function forViewers(world: WorldState): WorldState {
   const { drafts, posting, live } = world.content;
@@ -79,6 +80,7 @@ export function forViewers(world: WorldState): WorldState {
       ...world.content,
       drafts: drafts.map(brief),
       posting: posting === null ? null : brief(posting),
+      posted: [],
       live: live === null ? null : { ...live, goingUp: live.goingUp.map(brief) },
     },
   };

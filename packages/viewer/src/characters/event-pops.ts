@@ -12,7 +12,7 @@ export function popsFor(entries: readonly LogEntry[]): EventPopName[] {
   const pops: EventPopName[] = [];
   for (const entry of entries) {
     if (entry.kind !== "event") continue;
-    if (entry.event.type === "contentPosted") pops.push(entry.event.outcome);
+    if (entry.event.type === "contentPosted" || entry.event.type === "videoResult") pops.push(entry.event.outcome);
     if (entry.event.type === "statsChecked") pops.push(entry.event.gained > 0 ? "gained" : entry.event.gained < 0 ? "lost" : "noGain");
     if (entry.event.type === "rentPaid" || entry.event.type === "evicted") pops.push(entry.event.type);
   }

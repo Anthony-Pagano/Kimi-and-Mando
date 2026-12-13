@@ -6,7 +6,7 @@
 // Each agent's long-term memory is built only from what that agent experienced:
 // Kimi is never told that Mando worked out she hid something.
 
-import type { EpochMs, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { ContentOutcome, EpochMs, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS, isBig, toSydneyTime } from "@kimi-mando/sim";
 import { eventForKimi, eventForMando } from "../brain/describe-event";
 import type { MemoryEntry } from "./short-term";
@@ -59,6 +59,8 @@ function isBigMoment(event: WorldEvent): boolean {
     case "videoSent":
     case "videoUp":
     case "contentPosted":
+    case "videoResult":
+    case "videosAllDied":
     case "rentPaid":
     case "evicted":
       return true;
@@ -71,6 +73,7 @@ function isBigMoment(event: WorldEvent): boolean {
 function coveringFilming(event: WorldEvent, text: string | null): string | null {
   if (text === null) return null;
   if (event.type === "contentPosted" || event.type === "videoSent" || event.type === "videoUp") return text.replace("posted", "filmed and posted");
+  if (event.type === "videoResult") return text.replace("your video", "filmed and posted").replace("Mando's video", "Mando filmed and posted");
   if (event.type === "uploadFailed") return text.replace("tried", "filmed and tried");
   if (event.type === "videoEdited") return `filmed and edited a video: "${event.video.title}"`;
   return text;
@@ -109,11 +112,15 @@ export function fightMomentForKimi(action: string, spoken: string): string | nul
   return FIGHTS_FOR_KIMI[action]?.(spoken) ?? null;
 }
 
-/** Stored events that are routine, besides a post that didn't go viral. */
+/** Stored events that are routine, besides how most of his videos do. */
 const ROUTINE: readonly WorldEvent["type"][] = ["actionFinished", "videoFilmed", "videoRefused", "videoEdited", "videoBinned", "uploadFailed", "videoSent", "videoUp"];
 
-/** Whether a stored event is routine: a big action finishing, or a video that didn't go viral. */
-const isRoutine = (event: WorldEvent): boolean => ROUTINE.includes(event.type) || (event.type === "contentPosted" && event.outcome !== "viral");
+/** The results worth remembering for long. */
+const KEY_RESULTS: readonly ContentOutcome[] = ["big", "viral"];
+
+/** Whether a stored event is routine: a big action finishing, or a video that did nothing special. */
+const isRoutine = (event: WorldEvent): boolean =>
+  ROUTINE.includes(event.type) || ((event.type === "contentPosted" || event.type === "videoResult") && !KEY_RESULTS.includes(event.outcome));
 
 /**
  * Adds an event to a long-term memory, if it's big enough to keep. `inWords`

@@ -2,7 +2,7 @@ import type { WorldEvent } from "@kimi-mando/shared";
 import { createWorld, nextRentDue } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import type { TurnRecord } from "../brain/mando-turn";
-import { clockFor, createFeed, mindEntry } from "./feed";
+import { clockFor, createFeed, forViewers, mindEntry } from "./feed";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const record = (change: Partial<TurnRecord> = {}): TurnRecord => ({
@@ -158,5 +158,13 @@ describe("createFeed: the last game day, step by step", () => {
     expect(feed.hello(at(0)).past).toEqual([]);
     feed.flush();
     expect(feed.hello(at(0)).past).toHaveLength(1);
+  });
+});
+
+describe("forViewers", () => {
+  it("leaves out the videos that are up: ten of them, in every step of a day, would be most of what's sent", () => {
+    const world = createWorld(0, true);
+    const posted = [{ filmedAt: 1, postedAt: 1, upAt: 1, list: { title: "Fridge", shots: [], caption: "" }, views: 3, likes: 1, result: null }];
+    expect(forViewers({ ...world, content: { ...world.content, posted } }).content.posted).toEqual([]);
   });
 });

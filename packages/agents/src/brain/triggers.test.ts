@@ -51,6 +51,18 @@ describe("triggers: the weekly cycle", () => {
     expect(kimiTrigger(world(), world(), couch, { ...NEW_KIMI_MIND, lastThoughtAt: START }, false)).toBe("something happened to Mando");
   });
 
+  it("a video's result makes both of them think, if they're free; a video going up doesn't", () => {
+    const video = { filmedAt: 1, title: "Fridge" };
+    const result = [{ type: "videoResult" as const, at: START, video, outcome: "dead" as const, coins: 0, views: 12, likes: 0 }];
+    const mind = { ...NEW_KIMI_MIND, lastThoughtAt: START };
+    expect(thinkingTrigger(world(), world(), result, START)).toBe("a video's result came in");
+    expect(kimiTrigger(world(), world(), result, mind, false)).toBe("the result of Mando's video came in");
+    expect(thinkingTrigger(world({ activity: "sleep" }), world({ activity: "sleep" }), result, START)).toBeNull();
+    const up = [{ type: "videoUp" as const, at: START, video }];
+    expect(thinkingTrigger(world(), world(), up, START)).toBeNull();
+    expect(kimiTrigger(world(), world(), up, mind, false)).toBeNull();
+  });
+
   it("rent day makes both of them think, if they're free", () => {
     expect(thinkingTrigger(world(), world(), rent, START)).toBe("rent day");
     expect(kimiTrigger(world(), world(), rent, { ...NEW_KIMI_MIND, lastThoughtAt: START }, false)).toBe("rent day");

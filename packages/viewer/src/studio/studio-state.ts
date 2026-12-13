@@ -118,7 +118,7 @@ export function studioLog(address: URLSearchParams): LogEntry[] {
   ];
 }
 
-/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, decent, flop, gained, noGain, lost, rentPaid or evicted. Or what he has found: found=phone or controller, and caught if he works out it was her. */
+/** The news that makes his phone burst out with something, if the address asks for any: pop=viral, big, decent, eh, dead, gained, noGain, lost, rentPaid or evicted. Or what he has found: found=phone or controller, and caught if he works out it was her. */
 export function studioPop(address: URLSearchParams): LogEntry[] {
   const at = studioState(address).time;
   const item = actionNamed<ItemName>(address.get("found"), ["phone", "controller"]);

@@ -220,6 +220,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   const work = await videoWork(world, mando, options.videos, random, options.instagram);
   world = work.world;
   work.events.forEach(notice);
+  if (work.note !== null) mando = { ...mando, videoNotes: [...mando.videoNotes, work.note].slice(-DIALS.video.postedKept) };
   if (work.posted !== null) options.onPosted?.(work.posted);
   work.troubles.forEach((trouble) => options.onVideoTrouble?.(trouble));
   lies = syncWatch(lies, world);
@@ -236,9 +237,10 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
     onReflection?.(hers.record, world);
   }
 
-  const mandoReason = thinkingTrigger(before, world, step.events, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
+  const happened = [...step.events, ...work.events];
+  const mandoReason = thinkingTrigger(before, world, happened, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
   if (mandoReason !== null) await mandoTakesTurn(mandoReason);
-  const kimiReason = kimiTrigger(before, world, step.events, kimi, kimiHeard !== null && !kimiFailed);
+  const kimiReason = kimiTrigger(before, world, happened, kimi, kimiHeard !== null && !kimiFailed);
   if (kimiReason !== null) await kimiTakesTurn(kimiReason);
   return now();
 }

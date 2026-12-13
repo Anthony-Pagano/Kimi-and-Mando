@@ -49,7 +49,7 @@ const LUCK_WORDS: Readonly<Record<LuckEventName, string>> = {
 };
 
 /** "1 coin", "12 coins". */
-const count = (number: number, one: string): string => `${number} ${one}${number === 1 ? "" : "s"}`;
+const count = (number: number, one: string): string => `${number.toLocaleString("en-AU")} ${one}${number === 1 ? "" : "s"}`;
 
 /** One world event as a sentence. An event this viewer doesn't know yet still gets its name. */
 export function eventWords(event: WorldEvent): string {
@@ -70,6 +70,10 @@ export function eventWords(event: WorldEvent): string {
       return `Followers: ${event.followers} (${event.gained >= 0 ? "+" : ""}${event.gained})`;
     case "contentPosted":
       return `Video posted, “${event.video.title}”: ${event.outcome}, ${count(event.coins, "coin")}, ${count(event.followers, "follower")}`;
+    case "videoResult":
+      return `How “${event.video.title}” did: ${event.views === null ? "" : `${count(event.views, "view")}, `}${event.outcome}, ${count(event.coins, "coin")}`;
+    case "videosAllDied":
+      return `Mando's last ${event.count} videos all died`;
     case "videoFilmed":
       return `Mando made a video: “${event.video.title}”`;
     case "filmingFailed":
@@ -91,7 +95,7 @@ export function eventWords(event: WorldEvent): string {
     case "rentPaid":
       return `Rent paid: ${count(event.rent, "coin")}. He has ${event.coinsLeft} left`;
     case "evicted":
-      return `Evicted: he couldn't pay the rent. It cost him ${count(event.coinsTaken, "coin")} and ${count(event.followersLost, "follower")}`;
+      return `Evicted: he couldn't pay the rent. It cost him ${count(event.coinsTaken, "coin")}${event.followersLost === 0 ? "" : ` and ${count(event.followersLost, "follower")}`}`;
     case "luckEvent":
       return `${LUCK_WORDS[event.name] ?? "Something happened to Mando"}: ${event.coins < 0 ? "−" : "+"}${count(Math.abs(event.coins), "coin")}`;
     default: {

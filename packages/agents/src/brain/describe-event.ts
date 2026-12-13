@@ -5,6 +5,8 @@
 
 import type { KimiActionName, LuckEventName, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { isAsleep } from "@kimi-mando/sim";
+import { paidText, resultText, viewsText } from "../content/results-in-words";
+import { plural } from "../perception/common";
 
 /** Kimi's finished actions that Mando notices when he's home and awake. */
 const KIMI_SEEN_DONE: Partial<Record<KimiActionName, string>> = {
@@ -37,8 +39,15 @@ const HAPPENED: Readonly<Record<LuckEventName, { readonly you: (n: number) => st
   surprisePhoneBill: { you: (n) => `a surprise phone bill took ${n} coins`, him: (n) => `got a surprise phone bill for ${n} coins` },
 };
 
+/** "+3", "-3". */
+const signed = (n: number): string => (n < 0 ? String(n) : `+${n}`);
+
+/** What an eviction took, in a live game without any followers: those are real people. */
+const evictionCosts = (coinsTaken: number, followersLost: number, who: { readonly his: string; readonly he: string }): string =>
+  `all ${coinsTaken} of ${who.his} coins went as back rent, ${followersLost === 0 ? "and the fridge is empty" : `the fridge is empty, and ${who.he} lost ${followersLost} followers`}`;
+
 /** The events about Mando himself, worded without a subject ("started workShift"). */
-function mandoOwn(event: WorldEvent): string | null {
+function mandoOwn(event: WorldEvent, whose: "your" | "his" = "his"): string | null {
   switch (event.type) {
     case "actionStarted":
       return `started ${event.action} (${event.minutes} min)`;
@@ -61,9 +70,9 @@ function mandoOwn(event: WorldEvent): string | null {
     case "videoBinned":
       return `filmed "${event.video.title}", then binned it`;
     case "contentPosted":
-      return `posted "${event.video.title}": ${event.outcome}, +${event.coins} coins, +${event.followers} followers`;
+      return `posted "${event.video.title}": ${event.outcome}, ${paidText(event.coins, event.capped, whose)}, +${event.followers} followers`;
     case "statsChecked":
-      return `checked stats: ${event.followers} followers, +${event.gained} since the last check`;
+      return `checked stats: ${event.followers} followers, ${signed(event.gained)} since the last check`;
     case "itemFound":
       return `found the ${event.item}`;
     default:
@@ -77,20 +86,28 @@ export function eventForMando(event: WorldEvent, world: WorldState): string | nu
     case "rentPaid":
       return `rent came out: ${event.rent} coins, you have ${event.coinsLeft} left`;
     case "evicted":
-      return `you couldn't pay the rent and got evicted: all ${event.coinsTaken} of your coins went as back rent, the fridge is empty, and you lost ${event.followersLost} followers`;
+      return `you couldn't pay the rent and got evicted: ${evictionCosts(event.coinsTaken, event.followersLost, { his: "your", he: "you" })}`;
     case "luckEvent":
       return HAPPENED[event.name].you(Math.abs(event.coins));
     case "luckWeekRolled":
       return null;
     case "filmingFailed":
       return "the footage was no good, so there's no video";
+    case "videoResult":
+      return `your video "${event.video.title}": ${resultText(event, "your")}`;
+    case "videosAllDied":
+      return `your last ${event.count} videos all died`;
+    case "statsChecked": {
+      const videos = (event.videos ?? []).map(({ video, views, likes }) => `; "${video.title}" has ${viewsText(views)}${likes === null ? "" : `, ${plural(likes, "like")}`}`);
+      return `${mandoOwn(event) ?? ""}${videos.join("")}`;
+    }
   }
   if (event.type === "itemFound") return event.caughtKimi ? `found the ${event.item}, and worked out Kimi hid it` : `found the ${event.item}`;
   if (event.type === "kimiActionFinished") {
     const seen = world.mando.location !== "away" && !isAsleep(world);
     return seen ? (KIMI_SEEN_DONE[event.action] ?? null) : null;
   }
-  return mandoOwn(event);
+  return mandoOwn(event, "your");
 }
 
 /** The event as Kimi experiences it, or null if it isn't worth remembering. */
@@ -105,7 +122,7 @@ export function eventForKimi(event: WorldEvent): string | null {
     case "rentPaid":
       return `rent came out: Mando has ${event.coinsLeft} coins left`;
     case "evicted":
-      return `Mando couldn't pay the rent and was evicted: all ${event.coinsTaken} of his coins went as back rent, the fridge is empty, and he lost ${event.followersLost} followers`;
+      return `Mando couldn't pay the rent and was evicted: ${evictionCosts(event.coinsTaken, event.followersLost, { his: "his", he: "he" })}`;
     case "luckEvent":
       return `Mando ${HAPPENED[event.name].him(Math.abs(event.coins))}`;
     case "luckWeekRolled":
@@ -129,8 +146,12 @@ export function eventForKimi(event: WorldEvent): string | null {
       return "Mando's footage was no good, so there's no video";
     case "itemFound":
       return `Mando found the ${event.item}`;
+    case "videoResult":
+      return `Mando's video "${event.video.title}": ${resultText(event, "his")}`;
+    case "videosAllDied":
+      return `Mando's last ${event.count} videos all died`;
     case "statsChecked":
-      return `Mando checked his stats: ${event.followers} followers, +${event.gained} since the last check`;
+      return `Mando checked his stats: ${event.followers} followers, ${signed(event.gained)} since the last check`;
     default: {
       const own = mandoOwn(event);
       return own === null ? null : `Mando ${own}`;
@@ -150,7 +171,10 @@ export function eventForLog(event: WorldEvent): string {
     case "rentPaid":
       return `rent paid: ${event.rent} coins taken, ${event.coinsLeft} left`;
     case "evicted":
-      return `EVICTED: ${event.coinsTaken} coins taken as back rent, ${event.followersLost} followers lost`;
+      return `EVICTED: ${event.coinsTaken} coins taken as back rent${event.followersLost === 0 ? "" : `, ${event.followersLost} followers lost`}`;
+    case "videoResult":
+    case "videosAllDied":
+      return eventForKimi(event) ?? event.type;
     case "filmingFailed":
       return "Mando's footage was no good";
     case "luckWeekRolled":

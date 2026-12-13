@@ -11,7 +11,7 @@ import { SPEEDS, type LogEntry, type Speed } from "@kimi-mando/shared";
 import { writeWhole } from "./write-whole";
 
 /** Bumped whenever SavedGame changes shape, so an old save is refused instead of misread. A test fingerprints the shape and fails until this is bumped. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Everything needed to carry on: the run, its dice, the speed, and the viewers' last game day. */
 export interface SavedGame {

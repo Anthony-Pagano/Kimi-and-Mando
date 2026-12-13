@@ -11,6 +11,7 @@ import type { ActionRequest, EpochMs, WorldState } from "@kimi-mando/shared";
 import { readNote, startAction, VIDEO_ACTIONS } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
+import type { VideoNote } from "../content/past-videos";
 import { EMPTY_LONG_TERM, type LongTermMemory } from "../memory/long-term";
 import { EMPTY_MEMORY, rememberAction, rememberThought, type ShortTermMemory } from "../memory/short-term";
 import { mandoPromptValues } from "../perception/mando-view";
@@ -28,9 +29,11 @@ export interface MandoMind {
   readonly lastThoughtAt: EpochMs | null;
   /** Why his last choice didn't work, shown in his next prompt. */
   readonly lastRejection: string | null;
+  /** What he wrote down about how his videos did, oldest first. He sees it when he makes one. */
+  readonly videoNotes: readonly VideoNote[];
 }
 
-export const NEW_MIND: MandoMind = { memory: EMPTY_MEMORY, longTerm: EMPTY_LONG_TERM, lastThoughtAt: null, lastRejection: null };
+export const NEW_MIND: MandoMind = { memory: EMPTY_MEMORY, longTerm: EMPTY_LONG_TERM, lastThoughtAt: null, lastRejection: null, videoNotes: [] };
 
 /** The conversation as one agent's turn sees it: what was just said to them, and whether talking is still allowed. */
 export type Hearing = Pick<Situation, "heard" | "justSpoke" | "talkAllowed">;

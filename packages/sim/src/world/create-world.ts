@@ -12,6 +12,7 @@ export const NO_HELP: KimiHelp = { note: null, plan: null, contentIdea: null, ca
 /** `live`: his videos go to the real Instagram, for as long as this game lasts. */
 export function createWorld(startTime: EpochMs, live = false): WorldState {
   const start = DIALS.start;
+  const followers = live ? 0 : start.followers; // a live game asks Instagram
   return {
     time: startTime,
     coins: start.coins,
@@ -45,8 +46,11 @@ export function createWorld(startTime: EpochMs, live = false): WorldState {
       editing: null,
       // Not working until the server has reached Instagram.
       live: live ? { goingUp: [], working: false, sent: { date: sydneyDate(startTime), count: 0 } } : null,
-      followers: start.followers,
-      followersAtLastCheck: start.followers,
+      posted: [],
+      earnedThisWeek: 0,
+      deadInARow: 0,
+      followers,
+      followersAtLastCheck: followers,
     },
     record: { weeksSurvived: 0, evictions: 0 },
     // The first, partial week is a typical one; its days are rolled from the first midnight.

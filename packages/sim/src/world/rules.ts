@@ -60,6 +60,8 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
   const { maxDrafts } = DIALS.video;
   const kept = content.drafts.length + (content.live?.goingUp.length ?? 0);
   if (kept > maxDrafts) broken("drafts within the limit", `Mando has ${kept} videos to post or on their way up, more than ${maxDrafts}.`);
+  const { weeklyCoins } = DIALS.video;
+  if (content.earnedThisWeek > weeklyCoins) broken("videos within the cap", `His videos paid ${content.earnedThisWeek} coins this week, more than ${weeklyCoins}.`);
   const { editing } = content;
   if (editing !== null && !content.drafts.some(({ filmedAt }) => filmedAt === editing.filmedAt)) broken("editing one of his drafts", "Mando is editing a video he doesn't have.");
 

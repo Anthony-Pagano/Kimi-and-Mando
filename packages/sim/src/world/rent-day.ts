@@ -2,7 +2,8 @@
 // paid" and "When rent is missed"). In this order:
 //   1. the rent is taken, or he's evicted;
 //   2. fortune moves with the week's result;
-//   3. Kimi's points reset from the new fortune (so her budget follows the result).
+//   3. Kimi's points reset from the new fortune (so her budget follows the result),
+//      and his videos can pay again, up to the week's most.
 // After an eviction the forced moving-out action starts as soon as he's free
 // (startMovingOut, called by the tick).
 
@@ -27,7 +28,7 @@ export function rentDay(world: WorldState): StepResult {
   const points = weeklyPoints(fortune);
 
   return {
-    world: { ...settled.world, fortune, kimi: { ...settled.world.kimi, points } },
+    world: { ...settled.world, fortune, kimi: { ...settled.world.kimi, points }, content: { ...settled.world.content, earnedThisWeek: 0 } },
     events: [settled.event, { type: "newWeek", at: world.time, points }],
   };
 }
@@ -52,12 +53,12 @@ function payRent(world: WorldState, rent: number): { world: WorldState; event: W
 
 /**
  * The harsh eviction: every coin taken as back rent, the fridge emptied, a share
- * of followers lost, and a new apartment (mess back to the start, hidden things
+ * of followers lost (not in a live game: those are real people), and a new apartment (mess back to the start, hidden things
  * turn up in the boxes, Kimi's help left behind). Unposted videos are on his
  * phone, so they stay. Wants would be left behind too, once they exist.
  */
 function evict(world: WorldState): { world: WorldState; event: WorldEvent } {
-  const followersLost = Math.floor(world.content.followers * DIALS.eviction.followersLost);
+  const followersLost = world.content.live !== null ? 0 : Math.floor(world.content.followers * DIALS.eviction.followersLost);
   return {
     world: {
       ...world,

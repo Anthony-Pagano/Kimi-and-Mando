@@ -159,6 +159,21 @@ export interface VideoName {
   readonly title: string;
 }
 
+/** One of his videos that people can see. In a live game it's on Instagram, and its numbers are the real ones. */
+export interface PostedVideo extends Pick<Draft, "filmedAt" | "list"> {
+  /** When he posted it, which tells it from the others. */
+  readonly postedAt: EpochMs;
+  /** When it went up. In a live game that's later: it had to be made and uploaded first. */
+  readonly upAt: EpochMs;
+  /** The latest from Instagram; null while there are none, and always in a practice game. */
+  readonly views: number | null;
+  readonly likes: number | null;
+  /** How it did, once that's decided. It never changes after that. */
+  readonly result: ContentOutcome | null;
+  /** He has thought over how it did, whether or not he wrote anything down. */
+  readonly noted?: true;
+}
+
 /** Mando's content and followers. */
 export interface ContentStats {
   readonly footage: Footage | null;
@@ -170,6 +185,13 @@ export interface ContentStats {
   readonly editing: Editing | null;
   /** Null in a practice game, where the dice say how a post does. It's one or the other from the start, for good. */
   readonly live: LiveInstagram | null;
+  /** His latest videos that are up, and every one without a result yet. Oldest first. */
+  readonly posted: readonly PostedVideo[];
+  /** Coins from videos since the last rent deadline, which stop at a cap. */
+  readonly earnedThisWeek: number;
+  /** How many of his latest results in a row were dead. */
+  readonly deadInARow: number;
+  /** In a live game, the account's real count. */
   readonly followers: number;
   /** Followers when he last checked his stats, so the next check can compare. */
   readonly followersAtLastCheck: number;
@@ -242,8 +264,9 @@ export interface KimiHelp {
   readonly workStuffLaidOut: boolean;
 }
 
-/** How a posted video did. */
-export type ContentOutcome = "flop" | "decent" | "viral";
+/** How a posted video did, worst first. */
+export const CONTENT_OUTCOMES = ["dead", "eh", "decent", "big", "viral"] as const;
+export type ContentOutcome = (typeof CONTENT_OUTCOMES)[number];
 
 /** Something that happened, for logs and (later) for waking the agents up. */
 /**
@@ -335,15 +358,35 @@ export type WorldEvent =
       readonly type: "statsChecked";
       readonly at: EpochMs;
       readonly followers: number;
-      /** Followers gained since the previous check. */
+      /** Followers gained since the previous check. In a live game it can be less than 0. */
       readonly gained: number;
+      /** Only in a live game: the latest numbers of his videos that have any, oldest first. */
+      readonly videos?: readonly { readonly video: VideoName; readonly views: number; readonly likes: number | null }[];
     }
+  /** Only in a live game: how a video did, two days after it went up. */
+  | {
+      readonly type: "videoResult";
+      readonly at: EpochMs;
+      readonly video: VideoName;
+      readonly outcome: ContentOutcome;
+      readonly coins: number;
+      /** It would have paid more, but his videos have paid all they can this week. */
+      readonly capped?: true;
+      /** Null if Instagram never had any numbers for it. */
+      readonly views: number | null;
+      readonly likes: number | null;
+    }
+  /** His latest `count` videos were all dead. Said once for each time that happens. */
+  | { readonly type: "videosAllDied"; readonly at: EpochMs; readonly count: number }
+  /** Only in a practice game: it's up, and the dice have said how it did. */
   | {
       readonly type: "contentPosted";
       readonly at: EpochMs;
       readonly video: VideoName;
       readonly outcome: ContentOutcome;
       readonly coins: number;
+      /** As for `videoResult`. */
+      readonly capped?: true;
       readonly followers: number;
     };
 

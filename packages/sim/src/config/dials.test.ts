@@ -6,18 +6,15 @@ import { DIALS } from "./dials";
 
 describe("dials", () => {
   it("content payout chances add up to 1, with and without Kimi's idea", () => {
-    const { flop, decent, viral } = DIALS.contentPayouts;
-    expect(flop.chance + decent.chance + viral.chance).toBeCloseTo(1);
-    expect(
-      flop.chanceWithKimiIdea + decent.chanceWithKimiIdea + viral.chanceWithKimiIdea,
-    ).toBeCloseTo(1);
+    const all = Object.values(DIALS.contentPayouts);
+    expect(all.reduce((sum, { chance }) => sum + chance, 0)).toBeCloseTo(1);
+    expect(all.reduce((sum, { chanceWithKimiIdea }) => sum + chanceWithKimiIdea, 0)).toBeCloseTo(1);
   });
 
   it("filming earns under a fifth of a shift's pay per hour, on average", () => {
     // Content is the dream, not the income: only shifts pay the rent.
-    const average = (r: { min: number; max: number }) => (r.min + r.max) / 2;
-    const { flop, decent, viral } = DIALS.contentPayouts;
-    const perPost = [flop, decent, viral].reduce((sum, o) => sum + o.chance * average(o.coins), 0);
+    const perPost = Object.values(DIALS.contentPayouts).reduce((sum, { chance, coins }) => sum + chance * coins, 0);
+    expect(perPost).toBeCloseTo(1, 1); // about 1 coin a post (economy-and-luck.md)
     const { filmContent, workShift } = DIALS.mandoActions;
     const filmingPerHour = perPost / (filmContent.minutes / 60);
     const shiftPerHour = workShift.coins / (workShift.minutes / 60);

@@ -421,30 +421,18 @@ export const DIALS = {
   // when the fridge is empty and he has fewer coins than a grocery run costs.
 
   // ---------------------------------------------------------------------------
-  // Content payouts: one roll per posted video
-  // docs/design/economy-and-luck.md, "Content payouts" table
-  // Chances in each column add up to 1.
+  // How a posted video did: five results
+  // docs/design/economy-and-luck.md, "Content payouts"
+  // In a live game the real views decide; in practice the dice do, with these
+  // chances (each column adds up to 1). Coins and belief are the same for both.
   // ---------------------------------------------------------------------------
   contentPayouts: {
-    flop: {
-      chance: 0.75,
-      /** With Kimi's idea, the extra viral chance comes out of flops. */
-      chanceWithKimiIdea: 0.72,
-      coins: { min: 0, max: 1 },
-      followers: { min: 0, max: 10 },
-    },
-    decent: {
-      chance: 0.22,
-      chanceWithKimiIdea: 0.22,
-      coins: { min: 2, max: 6 },
-      followers: { min: 10, max: 50 },
-    },
-    viral: {
-      chance: 0.03,
-      chanceWithKimiIdea: 0.06,
-      coins: { min: 20, max: 35 },
-      followers: { min: 200, max: 500 },
-    },
+    dead: { viewsFrom: 0, coins: 0, chance: 0.75, chanceWithKimiIdea: 0.72, followers: { min: 0, max: 10 } },
+    eh: { viewsFrom: 1_000, coins: 1, chance: 0.17, chanceWithKimiIdea: 0.17, followers: { min: 10, max: 50 } },
+    decent: { viewsFrom: 10_000, coins: 5, chance: 0.05, chanceWithKimiIdea: 0.05, followers: { min: 50, max: 200 } },
+    /** With Kimi's idea, the extra chance of a big one comes out of the dead ones. */
+    big: { viewsFrom: 100_000, coins: 15, chance: 0.025, chanceWithKimiIdea: 0.055, followers: { min: 200, max: 500 } },
+    viral: { viewsFrom: 1_000_000, coins: 40, chance: 0.005, chanceWithKimiIdea: 0.005, followers: { min: 500, max: 2_000 } },
   },
 
   // ---------------------------------------------------------------------------
@@ -540,8 +528,8 @@ export const DIALS = {
       smallLuckEvent: 3,
       spikeLuckEvent: 15,
       droughtCost: -5,
-      decentPost: 2,
-      viralPost: 20,
+      /** By how a video did. */
+      video: { dead: 0, eh: 2, decent: 5, big: 10, viral: 20 },
       rentPaid: 5,
       eviction: -30,
     },
@@ -588,7 +576,7 @@ export const DIALS = {
   memory: {
     shortTermActions: 10,
     shortTermThoughts: 50,
-    /** Key moments shown in a prompt: rent day, viral posts, fights, being caught, lies (all are kept). */
+    /** Key moments shown in a prompt: rent day, big and viral videos, fights, being caught, lies (all are kept). */
     longTermShown: 15,
     /** Routine big moments (big actions finishing) shown in a prompt, so they can't push out the key ones. */
     routineShown: 5,
@@ -623,6 +611,20 @@ export const DIALS = {
     maxDrafts: 5,
     /** In a live game, the most he can post in one Sydney day. */
     maxPostsPerDay: 2,
+    /** In a live game, a video's result comes this long after it went up: Instagram's numbers can be two days late. */
+    resultHours: 48,
+    /** If Instagram still has no numbers for it after this long, it's dead. */
+    noNumbersDays: 7,
+    /** The most all his videos can pay from one rent deadline to the next, so they can never pay the rent. */
+    weeklyCoins: 60,
+    /** This many dead ones in a row is something they both remember. */
+    deadInARow: 5,
+    /** How many videos that are up the world keeps (and every one without a result yet). He's shown these when he writes. */
+    postedKept: 10,
+    /** How many of them Kimi is shown. */
+    postedForKimi: 3,
+    /** The longest note he can write himself about how one did, in characters. */
+    noteMaxChars: 200,
     /** How many lessons (prompts/content/) he may read before writing a video. */
     maxLessons: 3,
     /** How many times he's asked again when a reply can't be used. */

@@ -123,6 +123,7 @@ async function main() {
     instagram: {
       working: (worldTime) => uploader !== null && uploader.working(worldTime) && (worker?.hasRoom(goingUp()) ?? true),
       outcome: (video) => uploader?.outcome(video) ?? null,
+      wentUpAt: (video) => uploader?.wentUpAt(video) ?? null,
       followers: () => uploader?.followers() ?? null,
       numbers: (video) => uploader?.numbers(video) ?? null,
     },

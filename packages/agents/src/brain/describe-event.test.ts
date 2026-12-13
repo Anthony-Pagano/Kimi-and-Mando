@@ -61,8 +61,8 @@ describe("how his videos do", () => {
   const result = (more: object): WorldEvent => ({ type: "videoResult", at: START, video, outcome: "viral", coins: 40, views: 1_204_551, likes: 9, ...more }) as WorldEvent;
 
   it("a result says the views, and why it paid less if it did", () => {
-    expect(eventForMando(result({}), home())).toBe('your video "Fridge": 1,204,551 views after 2 days, viral, +40 coins');
-    expect(eventForKimi(result({}))).toBe('Mando\'s video "Fridge": 1,204,551 views after 2 days, viral, +40 coins');
+    expect(eventForMando(result({}), home())).toBe('your video "Fridge": 1,204,551 views, viral, +40 coins');
+    expect(eventForKimi(result({}))).toBe('Mando\'s video "Fridge": 1,204,551 views, viral, +40 coins');
     expect(eventForMando(result({ coins: 5, capped: true }), home())).toContain("viral, +5 coins (that's all your videos can pay this week)");
     expect(eventForKimi(result({ coins: 5, capped: true }))).toContain("+5 coins (that's all his videos can pay this week)");
     expect(eventForMando(result({ outcome: "dead", coins: 0, views: null, likes: null }), home())).toBe('your video "Fridge": no views that anyone counted, dead, +0 coins');

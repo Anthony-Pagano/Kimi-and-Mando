@@ -51,11 +51,15 @@ function settle(world: WorldState, postedAt: EpochMs): { video: Draft; world: Wo
   return { video, world: { ...world, content: { ...world.content, live: { ...live, goingUp: live.goingUp.filter((v) => v !== video) } } } };
 }
 
-/** It's on Instagram. How it does is decided later (results.ts). */
-export function videoIsUp(before: WorldState, postedAt: EpochMs): StepResult {
+/**
+ * It's on Instagram. How it does is decided later (results.ts), and its 48
+ * hours count from `wentUpAt`, by the real clock: after a stop the world is
+ * behind, and by its own clock the video would seem to have been up for longer.
+ */
+export function videoIsUp(before: WorldState, postedAt: EpochMs, wentUpAt: EpochMs): StepResult {
   const { video, world } = settle(before, postedAt);
   const { filmedAt, list } = video;
-  const posted = withOneMore(world.content, { filmedAt, list, postedAt, upAt: world.time, views: null, likes: null, result: null });
+  const posted = withOneMore(world.content, { filmedAt, list, postedAt, upAt: Math.max(world.time, wentUpAt), views: null, likes: null, result: null });
   return { world: { ...world, content: { ...world.content, posted } }, events: [{ type: "videoUp", at: world.time, video: nameOf(video) }] };
 }
 

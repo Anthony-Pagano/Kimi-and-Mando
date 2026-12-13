@@ -58,6 +58,8 @@ export interface Instagram {
   working(worldTime: EpochMs): boolean;
   /** What became of a video he sent: null while it's on its way. The answer stays the same once there is one. */
   outcome(video: Draft): "up" | "failed" | null;
+  /** When a video went up, by the real clock; null if it isn't up. */
+  wentUpAt(video: Draft): EpochMs | null;
   /** How many follow the account, or null if that isn't known yet. */
   followers(): number | null;
   /** The latest numbers of a video that's up, or null if they couldn't be read. */
@@ -76,7 +78,7 @@ function newsFromInstagram(world: StepResult["world"], instagram: Instagram | un
   for (const video of live.goingUp) {
     const outcome = instagram?.outcome(video) ?? null;
     if (outcome === null || video.postedAt === undefined) continue;
-    const step = (outcome === "up" ? videoIsUp : sentVideoFailed)(now, video.postedAt);
+    const step = outcome === "up" ? videoIsUp(now, video.postedAt, instagram?.wentUpAt(video) ?? now.time) : sentVideoFailed(now, video.postedAt);
     now = step.world;
     events.push(...step.events);
   }
@@ -109,11 +111,11 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
   const result = toNote(now);
   // How a video did is something to think over when he has a moment.
   if (result !== null && now.mando.activity === null) {
-    const { postedAt, upAt } = result;
+    const { postedAt, settledAt = now.time } = result;
     const answer = await writeNote(client, prompts.note, result, remembered());
     if (answer.ok && answer.response !== "") note = { postedAt, text: answer.response };
     if (!answer.ok) troubles.push({ reason: `Couldn't write his note: ${answer.reason}`, unreachable: answer.unreachable });
-    if (answer.ok || !answer.unreachable || waitedTooLong(upAt + DIALS.video.resultHours * 3_600_000)) now = noted(now, postedAt);
+    if (answer.ok || !answer.unreachable || waitedTooLong(settledAt)) now = noted(now, postedAt);
   }
 
   const { footage } = world.content;

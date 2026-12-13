@@ -93,8 +93,8 @@ describe("a posted video", () => {
 
   it("in a live game, the result takes the place of its going up, for both of them", () => {
     const up: WorldEvent = { type: "videoUp", at: AT + 1, video: { filmedAt: AT, title: "Fridge" } };
-    expect(texts(his([filmed(AT, "Fridge"), up, result("dead")]))).toEqual(['filmed and posted "Fridge": 312 views after 2 days, dead, +0 coins']);
-    expect(texts(hers([filmed(AT, "Fridge"), up, result("dead")]))).toEqual(['Mando filmed and posted "Fridge": 312 views after 2 days, dead, +0 coins']);
+    expect(texts(his([filmed(AT, "Fridge"), up, result("dead")]))).toEqual(['filmed and posted "Fridge": 312 views, dead, +0 coins']);
+    expect(texts(hers([filmed(AT, "Fridge"), up, result("dead")]))).toEqual(['Mando filmed and posted "Fridge": 312 views, dead, +0 coins']);
   });
 
   it("five dead in a row is a key moment, on top of the videos themselves", () => {

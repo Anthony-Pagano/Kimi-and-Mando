@@ -46,6 +46,22 @@ describe("talking to Instagram", () => {
     expect(await api().numbers("p1")).toEqual({ views: 7, likes: null });
   });
 
+  it("only takes a post for gone if it isn't on the account either", async () => {
+    const gone = { status: 400, body: errorBody(100, "Object with ID 'm1' does not exist, cannot be loaded due to missing permissions", 33) };
+    fake.wrong = ({ path }) => (path.endsWith("/insights") ? gone : null);
+    expect(await api().numbers("m1")).toEqual({ views: null, likes: null });
+    fake.published.push({ id: "m1", caption: "", timestamp: "2026-12-16T01:00:00+0000" });
+    expect((await problem(api().numbers("m1"))).message).toContain("does not exist"); // it's there, so this is some other trouble
+    fake.published.length = 0;
+    fake.wrong = ({ path }) => (path.endsWith("/insights") ? gone : "dropBefore");
+    expect((await problem(api().numbers("m1"))).message).toContain("no answer"); // nobody could say
+  });
+
+  it("doesn't take a question that Instagram no longer understands for a video without views", async () => {
+    fake.wrong = () => ({ status: 400, body: errorBody(100, "(#100) metric[0] must be one of the following values: plays") });
+    expect((await problem(api().numbers("m1"))).message).toContain("must be one of");
+  });
+
   it("tells a blocked login or account from anything that may pass", async () => {
     const codes: [number, number | undefined, boolean][] = [
       [190, undefined, true], [102, undefined, true], [10, undefined, true], [200, undefined, true], [25, 2207050, true], [368, undefined, true], [4, 2207051, true], [9, 2207042, true],

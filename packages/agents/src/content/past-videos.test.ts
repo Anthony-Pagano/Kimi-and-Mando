@@ -1,5 +1,5 @@
 import { shotListSchema, type PostedVideo } from "@kimi-mando/shared";
-import { createWorld } from "@kimi-mando/sim";
+import { createWorld, DIALS } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { pastVideos } from "./past-videos";
 
@@ -13,6 +13,16 @@ const of = (posted: PostedVideo[], notes = [{ postedAt: 1, text: "Fridges work."
 
 describe("his past videos, as he sees them when he writes", () => {
   it("are nothing before the first one is up", () => expect(of([])).toBe(""));
+
+  it("never say that a result doesn't fit its views: those can go on growing after it's settled", () => {
+    expect(of([video(1, { views: 40_000, likes: 900, result: "dead" })])).toContain("dead when it was settled, though by now it has 40,000 views, 900 likes.");
+  });
+
+  it("are only the last few, however many are up", () => {
+    const text = of(Array.from({ length: 100 }, (_, i) => video(i + 1)));
+    expect(text.match(/^- /gm)).toHaveLength(DIALS.video.postedKept);
+    expect(text).toContain('"Video 100"');
+  });
 
   it("have how each began, how it did, and what he wrote down about it", () => {
     const text = of([video(1, { views: 12_000, likes: 80, result: "decent" }), video(2, { views: 40, likes: 1 }), video(3, { result: "dead" })]);

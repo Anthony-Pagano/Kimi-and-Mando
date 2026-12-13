@@ -163,13 +163,15 @@ export interface VideoName {
 export interface PostedVideo extends Pick<Draft, "filmedAt" | "list"> {
   /** When he posted it, which tells it from the others. */
   readonly postedAt: EpochMs;
-  /** When it went up. In a live game that's later: it had to be made and uploaded first. */
+  /** When it went up, by the world's clock or the real one, whichever is later. In a live game it had to be made and uploaded first. */
   readonly upAt: EpochMs;
   /** The latest from Instagram; null while there are none, and always in a practice game. */
   readonly views: number | null;
   readonly likes: number | null;
   /** How it did, once that's decided. It never changes after that. */
   readonly result: ContentOutcome | null;
+  /** When that was, in a live game. */
+  readonly settledAt?: EpochMs;
   /** He has thought over how it did, whether or not he wrote anything down. */
   readonly noted?: true;
 }

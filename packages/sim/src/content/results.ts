@@ -81,7 +81,7 @@ export function takeNumbers(before: WorldState, postedAt: EpochMs, numbers: Numb
   const result = outcomeFor(views ?? 0);
   const { world, coins, capped, events } = payFor(before, result);
   return {
-    world: put(world, { ...video, result }),
+    world: put(world, { ...video, result, settledAt: before.time }),
     events: [{ type: "videoResult", at: before.time, video: { filmedAt, title: list.title }, outcome: result, coins, ...capped, views, likes }, ...events],
   };
 }

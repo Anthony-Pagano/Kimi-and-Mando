@@ -36,11 +36,12 @@ export interface InstagramApi {
 }
 
 export class InstagramError extends Error {
-  /** `blocked`: Instagram won't let this account post, whatever the video. Otherwise trying again may work. `code`: Instagram's own number for it, if it gave one. */
+  /** `blocked`: Instagram won't let this account post, whatever the video. Otherwise trying again may work. `code` and `subcode`: Instagram's own numbers for it, if it gave them. */
   constructor(
     message: string,
     readonly blocked: boolean,
     readonly code: number | null = null,
+    readonly subcode: number | null = null,
   ) {
     super(message);
   }
@@ -52,12 +53,10 @@ const BLOCKED_CODES: readonly number[] = [3, 10, 25, 102, 190, 368];
 const BLOCKED_SUBCODES: readonly number[] = [2207042, 2207050, 2207051];
 const isBlocked = (code: number, subcode = 0): boolean => BLOCKED_CODES.includes(code) || (code >= 200 && code < 300) || BLOCKED_SUBCODES.includes(subcode);
 
-/**
- * Whether Instagram says it has no numbers for a post: too few people have seen
- * it, or it isn't there (any more). The first has the same error number as a
- * missing permission, so there only the words tell which it is.
- */
-const meansNoNumbers = ({ code, message }: InstagramError): boolean => code === 100 || (code === 10 && /not enough viewers/i.test(message));
+/** Too few people have seen a post for it to have numbers. A missing permission has the same error number, so only the words tell which it is. */
+const tooFewViewers = ({ code, message }: InstagramError): boolean => code === 10 && /not enough viewers/i.test(message);
+/** It can't find the post. 100 alone isn't enough: that's for any question it can't make sense of. */
+const cantFind = ({ code, subcode }: InstagramError): boolean => code === 100 && subcode === 33;
 
 const errorSchema = z.object({ error: z.object({ message: z.string(), code: z.number(), error_subcode: z.number().optional() }) });
 const idSchema = z.object({ id: z.string() });
@@ -85,9 +84,9 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
   let userId: string | null = null;
 
   /** Every failure goes through here, so the login is never in a message. */
-  const failure = (detail: string, blocked = false, code: number | null = null): InstagramError => {
+  const failure = (detail: string, blocked = false, code: number | null = null, subcode: number | null = null): InstagramError => {
     const hidden = [token(), encodeURIComponent(token()), new URLSearchParams({ t: token() }).toString().slice(2)];
-    return new InstagramError(hidden.reduce((text, secret) => text.split(secret).join("[login]"), `Instagram: ${detail}`), blocked, code);
+    return new InstagramError(hidden.reduce((text, secret) => text.split(secret).join("[login]"), `Instagram: ${detail}`), blocked, code, subcode);
   };
 
   async function call<T>(schema: z.ZodType<T>, method: "GET" | "POST", path: string, values: Readonly<Record<string, unknown>> = {}, signedIn = true): Promise<T> {
@@ -117,7 +116,7 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
     const problem = errorSchema.safeParse(body);
     if (problem.success) {
       const { message, code, error_subcode: subcode } = problem.data.error;
-      throw failure(`${message} (code ${code}${subcode === undefined ? "" : `, ${subcode}`})`, isBlocked(code, subcode), code);
+      throw failure(`${message} (code ${code}${subcode === undefined ? "" : `, ${subcode}`})`, isBlocked(code, subcode), code, subcode);
     }
     const answer = schema.safeParse(body);
     if (!answer.success || status >= 400) throw failure(`${status}, with an answer that can't be used`);
@@ -131,6 +130,12 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
   };
   const account = async (): Promise<string> => `/${version}/${userId ?? (await me()).userId}`;
 
+  const latest = async (): Promise<Post[]> => {
+    const { data } = await call(latestSchema, "GET", `${await account()}/media`, { fields: "id,timestamp" });
+    // Instagram writes "+0000" where dates in code want "+00:00".
+    return data.map(({ id, timestamp }) => ({ id, at: Date.parse(timestamp.replace(/([+-]\d\d)(\d\d)$/, "$1:$2")) }));
+  };
+
   return {
     me,
     async createReel({ videoUrl, caption }) {
@@ -140,11 +145,7 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
     },
     status: async (container) => (await call(statusSchema, "GET", `/${version}/${container}`, { fields: "status_code" })).status_code,
     publish: async (container) => (await call(idSchema, "POST", `${await account()}/media_publish`, { creation_id: container })).id,
-    async latest() {
-      const { data } = await call(latestSchema, "GET", `${await account()}/media`, { fields: "id,timestamp" });
-      // Instagram writes "+0000" where dates in code want "+00:00".
-      return data.map(({ id, timestamp }) => ({ id, at: Date.parse(timestamp.replace(/([+-]\d\d)(\d\d)$/, "$1:$2")) }));
-    },
+    latest,
     async numbers(post) {
       try {
         const { data } = await call(insightsSchema, "GET", `/${version}/${post}/insights`, { metric: "views,likes" });
@@ -154,7 +155,10 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
         };
         return { views: read("views"), likes: read("likes") };
       } catch (error) {
-        if (error instanceof InstagramError && meansNoNumbers(error)) return { views: null, likes: null };
+        if (!(error instanceof InstagramError)) throw error;
+        // "Can't find it" may also be a missing permission, so the account's own list has to agree.
+        const none = tooFewViewers(error) || (cantFind(error) && !(await latest()).some(({ id }) => id === post));
+        if (none) return { views: null, likes: null };
         throw error;
       }
     },

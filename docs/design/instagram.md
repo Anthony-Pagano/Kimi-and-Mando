@@ -174,8 +174,9 @@ In live mode, real numbers replace the dice. In practice mode the dice stay, wit
   | Big | 2.5% | 5.5% | +200 to 500 |
   | Viral | 0.5% | 0.5% | +500 to 2,000 |
 
-- **No numbers:** if Instagram answers but has none for a video after 7 days, it counts as dead. The same goes for one that's no longer on the account. No answer, an error or a missing permission isn't that: it's asked again every hour for as long as it takes, the server says so once, and he can go on posting.
-- **The 48 hours** have to have passed for his world and for the real clock, so catching up after a stop never decides a video early.
+- **No numbers:** if Instagram answers but has none for a video after 7 days, it counts as dead. The same goes for one that's no longer on the account, if the account's own list agrees. No answer, an error or a missing permission isn't that: it's asked again every hour for as long as it takes, the server says so once, and he can go on posting.
+- **The 48 hours** have to have passed for his world and for the real clock, so catching up after a stop never decides a video early. They count from when it really went up, even if his world was standing still then.
+- **After that its views go on growing**, and he sees them, but the result stays. If the two no longer fit, he's told so: "dead when it was settled, though by now it has 40,000 views".
 - **What follows from that:** a video posted on Saturday or Sunday can't help with that week's rent.
 - **The result is a new event.** It makes each of them think if they're free, as rent day does; if he's busy or asleep, he hears it when he's next free. (Posting itself wakes neither of them today.) A big or viral one is a big memory.
 - **Kimi's content ideas** no longer raise the viral chance. They help only if they're good.

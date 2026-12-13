@@ -34,7 +34,7 @@ async function play(root: string, done: (events: readonly WorldEvent[]) => boole
     make: async ({ out }) => writeFileSync(out, "video"),
     say: (line) => says.push(line),
   });
-  const game = openGame(saved, scriptedAgents(), [], { instagram: { working: () => uploader?.working(Date.now()) ?? false, outcome: (video) => uploader?.outcome(video) ?? null, followers: () => uploader?.followers() ?? null, numbers: (video) => uploader?.numbers(video) ?? null } });
+  const game = openGame(saved, scriptedAgents(), [], { instagram: { working: () => uploader?.working(Date.now()) ?? false, outcome: (video) => uploader?.outcome(video) ?? null, wentUpAt: (video) => uploader?.wentUpAt(video) ?? null, followers: () => uploader?.followers() ?? null, numbers: (video) => uploader?.numbers(video) ?? null } });
   const events: WorldEvent[] = [];
   try {
     // The scripted Mando can't choose between videos, so his first one has to go up straight away.

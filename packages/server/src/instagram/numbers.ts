@@ -41,7 +41,7 @@ export function openNumbers({ api, postOf, everyMs, now, say }: NumbersOptions):
   const stopping = new AbortController();
   let woken = new AbortController();
   let watched: readonly UpVideo[] = [];
-  let known = new Map<number, Numbers>();
+  const known = new Map<number, Numbers>();
   /** The trouble already said, until all of them can be read again. */
   const said = new Set<string>();
 
@@ -51,7 +51,8 @@ export function openNumbers({ api, postOf, everyMs, now, say }: NumbersOptions):
       if (stopping.signal.aborted) return;
       try {
         const post = await postOf(video);
-        known.set(video.postedAt, { ...(post === null ? NONE : await api.numbers(post)), at: now() });
+        const found = post === null ? NONE : await api.numbers(post);
+        known.set(video.postedAt, { ...found, at: now() });
       } catch (error) {
         trouble = true;
         const line = `Couldn't read how his videos are doing: ${inWords(error)}`;
@@ -75,7 +76,7 @@ export function openNumbers({ api, postOf, everyMs, now, say }: NumbersOptions):
     watch(videos) {
       const hasNew = videos.some(({ postedAt }) => !watched.some((video) => video.postedAt === postedAt));
       watched = videos;
-      known = new Map([...known].filter(([postedAt]) => videos.some((video) => video.postedAt === postedAt)));
+      for (const postedAt of known.keys()) if (!videos.some((video) => video.postedAt === postedAt)) known.delete(postedAt);
       if (hasNew) woken.abort();
     },
     numbers: ({ postedAt }) => known.get(postedAt) ?? null,

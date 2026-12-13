@@ -158,6 +158,7 @@ if (liveUrl === null) {
   const live = createLiveSource({
     url: liveUrl,
     retrySeconds: VISUALS.live.retrySeconds,
+    fullRetrySeconds: VISUALS.live.fullRetrySeconds,
     displayClock: VISUALS.displayClock,
   });
   container.appendChild(createLiveStatus(live, { controls: address.has("controls") }).element);

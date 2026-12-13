@@ -21,11 +21,23 @@ export interface ViewerServer {
   close(): Promise<void>;
 }
 
+/** How many can watch, and how bad a connection may get (SERVER_SETTINGS says why). */
+export interface ViewerLimits {
+  readonly maxViewers: number;
+  readonly maxBehindBytes: number;
+  readonly pingMs: number;
+}
+
+/** The standard's number for "try again later", sent when it's full. The viewer knows it by this number (live-source.ts). */
+const TRY_AGAIN_LATER = 1013;
+
 export interface ViewerServerOptions {
   readonly port: number;
   readonly hello: () => ServerMessage;
   /** The built page to give out. Left out, there's only the live world. */
   readonly page?: Page;
+  /** Other limits than SERVER_SETTINGS, for tests. */
+  readonly limits?: Partial<ViewerLimits>;
   /** Called when a viewer asks for another speed. Left out, viewers can't change it: a stranger in fast-forward would spend the AI money. */
   readonly onSetSpeed?: (speed: Speed) => void;
 }
@@ -43,6 +55,7 @@ function speedAskedFor(data: unknown): Speed | null {
 }
 
 export async function startViewerServer(options: ViewerServerOptions): Promise<ViewerServer> {
+  const { maxViewers, maxBehindBytes, pingMs }: ViewerLimits = { ...SERVER_SETTINGS, ...options.limits };
   const page: Page = options.page ?? new Map();
   const web = createServer((request, response) => givePage(page, request, response));
   // Messages over maxPayload (unpacked) close that one connection; the rest carry on.
@@ -59,15 +72,43 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
     web.listen(options.port, SERVER_SETTINGS.host);
   });
 
+  /** Everyone watching, and whether they've answered since the last check. */
+  const watching = new Map<WebSocket, { answered: boolean }>();
+  /** The hello as text, worked out once for everyone who comes before the next update: it's big, and many may come at once. */
+  let hello: string | null = null;
+
   server.on("connection", (socket) => {
     socket.on("error", () => socket.terminate());
+    if (watching.size >= maxViewers) {
+      socket.close(TRY_AGAIN_LATER);
+      return;
+    }
+    const viewer = { answered: true };
+    watching.set(socket, viewer);
+    socket.on("close", () => watching.delete(socket));
+    socket.on("pong", () => {
+      viewer.answered = true;
+    });
     socket.on("message", (data) => {
       if (!options.onSetSpeed) return;
       const speed = speedAskedFor(data);
       if (speed !== null) options.onSetSpeed(speed);
     });
-    socket.send(JSON.stringify(options.hello()));
+    hello ??= JSON.stringify(options.hello());
+    socket.send(hello);
   });
+
+  // Every browser answers a ping by itself. Whoever didn't since the last one is gone (a closed laptop, say) without a goodbye.
+  const checks = setInterval(() => {
+    for (const [socket, viewer] of watching) {
+      if (!viewer.answered) {
+        socket.terminate();
+        continue;
+      }
+      viewer.answered = false;
+      socket.ping();
+    }
+  }, pingMs);
 
   const address = server.address();
   const port = typeof address === "object" && address !== null ? address.port : options.port;
@@ -77,11 +118,16 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
     port,
     host,
     broadcast(message) {
+      hello = null;
       const text = JSON.stringify(message);
-      for (const socket of server.clients) if (socket.readyState === WebSocket.OPEN) socket.send(text);
+      for (const socket of watching.keys()) {
+        if (socket.bufferedAmount > maxBehindBytes) socket.terminate();
+        else if (socket.readyState === WebSocket.OPEN) socket.send(text);
+      }
     },
     close: () =>
       new Promise<void>((resolve) => {
+        clearInterval(checks);
         for (const socket of server.clients) socket.terminate();
         server.close();
         web.close(() => resolve());

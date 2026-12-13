@@ -14002,6 +14002,8 @@ export const VISUALS = {
     url: "ws://127.0.0.1:8787/",
     /** Seconds between tries when the connection drops. */
     retrySeconds: 3,
+    /** Seconds between tries when too many people are watching. */
+    fullRetrySeconds: 30,
     /** Seconds of trying before the page says the apartment is offline. A short break in the connection is over by then. */
     offlineSeconds: 10,
   },

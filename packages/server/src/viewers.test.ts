@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { fakeClient, loadPromptSet } from "@kimi-mando/agents";
 import type { ServerMessage, Speed } from "@kimi-mando/shared";
 import { createWorld } from "@kimi-mando/sim";
@@ -109,6 +110,78 @@ describe("the viewer server", () => {
     await waitFor(() => speeds.length >= 2);
     expect(speeds).toEqual(["paused", "realTime"]);
     a.socket.close();
+  });
+});
+
+describe("crowds and bad connections", () => {
+  const hello = () => ({ type: "hello" }) as unknown as ServerMessage;
+  const closing = (socket: WebSocket) => new Promise<number>((resolve) => socket.once("close", resolve));
+
+  it("tells one viewer too many that it's full, and lets them in once someone has left", async () => {
+    server = await startViewerServer({ port: 0, hello, limits: { maxViewers: 2 } });
+    const a = await viewer(server.port);
+    const b = await viewer(server.port);
+    await a.until(1);
+    await b.until(1);
+    const c = await viewer(server.port);
+    expect(await closing(c.socket)).toBe(1013); // "try again later"
+    expect(c.got).toEqual([]);
+    server.broadcast({ type: "update" } as unknown as ServerMessage);
+    await a.until(2); // the others go on watching
+    const left = closing(b.socket);
+    b.socket.close();
+    await left;
+    await settle();
+    const d = await viewer(server.port);
+    await d.until(1);
+    a.socket.close();
+    d.socket.close();
+  });
+
+  it("cuts off a viewer that has fallen far behind, so what's waiting for them can't fill the memory", async () => {
+    server = await startViewerServer({ port: 0, hello, limits: { maxBehindBytes: 200_000 } });
+    const good = await viewer(server.port);
+    const stuck = await viewer(server.port);
+    await good.until(1);
+    await stuck.until(1);
+    stuck.socket.pause(); // takes nothing more from the network
+    const gone = closing(stuck.socket);
+    for (let i = 0; i < 100; i++) {
+      // Random, so it can't be zipped small.
+      server.broadcast({ type: "update", noise: randomBytes(100_000).toString("base64") } as unknown as ServerMessage);
+      await good.until(i + 2);
+    }
+    stuck.socket.resume();
+    expect(await gone).toBe(1006); // cut off, not a polite goodbye
+    expect(stuck.got.length).toBeLessThan(101);
+    expect(good.got).toHaveLength(101);
+    good.socket.close();
+  });
+
+  it("checks that everyone is still there, and lets go of those who don't answer", async () => {
+    server = await startViewerServer({ port: 0, hello, limits: { pingMs: 40 } });
+    const here = await viewer(server.port);
+    const dead = new WebSocket(`ws://127.0.0.1:${server.port}/`, { autoPong: false });
+    expect(await closing(dead)).toBe(1006);
+    await here.until(1);
+    server.broadcast({ type: "update" } as unknown as ServerMessage);
+    await here.until(2);
+    here.socket.close();
+  });
+
+  it("works out the hello once for everyone who comes between two updates", async () => {
+    let made = 0;
+    server = await startViewerServer({ port: 0, hello: () => ({ type: "hello", made: ++made }) as unknown as ServerMessage });
+    const a = await viewer(server.port);
+    const b = await viewer(server.port);
+    await a.until(1);
+    await b.until(1);
+    expect(b.got[0]).toEqual(a.got[0]);
+    server.broadcast({ type: "update" } as unknown as ServerMessage);
+    const c = await viewer(server.port);
+    await c.until(1);
+    expect(c.got[0]).toMatchObject({ made: 2 }); // the world has moved on, so a new one
+    for (const each of [a, b, c]) each.socket.close();
   });
 });
 

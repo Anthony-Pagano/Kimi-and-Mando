@@ -11,16 +11,17 @@ import type { UpdateListener, WorldSource, WorldUpdate } from "./feed";
 import { MINUTE_MS } from "./mock-script";
 
 /**
- * Where the connection is: trying to connect, live, or given up because the
- * server speaks another protocol, or the address can't be used at all.
+ * Where the connection is: trying to connect, live, waiting for a place
+ * because too many are watching, or given up because the server speaks
+ * another protocol, or the address can't be used at all.
  */
-export type Connection = "connecting" | "live" | "incompatible" | "badAddress";
+export type Connection = "connecting" | "live" | "full" | "incompatible" | "badAddress";
 
 /** The parts of a browser WebSocket this uses, so tests can pass a stand-in. */
 export interface SocketLike {
   onopen: (() => void) | null;
   onmessage: ((message: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((event?: { readonly code: number }) => void) | null;
   readonly readyState: number;
   send(data: string): void;
   close(): void;
@@ -28,6 +29,9 @@ export interface SocketLike {
 
 /** A WebSocket's readyState when it's open (the standard's number, WebSocket.OPEN). */
 const OPEN = 1;
+
+/** The number the server closes with when it's full (the standard's "try again later"). */
+const TRY_AGAIN_LATER = 1013;
 
 export interface LiveSource extends WorldSource {
   /** Asks the server to change speed. Sent only while connected; every viewer then gets an update with the new clock. */
@@ -42,6 +46,8 @@ export interface LiveSourceOptions {
   readonly url: string;
   /** Seconds between tries when the connection drops. */
   readonly retrySeconds: number;
+  /** Seconds between tries when the server is full. */
+  readonly fullRetrySeconds: number;
   /** Opens a socket. Default: the browser's WebSocket. */
   readonly open?: (url: string) => SocketLike;
   /** How far ahead of the last update the shown time may run, and how fast-forward's pace is measured. */
@@ -222,13 +228,14 @@ export function createLiveSource(options: LiveSourceOptions): LiveSource {
       if (reading.kind === "unreadable") console.warn("Skipped a message from the world server that the viewer can't read:", data);
       receive(reading);
     };
-    current.onclose = () => {
+    current.onclose = (event) => {
       // An old connection closing late (after a stop and start) mustn't touch the new one.
       if (socket !== current) return;
       socket = null;
       if (!running) return;
-      setConnection("connecting");
-      retry = setTimeout(connect, options.retrySeconds * 1000);
+      const full = event?.code === TRY_AGAIN_LATER;
+      setConnection(full ? "full" : "connecting");
+      retry = setTimeout(connect, (full ? options.fullRetrySeconds : options.retrySeconds) * 1000);
     };
   }
 

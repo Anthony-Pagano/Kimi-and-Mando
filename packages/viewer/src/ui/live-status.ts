@@ -14,6 +14,7 @@ export const OFFLINE_NOTE = "The apartment is offline. Trying again…";
 export const CONNECTION_NOTES: Readonly<Record<Connection, string | null>> = {
   connecting: "Connecting to the apartment…",
   live: null,
+  full: "The apartment is full right now. You'll be let in when there's a place.",
   incompatible: "This page is out of date: reload it to watch.",
   badAddress: "The apartment's address in this page's link is wrong.",
 };

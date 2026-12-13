@@ -4,6 +4,12 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | The site is watch-only at first, after a private week in real time. Comments and Instagram come later | No moderation needed, and nobody can talk the agents into anything |
+| 2026-12-13 | Viewers can change the speed only if the server was started with `--controls` (off by default) | Hiding the buttons wasn't enough: anyone could send the message, fast-forward the world and spend the AI money. No password: the author can restart with `--speed` |
+| 2026-12-13 | Provisional: the AI may cost at most $0.25 a day (`SERVER_SETTINGS.dollarsPerDay`). Then the world waits until midnight in Sydney and catches up. The count survives a restart, and a reply without a price counts as $0.005 | Five times a usual day, so only something wrong reaches it. Waiting keeps their week whole; going on without the AI would leave Mando idle until he's evicted |
+| 2026-12-13 | One program gives out the page and the live world on one port, on its own machine only; a ready-made front door (Caddy) does https (`hosting.md`) | One thing to run and one address, and no security code of ours |
+| 2026-12-13 | The built page always shows the world at its own address; `?demo` is the made-up day, and `?live=` works only while developing | Otherwise a link could make the site show another server's words as if they were theirs |
+| 2026-12-13 | Provisional: at most 200 viewers at once, checked every 30 s, cut off when 4 MB behind (`SERVER_SETTINGS`) | A small server has to hold them all, and one bad connection mustn't fill its memory |
 | 2026-12-13 | Kimi can have fun of her own while Mando is out: play his game, dance around, or nap on his bed. She chooses it herself. (Which three, and 30 minutes each, are provisional) | The author's idea. Until now her only free choice was waiting, and her little moments home alone were only for show: not chosen, not in the history, not remembered |
 | 2026-12-13 | Her fun costs no points and changes nothing in the world (provisional) | Points are for helping him. She often runs out by Thursday, and then she still has something to do |
 | 2026-12-13 | Her fun is over the moment he walks in, and he remembers walking in on it; otherwise he never knows (provisional) | They'd be in the same bed, or both want the controller. And it gives him something on her for once, which is good for how they get on |

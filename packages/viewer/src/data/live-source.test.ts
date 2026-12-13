@@ -15,7 +15,7 @@ const update = (log: unknown[], speed: Clock["speed"] = "fastForward"): string =
 class FakeSocket implements SocketLike {
   onopen: (() => void) | null = null;
   onmessage: ((message: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event?: { code: number }) => void) | null = null;
   readyState = 0;
   sent: string[] = [];
   closed = false;
@@ -36,9 +36,9 @@ class FakeSocket implements SocketLike {
   says(data: string): void {
     this.onmessage?.({ data });
   }
-  drops(): void {
+  drops(code?: number): void {
     this.readyState = 3;
-    this.onclose?.();
+    this.onclose?.(code === undefined ? undefined : { code });
   }
 }
 
@@ -53,6 +53,7 @@ function setUp() {
   const source = createLiveSource({
     url: "ws://127.0.0.1:9999/",
     retrySeconds: 3,
+    fullRetrySeconds: 30,
     displayClock: VISUALS.displayClock,
     realNow: () => realNow,
     clockNow: () => clockNow,
@@ -202,6 +203,7 @@ describe("the live world source", () => {
     const source = createLiveSource({
       url: "not an address",
       retrySeconds: 3,
+      fullRetrySeconds: 30,
       displayClock: VISUALS.displayClock,
       open: () => {
         throw new SyntaxError("The URL 'not an address' is invalid.");
@@ -232,6 +234,25 @@ describe("the live world source", () => {
     old.says(update([mandoTurn(9, "From the old connection.")]));
     source.setSpeed("paused");
     expect(last().sent).toHaveLength(1);
+  });
+
+  it("says when the apartment is full, and tries again less often", () => {
+    const { source, sockets, last } = setUp();
+    source.start();
+    last().opens();
+    last().drops(1013);
+    expect(source.connection).toBe("full");
+    vi.advanceTimersByTime(29_000);
+    expect(sockets).toHaveLength(1);
+    vi.advanceTimersByTime(1_000);
+    expect(sockets).toHaveLength(2);
+    expect(source.connection).toBe("full"); // still, until there's a place
+    last().opens();
+    last().says(hello());
+    expect(source.connection).toBe("live");
+    last().drops();
+    vi.advanceTimersByTime(3_000);
+    expect(sockets).toHaveLength(3); // an ordinary drop is tried again soon
   });
 
   it("stops: closes, and doesn't try again", () => {

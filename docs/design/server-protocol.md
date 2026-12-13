@@ -7,8 +7,10 @@ Status: agreed with the viewer session on 2026-12-12. The server (`packages/serv
 ## The connection
 
 - One WebSocket, JSON text frames, one message per frame. Messages are compressed if the viewer can take it, as every browser does: a scripted day's `hello` is about 310 KB, and 10 KB on the wire.
-- Address: `ws://127.0.0.1:8787/` while developing (`SERVER_SETTINGS` in `packages/server/src/settings.ts`, not a game dial). It listens on this machine only.
-- The server talks; the viewer mostly listens. The only thing a viewer can send is a speed change.
+- Address: `ws://127.0.0.1:8787/` while developing (`SERVER_SETTINGS` in `packages/server/src/settings.ts`, not a game dial). It listens on this machine only. The same port gives out the built page, which finds the world at its own address (`wss://` on a secure site, see `../hosting.md`).
+- The server talks; the viewer listens. The only thing a viewer can send is a speed change, and the server ignores it unless it was started with `--controls`.
+- At most 200 viewers at once. One more is closed with code 1013 ("try again later") and no `hello`; the viewer says it's full and tries again every 30 seconds.
+- The server pings every viewer every 30 seconds (a browser answers by itself) and lets go of those who didn't answer the last one. It cuts off a viewer with more than 4 MB still waiting to be sent.
 - If the connection drops, the viewer reconnects and gets a fresh `hello`. There is no resume: the `hello` backlog covers what it missed.
 
 ## What the viewer sees, and what agents never see
@@ -81,7 +83,7 @@ Moods, when given: Mando `bored`, `smug`, `guilty`, `excited`; Kimi `calm`, `fru
 { "type": "setSpeed", "speed": "fastForward" }
 ```
 
-The server applies it and sends every viewer an `update` at once: the world as it is, the new `clock`, and an empty `log`. Every following `clock` shows it too. Setting the speed it already has sends nothing. Anything else the viewer sends is ignored.
+Only for the author, on their own machine: without `--controls` the server ignores it. With it, the server applies it and sends every viewer an `update` at once: the world as it is, the new `clock`, and an empty `log`. Every following `clock` shows it too. Setting the speed it already has sends nothing. Anything else the viewer sends is ignored.
 
 An update can arrive with an empty `log` for this reason; it only means the clock changed.
 
@@ -100,14 +102,18 @@ Regenerate the last two with `npm run protocol-samples`. Tests fail if any sampl
 ```
 npm run server                       # carry on the saved game (or start one in real time)
 npm run server -- --new --speed fastForward --seed 7
-npm run server -- --new --scripted --speed fastForward --step-ms 500   # no AI, free: for testing the viewer
+npm run server -- --new --scripted --controls --speed fastForward --step-ms 500   # no AI, free: for testing the viewer
 ```
+
+With the page built (`npm run build`), watch at http://127.0.0.1:8787/. `docs/hosting.md` says how to put it online.
 
 | Option | Meaning |
 | --- | --- |
 | `--new` | Start a new game at the current time, replacing the save (the old one is kept as `data/game.json.bak`) |
 | `--speed paused\|realTime\|fastForward` | The speed to run at (a saved game keeps its own otherwise; a new one runs in real time) |
 | `--seed N` | Seed for a new game's dice |
+| `--controls` | Viewers can change the speed, with the buttons that `?controls` in the page's address shows. Never on a public site |
+| `--dollars-a-day N` | The most the AI may cost in one day, in US dollars (default 0.25; up to 20) |
 | `--port N` | The viewers' port (default 8787). The server listens on 127.0.0.1 only: `ws://127.0.0.1:8787/` |
 | `--scripted` | Scripted agents instead of the AI: they go round a fixed list of replies |
 | `--step-ms N` | At least N real milliseconds between steps, so a fast-forward can be watched, and longer after a step with thoughts or lines in it, so they can be read (default `DIALS.time.fastForwardMsPerTick`, 0: no waiting at all) |
@@ -116,5 +122,6 @@ npm run server -- --new --scripted --speed fastForward --step-ms 500   # no AI, 
 - **The last game day:** saved just before the game each time, to `data/past-day.json`. It's a separate file so the game never depends on it. If it's damaged, can't be read or saved, or belongs to another game (you put `game.json.bak` back), the server says so and carries on with nothing to look back at yet. `--new` empties it, and it has no backup.
 - **Real time:** a tick happens when the real clock reaches the world's next tick. If the server was off, it catches up tick by tick, AI included, so nothing in the gap (a rent day, say) is skipped.
 - **A damaged or old save** stops the server with a message; `--new` starts over.
+- **The daily spending limit:** each reply says what it cost, and the server adds it up for the day (Sydney time) in `data/spending.json`. At the limit the world waits until midnight, then catches up; viewers see it stand still. A step that has begun is finished, so a day can go over by a cent or so. A reply without a price counts as $0.005. A fast-forward reaches the limit after about 5 game days. If the count can't be read, the server doesn't start, and says which file to delete.
 - **When the AI fails** (rate limit, provider down), the server waits 5 s before the next step, doubling up to 5 min while it keeps failing, and prints one line saying why. The first turn that succeeds resets the wait.
 - **At startup** a real-time game says how far it is behind the clock (it catches up) or ahead of it (it waits).

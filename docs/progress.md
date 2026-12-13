@@ -1,5 +1,15 @@
 # Progress
 
+## Ready to host (13 December, on the branch `ready-to-host`, not merged)
+
+Plan: `plans/2026-12-13-ready-to-host.md`. How to put it online, when you want to: `hosting.md`. Nothing is online.
+
+- **Visitors can't change the speed.** The server obeys the speed buttons only if it's started with `--controls`. So for trying things out it's now `npm run server -- --scripted --controls`, then `?live&controls`.
+- **A daily spending limit:** $0.25 (a usual day is about $0.05). Then the world waits until midnight and catches up. `--dollars-a-day N` changes it; a long fast-forward needs more.
+- **One program is the whole site:** `npm run build`, then `npm run server`, and watch at http://127.0.0.1:8787/. The built page shows the live world; `?demo` after the address shows the made-up day. `npm run dev -w @kimi-mando/viewer` works as before.
+- **Crowds:** at most 200 viewers at once, the next is told it's full; bad and dead connections are let go.
+- **Next:** a private week in real time with the AI, on your own computer, and a look on a real phone. Then a key of its own for the site, a server and a name.
+
 ## The night of 12 to 13 December, in the viewer: start here
 
 - **What's new, and how to see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173 (reload the page if it was open).
@@ -65,7 +75,7 @@
   | 3, his phone actions and a few others | 12 of 12 | not tested | 4 of 4 |
 
   In test 3, two of the twelve were guesses: posting a video in the bedroom, and watching TV with the TV outside the picture.
-- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. His needs, coins and followers are along the top; `?stats` adds the hidden numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted`, then `?live&controls`.
+- **To see it:** `npm run dev -w @kimi-mando/viewer`, then http://localhost:5173. The "Closer" button (or C) goes nearer. His needs, coins and followers are along the top; `?stats` adds the hidden numbers. `/studio.html` plays one action at a time. For a live world without the AI: `npm run server -- --scripted --controls`, then `?live&controls`.
 - **Yours to confirm** (provisional, in `decisions.md`): the new layout and camera; his walking speed (1 m/s, up to 1.4 in a hurry); the time of day, with the lamps and the window; one bubble at a time; the work clothes and Kimi's hellos at the door.
 - **Added since, at your say:** a graph of the last game day when you point at a need; the rent under his coins, with what's missing, the time left and what happens if he's short; the needs, coins and followers along the top; the neon sign with the time and what he's doing; the who's-who card on a first visit; a livelier first minute; a shower without clothes.
 - **Known, left alone:** an arm goes into the counter at the stove and the sink; the cheer looks much like waiting; his blanket is a stiff hump; as he calls, his phone looks stuck to his cheek; his phone is a different shape for the chart, for posting and for scrolling; he holds his screen to the audience, where he couldn't see it himself.
@@ -424,7 +434,7 @@ Built in parallel with the simulation, from the author's viewer brief, one step 
 - `docs/README.md` doesn't list `design/art-style.md` yet (the brief limits edits to other docs).
 - **Agreed with the backend session (it owns `shared` and the server):** the live feed will be `WorldUpdate { state, log }` with turn outcomes (started, rejected, invalid, failed), reasons and whether words were heard; the last game day of log entries on connect (late visitors); an optional `mood` on agent replies; samples in `docs/design/protocol-samples/`. The mock now starts from the sample world, so new shared fields reach it automatically.
 - `docs/design/art-style.md` keeps the author's words (Mixamo auto-rigger). Mando was instead rigged and animated by a Blender script, with no Mixamo upload, as the author asked ("try do it all yourself first"); see `decisions.md` (Viewer). Update the art style's animation plan if the author agrees. If better clips are wanted later, the skeleton uses Mixamo's names, so Mixamo clips could be added with the author's account.
-- Watching live: `npm run server -- --new --scripted --speed fastForward --step-ms 500` is free (no AI) and good for trying the viewer; then open the viewer with `?live&controls`.
+- Watching live: `npm run server -- --new --scripted --controls --speed fastForward --step-ms 500` is free (no AI) and good for trying the viewer; then open the viewer with `?live&controls`.
 - Kimi's motion sets her body's and head's turn and size outright, so a new model of her must rest those unturned and at full size (`kimi-glb.test.ts` checks it).
 - **Before step 8 (moods):** the mock's state never changes beyond rooms and actions: coins, needs and Kimi's help stay at their starting values even after a shift. Moods need a cause; until the design gives one, beats could carry mood or state changes as script data.
 

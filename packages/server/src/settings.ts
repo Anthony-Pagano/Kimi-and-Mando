@@ -10,6 +10,12 @@ export const SERVER_SETTINGS = {
   savePath: "data/game.json",
   /** Where the last game day is kept for viewers looking back, beside the game. */
   pastPath: "data/past-day.json",
+  /** The most people who can watch at once. The next one is told it's full. */
+  maxViewers: 200,
+  /** A viewer with more than this still waiting to be sent (a bad connection) is cut off. Their page comes back by itself, and starts from now. A long day's hello is under 1 MB. */
+  maxBehindBytes: 4_000_000,
+  /** How often to check that each viewer is still there. It also keeps quiet connections open: front doors and phone networks close one with nothing on it for a minute or so. */
+  pingMs: 30_000,
   /** Where the built page is, from the repo root (`npm run build`). */
   pagePath: "packages/viewer/dist",
   /** Where today's AI spending is counted. */

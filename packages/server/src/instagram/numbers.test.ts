@@ -54,6 +54,21 @@ describe("reading how his videos do", () => {
     expect(asked()).toBe(2);
   });
 
+  it("doesn't lose an answer that comes while the world is being saved", async () => {
+    let answer = (_: string): void => {};
+    const { numbers } = open({ everyMs: 60_000, postOf: () => new Promise((resolve) => (answer = resolve)) });
+    fake.insights.set("p1", { views: 5, likes: 0 });
+    numbers.watch([VIDEO]);
+    await new Promise((done) => setTimeout(done, 20));
+    numbers.watch([VIDEO]); // the next save, while it's still asking
+    answer("p1");
+    const saving = setInterval(() => numbers.watch([VIDEO]), 0);
+    await until(() => asked() === 1);
+    await new Promise((done) => setTimeout(done, 50));
+    clearInterval(saving);
+    expect(numbers.numbers(VIDEO)).toMatchObject({ views: 5 });
+  });
+
   it("knows the difference between no numbers and no answer", async () => {
     const none: Wrong[] = [
       { status: 200, body: { data: [] } },

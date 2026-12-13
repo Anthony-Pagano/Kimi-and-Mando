@@ -13,7 +13,7 @@ import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import { memoryText } from "../perception/common";
 import { loadPrompt } from "../prompt/load-prompt";
-import { parsePromptFile, VIDEO_CHECK_PLACEHOLDERS, VIDEO_EDIT_PLACEHOLDERS, VIDEO_IDEA_PLACEHOLDERS, VIDEO_SCRIPT_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
+import { parsePromptFile, VIDEO_CHECK_PLACEHOLDERS, VIDEO_EDIT_PLACEHOLDERS, VIDEO_IDEA_PLACEHOLDERS, VIDEO_NOTE_PLACEHOLDERS, VIDEO_SCRIPT_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
 import { parseWith, type Parsed } from "../response/parse-response";
 import { ask, type Answer } from "./ask";
 import { lessonList, loadLessons, type Lesson } from "./lessons";
@@ -23,6 +23,8 @@ export interface VideoPrompts {
   readonly script: PromptFile;
   /** Reopening a draft (edit-video.ts). */
   readonly edit: PromptFile;
+  /** Thinking over how one did (video-note.ts). */
+  readonly note: PromptFile;
   /** The check before posting (check-video.ts). */
   readonly check: PromptFile;
 }
@@ -32,6 +34,7 @@ export function loadVideoPrompts(): VideoPrompts {
     idea: parsePromptFile(loadPrompt("video-idea"), VIDEO_IDEA_PLACEHOLDERS),
     script: parsePromptFile(loadPrompt("video-script"), VIDEO_SCRIPT_PLACEHOLDERS),
     edit: parsePromptFile(loadPrompt("video-edit"), VIDEO_EDIT_PLACEHOLDERS),
+    note: parsePromptFile(loadPrompt("video-note"), VIDEO_NOTE_PLACEHOLDERS),
     check: parsePromptFile(loadPrompt("video-check"), VIDEO_CHECK_PLACEHOLDERS),
   };
 }
@@ -45,10 +48,12 @@ export interface VideoTools {
 
 export const loadVideoTools = (client: ChatClient): VideoTools => ({ client, prompts: loadVideoPrompts(), lessons: loadLessons() });
 
-/** What he remembers. */
+/** What he has to go on: what he remembers, and how his videos have done. */
 export interface Memories {
   readonly memory: ShortTermMemory;
   readonly longTerm: LongTermMemory;
+  /** In words (past-videos.ts). */
+  readonly pastVideos: string;
 }
 
 /** What Mando has in mind when he sits down to write. */
@@ -107,8 +112,9 @@ export async function writeVideo(client: ChatClient, prompts: VideoPrompts, less
   return script.ok ? { ok: true, idea, lessons: picked, list: script.response } : script;
 }
 
-/** The two memory placeholders of his video prompts. */
-export const memories = ({ memory, longTerm }: Memories): { recent_memories: string; long_term_memories: string } => ({
+/** The placeholders that all his video prompts share. */
+export const memories = ({ memory, longTerm, pastVideos }: Memories): { recent_memories: string; long_term_memories: string; past_videos: string } => ({
   recent_memories: memoryText(memory),
   long_term_memories: longTermText(longTerm),
+  past_videos: pastVideos,
 });

@@ -24,7 +24,7 @@ Thoughts stay private on the wire all the same. Nothing the viewer sends reaches
 ### `hello`: once, on connect
 
 ```json
-{ "type": "hello", "protocol": 4, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
+{ "type": "hello", "protocol": 5, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
 ```
 
 - `protocol`: the version number. If it isn't the one the viewer was built for, show an error rather than guess.
@@ -39,7 +39,7 @@ Thoughts stay private on the wire all the same. Nothing the viewer sends reaches
 { "type": "update", "state": { ...WorldState }, "clock": { ...Clock }, "log": [ ...LogEntry ] }
 ```
 
-One per tick (5 game minutes), in order. `state` is the world after the tick and the turns it led to. `log` is that tick's events first, then the turns, in the order they happened. Many updates have an empty log: the world still moved (needs drift, the clock advanced).
+One per tick (5 game minutes), in order. `state` is the world after the tick and the turns it led to. `log` is that tick's events first, then the turns, in the order they happened. `content.posted` is always empty here: every word of his last 10 videos, in each moment of a day, would be most of what's sent. Many updates have an empty log: the world still moved (needs drift, the clock advanced).
 
 ### `Clock`
 
@@ -61,7 +61,7 @@ Something that happened, a turn, or a weekly reflection:
 
 A reflection is what one of them wrote, privately, looking back on the week at the rent deadline: 2 or 3 sentences, `week` counting from 1. Only saved ones are sent. It comes in the rent-day update, after the rent events and before that tick's turns.
 
-Events are the `WorldEvent` union in `world.ts`: `actionStarted`, `actionFinished`, `kimiActionStarted`, `kimiActionFinished`, `videoFilmed`, `filmingFailed`, `videoRefused`, `uploadFailed`, `videoSent`, `videoUp`, `videoEdited`, `videoLeftAlone`, `videoBinned`, `contentPosted`, `statsChecked`, `itemFound`, `rentPaid`, `evicted`, `newWeek`, `luckWeekRolled`, `luckEvent`. One of them, `luckWeekRolled`, says what kind of luck week it is; the audience may see it, though Mando never does.
+Events are the `WorldEvent` union in `world.ts`: `actionStarted`, `actionFinished`, `kimiActionStarted`, `kimiActionFinished`, `videoFilmed`, `filmingFailed`, `videoRefused`, `uploadFailed`, `videoSent`, `videoUp`, `videoEdited`, `videoLeftAlone`, `videoBinned`, `contentPosted`, `videoResult`, `videosAllDied`, `statsChecked`, `itemFound`, `rentPaid`, `evicted`, `newWeek`, `luckWeekRolled`, `luckEvent`. One of them, `luckWeekRolled`, says what kind of luck week it is; the audience may see it, though Mando never does.
 
 ### `MindEntry`: one agent's turn
 

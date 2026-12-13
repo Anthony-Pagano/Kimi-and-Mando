@@ -95,18 +95,18 @@ describe("posting", () => {
 
   it("pays what the dice say once it's up", () => {
     const ready = runTicks(start(two(), post(2)), 5 / TICK).world;
-    const { world, events } = publishVideo(ready, seq(0.99, 0.5, 0.5));
-    expect(world.coins).toBe(ready.coins + 28);
-    expect(world.content).toMatchObject({ followers: ready.content.followers + 350, posting: null });
+    const { world, events } = publishVideo(ready, seq(0.999, 0.5));
+    expect(world.coins).toBe(ready.coins + 40);
+    expect(world.content).toMatchObject({ followers: ready.content.followers + 1250, posting: null });
     expect(titles(world)).toEqual(["First"]);
-    expect(world.mando.belief).toBe(ready.mando.belief + DIALS.belief.change.viralPost);
-    expect(events).toEqual([{ type: "contentPosted", at: world.time, video: { filmedAt: 2, title: "Second" }, outcome: "viral", coins: 28, followers: 350 }]);
+    expect(world.mando.belief).toBe(ready.mando.belief + DIALS.belief.change.video.viral);
+    expect(events).toEqual([{ type: "contentPosted", at: world.time, video: { filmedAt: 2, title: "Second" }, outcome: "viral", coins: 40, followers: 1250 }]);
   });
 
   it("rolls with her idea's odds if it was her idea", () => {
     const ready = (fromKimisIdea: boolean) => runTicks(start(withDrafts(fresh(), aDraft(1, "X", { fromKimisIdea })), post()), 5 / TICK).world;
-    const roll = () => seq(0.95, 0, 0); // viral with the idea (from 0.94), decent without (from 0.97)
-    expect(publishVideo(ready(true), roll()).events).toContainEqual(expect.objectContaining({ outcome: "viral" }));
+    const roll = () => seq(0.95, 0); // big with the idea (from 0.94), decent without (from 0.97)
+    expect(publishVideo(ready(true), roll()).events).toContainEqual(expect.objectContaining({ outcome: "big" }));
     expect(publishVideo(ready(false), roll()).events).toContainEqual(expect.objectContaining({ outcome: "decent" }));
   });
 

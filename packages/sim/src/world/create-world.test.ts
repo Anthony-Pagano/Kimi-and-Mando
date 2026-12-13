@@ -36,6 +36,9 @@ describe("createWorld", () => {
       posting: null,
       editing: null,
       live: null,
+      posted: [],
+      earnedThisWeek: 0,
+      deadInARow: 0,
       followers: DIALS.start.followers,
       followersAtLastCheck: DIALS.start.followers,
     });

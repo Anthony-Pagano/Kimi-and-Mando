@@ -34,10 +34,10 @@ export const KIMI_SCRIPT: readonly string[] = [
   line({ thought: "Ugh, again.", speech: "Rent, Mando. Rent.", action: "talkToMando", mood: "frustrated", reflection: "Sunday again, and here we are." }),
 ];
 
-/** His videos. Each reply does for all four questions: the idea, the shot list, what to do with a draft, and whether it may go up. */
+/** His videos. Each reply does for all five questions: the idea, the shot list, what to do with a draft, whether it may go up, and his note about how one did. */
 export const VIDEO_SCRIPT: readonly string[] = [
   line({
-    idea: "He reviews his empty fridge.", lessons: [], decision: "change", ok: true, reason: "",
+    idea: "He reviews his empty fridge.", lessons: [], decision: "change", ok: true, reason: "", note: "Open with the fridge light. People like the light.",
     title: "Reviewing my empty fridge", caption: "Two stars. #fridge",
     shots: [
       { pose: "cooking", angle: "medium", line: "Welcome to my fridge. It's just the light.", move: "slowZoom" },

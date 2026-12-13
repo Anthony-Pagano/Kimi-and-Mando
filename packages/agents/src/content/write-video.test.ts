@@ -12,7 +12,7 @@ const lesson = (id: string): Lesson => ({ id, title: `About ${id}`, when: `you n
 const lessons = ["hooks", "skits", "story", "sound"].map(lesson);
 const situation = {
   memory: rememberThought(EMPTY_MEMORY, { at: Date.parse("2026-12-16T15:00:00+11:00"), text: "The fridge is empty again." }),
-  longTerm: EMPTY_LONG_TERM,
+  longTerm: EMPTY_LONG_TERM, pastVideos: "PAST VIDEOS",
   kimisIdea: null,
 };
 const picks = (...names: string[]): string => JSON.stringify({ idea: "A man argues with his fridge.", lessons: names });
@@ -37,6 +37,7 @@ describe("writeVideo", () => {
     const client = fakeClient(picks(), video());
     await writeVideo(client, prompts, lessons, situation);
     for (const { user } of client.prompts) expect(user).toContain("The fridge is empty again.");
+    for (const { user } of client.prompts) expect(user).toContain("PAST VIDEOS");
   });
 
   test("shows him Kimi's idea, if she gave him one", async () => {

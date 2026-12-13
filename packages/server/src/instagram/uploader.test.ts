@@ -13,7 +13,7 @@ import { openUploader, type Uploader, type UploaderTimes } from "./uploader";
 const HOUR = 3_600_000;
 const POSTED = Date.parse("2026-12-16T01:00:00Z");
 const newFolder = () => mkdtempSync(join(tmpdir(), "kimi-mando-uploads-"));
-const video = (title = "Fridge", postedAt = POSTED): Draft => ({ ...DRAFT, postedAt, list: { ...DRAFT.list, title, caption: `${title} #sydney` } });
+const video = (title = "Fridge", postedAt = POSTED): Draft & { postedAt: number } => ({ ...DRAFT, postedAt, list: { ...DRAFT.list, title, caption: `${title} #sydney` } });
 const TIMES: UploaderTimes = { statusEveryMs: 1, waitsMs: [1], giveUpMs: 24 * HOUR, containerLifeMs: 25 * HOUR, blockedMs: 6 * HOUR, checkEveryMs: 10, checkAgainMs: 10, keepMs: 7 * 24 * HOUR, caughtUpMs: 15 * 60_000, clocksDifferMs: 2 * 60_000 };
 
 let fake: FakeInstagram;
@@ -273,6 +273,56 @@ describe("the uploader", () => {
     damage(folder, old); // nobody is waiting for this one
     now = POSTED + 8 * 24 * HOUR;
     await until(() => !existsSync(join(folder, String(POSTED + 1), "video.mp4"))); // the rest are still cleared away
+  });
+
+  it("knows how many follow him once it has asked", async () => {
+    fake.followers = 41;
+    const { uploader } = open(newFolder());
+    expect(uploader.followers()).toBeNull();
+    await until(() => uploader.followers() === 41);
+  });
+
+  it("knows which post is which video, even if Instagram's answer was lost, and never takes another for it", async () => {
+    const [a, b] = [video("A"), video("B", POSTED + 1)];
+    let lost = false;
+    fake.wrong = (request) => {
+      if (lost && request.path.endsWith("/media") && request.method === "GET") return "dropBefore"; // nor can it be looked up just then
+      if (lost || !isPublish(request)) return null;
+      lost = true;
+      return "dropAfter";
+    };
+    const { uploader } = open(newFolder());
+    expect(await uploader.postOf(a)).toBeNull(); // nothing is known about it
+    uploader.send([a]);
+    await until(() => uploader.outcome(a) === "up");
+    await expect(uploader.postOf(a)).rejects.toThrow("no answer");
+    now += HOUR; // long after A
+    uploader.send([b]);
+    fake.wrong = () => null;
+    await until(() => uploader.outcome(b) === "up");
+    expect([await uploader.postOf(a), await uploader.postOf(b)]).toEqual(["m1", "m2"]);
+    fake.wrong = () => "dropBefore";
+    expect(await uploader.postOf(a)).toBe("m1"); // remembered
+  });
+
+  it("doesn't guess when the post is gone, or when it could be either of two", async () => {
+    for (const left of [[], ["x", "y"]]) {
+      let lost = false;
+      fake.wrong = (request) => {
+        if (lost && request.path.endsWith("/media") && request.method === "GET") return "dropBefore";
+        if (lost || !isPublish(request)) return null;
+        lost = true;
+        return "dropAfter";
+      };
+      const { uploader } = open(newFolder());
+      uploader.send([video()]);
+      await until(() => uploader.outcome(video()) === "up");
+      const { timestamp } = fake.published.at(-1)!;
+      fake.published.splice(0, fake.published.length, ...left.map((id) => ({ id, caption: "", timestamp })));
+      fake.wrong = () => null;
+      expect(await uploader.postOf(video())).toBeNull();
+      await uploader.stop();
+    }
   });
 
   it("stores the video again if Instagram couldn't fetch it", async () => {

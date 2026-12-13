@@ -29,14 +29,14 @@ describe("a save from before his videos were real (version 1)", () => {
   it("carries on as the same story: everything is kept, and he has no videos yet", () => {
     const game = load(saved.game);
     expect(game.version).toBe(SAVE_VERSION);
-    expect(game.run.mando).toEqual(saved.game.run.mando);
+    expect(game.run.mando).toEqual({ ...saved.game.run.mando, videoNotes: [] });
     expect(game.run.kimi).toEqual(saved.game.run.kimi);
     expect(game.dice).toEqual(saved.game.dice);
     expect(game.history).toEqual(saved.game.history);
     const { content, ...rest } = game.run.world;
     const { content: _, ...before } = saved.game.run.world;
     expect(rest).toEqual(before);
-    expect(content).toEqual({ footage: null, drafts: [], posting: null, editing: null, live: null, followers: 100, followersAtLastCheck: 100 });
+    expect(content).toEqual({ footage: null, drafts: [], posting: null, editing: null, live: null, posted: [], earnedThisWeek: 0, deadInARow: 0, followers: 100, followersAtLastCheck: 100 });
   });
 
   it("still has its last game day to look back at", () => {
@@ -100,12 +100,12 @@ describe("a save from before his videos were real (version 1)", () => {
 
   it("gives older posts in the history a name, so the page can show them", () => {
     const old = structuredClone(saved.game) as any;
-    old.history.push({ kind: "event", event: { type: "contentPosted", at: 5, outcome: "eh", coins: 1, followers: 3 } });
-    expect(load(old).history.at(-1)).toEqual({ kind: "event", event: { type: "contentPosted", at: 5, video: { filmedAt: 5, title: "An old video" }, outcome: "eh", coins: 1, followers: 3 } });
+    old.history.push({ kind: "event", event: { type: "contentPosted", at: 5, outcome: "flop", coins: 1, followers: 3 } });
+    expect(load(old).history.at(-1)).toEqual({ kind: "event", event: { type: "contentPosted", at: 5, video: { filmedAt: 5, title: "An old video" }, outcome: "dead", coins: 1, followers: 3 } });
   });
 
   it("leaves anything else alone: damaged files, and versions it doesn't know", () => {
-    for (const other of [null, 5, "x", { version: 1 }, { version: 99, run: {} }, { version: SAVE_VERSION, a: 1 }]) expect(upToDate(other)).toEqual(other);
+    for (const other of [null, 1, "x", { version: 1 }, { version: 99, run: {} }, { version: SAVE_VERSION, a: 1 }]) expect(upToDate(other)).toEqual(other);
     expect(() => load({ version: 1 })).toThrow(/--new/);
     expect(() => load({ ...saved.game, version: 2 })).toThrow(/version 2/);
   });

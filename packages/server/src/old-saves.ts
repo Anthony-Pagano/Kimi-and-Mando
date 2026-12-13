@@ -3,8 +3,8 @@
 // the result is then checked like any other save (store.ts, past-store.ts).
 //
 // Version 1 was the public site's first night. Back then his videos were only
-// counted; now each one is written (docs/design/instagram.md). Versions 2 and
-// 3 were only ever used while building, so those are still refused.
+// counted; now each one is written (docs/design/instagram.md). Versions 2 to 4
+// were only ever used while building, so those are still refused.
 
 type Data = Record<string, unknown>;
 
@@ -13,11 +13,11 @@ const isObject = (value: unknown): value is Data => typeof value === "object" &&
 /** A video posted before they had names needs one to be shown by. */
 const OLD_VIDEO = "An old video";
 
-/** An entry of the history: a posted video says which one it was now. */
+/** An entry of the history: a posted video says which one it was now, and what was a flop is called dead. */
 function entry(old: unknown): unknown {
   if (!isObject(old) || !isObject(old.event) || old.event.type !== "contentPosted") return old;
-  const { type, at, ...rest } = old.event;
-  return { ...old, event: { type, at, video: { filmedAt: at, title: OLD_VIDEO }, ...rest } };
+  const { type, at, outcome, ...rest } = old.event;
+  return { ...old, event: { type, at, video: { filmedAt: at, title: OLD_VIDEO }, outcome: outcome === "flop" ? "dead" : outcome, ...rest } };
 }
 
 /**
@@ -31,7 +31,7 @@ function world(old: Data): Data {
   return {
     ...old,
     mando: { ...old.mando, activity: activity(old.mando.activity) },
-    content: { footage, drafts: [], posting: null, editing: null, live: null, followers, followersAtLastCheck },
+    content: { footage, drafts: [], posting: null, editing: null, live: null, posted: [], earnedThisWeek: 0, deadInARow: 0, followers, followersAtLastCheck },
   };
 }
 
@@ -54,19 +54,21 @@ function mind(old: unknown): unknown {
   return { ...old, longTerm: { ...old.longTerm, events } };
 }
 
-/** A version 1 save of the game, as version 4. */
+/** A version 1 save of the game, as version 5. He hasn't written himself any notes about his videos yet. */
 function game(old: Data): Data {
   if (!isObject(old.run) || !isObject(old.run.world) || !Array.isArray(old.history)) return old;
-  const run = { ...old.run, world: world(old.run.world), mando: mind(old.run.mando), kimi: mind(old.run.kimi) };
-  return { ...old, version: 4, run, history: old.history.map(entry) };
+  const mando = mind(old.run.mando);
+  if (!isObject(mando)) return old;
+  const run = { ...old.run, world: world(old.run.world), mando: { ...mando, videoNotes: [] }, kimi: mind(old.run.kimi) };
+  return { ...old, version: 5, run, history: old.history.map(entry) };
 }
 
-/** A version 1 file of the last game day, as version 4. */
+/** A version 1 file of the last game day, as version 5. */
 function past(old: Data): Data {
   if (!Array.isArray(old.past)) return old;
   const moment = (one: unknown): unknown =>
     isObject(one) && isObject(one.state) && Array.isArray(one.log) ? { ...one, state: world(one.state), log: one.log.map(entry) } : one;
-  return { ...old, version: 4, past: old.past.map(moment) };
+  return { ...old, version: 5, past: old.past.map(moment) };
 }
 
 /** What was read from a save file or a last game day file, brought up to date if it's from a version this knows. Anything else comes back as it was, for the checks to refuse. */

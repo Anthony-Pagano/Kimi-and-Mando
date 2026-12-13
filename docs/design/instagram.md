@@ -1,6 +1,6 @@
 # Mando's real Instagram
 
-**Status: approved by the author on 2026-12-12.** Build steps 1, one video, 2, his own videos, 3, editing, and 4, Instagram, are built; the author is happy with the first and chose the voice (`am_puck`). Step 4 has only ever talked to a stand-in for Instagram. Step 5 isn't built. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
+**Status: approved by the author on 2026-12-12.** All five build steps are built; the author is happy with the first and chose the voice (`am_puck`). Steps 4 and 5 have only ever talked to a stand-in for Instagram, and posting is still locked. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
 
 ## What it is and why
 
@@ -65,13 +65,13 @@ CAPTION  day 1 of my comeback #sydney
 - **Adding one:** drop a file in the folder; no code changes. The first line is its name, and the second says when to read it.
 - **Only lessons for now:** no extra characters, costumes or voices. A skit is him alone, or him playing both sides.
 - **They teach, they don't choose.** The idea, the script and whether to read anything are his.
-- **His own notes come in build step 5**, once real results arrive: after each one he can write down what he thinks worked. He may learn the wrong lesson, and that's fine.
+- **His own notes**, in a live game: once a video has its result and he has a moment, he can write himself one short note (up to 200 characters) about what to do again or differently. That's one AI call a video. He sees his notes whenever he writes or edits. He may learn the wrong lesson, and that's fine. They're private, like his thoughts: not for Kimi, nor for viewers. In practice there are none, as the dice have nothing to teach him.
 
 ### His prompts
 
-He needs three new prompts (one for choosing an idea and lessons, one for writing a shot list, one for editing), plus the new action in `prompts/mando.md`. The author has given permission to edit the prompts for this feature, so the builder writes them straight into `prompts/`, in Mando's existing voice, and shows the author what changed at each step's review.
+He needs new prompts (one each for choosing an idea and lessons, writing a shot list, editing, checking a video before it goes up, and his note on how one did), plus the new action in `prompts/mando.md`. The author has given permission to edit the prompts for this feature, so the builder writes them straight into `prompts/`, in Mando's existing voice, and shows the author what changed at each step's review.
 
-**(proposed)** One line also needs changing before it goes live. His prompt says one of his videos once got 40,000 views, which won't be true of the new account, so it becomes a video on an old account he lost.
+His prompt said one of his videos once got 40,000 views, which isn't true of the new account, so that's now on an old account he can't get back into.
 
 ### The finished video
 
@@ -98,7 +98,7 @@ There are two modes, and **practice** is the default.
 | Everything else: the safety check, the limits, refused drafts | The same | The same |
 
 - `INSTAGRAM_POSTING=live` is set only on the deployed server. It's never in the repo or in `.env.example` as a live value, and a `.env` file can't set it: it's read before that file is.
-- **The last lock:** live mode refuses to start until build step 5, real numbers, is done (`instagram.ready` in the server's settings). Without them a live game would never tell him how a video did.
+- **The last lock:** live mode refuses to start until the author has been through build step 5 and says yes (`instagram.ready` in the server's settings, still `false`). Everything it waited for is built.
 - **Neither kind of save starts as the other.** A live save refuses to run anywhere without the switch, and a practice save refuses to run with it.
 - Practice mode makes no request to Instagram at all, and a test checks this.
 - **Going live starts a new game:** no memories, drafts or coins carried over, so everything he remembers about his videos is true.
@@ -107,7 +107,7 @@ There are two modes, and **practice** is the default.
 - Videos from practice are never uploaded later. Only what he posts after the switch goes up.
 - The posting code is built and tested against a fake Instagram. The first real post happens on the deployed server.
 
-**Where the server can run.** The author plans to use Vercel. It suits the 3D website. It doesn't suit the world server as built: that runs all the time, keeps a connection open to every viewer and saves to a file, and videos take over half an hour to make, while Vercel's functions stop after 5 minutes on the free plan and 13 on the paid one (30 in beta). The world server and video maker need a small machine that's always on. The lock works the same wherever it runs, so this can be decided at deployment.
+**Where the server runs:** on Fly.io (`../hosting.md`). The plan was Vercel, but its programs stop after a few minutes, and this one runs all the time.
 
 ## Uploading
 
@@ -137,10 +137,10 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
 - **While posting is stopped**, for whatever reason, the action isn't offered and he's told "Instagram isn't working at the moment". He can still film and edit, up to his 5 drafts. Results he's waiting for arrive when the numbers can be read again.
 - **What can't fix itself:** Meta locking the account, or a login that expired while the server was off for weeks. Posting then stops, the server says so once in its log, and the world carries on.
 
-**The author's one-time setup**, at deployment, once build step 5 is done. All keys stay in the server's environment:
+**The author's one-time setup**, at deployment, once they've opened the last lock. All keys stay in the server's environment:
 
 1. **The server:** an always-on computer with Node and the project. The computer that makes the videos also needs a font with emoji (on Linux, `fonts-noto-color-emoji`), or the emoji in his videos come out as empty boxes.
-2. **Instagram:** a professional account whose bio says Mando is an AI character. In the Meta app's dashboard, add the account and generate its login, with permission to read the account and publish: `INSTAGRAM_ACCESS_TOKEN`. The server renews it from then on.
+2. **Instagram:** a professional account whose bio says Mando is an AI character. In the Meta app's dashboard, add the account and generate its login, with three permissions: read the account (`instagram_business_basic`), publish (`instagram_business_content_publish`) and read the numbers (`instagram_business_manage_insights`). That's `INSTAGRAM_ACCESS_TOKEN`. The server renews it from then on.
 3. **The site's address,** where Instagram fetches his videos: `SITE_URL`, like `https://kimi-and-mando.fly.dev`. And **the video worker** and its key, as the site's machine is too small to make them (docs/hosting.md, "The video worker").
 4. **The AI:** `OPENROUTER_API_KEY`, with a credit limit set on it at OpenRouter.
 5. **Start it once** with `INSTAGRAM_POSTING=live` and `--new`, and from then on without `--new`, which would start his life over. It says "LIVE", and then whose account it posts as.
@@ -152,7 +152,7 @@ If Instagram ever ends the login for good, put a new one in `INSTAGRAM_ACCESS_TO
 In live mode, real numbers replace the dice. In practice mode the dice stay, with the new tiers below, and so does losing 20% of his followers in an eviction.
 
 - **Followers** are the account's real count, read every hour. He'll probably start from 0. An eviction no longer costs him 20% of them.
-- **Checking his stats** shows real followers and each recent video's real views and likes.
+- **Checking his stats** shows real followers and each recent video's real views and likes. He sees views only then, and when a result comes.
 - **Coins:** five results, each needing ten times the views of the one before. The author asked for more tiers and harder scaling, and set dead at 0 and eh at 1; **(proposed)** the other amounts and the view counts are the builder's picks. Each video is decided once, 48 hours after posting, because Meta's numbers can be up to 48 hours late:
 
   | Result | Views after 48 hours | Coins | Belief |
@@ -163,7 +163,7 @@ In live mode, real numbers replace the dice. In practice mode the dice stay, wit
   | Big | 100,000 to 999,999 | 15 | +10 |
   | Viral | 1,000,000 or more | 40 | +20 |
 
-- **Weekly cap: 60 coins from videos**, counted from one rent deadline to the next. A video past the cap pays only what's left. So videos alone can never pay the 100-coin rent, even with faked views, and Kimi always has something to push for.
+- **Weekly cap: 60 coins from videos**, counted from one rent deadline to the next. A video past the cap pays only what's left, and he's told why. So videos alone can never pay the 100-coin rent, even with faked views, and Kimi always has something to push for.
 - **Practice uses the same tiers, coins and cap (proposed)**, so what we learn about the balance in practice holds when it's live. The dice pick the result. A post then earns about 1 coin on average, down from about 2:
 
   | Result | Chance | With Kimi's idea | Followers |
@@ -174,12 +174,13 @@ In live mode, real numbers replace the dice. In practice mode the dice stay, wit
   | Big | 2.5% | 5.5% | +200 to 500 |
   | Viral | 0.5% | 0.5% | +500 to 2,000 |
 
-- **No numbers:** if Instagram answers but has none for a video after 7 days, it counts as dead.
+- **No numbers:** if Instagram answers but has none for a video after 7 days, it counts as dead. The same goes for one that's no longer on the account. No answer, an error or a missing permission isn't that: it's asked again every hour for as long as it takes, the server says so once, and he can go on posting.
+- **The 48 hours** have to have passed for his world and for the real clock, so catching up after a stop never decides a video early.
 - **What follows from that:** a video posted on Saturday or Sunday can't help with that week's rent.
 - **The result is a new event.** It makes each of them think if they're free, as rent day does; if he's busy or asleep, he hears it when he's next free. (Posting itself wakes neither of them today.) A big or viral one is a big memory.
 - **Kimi's content ideas** no longer raise the viral chance. They help only if they're good.
-- **Kimi sees** his titles, lines, captions and results, because they're public. She never sees his thoughts, and the script-writing call, like any of his, holds only his own memories.
-- **His own past videos and how they did** are shown to him when he writes and edits, so he can learn from them.
+- **Kimi sees** his titles, lines, captions and results, because they're public: the last 3 videos, and every word of the newest. She never sees his thoughts, and the script-writing call, like any of his, holds only his own memories.
+- **His own past videos and how they did** are shown to him when he writes and edits, so he can learn from them: the last 10, each with its title, length, first line, result and his note.
 
 ## What changes in the project
 

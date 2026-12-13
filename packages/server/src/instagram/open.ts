@@ -7,6 +7,7 @@ import type { SERVER_SETTINGS } from "../settings";
 import type { Make } from "../video-queue";
 import { createInstagramApi } from "./api";
 import { openLogin } from "./login";
+import { openNumbers, type Numbering } from "./numbers";
 import type { Storage } from "./storage";
 import { openUploader, type Uploader, type UploaderTimes } from "./uploader";
 
@@ -24,29 +25,37 @@ export interface OpenOptions {
   say(line: string): void;
 }
 
-/** Saves the game, and only then passes on what's on its way up: a video never goes up that the saved game doesn't know about. */
-export function saveThenSend(save: () => void, world: WorldState, uploader: Pick<Uploader, "send"> | null): void {
+/** All that a live game has to do with Instagram: putting his videos up, and reading how they do. */
+export type LiveInstagram = Omit<Uploader, "postOf"> & Numbering;
+
+/** Saves the game, and only then passes on what's on its way up: a video never goes up that the saved game doesn't know about. And which ones are up, to read their numbers. */
+export function saveThenSend(save: () => void, { content }: WorldState, instagram: Pick<LiveInstagram, "send" | "watch"> | null): void {
   save();
-  uploader?.send(world.content.live?.goingUp ?? []);
+  instagram?.send(content.live?.goingUp ?? []);
+  instagram?.watch(content.posted);
 }
 
-export function openInstagram({ world, firstToken, storage, root, settings, make, say }: OpenOptions): Uploader | null {
+export function openInstagram({ world, firstToken, storage, root, settings, make, say }: OpenOptions): LiveInstagram | null {
   const { live } = world.content;
   if (live === null) return null;
   if (storage === null) throw new Error("A live game needs somewhere for his videos to wait for Instagram.");
-  const { baseUrl, version, longestCallMs, renewEveryMs, times } = settings;
+  const { baseUrl, version, longestCallMs, renewEveryMs, numbersEveryMs, times } = settings;
   const now = (): number => Date.now();
   const login = openLogin({ path: join(root, settings.loginPath), firstToken: firstToken(), renewEveryMs, now });
+  const api = createInstagramApi({ baseUrl, version, longestCallMs, token: login.token });
   const uploader = openUploader({
     folder: join(root, settings.folder),
     make,
-    api: createInstagramApi({ baseUrl, version, longestCallMs, token: login.token }),
+    api,
     login,
     storage,
     times,
     now,
     say,
   });
+  const numbers = openNumbers({ api, postOf: uploader.postOf, everyMs: numbersEveryMs, now, say });
   uploader.send(live.goingUp);
-  return uploader;
+  numbers.watch(world.content.posted);
+  const { postOf: _, ...uploading } = uploader;
+  return { ...uploading, ...numbers, stop: async () => void (await Promise.all([uploader.stop(), numbers.stop()])) };
 }

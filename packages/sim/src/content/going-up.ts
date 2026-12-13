@@ -8,6 +8,7 @@ import type { Draft, EpochMs, LiveInstagram, WorldState } from "@kimi-mando/shar
 import type { StepResult } from "../actions/finish-action";
 import { sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
+import { withOneMore } from "./results";
 import { backToDraft, nameOf, videosWaiting, withReturned } from "./videos";
 
 function liveOf({ content: { live } }: WorldState): LiveInstagram {
@@ -50,10 +51,12 @@ function settle(world: WorldState, postedAt: EpochMs): { video: Draft; world: Wo
   return { video, world: { ...world, content: { ...world.content, live: { ...live, goingUp: live.goingUp.filter((v) => v !== video) } } } };
 }
 
-/** It's on Instagram. */
+/** It's on Instagram. How it does is decided later (results.ts). */
 export function videoIsUp(before: WorldState, postedAt: EpochMs): StepResult {
   const { video, world } = settle(before, postedAt);
-  return { world, events: [{ type: "videoUp", at: world.time, video: nameOf(video) }] };
+  const { filmedAt, list } = video;
+  const posted = withOneMore(world.content, { filmedAt, list, postedAt, upAt: world.time, views: null, likes: null, result: null });
+  return { world: { ...world, content: { ...world.content, posted } }, events: [{ type: "videoUp", at: world.time, video: nameOf(video) }] };
 }
 
 /** It couldn't be made or uploaded: he has it back as it was. */

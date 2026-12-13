@@ -4,11 +4,11 @@
 // one couldn't lead to anything.
 // - Mando thinks right after an action finishes, when Kimi speaks to him, when
 //   he finds something, on rent day, when something happens to him (a windfall
-//   or a bill), when a feeling changes (say he becomes hungry), or on the
+//   or a bill), when the result of one of his videos comes in, when a feeling changes (say he becomes hungry), or on the
 //   15-minute heartbeat.
 // - Kimi thinks when he speaks to her, when her action finishes, when he gets
 //   home, finishes a big action or finds something, on rent day, when something
-//   happens to him, when a new week starts, or
+//   happens to him, when a video's result comes in, when a new week starts, or
 //   on her heartbeat: 15 minutes while he can hear her, a slower 30 to 60
 //   minutes while he's out or in a big action, and 2 to 3 hours while he sleeps.
 //   Finishing her own talking doesn't call her again while he's mid-action:
@@ -45,6 +45,7 @@ export function thinkingTrigger(
   if (found?.type === "itemFound") return `found the ${found.item}`;
   if (events.some((e) => e.type === "rentPaid" || e.type === "evicted")) return "rent day";
   if (events.some((e) => e.type === "luckEvent")) return "something happened";
+  if (events.some((e) => e.type === "videoResult")) return "a video's result came in";
 
   const was = feelings(before);
   const changed = feelings(after).find((word, i) => word !== was[i]);
@@ -77,6 +78,7 @@ export function kimiTrigger(
     if (event.type === "rentPaid" || event.type === "evicted") return "rent day";
     if (event.type === "newWeek") return "a new week began";
     if (event.type === "luckEvent") return "something happened to Mando";
+    if (event.type === "videoResult") return "the result of Mando's video came in";
   }
   if (before.mando.location === "away" && after.mando.location !== "away") return "Mando got home";
 

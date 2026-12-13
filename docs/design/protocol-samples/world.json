@@ -47,6 +47,9 @@
     "posting": null,
     "editing": null,
     "live": null,
+    "posted": [],
+    "earnedThisWeek": 0,
+    "deadInARow": 0,
     "followers": 100,
     "followersAtLastCheck": 100
   },

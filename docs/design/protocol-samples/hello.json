@@ -1,6 +1,6 @@
 {
   "type": "hello",
-  "protocol": 4,
+  "protocol": 5,
   "state": {
     "time": 1797773400000,
     "coins": 30,
@@ -57,6 +57,9 @@
       "posting": null,
       "editing": null,
       "live": null,
+      "posted": [],
+      "earnedThisWeek": 0,
+      "deadInARow": 0,
       "followers": 100,
       "followersAtLastCheck": 100
     },
@@ -455,6 +458,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -565,6 +571,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -692,6 +701,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -767,6 +779,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -846,6 +861,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -944,6 +962,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1023,6 +1044,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1100,6 +1124,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1203,6 +1230,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1280,6 +1310,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1357,6 +1390,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1476,6 +1512,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1553,6 +1592,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1630,6 +1672,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1724,6 +1769,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1801,6 +1849,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1878,6 +1929,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -1972,6 +2026,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2049,6 +2106,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2126,6 +2186,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2220,6 +2283,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2297,6 +2363,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2374,6 +2443,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2494,6 +2566,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2571,6 +2646,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2648,6 +2726,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2725,6 +2806,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2802,6 +2886,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2879,6 +2966,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -2956,6 +3046,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3033,6 +3126,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3110,6 +3206,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3187,6 +3286,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3264,6 +3366,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3341,6 +3446,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3418,6 +3526,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3495,6 +3606,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3632,6 +3746,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3709,6 +3826,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3786,6 +3906,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3863,6 +3986,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -3940,6 +4066,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },
@@ -4017,6 +4146,9 @@
           "posting": null,
           "editing": null,
           "live": null,
+          "posted": [],
+          "earnedThisWeek": 0,
+          "deadInARow": 0,
           "followers": 100,
           "followersAtLastCheck": 100
         },

@@ -81,6 +81,8 @@ Recent:
 From before:
 {{long_term_memories}}
 
+{{past_videos}}
+
 {{lessons}}
 
 {{problem}}

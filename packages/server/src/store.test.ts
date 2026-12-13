@@ -79,6 +79,7 @@ const SHAPES: Record<number, string> = {
   2: "e11e9365414af213",
   3: "9ade2198544731c4",
   4: "276776acbceb7e9e",
+  5: "408e423ff8594d58",
 };
 
 describe("the save's shape", () => {

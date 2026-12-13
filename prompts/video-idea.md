@@ -30,6 +30,8 @@ Recent:
 From before:
 {{long_term_memories}}
 
+{{past_videos}}
+
 {{kimis_idea}}
 
 ## Lessons on your shelf

@@ -17,7 +17,7 @@ const list: ShotList = shotListSchema.parse({
     { pose: "couchTalk", angle: "closeUp", line: "Two stars." },
   ],
 });
-const mind = { memory: rememberThought(EMPTY_MEMORY, { at: Date.parse("2026-12-16T15:00:00+11:00"), text: "The ending's weak." }), longTerm: EMPTY_LONG_TERM };
+const mind = { memory: rememberThought(EMPTY_MEMORY, { at: Date.parse("2026-12-16T15:00:00+11:00"), text: "The ending's weak." }), longTerm: EMPTY_LONG_TERM, pastVideos: "PAST VIDEOS" };
 const change = (changes: object = {}): string => JSON.stringify({ plan: "Cut the middle.", decision: "change", title: "My fridge, reviewed", caption: "", shots: [{ pose: "cooking", angle: "closeUp", line: "It's just the light. That's all there is in here, and it's lovely, two stars." }], ...changes });
 const edit = (...replies: (string | Error)[]) => {
   const client = fakeClient(...replies);

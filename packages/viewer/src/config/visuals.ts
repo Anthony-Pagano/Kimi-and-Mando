@@ -1804,7 +1804,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
   popStars: { ...FROM_HIS_PHONE, shape: "star", colors: ["#FFC928", "#FFD95C"], every: 0.12, burst: 7 },
   // It did all right: a few hearts.
   popFewHearts: { ...FROM_HIS_PHONE, shape: "heart", colors: ["#F2719F", "#F48FB6"], every: 0.15, burst: 5 },
-  // It flopped, or nobody new follows him: one grey puff, sinking.
+  // Nobody watched it, or nobody new follows him: one grey puff, sinking.
   popPuff: {
     ...FROM_HIS_PHONE,
     shape: "cloud",
@@ -1815,7 +1815,7 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
     life: 2.2,
     velocity: [0.3, -0.12, 0.02],
     drift: 0,
-    // Big and solid enough to see after dark: it's the main sign that a post flopped.
+    // Big and solid enough to see after dark: it's the main sign that a post died.
     size: [0.2, 0.32],
     opacity: [1, 0.8],
     glow: 0.15,
@@ -1859,12 +1859,14 @@ const EFFECTS: Readonly<Record<EffectName, EffectSpec>> = {
 };
 
 /** News that can reach him on his phone, and the effects that burst from it. The rent has none: there's a banner for that (`moments`), and nothing on his phone. */
-export const EVENT_POP_NAMES = ["viral", "decent", "flop", "gained", "noGain", "lost", "rentPaid", "evicted"] as const;
+export const EVENT_POP_NAMES = ["viral", "big", "decent", "eh", "dead", "gained", "noGain", "lost", "rentPaid", "evicted"] as const;
 export type EventPopName = (typeof EVENT_POP_NAMES)[number];
 const EVENT_POPS: Readonly<Record<EventPopName, readonly EffectName[]>> = {
   viral: ["popHearts", "popStars"],
+  big: ["popHearts"],
   decent: ["popFewHearts"],
-  flop: ["popPuff"],
+  eh: ["popArrows"],
+  dead: ["popPuff"],
   gained: ["popArrows"],
   noGain: ["popPuff"],
   lost: ["popPuff"],
@@ -5512,8 +5514,11 @@ const FALLING_CHART: PropHold = { ...CHART_IN_HAND, glow: PHONE_GLOW.lost, shows
  */
 const POP_REACTIONS: Readonly<Record<EventPopName, { readonly clip: ClipName | null; readonly seconds: number; readonly phone?: PropHold }>> = {
   viral: { clip: "cheer", seconds: 1.6 },
+  big: { clip: "cheer", seconds: 1.6 },
   decent: { clip: "cheer", seconds: 1.6 },
-  flop: { clip: "slump", seconds: 3 },
+  // Nothing to cheer about, and nothing to sink over.
+  eh: { clip: null, seconds: 1.6 },
+  dead: { clip: "slump", seconds: 3 },
   gained: { clip: "cheer", seconds: 1.6 },
   noGain: { clip: null, seconds: 1.6 },
   lost: { clip: "slump", seconds: 3, phone: FALLING_CHART },

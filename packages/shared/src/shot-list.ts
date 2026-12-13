@@ -53,6 +53,9 @@ export const videoIdeaSchema = z.object({
 /** What he does with a draft he has reopened (prompts/video-edit.md). With "change" comes a whole new shot list. */
 export const videoDecisionSchema = z.object({ decision: z.enum(["change", "keep", "bin"]) });
 
+/** What he writes down about how a video did (prompts/video-note.md). It can be empty. */
+export const videoNoteSchema = z.object({ note: z.string() });
+
 /** The checker's answer about a video that's about to be posted (prompts/video-check.md). */
 export const videoCheckSchema = z.object({
   ok: z.boolean(),

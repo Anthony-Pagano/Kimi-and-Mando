@@ -21,15 +21,19 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Instagram } from "@kimi-mando/agents";
 import type { Draft } from "@kimi-mando/shared";
 import { z } from "zod";
+import { inWords } from "../in-words";
 import { clearHalfMade, clock, type Make } from "../video-queue";
 import { writeWhole } from "../write-whole";
 import { InstagramError, type InstagramApi } from "./api";
 import type { Login } from "./login";
+import type { UpVideo } from "./numbers";
 import type { Storage } from "./storage";
 
-export interface Uploader extends Instagram {
+export interface Uploader extends Omit<Instagram, "numbers"> {
   /** The videos on their way up, as the world has them. Call it only once that world is saved. */
   send(goingUp: readonly Draft[]): void;
+  /** The post of a video that's up, or null if it isn't there, or could be more than one. Throws if Instagram can't say now. */
+  postOf(video: UpVideo): Promise<string | null>;
   /** Stops once the request it's in the middle of is done, and leaves the rest for next time. */
   stop(): Promise<void>;
 }
@@ -84,13 +88,12 @@ const progressSchema = z.object({
 });
 type Progress = z.infer<typeof progressSchema>;
 
-const inWords = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-
 export function openUploader({ folder, make, api, login, storage, times, now, say }: UploaderOptions): Uploader {
   const stopping = new AbortController();
   let wanted: readonly Draft[] = [];
   let loginWorks = false;
   let blockedUntil = 0;
+  let followers: number | null = null;
   const said = new Set<string>();
   let wake = (): void => {};
   /** The video being made, and how to stop that. One at a time: making one keeps the whole computer busy. */
@@ -102,7 +105,7 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
 
   // What's on the disk: one folder a video, named by when he posted it.
   const pathOf = (id: string, file = ""): string => join(folder, id, file);
-  const idOf = ({ postedAt }: Draft): string => String(postedAt);
+  const idOf = ({ postedAt }: Pick<Draft, "postedAt">): string => String(postedAt);
   /** What's known about a video; null if nothing is, or the file is damaged. */
   const look = (id: string): Progress | null => {
     try {
@@ -142,10 +145,26 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
     if (error instanceof InstagramError && error.blocked) blockedUntil = now() + times.blockedMs;
   }
 
-  /** The post that went up since then and isn't one of the others, or null. */
-  async function findPost(since: number): Promise<string | null> {
+  /** The posts that went up between then and then and aren't one of his other videos, newest first. */
+  async function findPosts(since: number, until = Infinity): Promise<string[]> {
     const others = new Set(known().map(({ progress }) => progress.end?.post));
-    return (await api.latest()).find(({ id, at }) => at >= since - times.clocksDifferMs && !others.has(id))?.id ?? null;
+    const { clocksDifferMs } = times;
+    return (await api.latest()).filter(({ id, at }) => at >= since - clocksDifferMs && at <= until + clocksDifferMs && !others.has(id)).map(({ id }) => id);
+  }
+  /** The post that went up since then and isn't one of the others, or null. */
+  const findPost = async (since: number): Promise<string | null> => (await findPosts(since))[0] ?? null;
+
+  /** Which post a video is. If Instagram's answer was lost when it went up, it's looked up now, and remembered. */
+  async function postOf(video: UpVideo): Promise<string | null> {
+    const id = idOf(video);
+    const before = look(id);
+    if (before?.end?.how !== "up") return null;
+    if (before.end.post !== null) return before.end.post;
+    const [post, ...more] = await findPosts(before.publishingSince ?? video.postedAt, before.end.at);
+    if (post === undefined || more.length > 0) return null; // better no numbers than another video's
+    const progress = read(id); // as it is now: it may have been cleared away meanwhile
+    if (progress.end !== null) write(id, { ...progress, end: { ...progress.end, post } });
+    return post;
   }
 
   function end(id: string, progress: Progress, how: "up" | "failed", post: string | null): void {
@@ -298,7 +317,8 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
       try {
         // Failing to renew it isn't the end of it: there are weeks left to try again.
         await login.renewIfDue(api.renew).catch((error: unknown) => sayTrouble(`Couldn't renew the login: ${inWords(error)}`));
-        const { username } = await api.me();
+        const { username, followers: found } = await api.me();
+        followers = found ?? followers;
         if (!loginWorks) {
           said.clear();
           say(`Instagram works: his videos go up as @${username}.`);
@@ -317,6 +337,8 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
   return {
     working: (worldTime) => loginWorks && now() >= blockedUntil && now() - worldTime <= times.caughtUpMs,
     outcome: (video) => look(idOf(video))?.end?.how ?? null,
+    followers: () => followers,
+    postOf,
     send(goingUp) {
       wanted = goingUp;
       for (const video of goingUp) {

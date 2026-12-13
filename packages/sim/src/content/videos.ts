@@ -10,8 +10,7 @@
 
 import type { ContentStats, Draft, ShotList, VideoEdit, VideoName, WorldState } from "@kimi-mando/shared";
 import type { StepResult } from "../actions/finish-action";
-import { DIALS } from "../config/dials";
-import { clamp } from "../util/clamp";
+import { payFor, withOneMore } from "./results";
 import { rollPayout } from "./roll-payout";
 
 export const nameOf = ({ filmedAt, list }: Draft): VideoName => ({ filmedAt, title: list.title });
@@ -38,24 +37,17 @@ export function toPost({ content, mando }: WorldState): Draft | null {
   return mando.activity?.action === "postContent" ? null : content.posting;
 }
 
-/**
- * It's up: roll the payout, add coins and followers, and let the result move
- * Mando's belief that it'll all work out (economy-and-luck.md, "Belief").
- */
+/** It's up, in a practice game: the dice say how it does, and he gets the coins and followers at once. */
 export function publishVideo(world: WorldState, random: () => number): StepResult {
   const { posting } = world.content;
   if (posting === null) throw new Error("publishVideo called with nothing to post");
-  const payout = rollPayout(random, posting.fromKimisIdea);
-  const { change, min, max } = DIALS.belief;
-  const beliefChange = payout.outcome === "viral" ? change.viralPost : payout.outcome === "decent" ? change.decentPost : 0;
+  const { outcome, followers } = rollPayout(random, posting.fromKimisIdea);
+  const { world: paid, coins, capped, events } = payFor(world, outcome);
+  const { filmedAt, list, postedAt = world.time } = posting;
+  const posted = withOneMore(paid.content, { filmedAt, list, postedAt, upAt: world.time, views: null, likes: null, result: outcome });
   return {
-    world: {
-      ...world,
-      coins: world.coins + payout.coins,
-      mando: { ...world.mando, belief: clamp(world.mando.belief + beliefChange, min, max) },
-      content: { ...world.content, posting: null, followers: world.content.followers + payout.followers },
-    },
-    events: [{ type: "contentPosted", at: world.time, video: nameOf(posting), ...payout }],
+    world: { ...paid, content: { ...paid.content, posting: null, posted, followers: paid.content.followers + followers } },
+    events: [{ type: "contentPosted", at: world.time, video: nameOf(posting), outcome, coins, ...capped, followers }, ...events],
   };
 }
 

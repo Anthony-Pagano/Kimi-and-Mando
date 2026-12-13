@@ -26,9 +26,24 @@ describe("talking to Instagram", () => {
   });
 
   it("says whose account it is, and gets a new login", async () => {
-    expect(await api().me()).toEqual({ userId: "178", username: "mando.makes" });
+    expect(await api().me()).toEqual({ userId: "178", username: "mando.makes", followers: 0 });
     expect(await api().renew()).toBe("FIRST-TOKEN+");
     expect(Object.fromEntries(fake.seen.at(-1)!.query)).toEqual({ grant_type: "ig_refresh_token", access_token: "FIRST-TOKEN" });
+  });
+
+  it("knows how many follow it, or that it doesn't know, and that never gets in the way", async () => {
+    for (const [said, followers] of [[41, 41], ["41", 41], [undefined, null], [null, null], ["many", null]]) {
+      fake.followers = said;
+      expect(await api().me()).toMatchObject({ username: "mando.makes", followers });
+    }
+  });
+
+  it("reads a post's views and likes", async () => {
+    fake.insights.set("p1", { views: 312, likes: 4 });
+    expect(await api().numbers("p1")).toEqual({ views: 312, likes: 4 });
+    expect(Object.fromEntries(fake.seen.at(-1)!.query)).toEqual({ metric: "views,likes" });
+    fake.wrong = () => ({ status: 200, body: { data: [{ name: "views", total_value: { value: 7 } }] } }); // the other way Instagram writes a number, and his likes hidden
+    expect(await api().numbers("p1")).toEqual({ views: 7, likes: null });
   });
 
   it("tells a blocked login or account from anything that may pass", async () => {

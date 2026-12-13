@@ -79,7 +79,11 @@ function describe(event: WorldEvent): string {
     case "videoBinned":
       return `"${event.video.title}" is in the bin`;
     case "contentPosted":
-      return `post was a ${event.outcome}: +${event.coins} coins, +${event.followers} followers`;
+      return `post: ${event.outcome}, +${event.coins} coins, +${event.followers} followers`;
+    case "videoResult":
+      return `"${event.video.title}" did: ${event.outcome}, +${event.coins} coins`;
+    case "videosAllDied":
+      return `his last ${event.count} videos all died`;
     case "kimiActionStarted":
       return `Kimi starts ${event.action}`;
     case "kimiActionFinished":

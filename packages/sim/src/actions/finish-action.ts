@@ -2,7 +2,7 @@
 // Costs were already paid when it started (start-action.ts).
 // See docs/design/needs-and-actions.md, "How effects combine".
 
-import type { Needs, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { ContentStats, Needs, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
 import { findItems } from "../items/hidden-items";
@@ -13,6 +13,10 @@ export interface StepResult {
   readonly world: WorldState;
   readonly events: readonly WorldEvent[];
 }
+
+/** The latest numbers of his videos that have any. */
+const latestNumbers = ({ posted }: ContentStats) =>
+  posted.flatMap(({ filmedAt, list: { title }, views, likes }) => (views === null ? [] : [{ video: { filmedAt, title }, views, likes }]));
 
 /**
  * Applies the end-of-action results and makes Mando idle again.
@@ -72,7 +76,7 @@ export function finishAction(world: WorldState, findRandom: () => number): StepR
     const gained = content.followers - content.followersAtLastCheck;
     return {
       world: next,
-      events: [finished, { type: "statsChecked", at: world.time, followers: content.followers, gained }],
+      events: [finished, { type: "statsChecked", at: world.time, followers: content.followers, gained, ...(content.live === null ? {} : { videos: latestNumbers(content) }) }],
     };
   }
   if (action === "searchForItem") {

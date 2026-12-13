@@ -1,25 +1,25 @@
+import { CONTENT_OUTCOMES } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { seq } from "../test-helpers/seq";
 import { randomInt, rollPayout } from "./roll-payout";
 
 describe("rollPayout", () => {
-  it("picks the outcome from the first number: flop below 0.75, then decent", () => {
-    expect(rollPayout(seq(0.74, 0, 0), false).outcome).toBe("flop");
-    expect(rollPayout(seq(0.75, 0, 0), false).outcome).toBe("decent");
+  const outcome = (roll: number, withKimisIdea = false) => rollPayout(seq(roll, 0), withKimisIdea).outcome;
+
+  it("picks the result from the first number, worst first", () => {
+    expect([0, 0.7499, 0.7501, 0.9199, 0.9201, 0.9699, 0.9701, 0.9949, 0.9951, 0.9999].map((roll) => outcome(roll))).toEqual([
+      ...["dead", "dead", "eh", "eh", "decent", "decent", "big", "big", "viral", "viral"],
+    ]);
   });
 
-  it("viral from 0.97, or from 0.94 with Kimi's idea", () => {
-    expect(rollPayout(seq(0.97, 0, 0), false).outcome).toBe("viral");
-    expect(rollPayout(seq(0.94, 0, 0), false).outcome).toBe("decent");
-    expect(rollPayout(seq(0.94, 0, 0), true).outcome).toBe("viral");
+  it("Kimi's idea makes a big one likelier, and a dead one less likely", () => {
+    expect([0.7199, 0.7201, 0.8901, 0.9399, 0.9401, 0.9949, 0.9951].map((roll) => outcome(roll, true))).toEqual(["dead", "eh", "decent", "decent", "big", "big", "viral"]);
   });
 
-  it("coins and followers span their ranges", () => {
-    expect(rollPayout(seq(0.99, 0, 0), false)).toEqual({ outcome: "viral", coins: 20, followers: 200 });
-    expect(rollPayout(seq(0.99, 0.9999, 0.9999), false)).toEqual({ outcome: "viral", coins: 35, followers: 500 });
-    expect(rollPayout(seq(0, 0.9999, 0), false)).toMatchObject({ outcome: "flop", coins: 1 });
-    expect(rollPayout(seq(0.8, 0, 0), false)).toMatchObject({ outcome: "decent", coins: 2 });
-    expect(rollPayout(seq(0.8, 0.9999, 0), false)).toMatchObject({ outcome: "decent", coins: 6 });
+  it("followers span their range", () => {
+    expect(rollPayout(seq(0.999, 0), false)).toEqual({ outcome: "viral", followers: 500 });
+    expect(rollPayout(seq(0.999, 0.9999), false)).toEqual({ outcome: "viral", followers: 2000 });
+    expect(CONTENT_OUTCOMES).toEqual(["dead", "eh", "decent", "big", "viral"]);
   });
 });
 

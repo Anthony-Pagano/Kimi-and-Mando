@@ -120,7 +120,12 @@ async function main() {
   let videoTrouble = "";
   const goingUp = (): number => game.world().content.live?.goingUp.length ?? 0;
   const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world), {
-    instagram: { working: (worldTime) => uploader !== null && uploader.working(worldTime) && (worker?.hasRoom(goingUp()) ?? true), outcome: (video) => uploader?.outcome(video) ?? null },
+    instagram: {
+      working: (worldTime) => uploader !== null && uploader.working(worldTime) && (worker?.hasRoom(goingUp()) ?? true),
+      outcome: (video) => uploader?.outcome(video) ?? null,
+      followers: () => uploader?.followers() ?? null,
+      numbers: (video) => uploader?.numbers(video) ?? null,
+    },
     onPosted: (video) => {
       videoTrouble = "";
       if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);

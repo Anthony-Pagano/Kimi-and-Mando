@@ -246,3 +246,13 @@ describe("long-term memory in Mando's prompt", () => {
     expect(values.long_term_memories).toContain('Week 1: "Made rent, barely."');
   });
 });
+
+describe("his videos that are up, in a live game", () => {
+  const up = (n: number, more: object = {}): WorldState["content"]["posted"][number] => ({ filmedAt: n, postedAt: n, upAt: START, views: 777, likes: 1, result: null, list: { title: `Video ${n}`, caption: "", shots: [] }, ...more });
+  it("he knows when each is settled, but not its views until he looks; a settled one is only a memory", () => {
+    const w = createWorld(START, true);
+    const text = mandoPromptValues({ ...w, content: { ...w.content, posted: [up(1), up(2, { result: "dead" })] } }, EMPTY_MEMORY, EMPTY_LONG_TERM, { heard: null, talkAllowed: true, lastRejection: null }, "words").perception;
+    expect(text).toContain('"Video 1" is up on Instagram. How it does is settled on Fri 18 Dec 08:00, and only then does it pay.');
+    expect(text).not.toMatch(/777|Video 2/);
+  });
+});

@@ -37,6 +37,10 @@ export async function startFakeInstagram() {
     containers,
     published,
     token: "FIRST-TOKEN",
+    /** The account's followers, as Instagram would write them; undefined leaves them out. */
+    followers: 0 as unknown,
+    /** A post's views and likes. One that isn't here has none yet. */
+    insights: new Map<string, { views: number; likes: number }>(),
     /** How many times a container says it's still working before it's ready. */
     busyFor: 1,
     /** What the clock says when a video is published. */
@@ -58,7 +62,9 @@ export async function startFakeInstagram() {
     const token = authorization?.replace("Bearer ", "") ?? query.get("access_token");
     if (token !== fake.token) return { status: 400, body: errorBody(190, "Error validating access token") };
     if (path === "/refresh_access_token") return ok({ access_token: (fake.token = `${fake.token}+`), token_type: "bearer", expires_in: 5_183_944 });
-    if (path === "/v27.0/me") return ok({ user_id: "178", username: "mando.makes", id: "999" });
+    if (path === "/v27.0/me") return ok({ user_id: "178", username: "mando.makes", followers_count: fake.followers, id: "999" });
+    const post = /^\/v27\.0\/(\w+)\/insights$/.exec(path)?.[1];
+    if (post !== undefined) return ok({ data: Object.entries(fake.insights.get(post) ?? {}).map(([name, value]) => ({ name, period: "lifetime", values: [{ value }], id: `${post}/insights/${name}/lifetime` })) });
     if (path === "/v27.0/178/media" && method === "GET") return ok({ data: [...published].reverse().map(({ id, timestamp }) => ({ id, timestamp })) });
     if (path === "/v27.0/178/media") {
       const { video_url, caption } = JSON.parse(body.toString()) as { video_url: string; caption: string };

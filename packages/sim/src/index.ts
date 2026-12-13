@@ -17,5 +17,6 @@ export { findItems, hiddenItems } from "./items/hidden-items";
 export { seededDice, seededRandom, type Dice } from "./util/seeded-random";
 export { ruleBreaks, type RuleBreak } from "./world/rules";
 export { sendVideo, sentVideoFailed, setWorking, videoIsUp, videosKept } from "./content/going-up";
+export { noted, outcomeFor, setFollowers, takeNumbers, toNote, type Numbers } from "./content/results";
 export { finishEdit, makeDraft, publishVideo, refuseVideo, toEdit, toPost, uploadFailed, videosWaiting } from "./content/videos";
 export { checkShotList, guessSeconds, guessShotSeconds } from "./video/check-shot-list";

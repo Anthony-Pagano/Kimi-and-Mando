@@ -4,7 +4,8 @@
 // apartment. She never sees his thoughts or feelings: only what he says and does.
 
 import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
-import { checkKimiAction, DIALS, isFun, isTalking, isWriting, kimiCost, kimiMinutes, mandoCanHear, noShiftsLeftToday, planFor, shiftsToday, videosWaiting } from "@kimi-mando/sim";
+import { checkKimiAction, DIALS, isFun, isTalking, isWriting, kimiCost, kimiMinutes, mandoCanHear, noShiftsLeftToday, planFor, shiftsToday, toSydneyTime, videosWaiting } from "@kimi-mando/sim";
+import { notSettledText, viewsText } from "../content/results-in-words";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
@@ -46,6 +47,25 @@ function itemPlace(location: ItemLocation): string {
   return `in the ${ROOM_NAMES[location]}`;
 }
 
+/** His latest videos that people can see, so she can too: how each did, and every word of the newest. */
+function postedLines({ content: { posted } }: WorldState): string[] {
+  const latest = posted.slice(-DIALS.video.postedForKimi);
+  const newest = latest.at(-1);
+  if (newest === undefined) return [];
+  const { title, shots, caption } = newest.list;
+  const quoted = (words: string[]) => words.filter((text) => text !== "").map((text) => `"${text}"`).join(" ");
+  const onScreen = quoted(shots.map((shot) => shot.onScreen));
+  return [
+    "His latest videos that are up, oldest first:",
+    ...latest.map((video) => {
+      const { views, result, upAt } = video;
+      const how = result === null ? `up since ${toSydneyTime(upAt).label}. ${notSettledText(video)}` : `${views === null ? "" : `${viewsText(views)}, `}${result}`;
+      return `- "${video.list.title}": ${how}`;
+    }),
+    `In "${title}" he says: ${quoted(shots.map((shot) => shot.line)) || "nothing"}.${onScreen === "" ? "" : ` On screen: ${onScreen}.`}${caption === "" ? "" : ` Caption: "${caption}".`}`,
+  ];
+}
+
 function perceptionText(world: WorldState, situation: Situation): string {
   const { help, items } = world;
   const plan = planFor(world);
@@ -55,6 +75,7 @@ function perceptionText(world: WorldState, situation: Situation): string {
     ...(situation.heard === null ? [] : [`Mando just said to you: "${situation.heard}"${lastChance}`]),
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `He has ${videosWaiting(world)} filmed videos not posted yet.`,
+    ...postedLines(world),
     `Weeks he's made rent: ${world.record.weeksSurvived}. Times evicted: ${world.record.evictions}.`,
     noShiftsLeftToday(world)
       ? `He's worked ${plural(shiftsToday(world), "shift")} today; the pizza shop has no more for him until tomorrow.`

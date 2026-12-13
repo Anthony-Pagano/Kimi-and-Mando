@@ -25,6 +25,7 @@ function moment(at: string, did: readonly string[], thought: readonly string[], 
     memory: thought.reduce((memory, text) => rememberThought(memory, { at: time, text }), did.reduce((memory, text) => rememberAction(memory, { at: time, text }), EMPTY_MEMORY)),
     longTerm: big.reduce((memory, text) => rememberBig(memory, { at: time, text }), EMPTY_LONG_TERM),
     kimisIdea,
+    pastVideos: "",
   };
 }
 

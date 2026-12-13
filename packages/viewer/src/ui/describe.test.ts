@@ -46,6 +46,9 @@ describe("plain words", () => {
       { type: "videoEdited", at: 0, video: { filmedAt: 0, title: "Me and my fridge" }, was: "Me and my fridge" },
       { type: "videoLeftAlone", at: 0, video: { filmedAt: 0, title: "Me and my fridge" } },
       { type: "videoBinned", at: 0, video: { filmedAt: 0, title: "Me and my fridge" } },
+      { type: "videoResult", at: 0, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "decent", coins: 5, views: 12000, likes: 80 },
+      { type: "videoResult", at: 0, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: "dead", coins: 0, views: null, likes: null },
+      { type: "videosAllDied", at: 0, count: 5 },
     ];
     expect(events.map(eventWords)).toEqual([
       "Mando started to scroll phone (30 min)",
@@ -66,13 +69,16 @@ describe("plain words", () => {
       "Mando changed “Me and my fridge”",
       "Mando went through “Me and my fridge” and left it as it was",
       "Mando binned “Me and my fridge”",
+      "How “Me and my fridge” did: 12,000 views, decent, 5 coins",
+      "How “Me and my fridge” did: dead, 0 coins",
+      "Mando's last 5 videos all died",
     ]);
   });
 
   it("tells how rent day went", () => {
     expect(eventWords({ type: "rentPaid", at: 0, rent: 100, coinsLeft: 12 })).toBe("Rent paid: 100 coins. He has 12 left");
     expect(eventWords({ type: "evicted", at: 0, coinsTaken: 91, followersLost: 21 })).toBe("Evicted: he couldn't pay the rent. It cost him 91 coins and 21 followers");
-    expect(eventWords({ type: "evicted", at: 0, coinsTaken: 1, followersLost: 0 })).toBe("Evicted: he couldn't pay the rent. It cost him 1 coin and 0 followers");
+    expect(eventWords({ type: "evicted", at: 0, coinsTaken: 1, followersLost: 0 })).toBe("Evicted: he couldn't pay the rent. It cost him 1 coin");
   });
 
   it("tells what just happened to him, and never calls it luck", () => {

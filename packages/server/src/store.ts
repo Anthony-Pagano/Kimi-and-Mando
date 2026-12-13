@@ -12,7 +12,7 @@ import { upToDate } from "./old-saves";
 import { writeWhole } from "./write-whole";
 
 /** Bumped whenever SavedGame changes shape, so an old save is brought up to date (old-saves.ts) or refused, never misread. A test fingerprints the shape and fails until this is bumped. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Everything needed to carry on: the run, its dice, the speed, and the viewers' last game day. */
 export interface SavedGame {

@@ -7,6 +7,7 @@
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
 import { actionPrice, checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor, sydneyDate, VIDEO_ACTIONS, videosKept } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
+import { notSettledText } from "../content/results-in-words";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { MandoPlaceholder } from "../prompt/prompt-file";
@@ -81,9 +82,9 @@ function kimiLines(world: WorldState, heard: string | null): string[] {
   ];
 }
 
-/** His videos that aren't up yet. */
+/** His videos that aren't up yet, and those whose result is still to come. Their views he only sees by checking his stats. */
 function videoLines(world: WorldState): string[] {
-  const { footage, drafts, posting, editing, live } = world.content;
+  const { footage, drafts, posting, editing, live, posted } = world.content;
   const { maxDrafts, maxPostsPerDay } = DIALS.video;
   const sentAll = live !== null && live.sent.date === sydneyDate(world.time) && live.sent.count >= maxPostsPerDay;
   const open = drafts.find(({ filmedAt }) => filmedAt === editing?.filmedAt);
@@ -97,6 +98,7 @@ function videoLines(world: WorldState): string[] {
     ...(footage === null ? [] : ["You're still putting together the last video you filmed."]),
     ...(posting === null ? [] : [`Your video "${posting.list.title}" is still going up.`]),
     ...(live?.goingUp.map(({ list }) => `"${list.title}" is on its way up to Instagram.`) ?? []),
+    ...posted.filter(({ result }) => result === null).map((video) => `"${video.list.title}" is up on Instagram. ${notSettledText(video)}.`),
     ...(live === null || live.working ? [] : ["Instagram isn't working at the moment, so you can't post."]),
     ...(sentAll ? [`You've posted ${maxPostsPerDay} videos today, the most you can in one day.`] : []),
   ];

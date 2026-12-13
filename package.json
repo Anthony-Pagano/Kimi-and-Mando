@@ -20,6 +20,7 @@
     "live": "tsx packages/agents/src/run/run-live.ts",
     "sample-world": "tsx packages/sim/src/demo/sample-world.ts",
     "protocol-samples": "tsx packages/agents/src/protocol/write-samples.ts",
+    "build": "npm run build -w @kimi-mando/viewer",
     "server": "tsx packages/server/src/main.ts"
   },
   "devDependencies": {

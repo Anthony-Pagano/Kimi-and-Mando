@@ -14,6 +14,7 @@ import { VISUALS } from "./config/visuals";
 import type { WorldSource } from "./data/feed";
 import { onBack } from "./data/away";
 import { createLiveSource } from "./data/live-source";
+import { whichWorld } from "./data/which-world";
 import { createLookBack } from "./data/look-back";
 import { createMadeUpDay } from "./data/mock-source";
 import { createApartment } from "./scene/apartment";
@@ -144,18 +145,18 @@ renderer.setAnimationLoop((now) => {
   bubbleLayer.render(bubbleScene, stage.camera);
 });
 
-// Where the world comes from: the made-up day by default, or the world
-// server with `?live` in the address (`?live=ws://host:port/` for another
-// one). With a live world, a note shows while it's connecting, and
-// `?controls` adds the author's speed buttons.
+// Where the world comes from: the world server, or the made-up day
+// (data/which-world.ts says when). With a live world, a note shows while it's
+// connecting, and `?controls` adds the author's speed buttons (the server
+// obeys them only if it was started with --controls).
 const address = new URLSearchParams(location.search);
-const liveUrl = address.get("live");
+const liveUrl = whichWorld({ built: import.meta.env.PROD, href: location.href, developmentUrl: VISUALS.live.url });
 let origin: WorldSource;
 if (liveUrl === null) {
   origin = createMadeUpDay(VISUALS);
 } else {
   const live = createLiveSource({
-    url: liveUrl || VISUALS.live.url,
+    url: liveUrl,
     retrySeconds: VISUALS.live.retrySeconds,
     displayClock: VISUALS.displayClock,
   });

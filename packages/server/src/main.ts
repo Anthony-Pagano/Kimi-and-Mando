@@ -14,6 +14,7 @@ import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
 import { howFarFromRealTime, runGame } from "./pace";
+import { loadPage } from "./page";
 import { pastFile, saveAll } from "./past-store";
 import { scriptedAgents } from "./scripted";
 import { SERVER_SETTINGS } from "./settings";
@@ -87,6 +88,7 @@ async function main() {
   const pastStore = pastFile(join(REPO_ROOT, SERVER_SETTINGS.pastPath), console.log);
   const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world));
   if (args.speed !== null) game.setSpeed(args.speed);
+  const page = loadPage(join(REPO_ROOT, SERVER_SETTINGS.pagePath));
   // The port is taken before a new game is saved, so a failed start (port in use) never replaces the old save.
   let viewers: Awaited<ReturnType<typeof startViewerServer>>;
   // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
@@ -98,6 +100,7 @@ async function main() {
     viewers = await startViewerServer({
       port: args.port,
       hello: game.hello,
+      page,
       // Without --controls nobody watching can change the speed.
       ...(args.controls ? { onSetSpeed: changeSpeed } : {}),
     });
@@ -116,7 +119,8 @@ async function main() {
   if (args.controls) console.log("Speed controls are on: anyone watching can change the speed. Don't use --controls on a public site.");
   console.log(`Speed: ${game.speed()}. ${args.scripted ? "Scripted agents (no AI)." : `AI: ${MODEL_SETTINGS.model}.`}`);
   if (spending !== null) console.log(`AI spending today: $${spending.today().toFixed(3)} of at most $${args.dollarsPerDay.toFixed(2)} a day.`);
-  console.log(`Viewers: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
+  console.log(page.size > 0 ? `Watch at http://${viewers.host}:${viewers.port}/` : "The page hasn't been built (npm run build), so only the live world is given out.");
+  console.log(`Live world: ws://${viewers.host}:${viewers.port}/  (Ctrl+C saves and stops.)`);
 
   let stopping = false;
   let wake = () => {};

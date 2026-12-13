@@ -13996,9 +13996,9 @@ export const VISUALS = {
     clickSeconds: 0.4,
   },
 
-  /** The world server (`?live` in the address uses it instead of the mock). */
+  /** The world server. */
   live: {
-    /** Where it listens: on this computer only (docs/design/server-protocol.md). */
+    /** Where it is while developing, with `?live` in the address. The built page finds it at its own address (src/data/which-world.ts). */
     url: "ws://127.0.0.1:8787/",
     /** Seconds between tries when the connection drops. */
     retrySeconds: 3,

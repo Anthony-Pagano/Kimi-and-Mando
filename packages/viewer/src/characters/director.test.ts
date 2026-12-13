@@ -6,6 +6,7 @@ import type { LogEntry, Words, WorldUpdate } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment, type Apartment } from "../scene/apartment";
 import { createNavGrid } from "./nav-grid";
+import { besideHim } from "./beside-him";
 import { createDirector, type Director } from "./director";
 import { popsFor } from "./event-pops";
 import { distanceToLeg } from "./mando-moves";
@@ -69,7 +70,7 @@ const visibleProps = (director: Director): string[] => {
  * have their own tests, and each makes him or her do something else for a
  * while: here it's about what they do without one.
  */
-const NO_GAGS: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, kimi: {}, mandoHome: {}, kimiHome: {} } };
+const NO_GAGS: Visuals = besideHim({ ...VISUALS, gags: { ...VISUALS.gags, kimi: {}, mandoHome: {}, kimiHome: {} } });
 /** The same without his cloud's scenes either: most of what it takes to make a director. For tests at home that make many. */
 const AT_HOME: Visuals = { ...NO_GAGS, cloud: { ...VISUALS.cloud, scenes: {} } };
 

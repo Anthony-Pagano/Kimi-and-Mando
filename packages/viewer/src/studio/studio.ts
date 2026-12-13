@@ -15,6 +15,8 @@
 //   gag=spinningDough  one gag, over and over, with a little of the action between: the
 //                    page puts him or her into the action (the room, the moment) it's
 //                    for. A wrong name lists them all
+//   free=window      one thing Kimi does with her free time, whenever she has some. A
+//                    wrong name lists them all
 //   before=livingArea  he comes to it from this room, so he's seen on his way, and at his stop
 //   seated           with mando=talkToKimi: he talks from the couch
 //   pop=viral        what bursts from his phone (decent, flop, gained, noGain, lost),
@@ -116,6 +118,8 @@ warmUp(renderer, stage.scene, stage.camera, apartment, VISUALS);
 director.cloud.warmUp(renderer);
 const gag = address.get("gag");
 if (gag !== null) director.playGag(gag);
+const pastime = address.get("free");
+if (pastime !== null) director.playPastime(pastime);
 
 function draw(): void {
   orbit.update();

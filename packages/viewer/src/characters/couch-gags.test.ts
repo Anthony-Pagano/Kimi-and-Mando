@@ -3,9 +3,10 @@
 
 import { Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
-import { VISUALS, type MandoGag, type PropHold, type Visuals } from "../config/visuals";
+import { VISUALS, type MandoGag, type PropHold } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { besideHim } from "./beside-him";
 import { createDirector, type Director } from "./director";
 
 const FRAME = 1 / 20;
@@ -15,7 +16,7 @@ const apartment = createApartment(VISUALS);
 
 /** Him posting on the couch with her beside him, and this as his only gag, on from the first chance. */
 function posting(gag: MandoGag): Director {
-  const visuals: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: { gag }, kimiHome: {} }, cloud: { ...VISUALS.cloud, scenes: {} } };
+  const visuals = besideHim({ ...VISUALS, gags: { ...VISUALS.gags, mandoHome: { gag }, kimiHome: {} }, cloud: { ...VISUALS.cloud, scenes: {} } });
   const director = createDirector(apartment, visuals, { random: () => 0.5 });
   const { time } = morning;
   const times = { startedAt: time - HOUR / 60, endsAt: time + HOUR };

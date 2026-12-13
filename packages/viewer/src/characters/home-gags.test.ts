@@ -9,6 +9,7 @@ import { CLIP_NAMES, MANDO_FACE_NAMES, VISUALS, degrees, faceName, type KimiActi
 import type { LogEntry } from "../data/feed";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { besideHim } from "./beside-him";
 import { createDirector, type Director } from "./director";
 import { hisGagsFor } from "./home-gags";
 import { mandoNow } from "./look-now";
@@ -21,7 +22,7 @@ const apartment = createApartment(VISUALS);
 const { atHome } = VISUALS.gags;
 
 /** The real config, but with only these gags at home, and without the scenes of his cloud: building them takes longer than all the rest of a page. */
-const withGags = (mandoHome: Record<string, MandoGag>, kimiHome: Record<string, KimiActionGag> = {}): Visuals => ({ ...VISUALS, gags: { ...VISUALS.gags, mandoHome, kimiHome }, cloud: { ...VISUALS.cloud, scenes: {} } });
+const withGags = (mandoHome: Record<string, MandoGag>, kimiHome: Record<string, KimiActionGag> = {}): Visuals => besideHim({ ...VISUALS, gags: { ...VISUALS.gags, mandoHome, kimiHome }, cloud: { ...VISUALS.cloud, scenes: {} } });
 /** The same with those scenes, for when he goes out. */
 const goingOut = (visuals: Visuals): Visuals => ({ ...visuals, cloud: VISUALS.cloud });
 const CHEERS: MandoGag = { during: "watchTv", seconds: 1.6, clip: "cheer", face: "excited" };

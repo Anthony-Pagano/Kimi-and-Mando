@@ -3069,6 +3069,15 @@ const KIMI_SPOTS = {
   danceFloor: { room: "livingArea", at: [2.75, 1.15], up: 0.12, facing: 36 },
   // On his pillow, so that she lies along it, her feet to the audience's side.
   onPillow: { room: "bedroom", at: [-4.08, -3.5], up: 0.7, facing: 88 },
+  // --- Her free time, with Mando home (`KIMI_PASTIMES`): her feet on it, where it says she sits or lies ---
+  // The near arm of the couch, towards its front, and the clear end of the kitchen island.
+  onCouchArm: { room: "livingArea", at: [-0.02, 2.89], up: 0.73, facing: 60 },
+  onIsland: { room: "kitchen", at: [2.3, -1.93], up: 0.71, facing: 36 },
+  // Before the window, her back to us, looking out.
+  atWindow: { room: "kitchen", at: [2.72, -3.48], up: 1.14, facing: 180 },
+  // On the empty end of the couch; and on the near side of his bed, along his legs.
+  onCushion: { room: "livingArea", at: [-0.12, 2.24], up: 0.62, facing: 85 },
+  onBedCorner: { room: "bedroom", at: [-3.6, -2], up: 0.62, facing: 350 },
 } as const satisfies Record<string, KimiSpot>;
 
 /** The name of one of Kimi's spots. */
@@ -3092,6 +3101,8 @@ export const KIMI_GESTURE_NAMES = ["none", "awake", "fidget", "talk", "praise", 
   // Her own fun, with Mando out, and the same for someone who asked for less motion.
   "borrowsGame", "playsGame", "dances", "settlesDown", "napsOnBed", "wakesUp", "putsGameBack",
   "playsGameCalmly", "dancesCalmly", "napsCalmly",
+  // Her free time, with Mando home (`KIMI_PASTIMES`).
+  "sitsAbout", "looksOut", "curlsUp", "loopsRound", "rollsOver",
 ] as const;
 export type KimiGestureName = (typeof KIMI_GESTURE_NAMES)[number];
 
@@ -3526,6 +3537,75 @@ const KIMI_GESTURES: Readonly<Record<KimiGestureName, KimiGesture>> = {
   playsGameCalmly: { pose: IN_HIS_SEAT, wingSwing: 0.1, sway: 0.2, bob: 0, moves: [{ part: "roll", by: 9, shape: "swing", lasts: 7, every: 9, after: 1 }] },
   dancesCalmly: { pose: { wingLift: 20 }, wingSwing: 0.1, sway: 0.3, bob: 0, moves: [{ part: "side", by: 0.07, shape: "swing", lasts: 4, every: 4 }, { part: "roll", by: -9, shape: "swing", lasts: 4, every: 4 }] },
   napsCalmly: { pose: ON_HIS_PILLOW, wingSwing: 0, wingSpeed: 0, sway: 0, bob: 0, moves: [{ part: "stretch", by: -0.12, shape: "loop", lasts: 4, every: 4 }] },
+  // --- Her free time, with Mando home (`KIMI_PASTIMES`) ---
+  // Sitting: wings folded, her tail going from side to side. She looks about, stretches her wings once in a while, and bounces to a tune of her own.
+  sitsAbout: {
+    listens: true,
+    pose: { pitch: -8, wingLift: -30, wingFold: 35 },
+    wingSwing: 0.06,
+    wingSpeed: 0.5,
+    sway: 1.5,
+    bob: 0,
+    moves: [
+      { part: "headTurn", by: 38, shape: "swing", lasts: 7, every: 9 },
+      { part: "headTilt", by: 20, shape: "hold", lasts: 2, every: 9, after: 7 },
+      { part: "wingLift", by: 85, shape: "hold", lasts: 1.8, every: 13, after: 5 },
+      { part: "wingFold", by: -35, shape: "hold", lasts: 1.8, every: 13, after: 5 },
+      { part: "stretch", by: 0.14, shape: "hold", lasts: 1.8, every: 13, after: 5 },
+      { part: "roll", by: 9, shape: "swing", lasts: 3.2, every: 13, times: 4, after: 8.4 },
+      { part: "headTilt", by: -12, shape: "swing", lasts: 3.2, every: 13, times: 4, after: 8.4 },
+    ],
+  },
+  // Nose to the window. Something goes by out there, and her head follows it; up on her toes to see where it went.
+  looksOut: {
+    wingSpeed: 0.7,
+    wingSwing: 0.5,
+    sway: 1.3,
+    bob: 0.7,
+    moves: [
+      { part: "headTurn", by: -45, shape: "hold", lasts: 1.6, snap: 0.5, every: 11, after: 1 },
+      { part: "headTurn", by: 48, shape: "hold", lasts: 3.4, snap: 1.6, every: 11, after: 2.6 },
+      { part: "side", by: 0.12, shape: "hold", lasts: 3.4, snap: 1.6, every: 11, after: 2.6 },
+      { part: "up", by: 0.12, shape: "hold", lasts: 1.6, snap: 0.3, every: 11, after: 4.6 },
+      { part: "headTilt", by: 18, shape: "hold", lasts: 3, every: 11, after: 7 },
+      { part: "tail", by: 30, shape: "swing", lasts: 1, times: 3, every: 11, after: 4.6 },
+    ],
+  },
+  // Flat out, her wings tucked in, on top of what's under her and not in it. She breathes slow and deep; now and then her tail twitches.
+  curlsUp: {
+    wingSwing: 0,
+    wingSpeed: 0.4,
+    sway: 0.1,
+    bob: 0,
+    pose: { up: 0.13, pitch: -80, wingLift: -20, headTurn: -52, nod: 12 },
+    moves: [
+      { part: "stretch", by: -0.16, shape: "loop", lasts: 3.8, every: 3.8, after: 1 },
+      { part: "tail", by: 40, shape: "swing", lasts: 0.8, times: 2, every: 11, after: 6 },
+      { part: "headTilt", by: 20, shape: "hold", lasts: 4, every: 17, after: 9 },
+    ],
+  },
+  // A dip, and right over backwards, big and easy: just because she can.
+  loopsRound: {
+    wingSpeed: 1.4,
+    bob: 0.4,
+    moves: [
+      { part: "up", by: -0.16, shape: "loop", lasts: 0.6 },
+      { part: "pitch", by: -360, shape: "turn", lasts: 1.5, after: 0.5 },
+      { part: "up", by: 0.7, shape: "loop", lasts: 1.5, after: 0.5 },
+      { part: "forward", by: 0.36, shape: "swing", lasts: 1.5, after: 0.5 },
+      { part: "wingLift", by: 40, shape: "hold", lasts: 1, snap: 0.2, after: 2 },
+    ],
+  },
+  // Round her own long axis like a barrel, and a shake of her head: whoa.
+  rollsOver: {
+    wingSpeed: 1.6,
+    bob: 0.4,
+    moves: [
+      { part: "up", by: 0.25, shape: "loop", lasts: 1.1, after: 0.1 },
+      { part: "roll", by: 360, shape: "turn", lasts: 0.8, after: 0.2 },
+      { part: "headTilt", by: 18, shape: "swing", lasts: 0.8, times: 3, after: 1.1 },
+    ],
+  },
   // --- Home alone (`KIMI_GAGS`) ---
   // She looks up at him in his cloud, leaning back to see. He's working! A dip to get going, one big slow loop, nose first, and then she hangs there with her chest out and looks round at us, as proud as if she'd done it herself.
   proudLoop: {
@@ -4889,6 +4969,8 @@ export interface KimiStage {
   readonly atLeast?: number;
   /** What changes as she goes on with it, over and over: from `after` seconds in, the same steps `every` so many seconds. The gesture's moves keep time with it. */
   readonly round?: { readonly after: number; readonly every: number; readonly steps: readonly KimiGagStep[] };
+  /** Wandering: how long she lingers at each point, from and to, in seconds. Left out: `wanderPause`. */
+  readonly lingers?: readonly [number, number];
   /** For someone who asked for less motion: what she does instead, with no `round`. */
   readonly calm?: Partial<Pick<KimiStage, "gesture" | "holds" | "effects">>;
 }
@@ -12758,6 +12840,42 @@ const KIMI_MORE_GAGS: Readonly<Record<string, KimiActionGag>> = {
   },
 };
 
+/**
+ * One thing Kimi does with her free time while he's home: what, and how long
+ * she stays at it once she's there, from and to, in real seconds.
+ * - `when`: only while he's "awake" or "asleep" (left out: either);
+ * - `needsRoom`: how many seconds her gesture takes, if it's a big one that
+ *   she only does where there's room for all of it;
+ * - `clear`: how far from her place he has to be, in metres (left out: `rounds.clearOfMando`).
+ */
+export interface KimiPastime {
+  readonly stays: readonly [number, number];
+  readonly stage: Omit<KimiStage, "from">;
+  readonly when?: "awake" | "asleep";
+  readonly needsRoom?: number;
+  readonly clear?: number;
+}
+
+/** Her free time with Mando home (characters/kimi-free-time.ts). Her secret fun (his game, dancing, his pillow) isn't here: that's for while he's out. */
+const KIMI_PASTIMES: Readonly<Record<string, KimiPastime>> = {
+  // Round the home at her ease, with a look at things here and there.
+  potters: { stays: [20, 32], stage: { at: "wander", gesture: "fidget", pace: 0.7, lingers: [2, 5] } },
+  // From one room to the next, and a loop, or a roll, at each place.
+  loops: { stays: [14, 20], stage: { at: "wander", gesture: "loopsRound", lingers: [3.1, 3.6] }, when: "awake", needsRoom: 2.1 },
+  rolls: { stays: [12, 18], stage: { at: "wander", gesture: "rollsOver", lingers: [2, 2.4] }, when: "awake", needsRoom: 2 },
+  // All round the home, as fast as she can, for no reason at all.
+  zooms: { stays: [9, 13], stage: { at: "wander", gesture: "none", flying: "dash", pace: 2, lingers: [0, 0.1] }, when: "awake" },
+  // Sitting about, where she can see him or us.
+  couchArm: { stays: [18, 30], stage: { at: "onCouchArm", gesture: "sitsAbout" } },
+  island: { stays: [18, 30], stage: { at: "onIsland", gesture: "sitsAbout" } },
+  window: { stays: [18, 28], stage: { at: "atWindow", gesture: "looksOut" } },
+  // A nap on the couch; or, while he sleeps, on the corner of his bed.
+  couchNap: { stays: [30, 45], stage: { at: "onCushion", gesture: "curlsUp", effects: ["kimiZs"] } },
+  bedNap: { stays: [60, 100], stage: { at: "onBedCorner", gesture: "curlsUp", effects: ["kimiZs"] }, when: "asleep", clear: 0.35 },
+  // After her own tail, as she does home alone.
+  tail: { stays: [8.2, 8.2], stage: { at: "besideLamp", gesture: "chasesTail" }, when: "awake" },
+};
+
 /** Taking turns with the gags (characters/gag-turns.ts), in real seconds: how soon the first one comes, how long between two of the same one's, the pause after any of them, and how long Kimi may take to get to hers. */
 const GAGS = {
   kimi: KIMI_GAGS,
@@ -13223,6 +13341,8 @@ const CHARACTERS = {
     model: KIMI_MODEL,
     /** How each of her actions looks, and what she does with none: beside Mando, or wandering while he's away. */
     idle: all({ at: "mando", gesture: "fidget" }),
+    /** With him home and nothing to do, she's only beside him some of the time (characters/kimi-free-time.ts): how long at first, how long in between, and how many things of her own she does in a row. In real seconds. */
+    freeTime: { first: [5, 9] as const, beside: [14, 24] as const, inARow: 2, pastimes: KIMI_PASTIMES },
     looks: KIMI_LOOKS as Readonly<Record<KimiActionName, KimiLook>>,
     foundOut: KIMI_FOUND_OUT,
     /**

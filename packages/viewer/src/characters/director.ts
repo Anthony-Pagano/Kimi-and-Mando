@@ -54,6 +54,9 @@ export interface Director {
   readonly gagLasts: number;
   /** For the studio page: plays only this one from now on, over and over. */
   playGag(name: string): void;
+  /** What Kimi is at with her free time while he's home (characters/kimi-free-time.ts), or null; and for the studio page: only this one, whenever she's free (null: none, she stays beside him). */
+  readonly kimiPastime: string | null;
+  playPastime(name: string | null): void;
   /** The game time to show right now (the light goes by it), or null before the first update. */
   readonly time: EpochMs | null;
   /**
@@ -723,7 +726,15 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
     get gagLasts() {
       return turns.on ? gagsByName[turns.on.name]!.seconds : 0;
     },
-    playGag: turns.only,
+    playGag(name) {
+      turns.only(name);
+      // Hers for waiting are beside him: she doesn't go off.
+      flight.playPastime(null);
+    },
+    get kimiPastime() {
+      return flight.pastime;
+    },
+    playPastime: flight.playPastime,
     get time() {
       return clock.now(elapsed * 1000);
     },

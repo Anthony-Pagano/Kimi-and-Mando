@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { VISUALS, degrees, type KimiLook } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { besideHim } from "./beside-him";
 import { createDirector, type Director } from "./director";
 import { addGesture, restingOffsets } from "./kimi-gestures";
 import { inRound, leftToDo } from "./kimi-now";
@@ -38,7 +39,7 @@ function world({ kimi = null, gone = 0, home = null, later = 0 }: { kimi?: KimiA
   return { state, log: [], pace: 1 };
 }
 function opened(ask: Parameters<typeof world>[0], calm = false): Director {
-  const director = createDirector(apartment, VISUALS, { random: () => 0.5, calm: () => calm });
+  const director = createDirector(apartment, besideHim(VISUALS), { random: () => 0.5, calm: () => calm });
   director.apply(world(ask));
   return director;
 }

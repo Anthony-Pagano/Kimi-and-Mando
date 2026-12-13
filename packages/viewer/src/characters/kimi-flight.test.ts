@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { VISUALS, degrees, type Visuals } from "../config/visuals";
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { besideHim } from "./beside-him";
 import { createDirector, type Director } from "./director";
 
 const HOUR = 3_600_000;
@@ -39,7 +40,7 @@ function run(director: Director, seconds: number, each?: () => void): void {
   }
 }
 /** The real config without the gags at home: this is about her actions themselves, and a gag changes what she does for a moment. */
-const PLAIN: Visuals = { ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {}, kimiHome: {} } };
+const PLAIN: Visuals = besideHim({ ...VISUALS, gags: { ...VISUALS.gags, mandoHome: {}, kimiHome: {} } });
 /** The same without the scenes of his cloud, for when he's home: building them takes longer than all the rest of a page. */
 const AT_HOME: Visuals = { ...PLAIN, cloud: { ...VISUALS.cloud, scenes: {} } };
 // One home for every page, as building one takes a while. Each page starts with everything in it off.

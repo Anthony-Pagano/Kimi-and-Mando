@@ -9,6 +9,7 @@ import { VISUALS, degrees, type FloorPoint, type SpotName } from "../config/visu
 import { mockStartState } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
 import { createStage } from "../scene/create-stage";
+import { besideHim } from "./beside-him";
 import { createDirector } from "./director";
 import { distanceToLeg } from "./mando-moves";
 import { createNavGrid } from "./nav-grid";
@@ -114,7 +115,7 @@ describe("Kimi beside him on the way", () => {
     const camera = audience();
     // The TV's picture is most of the work, and nobody's watching.
     const visuals = { ...VISUALS, pictures: { ...VISUALS.pictures, perSecond: 0.01 } };
-    const director = createDirector(createApartment(visuals), visuals, { random: () => 0.5 });
+    const director = createDirector(createApartment(visuals), besideHim(visuals), { random: () => 0.5 });
     const start = mockStartState(Date.parse(VISUALS.mock.firstMidnight));
     const day: [MandoLocation, MandoActionName, seconds: number][] = [
       ["livingArea", "watchTv", 1],
@@ -200,7 +201,7 @@ describe("the doors", () => {
   it("never touch him, opening or open, whichever way he comes and goes", () => {
     const apartment = createApartment(VISUALS);
     // No chance in it: Kimi wanders the same way every time.
-    const director = createDirector(apartment, VISUALS, { random: () => 0.5 });
+    const director = createDirector(apartment, besideHim(VISUALS), { random: () => 0.5 });
     // Each door's leaf as a line on the floor, from end to end, measured shut; it turns with the door.
     const doors = Object.entries({ "front door": apartment.furniture.frontDoor!, "fridge door": apartment.pieces["fridge.door"]! }).map(([name, door]) => {
       door.updateWorldMatrix(true, true);

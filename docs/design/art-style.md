@@ -10,7 +10,7 @@ Anthropomorphic sloth, 24. Stands and walks upright and behaves like a person, b
 - Expressions, as swappable face textures: bored (default), smug, guilty (eyes sideways, sweat drop), excited (big sparkly eyes, open smile).
 
 KIMI
-Tiny guardian dragon, about three quarters the height of Mando's head. She never walks: she hovers at Mando's shoulder with a gentle bob.
+Tiny guardian dragon, about three quarters the height of Mando's head. She never walks: she hovers with a gentle bob, at Mando's shoulder when they talk or she works on him. With nothing to do she has a life of her own round the home: flying about, sitting on things, looking out of the window, napping.
 - Body blue #5C7FE8, round belly lavender #C9B8F5, snout lighter blue #7E9BF0.
 - Puffy rounded wings purple #8B6BDA with lighter inner #B29CEB; soft rounded horns #7B5CCB; two round purple spines on her head; curled tail with a round purple tip.
 - Big shiny dark eyes with white highlights, pink cheeks #F4A6C6.

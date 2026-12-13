@@ -17,7 +17,7 @@ export interface KimiGagPlace {
 }
 
 /** The point in the room the gag takes her feet to, written into `out`; or null if there's none to be had (he's under her, or it reaches for nothing). */
-export function reachOf(gag: KimiActionGag, { at }: KimiGagPlace, steering: KimiSteering, out: Vector3): Vector3 | null {
+export function reachOf(gag: Pick<KimiActionGag, "reaches">, { at }: KimiGagPlace, steering: KimiSteering, out: Vector3): Vector3 | null {
   if (!gag.reaches) return null;
   const top = steering.under(at);
   return top === Infinity ? null : out.copy(at).setY(top);
@@ -35,7 +35,7 @@ function fromHer({ at, facing }: KimiGagPlace, [side, up, forward]: readonly [nu
 }
 
 /** Whether what the gag puts on the floor (a list that unrolls across it) has clear floor to lie on, all along its way. */
-function floorFor({ things = {} }: KimiActionGag, place: KimiGagPlace, steering: KimiSteering, visuals: Visuals): boolean {
+function floorFor({ things = {} }: Pick<KimiActionGag, "things">, place: KimiGagPlace, steering: KimiSteering, visuals: Visuals): boolean {
   const { below, touches } = visuals.characters.kimi.gagRoom;
   for (const { keys } of Object.values(things)) {
     const low = keys.filter(({ on, to }) => on === "place" && to[1] < -below);
@@ -53,7 +53,7 @@ function floorFor({ things = {} }: KimiActionGag, place: KimiGagPlace, steering:
 }
 
 /** Whether there's room for all of the gag's moves from where she is: she goes through nothing, and not through him. */
-export function roomFor(gag: KimiActionGag, place: KimiGagPlace, steering: KimiSteering, visuals: Visuals): boolean {
+export function roomFor(gag: Pick<KimiActionGag, "gesture" | "seconds" | "reaches" | "things">, place: KimiGagPlace, steering: KimiSteering, visuals: Visuals): boolean {
   const { gestures, gagRoom, steering: { size } } = visuals.characters.kimi;
   const target = reachOf(gag, place, steering, reaching);
   if ((gag.reaches && !target) || !floorFor(gag, place, steering, visuals)) return false;

@@ -4,7 +4,7 @@
 import type { ActionRequest, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
-import { videosWaiting } from "../content/videos";
+import { videosKept, whyNotPosting } from "../content/going-up";
 import { effect, isForced, lengthRange, VIDEO_ACTIONS } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
@@ -61,7 +61,7 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   if (action === "filmContent") {
     const { maxDrafts } = DIALS.video;
     if (world.content.footage !== null) return "He's still putting the last one together.";
-    if (videosWaiting(world) >= maxDrafts) return `He already has ${maxDrafts} videos waiting: he has to post or bin one first.`;
+    if (videosKept(world) >= maxDrafts) return `He already has ${maxDrafts} videos waiting: he has to post or bin one first.`;
   }
   if (action === "searchForItem" && hiddenItems(world).length === 0) return "Nothing's missing.";
 
@@ -69,8 +69,11 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
 }
 
 /** Posting and editing: does he have the video he means, and can he do that to it now? */
-function checkVideoAction({ content: { drafts, posting, editing } }: WorldState, { action, video }: ActionRequest): string | null {
+function checkVideoAction(world: WorldState, { action, video }: ActionRequest): string | null {
+  const { drafts, posting, editing } = world.content;
   const verb = action === "postContent" ? "post" : "edit";
+  const notPosting = verb === "post" ? whyNotPosting(world) : null;
+  if (notPosting !== null) return notPosting;
   if (verb === "post" && posting !== null) return "His last video is still going up.";
   if (verb === "edit" && editing !== null) return "He's still editing the last one.";
   if (drafts.length === 0) return verb === "post" ? "There's no filmed video to post." : "There's no video to edit.";

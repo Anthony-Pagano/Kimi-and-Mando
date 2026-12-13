@@ -57,7 +57,8 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
   if (preppedMeals > meals) broken("prepped meals are meals", `The fridge has ${preppedMeals} prepped meals but only ${meals} meals.`);
   if (meals > DIALS.apartment.fridge.capacityMeals) broken("fridge capacity", `The fridge has ${meals} meals, more than it holds.`);
   const { maxDrafts } = DIALS.video;
-  if (content.drafts.length > maxDrafts) broken("drafts within the limit", `Mando has ${content.drafts.length} videos to post, more than ${maxDrafts}.`);
+  const kept = content.drafts.length + (content.live?.goingUp.length ?? 0);
+  if (kept > maxDrafts) broken("drafts within the limit", `Mando has ${kept} videos to post or on their way up, more than ${maxDrafts}.`);
   const { editing } = content;
   if (editing !== null && !content.drafts.some(({ filmedAt }) => filmedAt === editing.filmedAt)) broken("editing one of his drafts", "Mando is editing a video he doesn't have.");
 

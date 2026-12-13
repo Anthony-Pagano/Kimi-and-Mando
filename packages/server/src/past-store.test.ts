@@ -9,7 +9,7 @@ import { PAST_VERSION, pastFile, saveAll } from "./past-store";
 import { scriptedAgents } from "./scripted";
 import { fileStore } from "./store";
 import { fingerprint } from "./test-helpers/fingerprint";
-import { worldWithDraft } from "./test-helpers/with-draft";
+import { liveWorldWithDraft, worldWithDraft } from "./test-helpers/with-draft";
 
 const T = Date.parse("2026-12-15T21:00:00Z");
 const MIN = 60_000;
@@ -152,11 +152,12 @@ const SHAPES: Record<number, string> = {
   1: "f22d54623915e6b7",
   2: "70dac57d50b5e100",
   3: "599421c361814a7e",
+  4: "cad59e082bd64fcf",
 };
 
 describe("the past's shape", () => {
   it("matches the fingerprint for this PAST_VERSION (if not: bump PAST_VERSION in past-store.ts)", async () => {
-    const game = openGame(newGame(worldWithDraft(T), 7, "fastForward"), scriptedAgents());
+    const game = openGame(newGame(liveWorldWithDraft(T), 7, "fastForward"), scriptedAgents());
     for (let i = 0; i < 40; i++) await game.step();
     expect(fingerprint(game.past()), "The past's shape changed: bump PAST_VERSION in past-store.ts and add the new fingerprint").toBe(SHAPES[PAST_VERSION]);
   });

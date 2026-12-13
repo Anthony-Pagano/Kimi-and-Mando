@@ -44,7 +44,7 @@ describe("ruleBreaks", () => {
   it("he never has more drafts than he can keep", () => {
     const { maxDrafts } = DIALS.video;
     const drafts = Array.from({ length: maxDrafts + 1 }, (_, i) => aDraft(i));
-    expect(ruleBreaks(withDrafts(fresh(), ...drafts))).toEqual([`Mando has ${maxDrafts + 1} videos to post, more than ${maxDrafts}.`]);
+    expect(ruleBreaks(withDrafts(fresh(), ...drafts))).toEqual([`Mando has ${maxDrafts + 1} videos to post or on their way up, more than ${maxDrafts}.`]);
     expect(ruleBreaks(withDrafts(fresh(), ...drafts.slice(1)))).toEqual([]);
   });
 

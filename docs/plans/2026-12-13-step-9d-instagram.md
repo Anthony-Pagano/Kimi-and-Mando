@@ -53,8 +53,8 @@ setWorking(world, working): WorldState
 DIALS.video.maxPostsPerDay = 2
 ```
 
-- [ ] Tests first: sending keeps `postedAt`, counts for that Sydney day and starts again the next; posting isn't offered when it isn't working or after 2 in a day, though editing is; up and failed; a failed one comes back in its place without `postedAt` and can be posted again; filming counts what's going up and Kimi's idea doesn't; a practice world has no `live`.
-- [ ] Build it.
+- [x] Tests first: sending keeps `postedAt`, counts for that Sydney day and starts again the next; posting isn't offered when it isn't working or after 2 in a day, though editing is; up and failed; a failed one comes back in its place without `postedAt` and can be posted again; filming counts what's going up and Kimi's idea doesn't; a practice world has no `live`.
+- [x] Build it.
 
 ### Task 2: Both of them, and the viewers
 
@@ -65,8 +65,8 @@ interface Instagram { working(worldTime: EpochMs): boolean; outcome(video: Draft
 StepOptions.instagram?: Instagram                 // missing: a live world can't post
 ```
 
-- [ ] Tests first: a live world never rolls the dice or pays; it's sent, then up or back; Kimi's prompts hold the title only once it's up; both memories follow it; he's told when Instagram isn't working; viewers get no scripts of what's going up; no speed buttons for a live world.
-- [ ] Build it. Save, past and protocol versions go to 4.
+- [x] Tests first: a live world never rolls the dice or pays; it's sent, then up or back; Kimi's prompts hold the title only once it's up; both memories follow it; he's told when Instagram isn't working; viewers get no scripts of what's going up; no speed buttons for a live world.
+- [x] Build it. Save, past and protocol versions go to 4.
 
 ### Task 3: Talking to Instagram and the storage
 

@@ -68,6 +68,10 @@ function describe(event: WorldEvent): string {
       return `"${event.video.title}" was refused: ${event.reason}`;
     case "uploadFailed":
       return `"${event.video.title}" didn't go up`;
+    case "videoSent":
+      return `"${event.video.title}" is on its way up`;
+    case "videoUp":
+      return `"${event.video.title}" is on Instagram`;
     case "videoEdited":
       return `"${event.was}" is now "${event.video.title}"`;
     case "videoLeftAlone":

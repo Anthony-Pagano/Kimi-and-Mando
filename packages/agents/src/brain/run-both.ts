@@ -25,7 +25,7 @@ import { reflect, type ReflectionRecord } from "./reflect";
 import { kimiTurn, NEW_KIMI_MIND, type KimiMind } from "./kimi-turn";
 import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
 import { kimiTrigger, thinkingTrigger } from "./triggers";
-import { videoWork, type VideoTrouble } from "./video-work";
+import { videoWork, type Instagram, type VideoTrouble } from "./video-work";
 
 export type Agent = "mando" | "kimi";
 
@@ -41,6 +41,8 @@ export interface StepOptions {
   readonly kimiReflectionPrompt: PromptFile;
   /** What writes and checks his videos. */
   readonly videos: VideoTools;
+  /** For a live game. Without it, he can't post in one. */
+  readonly instagram?: Instagram;
   readonly display?: NeedsDisplay;
   /** Dice for posting results (and everything else, unless the two below are given). */
   readonly random?: () => number;
@@ -53,7 +55,7 @@ export interface StepOptions {
   readonly onTurn?: (who: Agent, record: TurnRecord, world: WorldState, spoken: string | null) => void;
   /** After each event: the tick's, then what came of his filming and posting. */
   readonly onEvent?: (event: WorldEvent, world: WorldState) => void;
-  /** When one of his videos goes up, with all of it. */
+  /** When one of his videos passes the check, with all of it: it's posted, or in a live game on its way up. */
   readonly onPosted?: (video: Draft) => void;
   /** Whenever a video couldn't be written, edited or checked. */
   readonly onVideoTrouble?: (trouble: VideoTrouble) => void;
@@ -210,7 +212,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   step.events.forEach(notice);
 
   // He writes what he has filmed, and what he has posted is checked.
-  const work = await videoWork(world, mando, options.videos, random);
+  const work = await videoWork(world, mando, options.videos, random, options.instagram);
   world = work.world;
   work.events.forEach(notice);
   if (work.posted !== null) options.onPosted?.(work.posted);

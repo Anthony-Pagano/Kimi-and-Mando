@@ -29,9 +29,9 @@ function fakeLive() {
     connection = next;
     for (const watcher of watchers) watcher(next);
   };
-  const clockAt = (speed: Speed): void => {
+  const clockAt = (speed: Speed, world = state): void => {
     const clock: Clock = { speed, rentDueAt: 0, week: 1 };
-    for (const listener of listeners) listener({ state, clock, log: [] });
+    for (const listener of listeners) listener({ state: world, clock, log: [] });
   };
   return { source, asked, connect, clockAt };
 }
@@ -54,6 +54,15 @@ describe("the live status", () => {
   it("shows no speed buttons to visitors", () => {
     const { source } = fakeLive();
     expect(createLiveStatus(source, { controls: false }).element.querySelector("button")).toBeNull();
+  });
+
+  it("has none for a game that posts to Instagram, which always runs in real time", () => {
+    const { source, clockAt } = fakeLive();
+    const speeds = createLiveStatus(source, { controls: true }).element.querySelector<HTMLElement>(".speeds")!;
+    clockAt("realTime");
+    expect(speeds.hidden).toBe(false);
+    clockAt("realTime", { ...state, content: { ...state.content, live: { goingUp: [], working: true, sent: { date: "", count: 0 } } } });
+    expect(speeds.hidden).toBe(true);
   });
 
   it("gives the author speed buttons that ask the server, and shows the speed the world is at", () => {

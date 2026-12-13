@@ -573,6 +573,8 @@ export const DIALS = {
     refusalMaxChars: 120,
     /** The most videos he can have waiting: drafts, what he's still putting together, and the one going up. */
     maxDrafts: 5,
+    /** In a live game, the most he can post in one Sydney day. */
+    maxPostsPerDay: 2,
     /** How many lessons (prompts/content/) he may read before writing a video. */
     maxLessons: 3,
     /** How many times he's asked again when a reply can't be used. */

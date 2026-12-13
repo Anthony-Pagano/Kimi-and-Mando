@@ -59,6 +59,23 @@ describe("availableOptions", () => {
       expect(seen(open).perception).not.toMatch(/looked back|is ready/);
     });
 
+    it("in a live game, says what's on its way up and why he can't post", () => {
+      const live = { goingUp: [video(1, "Fridge", { postedAt: 1 })], working: true, sent: { date: "", count: 0 } };
+      const drafts = [video(2, "Couch")];
+      expect(seen(having({ drafts, live })).perception).toContain('"Fridge" is on its way up to Instagram.');
+      expect(seen(having({ drafts, live })).perception).not.toMatch(/isn't working|posted 2/);
+      expect(seen(having({ drafts, live })).available_actions).toContain("postContent");
+      const down = seen(having({ drafts, live: { ...live, working: false } }));
+      expect(down.perception).toContain("Instagram isn't working at the moment, so you can't post.");
+      expect(down.available_actions).not.toContain("postContent");
+      expect(down.available_actions).toContain("editVideo");
+      const twice = seen(having({ drafts, live: { ...live, sent: { date: sydneyDate(fresh().time), count: 2 } } }));
+      expect(twice.perception).toContain("You've posted 2 videos today, the most you can in one day.");
+      const full = having({ drafts: [2, 3, 4, 5].map((n) => video(n, `Video ${n}`)), live });
+      expect(seen(full).perception).toContain("You have 5 videos waiting");
+      expect(seen(having({ drafts })).perception).not.toMatch(/Instagram/);
+    });
+
     it("are only called ready once he has looked them over", () => {
       const { perception } = seen(having({ drafts: [video(1, "Fridge", { lookedOver: true }), video(2, "Couch")] }));
       expect(perception).toContain('"Fridge" is ready to post.');

@@ -75,7 +75,8 @@ describe("a game", () => {
   it("never sends the viewers a script, only the titles", async () => {
     const draft: Draft = { filmedAt: 1, mess: 20, fromKimisIdea: false, list: { title: "Fridge", caption: "SECRET", shots: [{ pose: "cooking", angle: "wide", face: "bored", line: "SECRET", onScreen: "", move: "still", sound: "none", speed: "normal" }] } };
     const world = createWorld(SUNDAY_MORNING);
-    const game = openGame(newGame({ ...world, content: { ...world.content, drafts: [draft] } }, 7, "fastForward"), agents());
+    const live = { goingUp: [{ ...draft, filmedAt: 2, postedAt: 3 }], working: true, sent: { date: "", count: 0 } };
+    const game = openGame(newGame({ ...world, content: { ...world.content, drafts: [draft], live } }, 7, "fastForward"), agents());
     const sent = JSON.stringify([await game.step(), await game.step(), game.setSpeed("paused"), game.hello()]);
     expect(sent).toContain("Fridge");
     expect(sent).not.toContain("SECRET");

@@ -9,7 +9,8 @@ import { weeklyPoints } from "../kimi/kimi-catalogue";
 /** No help from Kimi in place: how a new game, and a new apartment after an eviction, start. */
 export const NO_HELP: KimiHelp = { note: null, plan: null, contentIdea: null, cameraSetUp: false, workStuffLaidOut: false };
 
-export function createWorld(startTime: EpochMs): WorldState {
+/** `live`: his videos go to the real Instagram, for as long as this game lasts. */
+export function createWorld(startTime: EpochMs, live = false): WorldState {
   const start = DIALS.start;
   return {
     time: startTime,
@@ -42,6 +43,8 @@ export function createWorld(startTime: EpochMs): WorldState {
       drafts: [],
       posting: null,
       editing: null,
+      // Not working until the server has reached Instagram.
+      live: live ? { goingUp: [], working: false, sent: { date: sydneyDate(startTime), count: 0 } } : null,
       followers: start.followers,
       followersAtLastCheck: start.followers,
     },

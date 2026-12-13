@@ -4,7 +4,7 @@
 // costs, and never learns an item was hidden: he only notices he can't find it.
 
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
-import { checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor, VIDEO_ACTIONS, videosWaiting } from "@kimi-mando/sim";
+import { checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor, sydneyDate, VIDEO_ACTIONS, videosKept } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
@@ -82,8 +82,9 @@ function kimiLines(world: WorldState, heard: string | null): string[] {
 
 /** His videos that aren't up yet. */
 function videoLines(world: WorldState): string[] {
-  const { footage, drafts, posting, editing } = world.content;
-  const { maxDrafts } = DIALS.video;
+  const { footage, drafts, posting, editing, live } = world.content;
+  const { maxDrafts, maxPostsPerDay } = DIALS.video;
+  const sentAll = live !== null && live.sent.date === sydneyDate(world.time) && live.sent.count >= maxPostsPerDay;
   const open = drafts.find(({ filmedAt }) => filmedAt === editing?.filmedAt);
   const ready = drafts.filter((draft) => draft !== open && draft.refused === undefined);
   return [
@@ -91,9 +92,12 @@ function videoLines(world: WorldState): string[] {
     ...ready.map(({ list: { title }, lookedOver }) => (lookedOver ? `"${title}" is ready to post.` : `You filmed "${title}", but you haven't looked back over it yet.`)),
     ...(open === undefined ? [] : [`You're still editing "${open.list.title}".`]),
     ...drafts.flatMap(({ list, refused }) => (refused === undefined ? [] : [`Instagram wouldn't take "${list.title}": ${refused}. Edit it to change that, or bin it.`])),
-    ...(videosWaiting(world) < maxDrafts ? [] : [`You have ${maxDrafts} videos waiting, the most you can keep: post or bin one before you film again.`]),
+    ...(videosKept(world) < maxDrafts ? [] : [`You have ${maxDrafts} videos waiting, the most you can keep: post or bin one before you film again.`]),
     ...(footage === null ? [] : ["You're still putting together the last video you filmed."]),
     ...(posting === null ? [] : [`Your video "${posting.list.title}" is still going up.`]),
+    ...(live?.goingUp.map(({ list }) => `"${list.title}" is on its way up to Instagram.`) ?? []),
+    ...(live === null || live.working ? [] : ["Instagram isn't working at the moment, so you can't post."]),
+    ...(sentAll ? [`You've posted ${maxPostsPerDay} videos today, the most you can in one day.`] : []),
   ];
 }
 

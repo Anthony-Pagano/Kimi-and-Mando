@@ -55,6 +55,9 @@ function isBigMoment(event: WorldEvent): boolean {
     case "videoRefused":
     case "videoEdited":
     case "videoBinned":
+    case "uploadFailed":
+    case "videoSent":
+    case "videoUp":
     case "contentPosted":
     case "rentPaid":
     case "evicted":
@@ -64,10 +67,11 @@ function isBigMoment(event: WorldEvent): boolean {
   }
 }
 
-/** A post or an edit, worded to cover the filming too, since it takes its place in memory. Other events are left as they are. */
+/** What became of a video, worded to cover the filming too, since it takes its place in memory. Other events are left as they are. */
 function coveringFilming(event: WorldEvent, text: string | null): string | null {
   if (text === null) return null;
-  if (event.type === "contentPosted") return text.replace("posted", "filmed and posted");
+  if (event.type === "contentPosted" || event.type === "videoSent" || event.type === "videoUp") return text.replace("posted", "filmed and posted");
+  if (event.type === "uploadFailed") return text.replace("tried", "filmed and tried");
   if (event.type === "videoEdited") return `filmed and edited a video: "${event.video.title}"`;
   return text;
 }
@@ -106,7 +110,7 @@ export function fightMomentForKimi(action: string, spoken: string): string | nul
 }
 
 /** Stored events that are routine, besides a post that didn't go viral. */
-const ROUTINE: readonly WorldEvent["type"][] = ["actionFinished", "videoFilmed", "videoRefused", "videoEdited", "videoBinned"];
+const ROUTINE: readonly WorldEvent["type"][] = ["actionFinished", "videoFilmed", "videoRefused", "videoEdited", "videoBinned", "uploadFailed", "videoSent", "videoUp"];
 
 /** Whether a stored event is routine: a big action finishing, or a video that didn't go viral. */
 const isRoutine = (event: WorldEvent): boolean => ROUTINE.includes(event.type) || (event.type === "contentPosted" && event.outcome !== "viral");

@@ -12,7 +12,7 @@ import type { GameStore } from "./store";
 import { writeWhole } from "./write-whole";
 
 /** Bumped whenever PastMoment changes shape, so an old file is left out instead of misread. A test fingerprints the shape and fails until this is bumped. */
-export const PAST_VERSION = 3;
+export const PAST_VERSION = 4;
 
 export interface PastStore {
   /**

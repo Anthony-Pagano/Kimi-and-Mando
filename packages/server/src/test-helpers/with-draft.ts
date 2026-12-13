@@ -19,3 +19,10 @@ export function worldWithDraft(time: number): WorldState {
   const world = createWorld(time);
   return { ...world, content: { ...world.content, drafts: [DRAFT] } };
 }
+
+/** The same in a live game, with another of his videos on its way up: what's saved then has every shape in it. */
+export function liveWorldWithDraft(time: number): WorldState {
+  const world = createWorld(time, true);
+  const live = { ...world.content.live!, goingUp: [{ ...DRAFT, filmedAt: 1, postedAt: 2 }] };
+  return { ...world, content: { ...world.content, drafts: [DRAFT], live } };
+}

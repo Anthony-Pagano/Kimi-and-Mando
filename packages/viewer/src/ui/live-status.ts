@@ -60,7 +60,8 @@ export function createLiveStatus(source: LiveSource, options: { readonly control
     };
     enable(source.connection);
     source.watchConnection(enable);
-    source.subscribe(({ clock }) => {
+    source.subscribe(({ state, clock }) => {
+      speeds.hidden = state.content.live !== null; // a game that posts to Instagram only runs in real time
       if (!clock) return;
       for (const [speed, button] of buttons) button.setAttribute("aria-pressed", String(speed === clock.speed));
     });

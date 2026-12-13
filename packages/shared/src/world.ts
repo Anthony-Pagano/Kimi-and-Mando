@@ -139,6 +139,16 @@ export interface Editing {
   readonly since: EpochMs;
 }
 
+/** What a live game knows about Instagram. Making and uploading a video happens outside the world, which only holds what it needs to. */
+export interface LiveInstagram {
+  /** Checked and on their way up, oldest first. Each has its `postedAt`, which tells it from the others. */
+  readonly goingUp: readonly Draft[];
+  /** Whether he can post right now. */
+  readonly working: boolean;
+  /** How many he posted on the last Sydney day he did (YYYY-MM-DD). */
+  readonly sent: { readonly date: string; readonly count: number };
+}
+
 /** Which video an event is about. */
 export interface VideoName {
   readonly filmedAt: EpochMs;
@@ -154,6 +164,8 @@ export interface ContentStats {
   readonly posting: Draft | null;
   /** The draft he has open, from the moment he sits down until what he did with it is settled. It stays in `drafts`. */
   readonly editing: Editing | null;
+  /** Null in a practice game, where the dice say how a post does. It's one or the other from the start, for good. */
+  readonly live: LiveInstagram | null;
   readonly followers: number;
   /** Followers when he last checked his stats, so the next check can compare. */
   readonly followersAtLastCheck: number;
@@ -264,6 +276,10 @@ export type WorldEvent =
   | { readonly type: "videoRefused"; readonly at: EpochMs; readonly video: VideoName; readonly reason: string }
   /** It couldn't go up through no fault of its own. He has it back as it was. */
   | { readonly type: "uploadFailed"; readonly at: EpochMs; readonly video: VideoName }
+  /** Only in a live game: it passed the check, and is being made and uploaded. */
+  | { readonly type: "videoSent"; readonly at: EpochMs; readonly video: VideoName }
+  /** Only in a live game: it's on Instagram now. */
+  | { readonly type: "videoUp"; readonly at: EpochMs; readonly video: VideoName }
   /** He changed a draft. `was` is its title before. */
   | { readonly type: "videoEdited"; readonly at: EpochMs; readonly video: VideoName; readonly was: string }
   /** He went through a draft and left it as it was. */

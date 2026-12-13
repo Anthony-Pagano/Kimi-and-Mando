@@ -63,6 +63,10 @@ export function eventWords(event: WorldEvent): string {
       return `Instagram wouldn't take “${event.video.title}”: ${event.reason}`;
     case "uploadFailed":
       return `“${event.video.title}” didn't go up: the upload failed`;
+    case "videoSent":
+      return `Mando posted “${event.video.title}”. It's on its way up`;
+    case "videoUp":
+      return `“${event.video.title}” is up on Instagram`;
     case "videoEdited":
       return `Mando changed “${event.was}”${event.was === event.video.title ? "" : `. Now it's “${event.video.title}”`}`;
     case "videoLeftAlone":

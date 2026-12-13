@@ -67,9 +67,17 @@ function entryTime(entry: LogEntry): number {
  * every script in them would be megabytes.
  */
 export function forViewers(world: WorldState): WorldState {
-  const { drafts, posting } = world.content;
+  const { drafts, posting, live } = world.content;
   const brief = (draft: Draft): Draft => ({ ...draft, list: { title: draft.list.title, shots: [], caption: "" } });
-  return { ...world, content: { ...world.content, drafts: drafts.map(brief), posting: posting === null ? null : brief(posting) } };
+  return {
+    ...world,
+    content: {
+      ...world.content,
+      drafts: drafts.map(brief),
+      posting: posting === null ? null : brief(posting),
+      live: live === null ? null : { ...live, goingUp: live.goingUp.map(brief) },
+    },
+  };
 }
 
 /** A feed starting at `initialSpeed`, with the last game day (its history, and the world at every step) carried over from before a restart. */

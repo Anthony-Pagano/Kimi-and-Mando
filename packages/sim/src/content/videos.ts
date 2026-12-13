@@ -3,6 +3,7 @@
 //   2. he writes it (an AI call, outside the simulation): makeDraft;
 //   3. he posts one: when he's done, the world holds it as `posting`;
 //   4. it's checked (outside too): publishVideo, refuseVideo or uploadFailed.
+//      In a live game it's sent to Instagram instead (going-up.ts).
 // In between he can edit a draft: when he's done, finishEdit settles what he
 // did with it (an AI call too). Footage, posting and editing wait in the world
 // until the outside part answers, so a restart or an AI that's down loses nothing.
@@ -59,13 +60,17 @@ export function publishVideo(world: WorldState, random: () => number): StepResul
 }
 
 /** His drafts with the one he was posting back in its old place: oldest first. */
-const withReturned = ({ drafts }: ContentStats, returned: Draft): readonly Draft[] => [...drafts, returned].sort((a, b) => a.filmedAt - b.filmedAt);
+export const withReturned = ({ drafts }: ContentStats, returned: Draft): readonly Draft[] => [...drafts, returned].sort((a, b) => a.filmedAt - b.filmedAt);
+
+/** A video he posted, as a draft again. */
+export function backToDraft({ postedAt: _, ...draft }: Draft): Draft {
+  return draft;
+}
 
 /** The video he was posting, as a draft again. */
 function takeBack({ content: { posting } }: WorldState): Draft {
   if (posting === null) throw new Error("There's no video being posted to take back");
-  const { postedAt: _, ...draft } = posting;
-  return draft;
+  return backToDraft(posting);
 }
 
 /** Instagram wouldn't take it: he has it back, and can't post it again until he has changed it. */

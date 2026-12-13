@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { loadPromptSet } from "../prompt/prompt-set";
 import { fakeClient, fakeVideoTools, kimiReply, reply, videoReply } from "./fake-client";
 import { startRun, stepRun, type RunState, type StepOptions } from "./run-both";
+import type { Instagram } from "./video-work";
 
 const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const prompts = loadPromptSet();
@@ -15,7 +16,7 @@ interface Seen {
 }
 
 /** Plays `minutes` from `state`, with Mando doing `does` in turn and then scrolling. */
-async function play(state: RunState | WorldState, minutes: number, does: string[], videos: StepOptions["videos"], kimiClient = fakeClient(kimiReply("wait")), onVideoTrouble: StepOptions["onVideoTrouble"] = () => {}): Promise<Seen> {
+async function play(state: RunState | WorldState, minutes: number, does: string[], videos: StepOptions["videos"], kimiClient = fakeClient(kimiReply("wait")), onVideoTrouble: StepOptions["onVideoTrouble"] = () => {}, instagram?: Instagram): Promise<Seen> {
   const events: WorldEvent[] = [];
   const posted: Draft[] = [];
   const options: StepOptions = {
@@ -27,6 +28,7 @@ async function play(state: RunState | WorldState, minutes: number, does: string[
     onEvent: (event) => events.push(event),
     onPosted: (video) => posted.push(video),
     onVideoTrouble,
+    ...(instagram === undefined ? {} : { instagram }),
   };
   let run = "begun" in state ? state : await stepRun(startRun(state), options);
   for (let i = 0; i < minutes / 5; i++) run = await stepRun(run, options);
@@ -169,7 +171,7 @@ describe("when it goes wrong", () => {
     expect(kinds(stuck.events)).toEqual(["videoFilmed", "uploadFailed"]);
     expect(stuck.posted).toEqual([]);
     expect(stuck.run.world.content).toMatchObject({ posting: null, drafts: [{ list: { title: "Fridge" } }] }); // he can try again
-    expect(lasting(stuck)).toEqual({ his: ['filmed a video: "Fridge"'], hers: ["Mando filmed a video"] });
+    expect(lasting(stuck)).toEqual({ his: ['filmed and tried to post "Fridge", but the upload failed'], hers: ["Mando filmed and tried to post a video, but the upload failed"] });
     expect(stuck.run.mando.memory.actions.map((a) => a.text)).toContain('tried to post "Fridge", but the upload failed');
     const unwritten = await play(createWorld(START), 125 + day, [reply("filmContent")], fakeVideoTools(new Error("no reply text")));
     expect(kinds(unwritten.events)).toEqual(["filmingFailed"]);
@@ -191,5 +193,61 @@ describe("when it goes wrong", () => {
     expect(seen.run.world.content.drafts).toMatchObject([{ list: { title: "Fridge" }, refused: "it gives medical advice" }]);
     expect(lasting(seen).his).toEqual(['filmed "Fridge", but Instagram wouldn\'t take it: it gives medical advice']);
     expect(lasting(seen).hers).toEqual(["Mando tried to post a video, but Instagram wouldn't take it"]); // what was in it stays his
+  });
+});
+
+describe("in a live game", () => {
+  const works: Instagram = { working: () => true, outcome: () => null };
+  const filmAndPost = [reply("filmContent"), reply("postContent")];
+  const go = (state: RunState | WorldState, minutes: number, does: string[], instagram: Instagram | undefined, kimiClient = fakeClient(kimiReply("wait"))) =>
+    play(state, minutes, does, fakeVideoTools(videoReply("Fridge"), videoReply("Fridge")), kimiClient, undefined, instagram);
+
+  it("what he posts is sent up with no dice and no pay, and Kimi hears the title once it's up", async () => {
+    const kimiClient = fakeClient(kimiReply("wait"));
+    const sent = await go(createWorld(START, true), 150, filmAndPost, works, kimiClient);
+    expect(kinds(sent.events)).toEqual(["videoFilmed", "videoSent"]);
+    expect([sent.run.world.coins, sent.run.world.content.followers]).toEqual([DIALS.start.coins, DIALS.start.followers]);
+    expect(lasting(sent)).toEqual({ his: ['filmed and posted "Fridge": it\'s on its way up'], hers: ["Mando filmed and posted a video: it's on its way up"] });
+    for (const { user } of kimiClient.prompts) expect(user).not.toContain("Fridge");
+
+    const up = await go(sent.run, 5, [], { ...works, outcome: () => "up" }, kimiClient);
+    expect(kinds(up.events)).toEqual(["videoUp"]);
+    expect(up.run.world.content.live!.goingUp).toEqual([]);
+    expect(lasting(up)).toEqual({ his: ['filmed and posted "Fridge": it\'s up on Instagram'], hers: ['Mando filmed and posted "Fridge": it\'s up on Instagram'] });
+  });
+
+  it("one that couldn't go up is his again, remembered as filmed and not up, and Kimi never hears its title", async () => {
+    const kimiClient = fakeClient(kimiReply("wait"));
+    const sent = await go(createWorld(START, true), 150, filmAndPost, works, kimiClient);
+    const back = await go(sent.run, 60, [], { ...works, outcome: () => "failed" }, kimiClient);
+    expect(kinds(back.events)).toEqual(["uploadFailed"]);
+    expect(back.run.world.content.drafts.map(({ list }) => list.title)).toEqual(["Fridge"]);
+    expect(lasting(back)).toEqual({
+      his: ['filmed and tried to post "Fridge", but the upload failed'],
+      hers: ["Mando filmed and tried to post a video, but the upload failed"],
+    });
+    for (const { user } of kimiClient.prompts) expect(user).not.toContain("Fridge");
+  });
+
+  it("asks about the very upload, each tick, and only while it's on its way", async () => {
+    const asked: (number | undefined)[] = [];
+    const sent = await go(createWorld(START, true), 150, filmAndPost, works);
+    const instagram: Instagram = { ...works, outcome: (video) => (asked.push(video.postedAt), asked.length < 3 ? null : "up") };
+    await go(sent.run, 30, [], instagram);
+    expect(asked).toEqual(Array(3).fill(sent.run.world.content.live!.goingUp[0]!.postedAt));
+  });
+
+  it("he can't post while Instagram isn't working, or when nothing connects the game to it", async () => {
+    for (const instagram of [undefined, { ...works, working: () => false }]) {
+      const seen = await go(createWorld(START, true), 150, filmAndPost, instagram);
+      expect(kinds(seen.events)).toEqual(["videoFilmed"]);
+      expect(seen.run.world.content.drafts).toHaveLength(1);
+    }
+  });
+
+  it("a practice game never asks Instagram anything", async () => {
+    const never = (): never => { throw new Error("asked Instagram in a practice game"); };
+    const seen = await go(createWorld(START), 150, filmAndPost, { working: never, outcome: never });
+    expect(kinds(seen.events)).toEqual(["videoFilmed", "contentPosted"]);
   });
 });

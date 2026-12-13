@@ -96,7 +96,7 @@ const FULL_TODAY = `<!doctype html>
 </html>
 `;
 
-/** Answers one request for a file of the page. `limit`: the daily data limit, if there is one. */
+/** Answers one request for a file of the page. `limit`: the data limit, if there is one. */
 export function givePage(page: Page, request: IncomingMessage, response: ServerResponse, limit: DataLimit | null = null): void {
   if (request.method !== "GET" && request.method !== "HEAD") return say(response, 405, "This site is only for watching.");
   const path = (request.url ?? "/").split("?")[0] ?? "/";

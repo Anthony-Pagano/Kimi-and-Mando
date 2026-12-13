@@ -1,13 +1,19 @@
-import { request } from "node:http";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer, request } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ServerMessage } from "@kimi-mando/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
+import { allowanceFor, limitData } from "./data-limit";
 import type { Page } from "./page";
 import { SERVER_SETTINGS } from "./settings";
 import { startViewerServer, type ViewerServer } from "./viewers";
 
-const MORNING = Date.parse("2026-12-14T21:00:00Z"); // 8 in the morning in Sydney
 const DAY = 24 * 60 * 60_000;
+const LAST_DAY = Date.parse("2026-12-30T21:00:00Z"); // 31 December in Sydney: all that's left is for today
+const newFile = () => join(mkdtempSync(join(tmpdir(), "data-")), "data-sent.json");
+const month = (bytes: number, finishBytes = 0) => ({ bytes, leastPerDay: 0, finishBytes, saveMs: 60_000 });
 
 let server: ViewerServer | null = null;
 afterEach(async () => {
@@ -44,10 +50,81 @@ function watch(): Promise<{ got: string | number; socket: WebSocket }> {
   });
 }
 
-describe("the daily data limit", () => {
+describe("today's share of the month's data", () => {
+  const GB = 1e9;
+  const limit = { bytes: 15 * GB, leastPerDay: 0.25 * GB };
+
+  it("is an equal part of what's left, for each day that's left", () => {
+    expect(allowanceFor("2026-12-01", 0, limit)).toBeCloseTo((15 * GB) / 31);
+    expect(allowanceFor("2026-12-22", 5 * GB, limit)).toBeCloseTo(1 * GB); // 10 GB for 10 days
+    expect(allowanceFor("2026-12-31", 12 * GB, limit)).toBeCloseTo(3 * GB); // a quiet month leaves a lot for its last day
+    expect(allowanceFor("2027-02-28", 14 * GB, limit)).toBeCloseTo(1 * GB);
+  });
+
+  it("is never less than 50 first visits, even if the month's data is gone", () => {
+    expect(allowanceFor("2026-12-10", 15 * GB, limit)).toBe(0.25 * GB);
+    expect(allowanceFor("2026-12-10", 20 * GB, limit)).toBe(0.25 * GB);
+  });
+
+  it("with the real numbers: 50 visitors fit every single day, and the month still stays within the free $5 on Fly.io", () => {
+    const real = SERVER_SETTINGS.dataPerMonth;
+    const firstVisit = 5_000_000;
+    expect(real.leastPerDay).toBeGreaterThanOrEqual(50 * firstVisit);
+    let sent = 0;
+    for (let day = 1; day <= 31; day++) {
+      const share = allowanceFor(`2026-12-${String(day).padStart(2, "0")}`, sent, real);
+      expect(share).toBeGreaterThanOrEqual(50 * firstVisit);
+      sent += share + real.finishBytes; // the worst: every day full, and over by all that's allowed
+    }
+    const machineAndDisk = 3.69 + 0.15;
+    const dollarsPerGB = 0.06; // data to Australia, rounded up
+    expect(machineAndDisk + (sent / 1e9) * dollarsPerGB).toBeLessThan(5);
+  });
+});
+
+describe("the count of the month's data", () => {
+  /** A limit on a server that sends nothing by itself, so only what's in its file counts. */
+  const open = (path: string, now: () => number, bytes = 1000) => limitData(createServer(), month(bytes), { path, now, log: () => {} });
+
+  it("is kept through a restart, and starts again on the 1st", () => {
+    const path = newFile();
+    writeFileSync(path, JSON.stringify({ day: "2026-12-31", before: 600, today: 400 }));
+    let now = LAST_DAY;
+    const limit = open(path, () => now);
+    expect(limit.newVisitors()).toBe(false);
+    limit.save();
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ day: "2026-12-31", before: 600, today: 400 });
+    now += DAY;
+    expect(limit.newVisitors()).toBe(true);
+    limit.save();
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ day: "2027-01-01", before: 0, today: 0 });
+  });
+
+  it("adds yesterday to the month when a new day begins", () => {
+    const path = newFile();
+    writeFileSync(path, JSON.stringify({ day: "2026-12-30", before: 600, today: 400 }));
+    const limit = open(path, () => LAST_DAY);
+    expect(limit.newVisitors()).toBe(false); // the month's 1000 are gone
+    limit.save();
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ day: "2026-12-31", before: 1000, today: 0 });
+  });
+
+  it("starts from 0 and says so if its file is damaged: the site is worth more than the count", () => {
+    const path = newFile();
+    for (const bad of ["", "{", "null", "[]", '{"day":"soon","before":0,"today":0}', '{"day":"2026-12-31","before":-5,"today":0}', '{"day":"2026-12-31","before":0}']) {
+      writeFileSync(path, bad);
+      const said: string[] = [];
+      const limit = limitData(createServer(), month(1000), { path, now: () => LAST_DAY, log: (text) => said.push(text) });
+      expect([bad, limit.newVisitors(), said.length]).toEqual([bad, true, 1]);
+    }
+  });
+});
+
+describe("the data limit, for visitors", () => {
   it("turns new visitors away once it's reached, kindly, and lets them in again the next day in Sydney", async () => {
-    let now = MORNING;
-    server = await startViewerServer({ port: 0, hello, page: PAGE, dataPerDay: { bytes: 150_000, finishBytes: 0 }, now: () => now });
+    let now = LAST_DAY;
+    const path = newFile();
+    server = await startViewerServer({ port: 0, hello, page: PAGE, dataPerMonth: { limit: month(150_000), path, now: () => now } });
     expect((await get("/")).body).toBe("x".repeat(1000));
     const early = await watch();
     expect(early.got).toBe("hello");
@@ -71,10 +148,13 @@ describe("the daily data limit", () => {
     expect(again.got).toBe("hello");
     again.socket.close();
     early.socket.close();
+    await server.close();
+    server = null;
+    expect(JSON.parse(readFileSync(path, "utf8"))).toMatchObject({ day: "2027-01-01", before: 0 }); // written down when it stops
   });
 
   it("lets someone who already has the page load the rest of it", async () => {
-    server = await startViewerServer({ port: 0, hello, page: PAGE, dataPerDay: { bytes: 100_000, finishBytes: 250_000 }, now: () => MORNING });
+    server = await startViewerServer({ port: 0, hello, page: PAGE, dataPerMonth: { limit: month(100_000, 250_000), path: newFile(), now: () => LAST_DAY } });
     await get("/models/mando.glb");
     expect((await get("/")).status).toBe(503);
     expect((await get("/models/mando.glb")).status).toBe(200);
@@ -84,7 +164,7 @@ describe("the daily data limit", () => {
   });
 
   it("counts what viewers are sent live too", async () => {
-    server = await startViewerServer({ port: 0, hello: () => ({ type: "hello", long: Array.from({ length: 20_000 }, () => Math.random()) }) as unknown as ServerMessage, page: PAGE, dataPerDay: { bytes: 100_000, finishBytes: 0 }, now: () => MORNING });
+    server = await startViewerServer({ port: 0, hello: () => ({ type: "hello", long: Array.from({ length: 20_000 }, () => Math.random()) }) as unknown as ServerMessage, page: PAGE, dataPerMonth: { limit: month(100_000), path: newFile(), now: () => LAST_DAY } });
     expect((await get("/")).status).toBe(200);
     const viewer = await watch();
     expect((await get("/")).status).toBe(503);
@@ -95,12 +175,5 @@ describe("the daily data limit", () => {
     server = await startViewerServer({ port: 0, hello, page: PAGE });
     for (let i = 0; i < 12; i++) await get("/models/mando.glb");
     expect((await get("/")).status).toBe(200);
-  });
-
-  it("is small enough for a month to stay within the free $5 on Fly.io", () => {
-    const { bytes } = SERVER_SETTINGS.dataPerDay;
-    const fixed = 3.69 + 0.15; // the machine and the disk
-    const perGigabyte = 0.06; // data to Australia, rounded up
-    expect(fixed + (31 * bytes * perGigabyte) / 1e9).toBeLessThan(5);
   });
 });

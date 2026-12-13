@@ -137,7 +137,7 @@ The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
 | If | Then |
 | --- | --- |
 | The AI costs more than $0.25 in a day (a usual day is about $0.05) | The world waits until midnight in Sydney, then catches up. `--dollars-a-day N` changes the limit. The count is in `data/spending.json`, so restarting doesn't reset it |
-| The site has sent 0.5 GB in a day (about 100 first visits) | New visitors see "Full house today, come back tomorrow"; whoever is watching goes on, and so does the world. Data is the only cost on Fly that grows with visitors, and this keeps a month within the free $5. To change it: `dataPerDay`, then deploy again |
+| The site has used today's share of its data: 15 GB a month, shared equally over the days left, so about 100 first visits a day, more after quiet days and never fewer than 50 | New visitors see "Full house today, come back tomorrow"; whoever is watching goes on, and so does the world. Data is the only cost on Fly that grows with visitors, and this keeps a month within the free $5. The count is in `data-sent.json`, beside the save. To change it: `dataPerMonth`, then deploy again |
 | More than 200 people watch at once | The next one is told it's full, and their page tries again every 30 seconds |
 | Someone's connection can't keep up | They're cut off; their page comes back by itself and starts from now |
 | Someone's computer disappears without a goodbye | They're let go within a minute |

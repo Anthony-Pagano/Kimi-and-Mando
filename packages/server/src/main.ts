@@ -103,7 +103,7 @@ async function main() {
       port: args.port,
       open: args.open,
       // Only where data costs money.
-      ...(args.open ? { dataPerDay: SERVER_SETTINGS.dataPerDay } : {}),
+      ...(args.open ? { dataPerMonth: { limit: SERVER_SETTINGS.dataPerMonth, path: join(data, SERVER_SETTINGS.dataSentFile), now: Date.now } } : {}),
       hello: game.hello,
       page,
       // Without --controls nobody watching can change the speed.

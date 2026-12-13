@@ -9,7 +9,7 @@
 import { createServer } from "node:http";
 import { viewerMessageSchema, type ServerMessage, type Speed } from "@kimi-mando/shared";
 import { WebSocket, WebSocketServer } from "ws";
-import { limitData, type DataPerDay } from "./data-limit";
+import { limitData, type DataPerMonth } from "./data-limit";
 import { givePage, type Page } from "./page";
 import { SERVER_SETTINGS } from "./settings";
 
@@ -39,10 +39,8 @@ export interface ViewerServerOptions {
   readonly hello: () => ServerMessage;
   /** The built page to give out. Left out, there's only the live world. */
   readonly page?: Page;
-  /** The most data to send in a day. Left out, there's no limit. */
-  readonly dataPerDay?: DataPerDay;
-  /** The time, for the daily limit. Left out, the computer's clock. */
-  readonly now?: () => number;
+  /** The most data to send in a month, and the file to count it in. Left out, there's no limit. */
+  readonly dataPerMonth?: { readonly limit: DataPerMonth; readonly path: string; readonly now: () => number };
   /** Other limits than SERVER_SETTINGS, for tests. */
   readonly limits?: Partial<ViewerLimits>;
   /** Called when a viewer asks for another speed. Left out, viewers can't change it: a stranger in fast-forward would spend the AI money. */
@@ -65,7 +63,16 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
   const { maxViewers, maxBehindBytes, pingMs }: ViewerLimits = { ...SERVER_SETTINGS, ...options.limits };
   const page: Page = options.page ?? new Map();
   const web = createServer((request, response) => givePage(page, request, response, dataLimit));
-  const dataLimit = options.dataPerDay ? limitData(web, options.dataPerDay, options.now ?? Date.now) : null;
+  const data = options.dataPerMonth;
+  const dataLimit = data ? limitData(web, data.limit, { path: data.path, now: data.now, log: console.log }) : null;
+  const saveData = (): void => {
+    try {
+      dataLimit?.save();
+    } catch (error) {
+      console.log(`Couldn't write down how much data was sent: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  const dataSaves = data ? setInterval(saveData, data.limit.saveMs) : undefined;
   // Messages over maxPayload (unpacked) close that one connection; the rest carry on.
   // What's sent is compressed: a hello with a whole game day in it is several
   // hundred kilobytes, and very repetitive.
@@ -136,9 +143,13 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
     close: () =>
       new Promise<void>((resolve) => {
         clearInterval(checks);
+        clearInterval(dataSaves);
         for (const socket of server.clients) socket.terminate();
         server.close();
-        web.close(() => resolve());
+        web.close(() => {
+          saveData();
+          resolve();
+        });
         web.closeAllConnections(); // browsers keep theirs open for the next file
       }),
   };

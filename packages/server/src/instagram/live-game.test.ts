@@ -35,19 +35,22 @@ async function play(root: string, done: (events: readonly WorldEvent[]) => boole
     say: (line) => says.push(line),
   });
   const game = openGame(saved, scriptedAgents(), [], { instagram: { working: () => uploader?.working(Date.now()) ?? false, outcome: (video) => uploader?.outcome(video) ?? null, followers: () => uploader?.followers() ?? null, numbers: (video) => uploader?.numbers(video) ?? null } });
-  // The scripted Mando can't choose between videos, so his first one has to go up straight away.
-  if (uploader !== null) await vi.waitUntil(() => uploader.working(Date.now()));
   const events: WorldEvent[] = [];
-  let steps = 0;
-  await runGame(game, {
-    now: () => game.world().time + STEP,
-    sleep: (ms) => new Promise((resume) => setTimeout(resume, ms)), // a real one, or the uploader never gets a turn
-    stopped: () => done(events) || ++steps > 1500,
-    stepMs: 1,
-    onUpdate: ({ log }: Update) => events.push(...log.flatMap((entry) => (entry.kind === "event" ? [entry.event] : []))),
-    save: (now) => saveThenSend(() => store.save(now), now.run.world, uploader),
-  });
-  await uploader?.stop();
+  try {
+    // The scripted Mando can't choose between videos, so his first one has to go up straight away.
+    if (uploader !== null) await vi.waitUntil(() => uploader.working(Date.now()), { timeout: 15_000 });
+    let steps = 0;
+    await runGame(game, {
+      now: () => game.world().time + STEP,
+      sleep: (ms) => new Promise((resume) => setTimeout(resume, ms)), // a real one, or the uploader never gets a turn
+      stopped: () => done(events) || ++steps > 1500,
+      stepMs: 1,
+      onUpdate: ({ log }: Update) => events.push(...log.flatMap((entry) => (entry.kind === "event" ? [entry.event] : []))),
+      save: (now) => saveThenSend(() => store.save(now), now.run.world, uploader),
+    });
+  } finally {
+    await uploader?.stop(); // or it goes on into the next test
+  }
   expect(done(events)).toBe(true);
   return events;
 }

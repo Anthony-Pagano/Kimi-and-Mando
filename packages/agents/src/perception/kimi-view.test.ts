@@ -42,9 +42,13 @@ describe("kimiPromptValues", () => {
     expect(values(one).perception).toContain("He's worked 1 shift today; the pizza shop gives him at most 2 a day.");
   });
 
-  it("at 0 points, her wait option says she can't afford to speak until the week resets", () => {
+  it("at 0 points she can still talk to him and wait, but not do anything for him", () => {
     const broke = values({ ...fresh(), kimi: { points: 0, activity: null } }).available_actions_with_costs;
-    expect(broke).toContain("- wait (free): say nothing and do nothing for now; you can't afford to speak until your points reset at the rent deadline");
+    expect(broke.split("\n")).toEqual([
+      "- wait (free): say nothing and do nothing for now",
+      "- talkToMando (free, 5 minutes)",
+      "- encourageOrPraise (free, 5 minutes)",
+    ]);
   });
 
   it("shows the scoreboard", () => {
@@ -64,10 +68,10 @@ describe("kimiPromptValues", () => {
 
   it("lists actions with their costs, and explains the writing ones", () => {
     const list = values(fresh()).available_actions_with_costs;
-    expect(list).toContain("- talkToMando (1 point, 5 minutes)");
-    expect(list).toContain("- hideController (4 points, 5 minutes)");
+    expect(list).toContain("- talkToMando (free, 5 minutes)");
+    expect(list).toContain("- hideController (6 points, 5 minutes)");
     expect(list).toContain("- wait (free): say nothing and do nothing for now");
-    expect(list).toContain("- makePlan (2 points, 30 minutes): your speech is written down as the plan");
+    expect(list).toContain("- makePlan (3 points, 30 minutes): your speech is written down as the plan");
   });
 });
 

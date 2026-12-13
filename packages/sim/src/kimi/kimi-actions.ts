@@ -37,7 +37,7 @@ export function checkKimiAction(world: WorldState, request: KimiRequest): string
   if (kimi.points < cost) return `Not enough points: ${action} costs ${cost}, you have ${kimi.points}.`;
 
   if (action === "wait") {
-    return hasWords ? "Talking costs a point: choose talkToMando to say that, or wait in silence." : null;
+    return hasWords ? "Waiting is silent: to be heard, choose talkToMando when it's on your list. It's free." : null;
   }
   if ((isTalking(action) || isWriting(action)) && !hasWords) {
     return `${action} needs words: put them in speech.`;

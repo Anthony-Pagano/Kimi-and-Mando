@@ -42,7 +42,14 @@
   - **He goes out, and still makes rent:** one outing in each of the four games, each time with the rent covered or nearly. Both rents were paid, with 19 and 3 coins left.
   - **They debate now, after a second try.** In the first two games he only talked to her to dodge a shift. The prompt now says when to bring a philosophy up (a couple of times a day, with nothing on), and hers says to answer out loud. Then he did it several times a day, and she never gave in.
   - **She's out of points by Friday night or Saturday noon** in both full games, so she's silent on the days that decide rent, as before. Debating costs her points too.
-  - **She thinks he has to pay the rent himself** (`prompt-suggestions.md`, 5).
+  - **She thought he had to pay the rent himself.** Her prompt says now that it's taken by itself.
+- **Talking is free for Kimi, what she does costs more** (the 13th, at your say, on local `main`): talking and praise 0 points, a note 2, help 3, a guilt trip or past failures 4, hiding something 6.
+- **Tried with the live AI** (two games from Wednesday to past the rent deadline, seeds 808 and 909, logs `2026-12-13-130538*`; $0.44):
+  - **She talks every day now, the weekend too:** 10 to 18 times on each full day. Never more than 6 lines in a row, so no endless chat.
+  - **She still spends her points early:** down to 1 by Friday morning in one game, 0 by Friday evening in the other. So on Saturday and Sunday she can talk, but not help or hide anything.
+  - **The rent was paid in both,** and she didn't worry about it being "unpaid".
+  - **Some answers are lost:** 48 times (of about 480 turns) she put words into "wait", which is silent. In 39 of them he had just said something to her and then started something else, usually filming or sleep, where he can't hear her.
+  - **Yours to decide:** may she get one answer in when he speaks to her as he starts something like that?
 
 ## The 3D viewer's actions (2026-12-12, the afternoon and evening)
 

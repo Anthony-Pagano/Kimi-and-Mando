@@ -128,7 +128,7 @@ const PLAIN_REASONS: readonly (readonly [reason: RegExp, plain: string])[] = [
   // Hers.
   [/^You're busy with .*$/, "She's still busy with something else."],
   [/^(Not enough points:) \w+ (costs \d+), you have/, "$1 it $2, she has"],
-  [/^Talking costs a point: .*$/, "She can't say something and wait in silence."],
+  [/^Waiting is silent: .*$/, "She can't say something and wait in silence."],
   [/^\w+ needs words: .*$/, "She didn't put it into words."],
   [/^Mando's home: talk to him .*$/, "Mando's home, so she can just tell him."],
   [/^He already has your idea; .*$/, "He already has her idea."],

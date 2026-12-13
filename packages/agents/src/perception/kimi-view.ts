@@ -28,16 +28,14 @@ export function kimiOptions(world: WorldState, talkAllowed: boolean): readonly K
   });
 }
 
-function optionLine(action: KimiActionName, points: number): string {
-  const cost = kimiCost(action);
+function optionLine(action: KimiActionName): string {
   if (isFun(action)) return `- ${action} (free, ${kimiMinutes(action)} minutes): just for fun while he's out; it ends when he gets home`;
-  if (cost === 0) {
-    const broke = points === 0 ? "; you can't afford to speak until your points reset at the rent deadline" : "";
-    return `- ${action} (free): say nothing and do nothing for now${broke}`;
-  }
+  if (action === "wait") return `- ${action} (free): say nothing and do nothing for now`;
+  const cost = kimiCost(action);
+  const price = cost === 0 ? "free" : plural(cost, "point");
   const writtenAs = WRITTEN_AS[action];
   const hint = writtenAs === undefined ? "" : `: your speech is written down as the ${writtenAs}, not said aloud`;
-  return `- ${action} (${plural(cost, "point")}, ${kimiMinutes(action)} minutes)${hint}`;
+  return `- ${action} (${price}, ${kimiMinutes(action)} minutes)${hint}`;
 }
 
 /** Where an item is, as Kimi knows it: she knows what she hid. */
@@ -91,8 +89,6 @@ export function kimiPromptValues(
     apartment_state: apartmentText(world),
     recent_memories: memoryText(memory),
     long_term_memories: longTermText(longTerm),
-    available_actions_with_costs: kimiOptions(world, situation.talkAllowed)
-      .map((action) => optionLine(action, world.kimi.points))
-      .join("\n"),
+    available_actions_with_costs: kimiOptions(world, situation.talkAllowed).map(optionLine).join("\n"),
   };
 }

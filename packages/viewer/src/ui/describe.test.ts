@@ -132,7 +132,7 @@ describe("why his turn didn't work, for the audience", () => {
     expect(refusalWords("Mando is busy with movingOut and won't listen until it's done.")).toBe("He's busy and won't listen.");
     expect(refusalWords("You're busy with makePlan until it's done.")).toBe("She's still busy with something else.");
     expect(refusalWords("Not enough points: makePlan costs 2, you have 0.")).toBe("Not enough points: it costs 2, she has 0.");
-    expect(refusalWords("Talking costs a point: choose talkToMando to say that, or wait in silence.")).toBe("She can't say something and wait in silence.");
+    expect(refusalWords("Waiting is silent: to be heard, choose talkToMando when it's on your list. It's free.")).toBe("She can't say something and wait in silence.");
     expect(refusalWords("leaveNote needs words: put them in speech.")).toBe("She didn't put it into words.");
     expect(refusalWords("You've been talking a while: do something instead, or wait.")).toBe("They've talked enough for now.");
     expect(refusalWords("Mando's home: talk to him instead of leaving a note.")).toBe("Mando's home, so she can just tell him.");
@@ -187,7 +187,7 @@ describe("why a line went unheard", () => {
   });
 
   it("says it was never said when he could have heard it: the world refused the turn for something else", () => {
-    expect(unheardWords(refused("Not enough points: talkToMando costs 1, you have 0."), doing("watchTv"), VISUALS)).toBe("not said");
+    expect(unheardWords(refused("Not enough points: guiltTrip costs 4, you have 0."), doing("watchTv"), VISUALS)).toBe("not said");
     expect(unheardWords(refused("You've been talking a while: do something instead, or wait."), doing(null), VISUALS)).toBe("not said");
   });
 

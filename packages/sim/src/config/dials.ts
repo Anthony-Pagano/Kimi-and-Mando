@@ -326,38 +326,39 @@ export const DIALS = {
   // Kimi's actions
   // docs/design/needs-and-actions.md, "Kimi" table
   // cost = points. minutes: 0 = instant. "Wait" has no fixed duration.
+  // Conversation is free, so she can always answer him; what she does costs.
   // ---------------------------------------------------------------------------
   kimiActions: {
     wait: { cost: 0 },
-    talkToMando: { cost: 1, minutes: 5 },
-    encourageOrPraise: { cost: 1, minutes: 5 },
-    leaveNote: { cost: 1, minutes: 5 },
-    makePlan: { cost: 2, minutes: 30 },
+    talkToMando: { cost: 0, minutes: 5 },
+    encourageOrPraise: { cost: 0, minutes: 5 },
+    leaveNote: { cost: 2, minutes: 5 },
+    makePlan: { cost: 3, minutes: 30 },
     prepareContentIdea: {
-      cost: 2,
+      cost: 3,
       minutes: 30,
       // Changes the payout odds: see contentPayouts.*.chanceWithKimiIdea.
     },
     setUpCamera: {
-      cost: 2,
+      cost: 3,
       minutes: 15,
       /** Mando's next filming session costs this much energy instead of 25. */
       filmingEnergy: -12,
       /** ...and lowers boredom this much per hour instead of 10. */
       filmingBoredomPerHour: -15,
     },
-    layOutWorkStuff: { cost: 2, minutes: 15 },
+    layOutWorkStuff: { cost: 3, minutes: 15 },
     prepMeal: {
-      cost: 2,
+      cost: 3,
       minutes: 30,
       /** Eating the prepped meal (as "eat from fridge") gives this much hunger instead of 35. */
       mealHunger: 60,
     },
-    tidyApartment: { cost: 2, minutes: 60, mess: -30 },
-    guiltTrip: { cost: 3, minutes: 5 },
-    bringUpPastFailures: { cost: 3, minutes: 5 },
-    hideController: { cost: 4, minutes: 5 },
-    hidePhone: { cost: 4, minutes: 5 },
+    tidyApartment: { cost: 3, minutes: 60, mess: -30 },
+    guiltTrip: { cost: 4, minutes: 5 },
+    bringUpPastFailures: { cost: 4, minutes: 5 },
+    hideController: { cost: 6, minutes: 5 },
+    hidePhone: { cost: 6, minutes: 5 },
     // Fun of her own (`fun: true`): free, only while he's out, and over the moment he walks in. It changes nothing at home.
     playHisGame: { cost: 0, minutes: 30, fun: true },
     danceAround: { cost: 0, minutes: 30, fun: true },

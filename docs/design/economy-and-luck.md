@@ -138,7 +138,7 @@ His prompt shows confidence as a feeling, not belief directly. Confidence = beli
 
 ## Kimi's points and the recovery rule
 
-Kimi gets a weekly points budget, about 50 to start, that resets every week. That allows about 15 to 25 actions a week, so she can make a few real attempts every day even though persuasion often fails. She can see her balance; Mando can't.
+Kimi gets a weekly points budget, about 50 to start, that resets every week. Talking to him is free, so she can always make her case; the points are for what she does, and allow about 12 to 16 actions a week, or 2 a day. She can see her balance; Mando can't.
 
 - **Linked to fortune:** her budget comes from the same moving-average baseline as Mando's luck. One number, their overall fortune, drives both.
 - **No carry-over:** unused points are lost at the end of the week, so she has to pick her battles. Within the week she chooses whether to spend early or save points for the Sunday-night panic.

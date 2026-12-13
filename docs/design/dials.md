@@ -24,6 +24,7 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Long-term memory in a prompt | The last 8 weekly reflections, 15 key moments and 5 routine ones (all are kept) | How far back they look each turn |
 | Weekly reflection length | Up to 600 characters (2 to 3 sentences) | Longer replies are rejected |
 | Heartbeat | Every 15 minutes | Cost vs responsiveness |
+| What Kimi's actions cost | Talking and praise 0, a note 2, help 3, guilt trip or past failures 4, hiding something 6 | How much she can do in a week; she can always talk |
 | Kimi's own fun (provisional) | Free, 30 minutes each, only while Mando is out | How much of her time alone isn't about him |
 | Kimi's check while alone | Every 30 to 60 minutes | Cost while Mando is out or busy |
 | Kimi's check while he sleeps | Every 2 to 3 hours | Cost overnight |

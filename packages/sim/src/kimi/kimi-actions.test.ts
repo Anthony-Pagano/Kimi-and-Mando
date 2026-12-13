@@ -38,10 +38,22 @@ describe("Kimi's points", () => {
   });
 
   it("costs come from the dials and are paid when she starts", () => {
-    expect(kimiCost("hidePhone")).toBe(4);
+    expect(kimiCost("hidePhone")).toBe(6);
     expect(kimiCost("wait")).toBe(0);
     const started = startKimiAction(fresh(), ask("tidyApartment"));
-    expect(started.ok && started.world.kimi.points).toBe(50 - 2);
+    expect(started.ok && started.world.kimi.points).toBe(50 - 3);
+  });
+
+  it("conversation is free, even with no points left; pressure isn't", () => {
+    const broke = { ...fresh(), kimi: { points: 0, activity: null } };
+    for (const action of ["talkToMando", "encourageOrPraise"] as const) {
+      expect(checkKimiAction(broke, ask(action, "You've got this.")), action).toBeNull();
+      const started = startKimiAction(broke, ask(action, "You've got this."));
+      expect(started.ok && started.world.kimi.points, action).toBe(0);
+    }
+    for (const action of ["guiltTrip", "bringUpPastFailures"] as const) {
+      expect(checkKimiAction(broke, ask(action, "Again?")), action).toMatch(/not enough points/i);
+    }
   });
 
   it("refuses what she can't afford, and charges nothing", () => {
@@ -71,7 +83,7 @@ describe("talking and writing", () => {
   });
 
   it("waiting is free and silent: words are rejected, and silence changes nothing", () => {
-    expect(checkKimiAction(fresh(), ask("wait", "Fine."))).toMatch(/talking costs a point/i);
+    expect(checkKimiAction(fresh(), ask("wait", "Fine."))).toBe("Waiting is silent: to be heard, choose talkToMando when it's on your list. It's free.");
     const w = fresh();
     const waited = startKimiAction(w, ask("wait"));
     expect(waited).toEqual({ ok: true, world: w, event: null });

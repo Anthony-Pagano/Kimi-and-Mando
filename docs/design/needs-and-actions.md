@@ -84,19 +84,19 @@ Posting is separate from filming, so Mando can film something and never post it.
 | Action | Cost (points) | Time | Effect |
 | --- | --- | --- | --- |
 | Wait | 0 | Any | Says and does nothing; saves points for later in the week. Every turn already shows her his situation and asks for a thought, so there's no separate "observe" or "think" action |
-| Talk to Mando | 1 | 5m | Speech he hears |
-| Encourage or praise | 1 | 5m | Speech he hears; a good memory that can soften past grudges |
-| Leave a note | 1 | 5m | Only when he's away; appears in his prompt when he gets back |
-| Make a plan | 2 | 30m | Her plan appears in his prompt for that day |
-| Prepare a content idea | 2 | 30m | The idea appears in his prompt; if he films it, the viral chance rises from 3% to 6% |
-| Set up the camera | 2 | 15m | His next filming session costs 12 energy instead of 25 and lowers boredom 15 per hour instead of 10 |
-| Lay out work stuff | 2 | 15m | A line in his prompt: his work clothes are laid out by the door |
-| Prep a meal ⚠️ | 2 | 30m | Turns one fridge meal into a prepped meal worth +60 hunger, no cooking needed (enabling: frees time he might waste) |
-| Tidy the apartment ⚠️ | 2 | 1h | Mess −30 (enabling: removes his chores) |
-| Guilt trip | 3 | 5m | Strong words he remembers; repeated use builds resentment in his memories |
-| Bring up past failures | 3 | 5m | Quotes a long-term memory such as an eviction; strongest right after one, and he remembers being hit with it |
-| Hide the controller | 4 | 5m | Gaming unavailable until he finds it |
-| Hide his phone | 4 | 5m | Scrolling and stats unavailable until he finds it |
+| Talk to Mando | 0 | 5m | Speech he hears |
+| Encourage or praise | 0 | 5m | Speech he hears; a good memory that can soften past grudges |
+| Leave a note | 2 | 5m | Only when he's away; appears in his prompt when he gets back |
+| Make a plan | 3 | 30m | Her plan appears in his prompt for that day |
+| Prepare a content idea | 3 | 30m | The idea appears in his prompt; if he films it, the viral chance rises from 3% to 6% |
+| Set up the camera | 3 | 15m | His next filming session costs 12 energy instead of 25 and lowers boredom 15 per hour instead of 10 |
+| Lay out work stuff | 3 | 15m | A line in his prompt: his work clothes are laid out by the door |
+| Prep a meal ⚠️ | 3 | 30m | Turns one fridge meal into a prepped meal worth +60 hunger, no cooking needed (enabling: frees time he might waste) |
+| Tidy the apartment ⚠️ | 3 | 1h | Mess −30 (enabling: removes his chores) |
+| Guilt trip | 4 | 5m | Strong words he remembers; repeated use builds resentment in his memories |
+| Bring up past failures | 4 | 5m | Quotes a long-term memory such as an eviction; strongest right after one, and he remembers being hit with it |
+| Hide the controller | 6 | 5m | Gaming unavailable until he finds it |
+| Hide his phone | 6 | 5m | Scrolling and stats unavailable until he finds it |
 | Play his game (`playHisGame`) | 0 | 30m | Just for fun, only while he's out. Needs the controller in the living area |
 | Dance around (`danceAround`) | 0 | 30m | Just for fun, only while he's out |
 | Nap on his bed (`napOnHisBed`) | 0 | 30m | Just for fun, only while he's out |
@@ -104,6 +104,7 @@ Posting is separate from filming, so Mando can film something and never post it.
 **Rules for Kimi's actions:**
 
 - **Mando never sees what an action cost her.**
+- **Conversation is free, actions cost.** She can talk to him and praise him even at 0 points. Guilt trips and past failures are pressure, not conversation, so they cost (provisional). The conversation cap (6 lines in a row) still stops endless chat.
 - **Trust and resentment are memories, not numbers.** Being guilt-tripped, catching Kimi hiding something, or catching her in a lie are saved as big events in his long-term memory, so they shape how he treats her later.
 - **Catching her:** random chance, higher when he searches for a missing item. She can lie when asked, and a lie he uncovers later is saved as its own big event.
 - **"Easier" means a prompt line.** Unless the table gives a number, Kimi's help works by adding a line to Mando's prompt describing what she did. The AI decides whether it sways him.

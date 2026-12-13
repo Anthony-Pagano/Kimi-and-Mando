@@ -4,9 +4,7 @@ Changes to `prompts/` that wait for the author. Each one has the exact wording, 
 
 ## 1. Kimi speaks while waiting (`prompts/kimi.md`)
 
-**What happens:** across three test weeks, Kimi tried to say something with `wait` 29 times. `wait` is free and silent, so each try was refused and he never heard her. There are two cases:
-- **22 tries came when she had 0 points** (Sunday, after spending her week): she couldn't afford to talk, so no prompt wording fixes those. In code, her `wait` option will say she can't afford to speak until the week resets. Whether she should be able to say a free line at 0 points is your call (the step 4 leftover "At 0 points, Kimi can't answer him").
-- **7 tries came with points to spare:** the suggestion below is for these.
+**What happens:** across three test weeks, Kimi tried to say something with `wait` 29 times. `wait` is silent, so each try was refused and he never heard her. 22 of them came when she had 0 points and couldn't afford to talk; talking is free now, so that can't happen any more. The suggestion below is for the other 7.
 
 **Logs:**
 - `logs/2026-12-11-233819-113h-seed404.log`
@@ -63,17 +61,3 @@ Left as it is, each week runs one shift a day after real persuasion, then a Sund
 **Placeholders you can use:** `{{week}}`, `{{how_it_ended}}` (the rent-day line in their own words), `{{recent_memories}}`, `{{long_term_memories}}`.
 
 **What to decide:** rewrite them in your voice, or keep them. The persona lines are shorter copies of yours; if you'd rather the reflection reuse the whole stable part of `mando.md`/`kimi.md`, say so and the code can do that.
-
-## 5. Kimi thinks he has to pay the rent himself (`prompts/kimi.md`)
-
-**What happens:** the rent is taken by itself at the deadline, but nothing in her prompt says so. With 119 coins in hand on Sunday she worried all day that it was "unpaid" ("Coins aren't a paid rent. Set that 100 aside"), and afterwards she was "a little ashamed".
-
-**Log:** `logs/2026-12-13-120804-118h-seed404.log`, all of Sunday 20 December.
-
-**Suggested change**, in the first paragraph:
-
-> rent is due every week, and if he can't pay it, he gets evicted.
-
-becomes
-
-> rent is taken from his coins by itself at 12am every Monday, and if he hasn't got enough by then, he gets evicted.

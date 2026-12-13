@@ -10,12 +10,12 @@ const OPEN = { heard: null, talkAllowed: true };
 const half = () => 0.5;
 
 describe("kimiTurn", () => {
-  it("talking pays a point, is heard by Mando, and her thought stays in her memory", async () => {
+  it("talking is free, is heard by Mando, and her thought stays in her memory", async () => {
     const w = createWorld(START);
     const client = fakeClient(kimiReply("talkToMando", "Morning! Shift today?", "Gently does it."));
     const { world, mind, record, spoken } = await kimiTurn(w, NEW_KIMI_MIND, client, PROMPT, "heartbeat", OPEN, half);
     expect(record.outcome).toBe("started");
-    expect(world.kimi.points).toBe(49);
+    expect(world.kimi.points).toBe(50);
     expect(spoken).toBe("Morning! Shift today?");
     expect(mind.memory.thoughts.at(-1)?.text).toBe("Gently does it.");
     expect(mind.memory.actions.at(-1)?.text).toBe('you said "Morning! Shift today?" (talkToMando)');
@@ -32,15 +32,16 @@ describe("kimiTurn", () => {
     expect(client.prompts[1]?.user).toContain("Not enough points");
   });
 
-  it("waiting with words is rejected: talking costs a point", async () => {
+  it("waiting with words is rejected: waiting is silent", async () => {
     const { record, spoken } = await kimiTurn(createWorld(START), NEW_KIMI_MIND, fakeClient(kimiReply("wait", "Fine.")), PROMPT, "heartbeat", OPEN, half);
     expect(record.outcome).toBe("rejected");
     expect(spoken).toBeNull();
   });
 
-  it("a plan's words are written down, not said aloud", async () => {
-    const { spoken, mind } = await kimiTurn(createWorld(START), NEW_KIMI_MIND, fakeClient(kimiReply("makePlan", "Shift at 2.")), PROMPT, "heartbeat", OPEN, half);
+  it("a plan costs points, and its words are written down, not said aloud", async () => {
+    const { world, spoken, mind } = await kimiTurn(createWorld(START), NEW_KIMI_MIND, fakeClient(kimiReply("makePlan", "Shift at 2.")), PROMPT, "heartbeat", OPEN, half);
     expect(spoken).toBeNull();
+    expect(world.kimi.points).toBe(47);
     expect(mind.memory.actions.at(-1)?.text).toBe('you started makePlan: "Shift at 2."');
   });
 

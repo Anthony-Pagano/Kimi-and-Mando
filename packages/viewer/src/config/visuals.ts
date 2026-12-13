@@ -13819,7 +13819,7 @@ export const VISUALS = {
     /** Corner rounding of a speech bubble. Thought bubbles are fully rounded clouds. */
     round: 16,
     edgeWidth: 2,
-    /** Space between a character's two bubbles (both show at once only when time runs too fast for one after the other, and looking back). */
+    /** Space between a character's two bubbles (both show at once only when looking back). */
     gap: 6,
     /** How close to the window's edges they may come (CSS pixels); they slide inwards to stay inside. */
     margin: 8,

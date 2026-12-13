@@ -90,15 +90,34 @@ describe("thinking first", () => {
     expect(doing().his).toBe("watchTv");
   });
 
-  it("takes no notice of an older turn's thought", () => {
+  it("has him at what he chose last when his next turn comes before that thought was read, so he never falls behind for good", () => {
     const { first, doing } = setUp(world(0, "scrollPhone"));
     const [second, third] = [world(5, "nap"), world(10, "watchTv", "livingArea")];
     first.apply({ state: second, log: [mandoTurn(second.time, "Nap.")] });
     first.apply({ state: third, log: [mandoTurn(third.time, "Telly.")] });
+    expect(doing().his).toBe("nap");
+    // That older thought's end changes nothing any more.
     first.begins("mando", second.time);
-    expect(doing().his).toBe("scrollPhone");
+    expect(doing().his).toBe("nap");
     first.begins("mando", third.time);
     expect(doing().his).toBe("watchTv");
+  });
+
+  it("leaves out of sight what she has hidden meanwhile", () => {
+    const { first, applied } = setUp(world(0, "scrollPhone"));
+    const items = { ...base.items, controller: "hidden" as const };
+    const next = world(30, "watchTv", "livingArea", { items });
+    first.apply({ state: next, log: [mandoTurn(next.time, "Telly.")] });
+    expect(applied.at(-1)!.state.items).toEqual(items);
+  });
+
+  it("doesn't have him go on searching for what he has just found", () => {
+    const { first, doing } = setUp(world(0, "searchForItem", "livingArea"));
+    const next = world(15, "scrollPhone", "livingArea");
+    first.apply({ state: next, log: [event({ type: "itemFound", at: next.time, item: "phone", searching: true, caughtKimi: false }), mandoTurn(next.time, "There!")] });
+    expect(doing()).toMatchObject({ his: null, at: "livingArea" });
+    first.begins("mando", next.time);
+    expect(doing().his).toBe("scrollPhone");
   });
 
   it("waits for nobody after a jump, for a turn without an answer, or once they've moved out", () => {

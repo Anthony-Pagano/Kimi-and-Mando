@@ -269,16 +269,28 @@ describe("the bubbles", () => {
       pace: (5 * MINUTE) / (seconds * 1000),
     });
 
-    it("show both at once if what they're doing is over before both could be read, and have them begin at once", () => {
-      const { bubbles, open, heard, begun } = setUp();
+    it("show the thought and then the line all the same, and have them begin at once", () => {
+      const { bubbles, open, begun } = setUp();
       bubbles.show([mandoTurn(start.time, thought, line, "aloud")], lasting(1));
-      expect(open("mando")).toEqual([thought, line]);
-      expect(heard).toEqual(["mando"]);
+      expect(open("mando")).toEqual([thought]);
       expect(begun).toEqual([`mando ${start.time}`]);
-      bubbles.tick(both - 0.1);
-      expect(open("mando")).toEqual([thought, line]);
-      bubbles.tick(0.1);
+      bubbles.tick(reading(thought));
+      expect(open("mando")).toEqual([line]);
+      bubbles.tick(reading(line));
       expect(open("mando")).toEqual(["…"]);
+    });
+
+    it("don't keep someone off out at home for their line, if that would take too much of their time out", () => {
+      /** Whether he's off before he has said it. */
+      const leavesFirst = (seconds: number): boolean => {
+        const { bubbles, begun } = setUp();
+        const out = { ...start, mando: { ...start.mando, location: "away" as const, activity: { action: "beachTrip" as const, startedAt: start.time, endsAt: start.time + 5 * MINUTE } } };
+        bubbles.show([mandoTurn(start.time, thought, line, "aloud")], { ...lasting(seconds), state: out });
+        bubbles.tick(reading(thought));
+        return begun.length > 0;
+      };
+      expect(leavesFirst(both / thinkShare - 0.1)).toBe(true);
+      expect(leavesFirst(both / thinkShare + 0.1)).toBe(false);
     });
 
     it("have them begin as they think, if reading it would take too much of the time it lasts", () => {
@@ -303,13 +315,13 @@ describe("the bubbles", () => {
     });
 
     it("count the time to the next update for a turn that started nothing", () => {
-      const opens = (pace: number): number => {
-        const { bubbles, open } = setUp();
+      const beginsAtOnce = (pace: number): boolean => {
+        const { bubbles, begun } = setUp();
         bubbles.show([kimiTurn(1, thought, line, "unheard", { outcome: "rejected", reason: "Mando is out." })], { pace, until: start.time + 10 * MINUTE });
-        return open("kimi").length;
+        return begun.length > 0;
       };
-      expect(opens(300)).toBe(2);
-      expect(opens(1)).toBe(1);
+      expect(beginsAtOnce(300)).toBe(true);
+      expect(beginsAtOnce(1)).toBe(false);
     });
   });
 

@@ -9,9 +9,9 @@
 // to read, timed in the page's own seconds, never in game time. Once a thought
 // has been read, the stage is told to begin what they chose (think-first.ts).
 //
-// Only when game time runs so fast that the action would be over first do a
-// thought and its line show at once. Looking back at a moment of the past,
-// both show too, and stay.
+// When game time runs so fast that the action would be over first, they begin
+// it as they think. Looking back at a moment of the past, its thought and line
+// show together, and stay.
 //
 // The words come from the AIs, so they're only ever set as plain text
 // (textContent), never as HTML: a line with "<script>" in it shows as typed.
@@ -161,7 +161,7 @@ export function createBubbles(
       stack.append(bubble);
       return bubble;
     };
-    // One of them at a time; both at once, the thought is above, and the speech nearest the head.
+    // One of them at a time. Looking back, both: the thought above, and the speech nearest the head.
     const thought = make("thought");
     const speech = make("speech");
     const puff = make("puff");
@@ -187,7 +187,7 @@ export function createBubbles(
 
   /** What's still to be read, in order. */
   let steps: Step[] = [];
-  /** What's up to read now (with its line, if both show at once), since when and until when. */
+  /** What's up to read now, since when and until when. */
   let on: { readonly step: Step; readonly since: number; until: number } | null = null;
   /** Since when the next step has been waiting for whoever it is to get to their place, or null. */
   let waitingSince: number | null = null;
@@ -237,17 +237,8 @@ export function createBubbles(
     bubbles.thought.hidden = false;
     const thinking = readingSeconds(turn.words.thought.length + refusedWords(turn.mind, turn.words).length, visuals);
     on = { step, since: now, until: now + thinking };
-    const left = secondsLeft(turn);
     // Read at leisure, it would eat up too much of the action it comes before.
-    if (thinking > left * visuals.bubbles.thinkShare) begin(turn);
-    const line = turn.words.speech;
-    if (line === null) return;
-    const speaking = readingSeconds(line.text.length, visuals);
-    if (thinking + speaking <= left) return;
-    // No time for one after the other.
-    steps = steps.filter((each) => each.turn !== turn);
-    startLine({ turn, part: "line" });
-    on = { step, since: now, until: now + thinking + speaking };
+    if (thinking > secondsLeft(turn) * visuals.bubbles.thinkShare) begin(turn);
   }
 
   /** Puts someone's line up, and lets the other one hear it. */
@@ -264,8 +255,12 @@ export function createBubbles(
     if (line.words === "aloud") stage.hear(mind.who, seconds, mind.response.action);
   }
 
-  /** Whether he says something and then goes out: he stays to say it. */
-  const saysGoodbye = ({ mind, words, update }: Turn): boolean => mind.who === "mando" && words.speech !== null && update.state.mando.location === "away";
+  /** Whether he says something and then goes out: he stays to say it, if his time out is long enough for that. */
+  function saysGoodbye({ mind, words, update }: Turn): boolean {
+    if (mind.who !== "mando" || words.speech === null || update.state.mando.location !== "away") return false;
+    const needs = readingSeconds(words.thought.length, visuals) + readingSeconds(words.speech.text.length, visuals);
+    return needs <= secondsFor(mind, update) * visuals.bubbles.thinkShare;
+  }
 
   /** Takes down what has been read. */
   function finish({ step }: NonNullable<typeof on>): void {

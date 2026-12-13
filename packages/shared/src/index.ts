@@ -4,4 +4,5 @@ export * from "./film-job";
 export * from "./moods";
 export * from "./protocol";
 export * from "./shot-list";
+export * from "./video-work";
 export * from "./world";

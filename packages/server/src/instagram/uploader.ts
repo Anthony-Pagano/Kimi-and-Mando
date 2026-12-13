@@ -62,7 +62,7 @@ export interface UploaderOptions {
   readonly make: Make;
   readonly api: InstagramApi;
   readonly login: Login;
-  readonly storage: Storage;
+  readonly storage: Pick<Storage, "url" | "put" | "remove">;
   readonly times: UploaderTimes;
   now(): number;
   say(line: string): void;

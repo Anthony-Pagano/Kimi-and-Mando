@@ -6,7 +6,7 @@
 // every message is checked against `viewerMessageSchema`. Nothing a viewer
 // sends ever reaches an agent.
 
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { viewerMessageSchema, type ServerMessage, type Speed } from "@kimi-mando/shared";
 import { WebSocket, WebSocketServer } from "ws";
 import { limitData, type DataPerMonth } from "./data-limit";
@@ -41,6 +41,8 @@ export interface ViewerServerOptions {
   readonly page?: Page;
   /** The most data to send in a month, and the file to count it in. Left out, there's no limit. */
   readonly dataPerMonth?: { readonly limit: DataPerMonth; readonly path: string; readonly now: () => number };
+  /** Asked first about every request. True if it has answered: the video worker's and Instagram's aren't for the page. */
+  readonly others?: (request: IncomingMessage, response: ServerResponse) => boolean;
   /** Other limits than SERVER_SETTINGS, for tests. */
   readonly limits?: Partial<ViewerLimits>;
   /** Called when a viewer asks for another speed. Left out, viewers can't change it: a stranger in fast-forward would spend the AI money. */
@@ -62,7 +64,9 @@ function speedAskedFor(data: unknown): Speed | null {
 export async function startViewerServer(options: ViewerServerOptions): Promise<ViewerServer> {
   const { maxViewers, maxBehindBytes, pingMs }: ViewerLimits = { ...SERVER_SETTINGS, ...options.limits };
   const page: Page = options.page ?? new Map();
-  const web = createServer((request, response) => givePage(page, request, response, dataLimit));
+  const web = createServer((request, response) => {
+    if (!options.others?.(request, response)) givePage(page, request, response, dataLimit);
+  });
   const data = options.dataPerMonth;
   const dataLimit = data ? limitData(web, data.limit, { path: data.path, now: data.now, log: console.log }) : null;
   const saveData = (): void => {

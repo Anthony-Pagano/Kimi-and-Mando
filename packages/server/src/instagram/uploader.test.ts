@@ -3,12 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { shotListSchema, type Draft } from "@kimi-mando/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { errorBody, startFakeInstagram, type FakeInstagram, type Seen, type Wrong } from "../test-helpers/fake-instagram";
+import { errorBody, fakeStorage, startFakeInstagram, type FakeInstagram, type Seen, type Wrong } from "../test-helpers/fake-instagram";
 import { DRAFT } from "../test-helpers/with-draft";
 import type { Make } from "../video-queue";
 import { createInstagramApi } from "./api";
 import { openLogin } from "./login";
-import { createStorage } from "./storage";
 import { openUploader, type Uploader, type UploaderTimes } from "./uploader";
 
 const HOUR = 3_600_000;
@@ -42,7 +41,7 @@ function open(folder: string, { make, times = {}, renewEveryMs = 7 * 24 * HOUR }
     make: make ?? (async ({ out }) => writeFileSync(out, "video")),
     api: createInstagramApi({ baseUrl: fake.url, version: "v27.0", longestCallMs: 1000, token: login.token }),
     login,
-    storage: createStorage({ bucketUrl: `${fake.url}/bucket`, publicUrl: `${fake.url}/public`, keyId: "K", secret: "S", longestCallMs: 1000 }),
+    storage: fakeStorage(fake),
     times: { ...TIMES, ...times },
     now: ticking,
     say: (line) => said.push(line),

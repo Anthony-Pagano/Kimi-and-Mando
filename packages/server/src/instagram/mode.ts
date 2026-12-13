@@ -33,24 +33,16 @@ export function isLive({ posting, scripted, speed, saved }: LockRequest, ready: 
 
 export interface InstagramKeys {
   readonly firstToken: string;
-  readonly bucketUrl: string;
-  readonly publicUrl: string;
-  readonly keyId: string;
-  readonly secret: string;
+  /** The site's own address, where Instagram fetches his videos. */
+  readonly siteUrl: string;
 }
 
-/** The login and the storage's keys, from the environment. Throws with the names of those that are missing, never with a value. */
+/** The login and the site's address, from the environment. Throws with the names of those that are missing, never with a value. */
 export function readKeys(env: Readonly<Record<string, string | undefined>>): InstagramKeys {
-  const names = ["INSTAGRAM_ACCESS_TOKEN", "R2_ACCOUNT_ID", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_PUBLIC_URL"] as const;
+  const names = ["INSTAGRAM_ACCESS_TOKEN", "SITE_URL"] as const;
   const missing = names.filter((name) => !env[name]?.trim());
   if (missing.length > 0) throw new Error(`Posting to Instagram also needs ${missing.join(", ")} in the server's environment.`);
   const key = (name: (typeof names)[number]): string => (env[name] ?? "").trim();
-  if (!key("R2_PUBLIC_URL").startsWith("https://")) throw new Error("R2_PUBLIC_URL has to start with https://.");
-  return {
-    firstToken: key("INSTAGRAM_ACCESS_TOKEN"),
-    bucketUrl: `https://${key("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com/${key("R2_BUCKET")}`,
-    publicUrl: key("R2_PUBLIC_URL"),
-    keyId: key("R2_ACCESS_KEY_ID"),
-    secret: key("R2_SECRET_ACCESS_KEY"),
-  };
+  if (!key("SITE_URL").startsWith("https://")) throw new Error("SITE_URL has to start with https://.");
+  return { firstToken: key("INSTAGRAM_ACCESS_TOKEN"), siteUrl: key("SITE_URL") };
 }

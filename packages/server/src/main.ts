@@ -16,8 +16,9 @@ import type { LogEntry, Speed } from "@kimi-mando/shared";
 import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
-import { isLive, readKeys } from "./instagram/mode";
+import { isLive, readKeys, type InstagramKeys } from "./instagram/mode";
 import { openInstagram, saveThenSend } from "./instagram/open";
+import { createStorage } from "./instagram/storage";
 import { howFarFromRealTime, runGame } from "./pace";
 import { loadPage } from "./page";
 import { pastFile, saveAll } from "./past-store";
@@ -27,6 +28,7 @@ import { SERVER_SETTINGS } from "./settings";
 import { openSpending, type Spending } from "./spending";
 import { fileStore } from "./store";
 import { openVideoQueue } from "./video-queue";
+import { openVideoWorker, readWorkerKeys, type VideoWorker } from "./video-worker";
 import { startViewerServer } from "./viewers";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -89,10 +91,19 @@ async function main() {
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
-  let live;
+  let live: boolean;
+  let keys: InstagramKeys | null;
+  let worker: VideoWorker | null;
+  /** Whether his videos are made into real ones. A public site's computer is too small to do it just for practice. */
+  let makesVideos: boolean;
   try {
     live = isLive({ posting, scripted: args.scripted, speed: args.speed, saved });
-    if (live) readKeys(process.env); // a missing key is better found now
+    keys = live ? readKeys(process.env) : null; // a missing key is better found now
+    makesVideos = live || args.videos || (!args.scripted && !args.open);
+    const workerKeys = makesVideos ? readWorkerKeys(process.env) : null;
+    if (makesVideos && args.open && workerKeys === null) throw new Error("With --open his videos are made on another computer, the video worker: set VIDEO_WORKER_KEY (docs/hosting.md).");
+    const { file, ...settings } = SERVER_SETTINGS.video.worker;
+    worker = workerKeys === null ? null : openVideoWorker({ ...workerKeys, path: join(data, file), settings, now: Date.now });
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
@@ -107,8 +118,9 @@ async function main() {
   // The last game day for viewers. A new game has none: the old one's is another world.
   const pastStore = pastFile(join(data, SERVER_SETTINGS.pastFile), console.log);
   let videoTrouble = "";
+  const goingUp = (): number => game.world().content.live?.goingUp.length ?? 0;
   const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world), {
-    instagram: { working: (worldTime) => uploader?.working(worldTime) ?? false, outcome: (video) => uploader?.outcome(video) ?? null },
+    instagram: { working: (worldTime) => uploader !== null && uploader.working(worldTime) && (worker?.hasRoom(goingUp()) ?? true), outcome: (video) => uploader?.outcome(video) ?? null },
     onPosted: (video) => {
       videoTrouble = "";
       if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);
@@ -121,6 +133,7 @@ async function main() {
   });
   if (args.speed !== null) game.setSpeed(args.speed);
   const page = loadPage(join(REPO_ROOT, SERVER_SETTINGS.pagePath));
+  const storage = keys === null ? null : createStorage({ folder: join(data, SERVER_SETTINGS.instagram.publicFolder), siteUrl: keys.siteUrl });
   // The port is taken before a new game is saved, so a failed start (port in use) never replaces the old save.
   let viewers: Awaited<ReturnType<typeof startViewerServer>>;
   // Every viewer sees the new speed at once, not only at the next step (which may be minutes away in real time, or never while paused).
@@ -136,6 +149,7 @@ async function main() {
       ...(args.open ? { dataPerMonth: { limit: SERVER_SETTINGS.dataPerMonth, path: join(data, SERVER_SETTINGS.dataSentFile), now: Date.now } } : {}),
       hello: game.hello,
       page,
+      others: (request, response) => worker?.handle(request, response) || storage?.handle(request, response) || false,
       // Without --controls nobody watching can change the speed.
       ...(args.controls ? { onSetSpeed: changeSpeed } : {}),
     });
@@ -160,10 +174,9 @@ async function main() {
 
   // Opened only now, with the port taken, so starting the server twice doesn't make the same videos twice.
   const { folder, waitsMs, longestMs, graceMs } = SERVER_SETTINGS.video;
-  const makesVideos = !live && (args.videos || !args.scripted);
-  const make = runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
-  const videos = makesVideos ? openVideoQueue({ folder: join(data, folder), make, waitsMs, say: console.log }) : null;
-  const uploader = openInstagram({ world: game.world(), keys: () => readKeys(process.env), root: data, settings: SERVER_SETTINGS.instagram, make, say: console.log });
+  const make = worker?.make ?? runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
+  const videos = makesVideos && !live ? openVideoQueue({ folder: join(data, folder), make, waitsMs, say: console.log }) : null;
+  const uploader = openInstagram({ world: game.world(), firstToken: () => keys?.firstToken ?? "", storage, root: data, settings: SERVER_SETTINGS.instagram, make, say: console.log });
   console.log(live ? "LIVE: his videos go to the real Instagram." : "Practice: nothing is posted anywhere.");
 
   let stopping = false;

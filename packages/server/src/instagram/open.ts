@@ -7,15 +7,16 @@ import type { SERVER_SETTINGS } from "../settings";
 import type { Make } from "../video-queue";
 import { createInstagramApi } from "./api";
 import { openLogin } from "./login";
-import type { InstagramKeys } from "./mode";
-import { createStorage } from "./storage";
+import type { Storage } from "./storage";
 import { openUploader, type Uploader, type UploaderTimes } from "./uploader";
 
 export interface OpenOptions {
   /** The saved world: videos already on their way up carry on at once. */
   readonly world: WorldState;
-  /** Asked for only if it's a live game. */
-  keys(): InstagramKeys;
+  /** The login's first token. Asked for only if it's a live game. */
+  firstToken(): string;
+  /** Where Instagram fetches his videos. Only a live game has it. */
+  readonly storage: Pick<Storage, "url" | "put" | "remove"> | null;
   /** Where files go: the folder the game is kept in. */
   readonly root: string;
   readonly settings: Omit<(typeof SERVER_SETTINGS)["instagram"], "times" | "baseUrl"> & { readonly times: UploaderTimes; readonly baseUrl: string };
@@ -29,19 +30,19 @@ export function saveThenSend(save: () => void, world: WorldState, uploader: Pick
   uploader?.send(world.content.live?.goingUp ?? []);
 }
 
-export function openInstagram({ world, keys, root, settings, make, say }: OpenOptions): Uploader | null {
+export function openInstagram({ world, firstToken, storage, root, settings, make, say }: OpenOptions): Uploader | null {
   const { live } = world.content;
   if (live === null) return null;
-  const { firstToken, ...storageKeys } = keys();
+  if (storage === null) throw new Error("A live game needs somewhere for his videos to wait for Instagram.");
   const { baseUrl, version, longestCallMs, renewEveryMs, times } = settings;
   const now = (): number => Date.now();
-  const login = openLogin({ path: join(root, settings.loginPath), firstToken, renewEveryMs, now });
+  const login = openLogin({ path: join(root, settings.loginPath), firstToken: firstToken(), renewEveryMs, now });
   const uploader = openUploader({
     folder: join(root, settings.folder),
     make,
     api: createInstagramApi({ baseUrl, version, longestCallMs, token: login.token }),
     login,
-    storage: createStorage({ ...storageKeys, longestCallMs }),
+    storage,
     times,
     now,
     say,

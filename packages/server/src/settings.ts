@@ -62,6 +62,11 @@ export const SERVER_SETTINGS = {
     environment: ["PATH", "HOME", "TMPDIR", "LANG", "XDG_CACHE_HOME", "PLAYWRIGHT_BROWSERS_PATH", "FFMPEG_BIN"],
     /** The most of a title that goes in the file's name. */
     nameMaxChars: 40,
+    /**
+     * When another computer makes them (video-worker.ts). `perMonth` is what keeps it free: Trigger.dev's free $5 a month is
+     * about 6 videos, and Modal's free $30 is more than the 60 he could ever post. A start that fails counts too, as it costs the same.
+     */
+    worker: { file: "video-worker.json", perMonth: 6, triesPerVideo: 2, longestMs: 2 * HOUR, maxBytes: 100_000_000, longestCallMs: 30_000 },
   },
   /** Putting his videos on the real Instagram, in a live game (instagram/mode.ts). */
   instagram: {
@@ -75,6 +80,8 @@ export const SERVER_SETTINGS = {
     /** In the data folder, where the login and the videos on their way up are kept. */
     loginPath: "instagram/login.json",
     folder: "instagram/videos",
+    /** The finished ones that Instagram may fetch. Anyone can who knows the address, so nothing else goes in here. */
+    publicFolder: "instagram/public",
     /** The login lasts 60 days. */
     renewEveryMs: 7 * DAY,
     times: {

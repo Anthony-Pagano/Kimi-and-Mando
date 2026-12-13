@@ -3,6 +3,7 @@
 // container is made, a container is published at most once, and only once it's
 // ready. Tests can make any request fail, or lose its answer.
 
+import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 
@@ -106,3 +107,16 @@ export async function startFakeInstagram() {
 }
 
 export type FakeInstagram = Awaited<ReturnType<typeof startFakeInstagram>>;
+
+/** Keeps his videos in the fake, through requests, so that tests can make the storage fail too. */
+export function fakeStorage(fake: Pick<FakeInstagram, "url">) {
+  const send = async (name: string, init: RequestInit): Promise<void> => {
+    const answer = await fetch(`${fake.url}/bucket/${name}`, { ...init, signal: AbortSignal.timeout(1000) });
+    if (!answer.ok) throw new Error(`The storage said ${answer.status}`);
+  };
+  return {
+    url: (name: string) => `${fake.url}/public/${name}`,
+    put: async (name: string, file: string) => send(name, { method: "PUT", body: await readFile(file) }),
+    remove: (name: string) => send(name, { method: "DELETE" }),
+  };
+}

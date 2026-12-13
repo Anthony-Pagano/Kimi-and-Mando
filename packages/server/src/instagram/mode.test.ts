@@ -40,10 +40,10 @@ describe("the lock on posting", () => {
   });
 
   it("needs every key, and says which are missing without showing any", () => {
-    const all = { INSTAGRAM_ACCESS_TOKEN: "t", R2_ACCOUNT_ID: "a", R2_BUCKET: "b", R2_ACCESS_KEY_ID: "k", R2_SECRET_ACCESS_KEY: "s", R2_PUBLIC_URL: "https://videos.example" };
-    expect(readKeys(all)).toEqual({ firstToken: "t", bucketUrl: "https://a.r2.cloudflarestorage.com/b", publicUrl: "https://videos.example", keyId: "k", secret: "s" });
-    const { R2_BUCKET: _, ...some } = { ...all, R2_ACCESS_KEY_ID: " ", INSTAGRAM_ACCESS_TOKEN: "TOP-SECRET" };
-    expect(() => readKeys(some)).toThrow("Posting to Instagram also needs R2_BUCKET, R2_ACCESS_KEY_ID in the server's environment.");
-    expect(() => readKeys({ ...all, R2_PUBLIC_URL: "http://videos.example" })).toThrow(/R2_PUBLIC_URL.*https/);
+    const all = { INSTAGRAM_ACCESS_TOKEN: "t", SITE_URL: "https://mando.example" };
+    expect(readKeys(all)).toEqual({ firstToken: "t", siteUrl: "https://mando.example" });
+    expect(() => readKeys({ INSTAGRAM_ACCESS_TOKEN: "TOP-SECRET", SITE_URL: " " })).toThrow("Posting to Instagram also needs SITE_URL in the server's environment.");
+    expect(() => readKeys({})).toThrow(/INSTAGRAM_ACCESS_TOKEN, SITE_URL/);
+    expect(() => readKeys({ ...all, SITE_URL: "http://mando.example" })).toThrow(/SITE_URL.*https/);
   });
 });

@@ -9,7 +9,7 @@ import { runGame } from "../pace";
 import { scriptedAgents } from "../scripted";
 import { SERVER_SETTINGS } from "../settings";
 import { fileStore } from "../store";
-import { startFakeInstagram, type FakeInstagram } from "../test-helpers/fake-instagram";
+import { fakeStorage, startFakeInstagram, type FakeInstagram } from "../test-helpers/fake-instagram";
 import { openInstagram, saveThenSend } from "./open";
 
 const { times } = SERVER_SETTINGS.instagram;
@@ -27,7 +27,8 @@ async function play(root: string, done: (events: readonly WorldEvent[]) => boole
   const saved = store.load()!;
   const uploader = openInstagram({
     world: saved.run.world,
-    keys: () => ({ firstToken: "FIRST-TOKEN", bucketUrl: `${fake.url}/bucket`, publicUrl: `${fake.url}/public`, keyId: "K", secret: "S" }),
+    firstToken: () => "FIRST-TOKEN",
+    storage: fakeStorage(fake),
     root,
     settings: { ...SERVER_SETTINGS.instagram, baseUrl: fake.url, times: { ...times, statusEveryMs: 1, checkEveryMs: 20 } },
     make: async ({ out }) => writeFileSync(out, "video"),

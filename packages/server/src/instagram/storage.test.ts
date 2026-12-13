@@ -1,32 +1,69 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { startFakeInstagram, type FakeInstagram } from "../test-helpers/fake-instagram";
-import { createStorage } from "./storage";
+import { createStorage, type Storage } from "./storage";
 
-let fake: FakeInstagram;
-beforeEach(async () => void (fake = await startFakeInstagram()));
-afterEach(() => fake.close());
-const storage = (longestCallMs = 2000) => createStorage({ bucketUrl: `${fake.url}/bucket`, publicUrl: `${fake.url}/public/`, keyId: "KEY-ID", secret: "THE-SECRET", longestCallMs });
+const NAME = "3f0e8a52-1111-4222-8333-944455556666.mp4";
+const VIDEO = Buffer.alloc(300_000, 7);
+let folder: string;
+let web: Server;
+let storage: Storage;
+let site: string;
+beforeEach(async () => {
+  folder = mkdtempSync(join(tmpdir(), "kimi-mando-storage-"));
+  web = createServer((request, response) => {
+    if (!storage.handle(request, response)) response.writeHead(418).end();
+  });
+  await new Promise<void>((done) => web.listen(0, "127.0.0.1", done));
+  site = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
+  storage = createStorage({ folder: join(folder, "public"), siteUrl: `${site}/` });
+  writeFileSync(join(folder, "video.mp4"), VIDEO);
+  writeFileSync(join(folder, "login.json"), "the login");
+});
+afterEach(() => {
+  web.closeAllConnections();
+  web.close();
+});
 
-describe("the online storage", () => {
-  it("puts a video where anyone with its address can fetch it, and takes it away again", async () => {
-    const file = join(mkdtempSync(join(tmpdir(), "kimi-mando-storage-")), "video.mp4");
-    const video = Buffer.alloc(300_000, 7);
-    writeFileSync(file, video);
-    await storage().put("abc.mp4", file);
-    expect(fake.files.get("abc.mp4")!.equals(video)).toBe(true);
-    expect(fake.seen[0]!.authorization).toMatch(/^AWS4-HMAC-SHA256 Credential=KEY-ID\/\d{8}\/auto\/s3\/aws4_request/);
-    expect(storage().url("abc.mp4")).toBe(`${fake.url}/public/abc.mp4`);
-    await storage().remove("abc.mp4");
-    expect(fake.files.size).toBe(0);
+describe("where his videos wait for Instagram", () => {
+  it("gives a video to anyone who knows its address, and takes it away again", async () => {
+    expect((await fetch(storage.url(NAME))).status).toBe(404);
+    await storage.put(NAME, join(folder, "video.mp4"));
+    expect(storage.url(NAME)).toBe(`${site}/videos/${NAME}`);
+    const answer = await fetch(storage.url(NAME));
+    expect([answer.status, answer.headers.get("content-type"), answer.headers.get("content-length")]).toEqual([200, "video/mp4", "300000"]);
+    expect(Buffer.from(await answer.arrayBuffer()).equals(VIDEO)).toBe(true);
+    const head = await fetch(storage.url(NAME), { method: "HEAD" });
+    expect([head.status, head.headers.get("content-length")]).toEqual([200, "300000"]);
+    await storage.remove(NAME);
+    await storage.remove(NAME); // fine if it's already gone
+    expect((await fetch(storage.url(NAME))).status).toBe(404);
   });
 
-  it("says what went wrong in a word, with no keys in it, and doesn't wait for ever", async () => {
-    fake.wrong = () => ({ status: 403, body: "<Error><Code>SignatureDoesNotMatch</Code><AWSAccessKeyId>KEY-ID</AWSAccessKeyId></Error>" });
-    await expect(storage().remove("abc.mp4")).rejects.toThrow(/^The storage said 403 SignatureDoesNotMatch$/);
-    fake.wrong = () => "silent";
-    await expect(storage(100).remove("abc.mp4")).rejects.toThrow(/storage/i);
+  it("gives out nothing else, however the address is written", async () => {
+    await storage.put(NAME, join(folder, "video.mp4"));
+    for (const path of ["", "../login.json", "..%2flogin.json", "%2e%2e/login.json", "login.json", NAME.slice(0, -1), `${NAME}/`, `x/../${NAME}x`]) {
+      // Not with fetch: it would tidy the address up before sending it.
+      const { status } = await raw(`/videos/${path}`);
+      expect([path, status]).toEqual([path, 404]);
+    }
+    expect((await fetch(storage.url(NAME), { method: "DELETE" })).status).toBe(404);
+    expect(existsSync(join(folder, "public", NAME))).toBe(true);
+    expect((await fetch(`${site}/index.html`)).status).toBe(418); // not its business
   });
 });
+
+async function raw(path: string): Promise<{ status: number }> {
+  const { request } = await import("node:http");
+  return new Promise((resolve, reject) => {
+    request({ host: "127.0.0.1", port: new URL(site).port, path }, (answer) => {
+      answer.resume();
+      resolve({ status: answer.statusCode ?? 0 });
+    })
+      .once("error", reject)
+      .end();
+  });
+}

@@ -67,6 +67,16 @@ CAPTION  day 1 of my comeback #sydney
 - **They teach, they don't choose.** The idea, the script and whether to read anything are his.
 - **His own notes**, in a live game: once a video has its result and he has a moment, he can write himself one short note (up to 200 characters) about what to do again or differently. That's one AI call a video. He sees his notes whenever he writes or edits. He may learn the wrong lesson, and that's fine. They're private, like his thoughts: not for Kimi, nor for viewers. In practice there are none, as the dice have nothing to teach him.
 
+### Originality
+
+Each video he writes, and each one he changes, is compared with every other video of his: all that ever went up, what's going up and his other drafts. What he binned doesn't count.
+
+- **How:** by meaning, with plain arithmetic and no AI call. A word table gives every word 256 numbers, and words used alike have much the same ones. A text's numbers are its words' added up. Two texts are as alike as their numbers point the same way: 1 is the same, 0 has nothing to do with it. Half of a video is what he says it's about, and half its title and lines.
+- **Too alike** (0.55 or more, a dial): he's told which one it's like, and starts again from a new idea, once. If that's too alike as well, he keeps it, with a warning. He can change it, bin it or post it anyway: what goes up is his to decide.
+- **What it can't do:** say why two are alike, or tell two good jokes on one subject from the same joke twice. On 24 of his real scripts it caught 47 of 48 pairs about the same thing, with one false alarm in 216 (`plans/2026-12-14-originality-check.md`).
+- **The table** (`potion-base-8M`, MIT licence, 31 MB) is downloaded once into the data folder. Without it nothing is compared, and the world carries on.
+- Kimi never hears of it, and viewers aren't sent what a video is about before it's up.
+
 ### His prompts
 
 He needs new prompts (one each for choosing an idea and lessons, writing a shot list, editing, checking a video before it goes up, and his note on how one did), plus the new action in `prompts/mando.md`. The author has given permission to edit the prompts for this feature, so the builder writes them straight into `prompts/`, in Mando's existing voice, and shows the author what changed at each step's review.

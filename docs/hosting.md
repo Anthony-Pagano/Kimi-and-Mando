@@ -146,7 +146,7 @@ Their story is in `data/`, and it isn't in git. So:
 3. Get the new code, then `npm ci` and `npm run build`.
 4. `sudo systemctl start kimi-mando`, and look at what it says: `journalctl -u kimi-mando -n 20`.
 
-A save from older code is brought up to date by itself, and the old file is kept beside it (`game.json.v1`). If it says it can't use the save, go back to the code from before. Don't use `--new`, though the message suggests it: that starts another story. And never run `git clean -x` there: it deletes `data/`, as git doesn't know it.
+A save from older code is brought up to date by itself, and the old file is kept beside it (`game.json.v1` or `game.json.v5`, by its version). If it says it can't use the save, go back to the code from before. Don't use `--new`, though the message suggests it: that starts another story. And never run `git clean -x` there: it deletes `data/`, as git doesn't know it.
 
 ## What protects it
 

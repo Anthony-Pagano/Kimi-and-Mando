@@ -50,8 +50,11 @@ export const videoIdeaSchema = z.object({
   lessons: z.array(z.string().trim()).default([]),
 });
 
-/** What he does with a draft he has reopened (prompts/video-edit.md). With "change" comes a whole new shot list. */
-export const videoDecisionSchema = z.object({ decision: z.enum(["change", "keep", "bin"]) });
+/** What he does with a draft he has reopened (prompts/video-edit.md). With "change" comes a whole new shot list, and what it's about now. */
+export const videoDecisionSchema = z.object({
+  decision: z.enum(["change", "keep", "bin"]),
+  idea: z.string().trim().default(""),
+});
 
 /** What he writes down about how a video did (prompts/video-note.md). It can be empty. */
 export const videoNoteSchema = z.object({ note: z.string() });
@@ -64,6 +67,6 @@ export const videoCheckSchema = z.object({
 
 export type Shot = z.infer<typeof shotSchema>;
 export type ShotList = z.infer<typeof shotListSchema>;
-/** What came of editing a draft. */
-export type VideoEdit = { readonly decision: "change"; readonly list: ShotList } | { readonly decision: "keep" | "bin" };
+/** What came of editing a draft. Without `idea`, it's still about the same thing. */
+export type VideoEdit = { readonly decision: "change"; readonly list: ShotList; readonly idea?: string } | { readonly decision: "keep" | "bin" };
 export type VideoIdea = z.infer<typeof videoIdeaSchema>;

@@ -51,6 +51,10 @@ describe("a live game's videos on their way up", () => {
     // The world can be behind the real time: then it went up later than the world's clock says.
     expect(videoIsUp(sent, START, sent.time + 7).world.content.posted).toMatchObject([{ upAt: sent.time + 7 }]);
     expect(up.world.content.live!.goingUp).toEqual([]);
+    const told = post(live(aDraft(1, "Fridge", { idea: "He reviews his fridge.", tooMuchLike: "Couch" })));
+    const [posted] = videoIsUp(told, START, 0).world.content.posted;
+    expect(posted).toMatchObject({ idea: "He reviews his fridge." });
+    expect(posted).not.toHaveProperty("tooMuchLike");
     expect(up.events).toEqual([{ type: "videoUp", at: sent.time, video: { filmedAt: 1, title: "Fridge" } }]);
 
     const back = sentVideoFailed(sent, START);

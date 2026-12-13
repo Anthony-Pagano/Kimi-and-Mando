@@ -19,6 +19,7 @@ import type { VideoTools } from "../content/write-video";
 import { fightMomentForKimi, fightMomentForMando, rememberBig, rememberEventForKimi, rememberEventForMando, type LongTermMemory } from "../memory/long-term";
 import { heardMando, kimiTurnEnded, NO_WATCH, syncWatch, uncovered, type LieWatch } from "../memory/lie-watch";
 import { rememberAction, type ShortTermMemory } from "../memory/short-term";
+import { remembered } from "../originality/alike";
 import type { PromptFile } from "../prompt/prompt-file";
 import { eventForKimi, eventForMando } from "./describe-event";
 import { reflect, type ReflectionRecord } from "./reflect";
@@ -221,6 +222,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   world = work.world;
   work.events.forEach(notice);
   if (work.note !== null) mando = { ...mando, videoNotes: [...mando.videoNotes, work.note].slice(-DIALS.video.postedKept) };
+  mando = { ...mando, videosMade: remembered(mando.videosMade, world) };
   if (work.posted !== null) options.onPosted?.(work.posted);
   work.troubles.forEach((trouble) => options.onVideoTrouble?.(trouble));
   lies = syncWatch(lies, world);

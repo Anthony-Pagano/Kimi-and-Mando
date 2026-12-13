@@ -59,6 +59,8 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Guessing the length | 2.5 words a second, plus half a second a shot; a silent shot is 2 seconds | Stops him writing a video that's too long to make. Measured on his first two |
 | Reason for a refusal | Up to 120 characters | A checker that goes on is cut short |
 | Video words | Title and words on screen up to 60 characters each; caption up to 2,200 characters and 5 hashtags | What fits on screen, and Instagram's limits |
+| Too much alike | 0.55, from 0 (nothing to do with each other) to 1 (the same) | When a new video is too much like one he already has. Lower, and he's sent back more often |
+| Another idea | Once | How many times he starts again when it is. Then he keeps it, with a warning |
 | Lessons per video | Up to 3 | How much advice he takes at once; more makes his videos alike and costs more |
 | Waiting for the AI | 24 hours | How long a video can wait to be written, edited or checked. Then footage is lost, and a draft stays as it was, so he's never stuck behind it |
 | Asking again | Once, when a reply can't be used | One bad reply doesn't waste a filming |

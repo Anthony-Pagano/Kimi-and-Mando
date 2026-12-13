@@ -66,14 +66,14 @@ function entryTime(entry: LogEntry): number {
 }
 
 /**
- * The world as viewers get it: his videos without their scripts, only their
- * titles, and without the ones that are up: what happens to them is in the
+ * The world as viewers get it: his videos without their scripts or what they're
+ * about, only their titles, and without the ones that are up: what happens to them is in the
  * history. Nobody should read a joke before it's up, and a day of updates with
  * all that in them would be megabytes.
  */
 export function forViewers(world: WorldState): WorldState {
   const { drafts, posting, live } = world.content;
-  const brief = (draft: Draft): Draft => ({ ...draft, list: { title: draft.list.title, shots: [], caption: "" } });
+  const brief = ({ idea: _, tooMuchLike: __, ...draft }: Draft): Draft => ({ ...draft, list: { title: draft.list.title, shots: [], caption: "" } });
   return {
     ...world,
     content: {

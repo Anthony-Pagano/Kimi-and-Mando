@@ -21,7 +21,7 @@ const mind = { memory: rememberThought(EMPTY_MEMORY, { at: Date.parse("2026-12-1
 const change = (changes: object = {}): string => JSON.stringify({ plan: "Cut the middle.", decision: "change", title: "My fridge, reviewed", caption: "", shots: [{ pose: "cooking", angle: "closeUp", line: "It's just the light. That's all there is in here, and it's lovely, two stars." }], ...changes });
 const edit = (...replies: (string | Error)[]) => {
   const client = fakeClient(...replies);
-  return { client, answer: editVideo(client, prompts.edit, { list, refused: null }, mind) };
+  return { client, answer: editVideo(client, prompts.edit, { list, refused: null, tooMuchLike: null }, mind) };
 };
 
 describe("reading a draft back", () => {
@@ -63,8 +63,22 @@ describe("editVideo", () => {
 
   test("tells him why Instagram wouldn't take it", async () => {
     const client = fakeClient(change());
-    await editVideo(client, prompts.edit, { list, refused: "it has a link in it" }, mind);
+    await editVideo(client, prompts.edit, { list, refused: "it has a link in it", tooMuchLike: null }, mind);
     expect(client.prompts[0]!.user).toContain("Instagram wouldn't take it: it has a link in it");
+  });
+
+  test("warns him when it's too much like another of his, and leaves it to him", async () => {
+    const client = fakeClient(change());
+    await editVideo(client, prompts.edit, { list, refused: null, tooMuchLike: "Night five" }, mind);
+    expect(client.prompts[0]!.user).toContain('It\'s a lot like "Night five", which you already have.');
+    const { client: fine, answer } = edit(change());
+    await answer;
+    expect(fine.prompts[0]!.user).not.toContain("a lot like");
+  });
+
+  test("a change can say what it's about now", async () => {
+    expect(await edit(change({ idea: "A fridge gets two stars." })).answer).toMatchObject({ response: { idea: "A fridge gets two stars." } });
+    expect((await edit(change()).answer as { response: object }).response).not.toHaveProperty("idea");
   });
 
   test("a change is a whole new list", async () => {

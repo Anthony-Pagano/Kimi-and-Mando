@@ -35,11 +35,22 @@ function checkEdit(text: string): Parsed<VideoEdit> {
   const { decision } = decided.response;
   if (decision !== "change") return { ok: true, response: { decision } };
   const script = checkScript(text);
-  return script.ok ? { ok: true, response: { decision, list: script.response } } : script;
+  const { idea } = decided.response;
+  return script.ok ? { ok: true, response: { decision, list: script.response, ...(idea === "" ? {} : { idea }) } } : script;
 }
 
-/** What he does with the draft. `refused` is why Instagram wouldn't take it, or null. Never throws. */
-export function editVideo(client: ChatClient, file: PromptFile, draft: { readonly list: ShotList; readonly refused: string | null }, mind: Memories): Promise<Answer<VideoEdit>> {
+/** The draft he has open. */
+export interface OpenDraft {
+  readonly list: ShotList;
+  /** Why Instagram wouldn't take it, or null. */
+  readonly refused: string | null;
+  /** The title of the video of his it's too much like, or null. */
+  readonly tooMuchLike: string | null;
+}
+
+/** What he does with the draft. Never throws. */
+export function editVideo(client: ChatClient, file: PromptFile, draft: OpenDraft, mind: Memories): Promise<Answer<VideoEdit>> {
   const refused = draft.refused === null ? "" : `You tried to post it, but Instagram wouldn't take it: ${draft.refused}. They won't take it until that's changed.`;
-  return ask(client, file, { video: readBack(draft.list), refused, ...memories(mind) }, checkEdit);
+  const alike = draft.tooMuchLike === null ? "" : `It's a lot like "${draft.tooMuchLike}", which you already have.`;
+  return ask(client, file, { video: readBack(draft.list), refused, too_alike: alike, ...memories(mind) }, checkEdit);
 }

@@ -9,6 +9,8 @@ export { fakeClient, scriptedClient, type FakeClient } from "./brain/fake-client
 export { kimiTrigger, thinkingTrigger } from "./brain/triggers";
 export type { Instagram, VideoTrouble } from "./brain/video-work";
 export { loadVideoTools, type VideoTools } from "./content/write-video";
+export type { Meaning, Originality } from "./originality/alike";
+export { openInBackground, type OpeningTable } from "./originality/word-table";
 export { MODEL_SETTINGS } from "./config/model";
 export { AGENT_SETTINGS, type NeedsDisplay } from "./config/settings";
 export { EMPTY_MEMORY, type ShortTermMemory } from "./memory/short-term";

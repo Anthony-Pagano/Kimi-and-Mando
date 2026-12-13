@@ -16,6 +16,8 @@ export const SERVER_SETTINGS = {
   dataFolder: "data",
   /** In it, the saved game. */
   saveFile: "game.json",
+  /** In it, the word table that his videos are compared with (packages/agents/src/originality). Downloaded once, 31 MB. */
+  wordTableFolder: "word-table",
   /** The last game day, for viewers looking back. */
   pastFile: "past-day.json",
   /** What the AI has cost today. */

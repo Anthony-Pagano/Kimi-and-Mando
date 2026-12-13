@@ -9,7 +9,7 @@ import type { StepResult } from "../actions/finish-action";
 import { sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { withOneMore } from "./results";
-import { backToDraft, nameOf, videosWaiting, withReturned } from "./videos";
+import { asPosted, backToDraft, nameOf, videosWaiting, withReturned } from "./videos";
 
 function liveOf({ content: { live } }: WorldState): LiveInstagram {
   if (live === null) throw new Error("This is a practice game: nothing goes to Instagram");
@@ -58,8 +58,7 @@ function settle(world: WorldState, postedAt: EpochMs): { video: Draft; world: Wo
  */
 export function videoIsUp(before: WorldState, postedAt: EpochMs, wentUpAt: EpochMs): StepResult {
   const { video, world } = settle(before, postedAt);
-  const { filmedAt, list } = video;
-  const posted = withOneMore(world.content, { filmedAt, list, postedAt, upAt: Math.max(world.time, wentUpAt), views: null, likes: null, result: null });
+  const posted = withOneMore(world.content, { ...asPosted(video), postedAt, upAt: Math.max(world.time, wentUpAt), views: null, likes: null, result: null });
   return { world: { ...world, content: { ...world.content, posted } }, events: [{ type: "videoUp", at: world.time, video: nameOf(video) }] };
 }
 

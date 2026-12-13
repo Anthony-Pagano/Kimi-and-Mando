@@ -34,6 +34,8 @@ From before:
 
 {{kimis_idea}}
 
+{{too_alike}}
+
 ## Lessons on your shelf
 
 You can pick up to {{most_lessons}}.

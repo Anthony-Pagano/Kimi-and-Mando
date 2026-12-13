@@ -83,6 +83,12 @@ describe("availableOptions", () => {
       expect(seen(fresh()).perception).toContain("You have no videos to post.");
     });
 
+    it("come with a warning when they're too much like another of his", () => {
+      const { perception } = seen(having({ drafts: [video(1, "Fridge", { lookedOver: true, tooMuchLike: "Night five" }), video(2, "Couch")] }));
+      expect(perception).toContain('"Fridge" is a lot like "Night five", which you already have.');
+      expect(perception).not.toContain('"Couch" is a lot like');
+    });
+
     it("fill up his shelf, and he's told why he can't film", () => {
       const full = having({ drafts: Array.from({ length: DIALS.video.maxDrafts }, (_, i) => video(i, `V${i}`)) });
       expect(actions(full)).not.toContain("filmContent");

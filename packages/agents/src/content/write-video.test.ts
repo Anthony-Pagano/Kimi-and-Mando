@@ -81,6 +81,36 @@ describe("writeVideo", () => {
   });
 });
 
+describe("a video that's too much like another of his", () => {
+  const FRIDGE = { filmedAt: 1, title: "Night five", idea: "He looks in his empty fridge.", words: "Night five" };
+  /** Says the ones with these titles are too much like FRIDGE. */
+  const like = (...titles: string[]) => ({ list }: { list: { title: string } }) => (titles.includes(list.title) ? FRIDGE : null);
+  const about = (idea: string): string => JSON.stringify({ idea, lessons: [] });
+
+  test("he's told which, and writes another idea instead", async () => {
+    const client = fakeClient(picks(), video(), about("He loses to a pigeon."), video({ title: "Pigeon" }));
+    const written = await writeVideo(client, prompts, lessons, situation, like("Me and my fridge"));
+    expect(written).toMatchObject({ ok: true, idea: "He loses to a pigeon.", list: { title: "Pigeon" }, tooMuchLike: null });
+    expect(client.prompts[0]!.user).not.toContain("a lot like");
+    expect(client.prompts[2]!.user).toContain('"Me and my fridge", but it\'s a lot like "Night five", which you already have (He looks in his empty fridge.)');
+    expect(client.prompts[3]!.user).toContain("He loses to a pigeon.");
+  });
+
+  test("the last one he may try is kept, with a warning, when that's too alike as well", async () => {
+    const { redos } = DIALS.video.originality;
+    const client = fakeClient(picks(), video());
+    expect(await writeVideo(client, prompts, lessons, situation, () => FRIDGE)).toMatchObject({ ok: true, tooMuchLike: "Night five" });
+    expect(client.prompts).toHaveLength(2 * (1 + redos));
+  });
+
+  test("a second go that comes to nothing leaves him the first one, with its warning", async () => {
+    for (const nothing of [new Error("no connection"), "I can't think of anything."]) {
+      const written = await writeVideo(fakeClient(picks(), video(), nothing), prompts, lessons, situation, like("Me and my fridge"));
+      expect(written).toMatchObject({ ok: true, list: { title: "Me and my fridge" }, tooMuchLike: "Night five" });
+    }
+  });
+});
+
 test("the script prompt explains every choice on the menu", () => {
   const menu = [...SHOT_POSES, ...SHOT_ANGLES, ...SHOT_MOVES, ...SHOT_SOUNDS, ...SHOT_SPEEDS, ...MANDO_MOODS];
   for (const word of menu) expect(prompts.script.system).toMatch(new RegExp(`\\b${word}\\b`));

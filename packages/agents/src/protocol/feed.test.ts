@@ -162,6 +162,14 @@ describe("createFeed: the last game day, step by step", () => {
 });
 
 describe("forViewers", () => {
+  it("never gives away what a video is about before it's up", () => {
+    const world = createWorld(0, true);
+    const draft = { filmedAt: 1, mess: 0, fromKimisIdea: false, idea: "THE JOKE", tooMuchLike: "Night five", list: { title: "Fridge", shots: [], caption: "THE JOKE" } };
+    const { live } = world.content;
+    const sent = forViewers({ ...world, content: { ...world.content, drafts: [draft], posting: draft, live: { ...live!, goingUp: [draft] } } });
+    expect(JSON.stringify(sent)).not.toMatch(/THE JOKE|Night five/);
+  });
+
   it("leaves out the videos that are up: ten of them, in every step of a day, would be most of what's sent", () => {
     const world = createWorld(0, true);
     const posted = [{ filmedAt: 1, postedAt: 1, upAt: 1, list: { title: "Fridge", shots: [], caption: "" }, views: 3, likes: 1, result: null }];

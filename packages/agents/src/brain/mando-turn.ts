@@ -17,6 +17,7 @@ import { EMPTY_MEMORY, rememberAction, rememberThought, type ShortTermMemory } f
 import { mandoPromptValues } from "../perception/mando-view";
 import type { Situation } from "../perception/situation";
 import { buildMandoPrompt } from "../prompt/build-prompt";
+import type { VideoInShort } from "../originality/alike";
 import type { PromptFile } from "../prompt/prompt-file";
 import { parseMandoResponse } from "../response/parse-response";
 import { eventForMando } from "./describe-event";
@@ -31,9 +32,11 @@ export interface MandoMind {
   readonly lastRejection: string | null;
   /** What he wrote down about how his videos did, oldest first. He sees it when he makes one. */
   readonly videoNotes: readonly VideoNote[];
+  /** Every video that ever went up, in short and for good. Only code reads it, to tell when a new one is too much like one of them. */
+  readonly videosMade: readonly VideoInShort[];
 }
 
-export const NEW_MIND: MandoMind = { memory: EMPTY_MEMORY, longTerm: EMPTY_LONG_TERM, lastThoughtAt: null, lastRejection: null, videoNotes: [] };
+export const NEW_MIND: MandoMind = { memory: EMPTY_MEMORY, longTerm: EMPTY_LONG_TERM, lastThoughtAt: null, lastRejection: null, videoNotes: [], videosMade: [] };
 
 /** The conversation as one agent's turn sees it: what was just said to them, and whether talking is still allowed. */
 export type Hearing = Pick<Situation, "heard" | "justSpoke" | "talkAllowed">;

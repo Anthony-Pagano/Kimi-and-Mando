@@ -29,7 +29,7 @@ describe("a save from before his videos were real (version 1)", () => {
   it("carries on as the same story: everything is kept, and he has no videos yet", () => {
     const game = load(saved.game);
     expect(game.version).toBe(SAVE_VERSION);
-    expect(game.run.mando).toEqual({ ...saved.game.run.mando, videoNotes: [] });
+    expect(game.run.mando).toEqual({ ...saved.game.run.mando, videoNotes: [], videosMade: [] });
     expect(game.run.kimi).toEqual(saved.game.run.kimi);
     expect(game.dice).toEqual(saved.game.dice);
     expect(game.history).toEqual(saved.game.history);
@@ -108,5 +108,29 @@ describe("a save from before his videos were real (version 1)", () => {
     for (const other of [null, 1, "x", { version: 1 }, { version: 99, run: {} }, { version: SAVE_VERSION, a: 1 }]) expect(upToDate(other)).toEqual(other);
     expect(() => load({ version: 1 })).toThrow(/--new/);
     expect(() => load({ ...saved.game, version: 2 })).toThrow(/version 2/);
+  });
+});
+
+describe("a save from before his videos were compared (version 5, the live site's second)", () => {
+  const before = (): any => {
+    const { run, ...game } = load(saved.game) as any;
+    const { videosMade: _, ...mando } = run.mando;
+    const posted = [{ filmedAt: 1, postedAt: 2, upAt: 2, list: { title: "Fridge", shots: [], caption: "" }, views: null, likes: null, result: "dead" }];
+    return { ...game, version: 5, run: { ...run, mando, world: { ...run.world, content: { ...run.world.content, posted } } } };
+  };
+
+  it("carries on as it was, and remembers the videos that are up from its first step", async () => {
+    const old = before();
+    const game = load(old);
+    expect(game).toEqual({ ...old, version: SAVE_VERSION, run: { ...old.run, mando: { ...old.run.mando, videosMade: [] } } });
+    const playing = openGame(game, scriptedAgents());
+    await playing.step();
+    expect(playing.saved().run.mando.videosMade).toMatchObject([{ filmedAt: 1, title: "Fridge" }]);
+  });
+
+  it("is kept beside the new one", () => {
+    const path = file("game.json", before());
+    fileStore(path).load();
+    expect(JSON.parse(readFileSync(`${path}.v5`, "utf8")).version).toBe(5);
   });
 });

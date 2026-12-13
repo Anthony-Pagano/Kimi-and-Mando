@@ -19,13 +19,27 @@ export const nameOf = ({ filmedAt, list }: Draft): VideoName => ({ filmedAt, tit
 export const videosWaiting = ({ content }: WorldState): number =>
   content.drafts.length + (content.footage === null ? 0 : 1) + (content.posting === null ? 0 : 1);
 
+/** What code knows about a video besides its shot list. */
+export interface AboutVideo {
+  /** What it's about, in his words. */
+  readonly idea?: string | undefined;
+  /** The title of the one it's too much like, or null. */
+  readonly tooMuchLike?: string | null;
+}
+
+/** Only what there is to say, so a draft never holds an empty warning. */
+const kept = ({ idea, tooMuchLike }: AboutVideo): Pick<Draft, "idea" | "tooMuchLike"> => ({
+  ...(idea ? { idea } : {}),
+  ...(tooMuchLike ? { tooMuchLike } : {}),
+});
+
 /** Turns the footage into a draft, or (null: he couldn't make anything of it) into nothing. */
-export function makeDraft(world: WorldState, list: ShotList | null): StepResult {
+export function makeDraft(world: WorldState, list: ShotList | null, about: AboutVideo = {}): StepResult {
   const { footage, drafts } = world.content;
   if (footage === null) throw new Error("makeDraft called with no footage");
   const content = { ...world.content, footage: null };
   if (list === null) return { world: { ...world, content }, events: [{ type: "filmingFailed", at: world.time }] };
-  const draft: Draft = { filmedAt: footage.filmedAt, mess: footage.mess, fromKimisIdea: footage.kimisIdea !== null, list };
+  const draft: Draft = { filmedAt: footage.filmedAt, mess: footage.mess, fromKimisIdea: footage.kimisIdea !== null, ...kept(about), list };
   return {
     world: { ...world, content: { ...content, drafts: [...drafts, draft] } },
     events: [{ type: "videoFilmed", at: world.time, video: nameOf(draft) }],
@@ -37,14 +51,17 @@ export function toPost({ content, mando }: WorldState): Draft | null {
   return mando.activity?.action === "postContent" ? null : content.posting;
 }
 
+/** What's kept of a draft once people can see it. */
+export const asPosted = ({ filmedAt, idea, list }: Draft): Pick<Draft, "filmedAt" | "idea" | "list"> => ({ filmedAt, ...kept({ idea }), list });
+
 /** It's up, in a practice game: the dice say how it does, and he gets the coins and followers at once. */
 export function publishVideo(world: WorldState, random: () => number): StepResult {
   const { posting } = world.content;
   if (posting === null) throw new Error("publishVideo called with nothing to post");
   const { outcome, followers } = rollPayout(random, posting.fromKimisIdea);
   const { world: paid, coins, capped, events } = payFor(world, outcome);
-  const { filmedAt, list, postedAt = world.time } = posting;
-  const posted = withOneMore(paid.content, { filmedAt, list, postedAt, upAt: world.time, views: null, likes: null, result: outcome });
+  const { postedAt = world.time } = posting;
+  const posted = withOneMore(paid.content, { ...asPosted(posting), postedAt, upAt: world.time, views: null, likes: null, result: outcome });
   return {
     world: { ...paid, content: { ...paid.content, posting: null, posted, followers: paid.content.followers + followers } },
     events: [{ type: "contentPosted", at: world.time, video: nameOf(posting), outcome, coins, ...capped, followers }, ...events],
@@ -89,8 +106,8 @@ export function toEdit({ content: { drafts, editing }, mando }: WorldState): Dra
   return drafts.find(({ filmedAt }) => filmedAt === editing.filmedAt) ?? null;
 }
 
-/** Settles what he did with the draft he had open. */
-export function finishEdit(world: WorldState, edit: VideoEdit): StepResult {
+/** Settles what he did with the draft he had open. `tooMuchLike` is for a changed one: the title of the video it's too much like now, or null. */
+export function finishEdit(world: WorldState, edit: VideoEdit, tooMuchLike: string | null = null): StepResult {
   const { drafts, editing } = world.content;
   const draft = drafts.find(({ filmedAt }) => filmedAt === editing?.filmedAt);
   if (draft === undefined) throw new Error("finishEdit called with no draft open");
@@ -105,7 +122,7 @@ export function finishEdit(world: WorldState, edit: VideoEdit): StepResult {
   if (edit.decision !== "change" || JSON.stringify(edit.list) === JSON.stringify(draft.list)) {
     return done(put(draft), { type: "videoLeftAlone", at: world.time, video: nameOf(draft) });
   }
-  const { refused: _, ...rest } = draft;
-  const changed: Draft = { ...rest, list: edit.list };
+  const { refused: _, tooMuchLike: __, ...rest } = draft;
+  const changed: Draft = { ...rest, ...kept({ idea: edit.idea, tooMuchLike }), list: edit.list };
   return done(put(changed), { type: "videoEdited", at: world.time, video: nameOf(changed), was: draft.list.title });
 }

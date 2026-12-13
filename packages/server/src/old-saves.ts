@@ -3,8 +3,10 @@
 // the result is then checked like any other save (store.ts, past-store.ts).
 //
 // Version 1 was the public site's first night. Back then his videos were only
-// counted; now each one is written (docs/design/instagram.md). Versions 2 to 4
-// were only ever used while building, so those are still refused.
+// counted; now each one is written (docs/design/instagram.md). Version 5 was
+// its first day with those; since then every video that went up is remembered,
+// to compare new ones with. Versions 2 to 4 were only ever used while building,
+// so those are still refused.
 
 type Data = Record<string, unknown>;
 
@@ -71,8 +73,17 @@ function past(old: Data): Data {
   return { ...old, version: 5, past: old.past.map(moment) };
 }
 
+/** A version 5 save of the game, as version 6. The videos that are up are remembered at its first step (run-both.ts). */
+function withVideosMade(old: Data): Data {
+  if (!isObject(old.run) || !isObject(old.run.mando)) return old;
+  return { ...old, version: 6, run: { ...old.run, mando: { ...old.run.mando, videosMade: [] } } };
+}
+
 /** What was read from a save file or a last game day file, brought up to date if it's from a version this knows. Anything else comes back as it was, for the checks to refuse. */
 export function upToDate(data: unknown): unknown {
-  if (!isObject(data) || data.version !== 1) return data;
-  return "past" in data ? past(data) : game(data);
+  if (!isObject(data)) return data;
+  // The last game day is still at version 5: what viewers are sent hasn't changed since.
+  if ("past" in data) return data.version === 1 ? past(data) : data;
+  const now = data.version === 1 ? game(data) : data;
+  return now.version === 5 ? withVideosMade(now) : now;
 }

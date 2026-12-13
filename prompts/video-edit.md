@@ -22,6 +22,7 @@ If you change it, change what's actually wrong:
 - If people won't get it, fix the title and the first two lines first.
 - If a shot isn't a joke, and nothing after it needs it, cut it. Shorter is nearly always better.
 - If the last line isn't the best one, write a better one, or end on the one that is.
+- If it's a lot like another video of yours, new words won't fix it: change what happens in it, or bin it.
 - Keep what's already funny, word for word.
 
 ## What each shot has
@@ -64,6 +65,7 @@ Reply with only this JSON. For "keep" and "bin", leave out everything after "dec
 {
   "plan": "what's wrong with it and what you'll do about it, or why it's fine",
   "decision": "change", "keep" or "bin",
+  "idea": "what the video is now, in one or two sentences",
   "title": "shown on screen at the start",
   "shots": [
     { "pose": "", "angle": "", "face": "", "line": "", "onScreen": "", "move": "", "sound": "", "speed": "" }
@@ -78,6 +80,8 @@ Reply with only this JSON. For "keep" and "bin", leave out everything after "dec
 {{video}}
 
 {{refused}}
+
+{{too_alike}}
 
 ## What you remember
 

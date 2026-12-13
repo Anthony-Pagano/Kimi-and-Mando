@@ -11,7 +11,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createOpenRouterClient, eventForLog, loadPromptSet, loadVideoTools, MODEL_SETTINGS } from "@kimi-mando/agents";
+import { createOpenRouterClient, eventForLog, loadPromptSet, loadVideoTools, MODEL_SETTINGS, openInBackground, type OpeningTable } from "@kimi-mando/agents";
 import type { LogEntry, Speed } from "@kimi-mando/shared";
 import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
@@ -43,12 +43,12 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function realAgents(spending: Spending): Agents {
+function realAgents(spending: Spending, wordTable: OpeningTable | null): Agents {
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
   const apiKey = process.env[MODEL_SETTINGS.apiKeyEnv];
   if (!apiKey) fail(`No API key. Copy .env.example to .env and set ${MODEL_SETTINGS.apiKeyEnv}, or run with --scripted (no AI).`);
   const client = createOpenRouterClient(apiKey, fetch, spending.add);
-  return { ...loadPromptSet(), mandoClient: client, kimiClient: client, videos: loadVideoTools(client) };
+  return { ...loadPromptSet(), mandoClient: client, kimiClient: client, videos: loadVideoTools(client, wordTable?.originality) };
 }
 
 /** One short line for the console. */
@@ -74,12 +74,14 @@ async function main() {
   const savePath = join(data, SERVER_SETTINGS.saveFile);
   let agents: Agents;
   let spending: Spending | null = null; // scripted agents cost nothing
+  // Only for an AI that can write him something: not for scripted agents, nor with no money to spend.
+  const wordTable = args.scripted || args.dollarsPerDay === 0 ? null : openInBackground(join(data, SERVER_SETTINGS.wordTableFolder), console.log);
   try {
     if (!args.scripted) {
       const { spendingFile, assumedDollarsPerReply } = SERVER_SETTINGS;
       spending = openSpending({ path: join(data, spendingFile), dollarsPerDay: args.dollarsPerDay, assumedDollarsPerReply, now: Date.now });
     }
-    agents = spending === null ? scriptedAgents() : realAgents(spending);
+    agents = spending === null ? scriptedAgents() : realAgents(spending, wordTable);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
@@ -223,6 +225,7 @@ async function main() {
   });
 
   saveAll(game, pastStore, store);
+  wordTable?.stop();
   await videos?.stop();
   await uploader?.stop();
   await viewers.close();

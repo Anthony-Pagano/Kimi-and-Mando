@@ -23,6 +23,7 @@ import { runBoth, type Agent } from "../brain/run-both";
 import { MODEL_SETTINGS } from "../config/model";
 import { AGENT_SETTINGS } from "../config/settings";
 import { loadVideoTools } from "../content/write-video";
+import { openInBackground } from "../originality/word-table";
 import { EMPTY_LONG_TERM } from "../memory/long-term";
 import { EMPTY_MEMORY } from "../memory/short-term";
 import { kimiPromptValues } from "../perception/kimi-view";
@@ -184,6 +185,10 @@ async function main(): Promise<void> {
     broken = new Set(now.map((b) => b.rule));
   };
 
+  // Here it's worth waiting for: game days go by in minutes.
+  const wordTable = openInBackground(join(REPO_ROOT, "data/word-table"), say);
+  await wordTable.done;
+
   const startedAt = Date.now();
   const result = await runBoth(world, {
     minutes: hours * 60,
@@ -193,7 +198,7 @@ async function main(): Promise<void> {
     kimiPrompt,
     mandoReflectionPrompt,
     kimiReflectionPrompt,
-    videos: loadVideoTools(client),
+    videos: loadVideoTools(client, wordTable.originality),
     ...diceOptions(diceFromSeed(seed)),
     onTick: (w) => checkRules(w),
     onTurn: (who, record, w) => {

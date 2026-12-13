@@ -35,6 +35,7 @@ import { editVideo } from "../content/edit-video";
 import { pastVideos, type VideoNote } from "../content/past-videos";
 import { writeNote } from "../content/video-note";
 import { writeVideo, type Memories, type VideoTools } from "../content/write-video";
+import { everyVideo, inShort, tooMuchLike } from "../originality/alike";
 import type { MandoMind } from "./mando-turn";
 
 export interface VideoWork extends StepResult {
@@ -93,7 +94,7 @@ function newsFromInstagram(world: StepResult["world"], instagram: Instagram | un
 }
 
 /** `random` picks how a posted video does. Only a live game uses `instagram`. */
-export async function videoWork(world: StepResult["world"], mind: MandoMind, { client, prompts, lessons }: VideoTools, random: () => number, instagram?: Instagram): Promise<VideoWork> {
+export async function videoWork(world: StepResult["world"], mind: MandoMind, { client, prompts, lessons, originality }: VideoTools, random: () => number, instagram?: Instagram): Promise<VideoWork> {
   const news = newsFromInstagram(world, instagram);
   let now = news.world;
   const events = [...news.events];
@@ -108,6 +109,9 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
   const waitedTooLong = (since: EpochMs): boolean => world.time - since >= LONGEST_WAIT_MS;
   const troubles: VideoTrouble[] = [];
 
+  /** The video of his that this one is too much like, or null. */
+  const compare = (video: Pick<Draft, "filmedAt" | "idea" | "list">) => tooMuchLike(originality, inShort(video), everyVideo(now, mind.videosMade));
+
   const result = toNote(now);
   // How a video did is something to think over when he has a moment.
   if (result !== null && now.mando.activity === null) {
@@ -120,8 +124,8 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
 
   const { footage } = world.content;
   if (footage !== null) {
-    const written = await writeVideo(client, prompts, lessons, { ...remembered(), kimisIdea: footage.kimisIdea });
-    if (written.ok) then(makeDraft(now, written.list));
+    const written = await writeVideo(client, prompts, lessons, { ...remembered(), kimisIdea: footage.kimisIdea }, (video) => compare({ ...video, filmedAt: footage.filmedAt }));
+    if (written.ok) then(makeDraft(now, written.list, written));
     else {
       troubles.push({ reason: `Couldn't write his video: ${written.reason}`, unreachable: written.unreachable });
       if (!written.unreachable || waitedTooLong(footage.filmedAt)) then(makeDraft(now, null));
@@ -130,8 +134,11 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
 
   const open = toEdit(now);
   if (open !== null) {
-    const edited = await editVideo(client, prompts.edit, { list: open.list, refused: open.refused ?? null }, remembered());
-    if (edited.ok) then(finishEdit(now, edited.response));
+    const edited = await editVideo(client, prompts.edit, { list: open.list, refused: open.refused ?? null, tooMuchLike: open.tooMuchLike ?? null }, remembered());
+    if (edited.ok) {
+      const edit = edited.response;
+      then(finishEdit(now, edit, edit.decision === "change" ? (compare({ ...open, ...edit })?.title ?? null) : null));
+    }
     else {
       troubles.push({ reason: `Couldn't edit his video: ${edited.reason}`, unreachable: edited.unreachable });
       if (!edited.unreachable || waitedTooLong(world.content.editing?.since ?? world.time)) then(finishEdit(now, { decision: "keep" }));

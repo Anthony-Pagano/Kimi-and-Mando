@@ -133,6 +133,46 @@ describe("editing a draft", () => {
   });
 });
 
+describe("a video that's too much like another of his", () => {
+  /** A stand-in for the word table: a video is about its fridge, its couch or its pigeon. */
+  const meaning = (text: string) => ["fridge", "couch", "pigeon"].map((word) => text.toLowerCase().split(word).length - 1);
+  const comparing = (...replies: string[]) => ({ ...fakeVideoTools(...replies), originality: { meaning: () => meaning } });
+  /** He filmed and posted one about his fridge, and the world has let go of it since. */
+  const longAgo = async (): Promise<RunState> => {
+    const { run } = await play(createWorld(START), 150, [reply("filmContent"), reply("postContent")], comparing(videoReply("Fridge")));
+    expect(run.mando.videosMade).toMatchObject([{ title: "Fridge", idea: "A video called Fridge." }]);
+    return { ...run, mandoHeard: "Film!", world: { ...run.world, mando: { ...run.world.mando, activity: null, needs: { ...run.world.mando.needs, energy: 100 } }, content: { ...run.world.content, posted: [] } } };
+  };
+
+  it("he thinks of something else, even when the old one is long gone from the world", async () => {
+    const videos = comparing(videoReply("Fridge again"), videoReply("Fridge again"), videoReply("Pigeon"));
+    const seen = await play(await longAgo(), 130, [reply("filmContent")], videos);
+    expect(seen.run.world.content.drafts.map(({ list }) => list.title)).toEqual(["Pigeon"]);
+    expect(seen.run.world.content.drafts[0]).not.toHaveProperty("tooMuchLike");
+    expect(videos.client.prompts[2]!.user).toContain('"Fridge again", but it\'s a lot like "Fridge"');
+  });
+
+  it("keeps a second one like it, sees the warning, and loses it by changing the video. Kimi never hears of it", async () => {
+    const kimiClient = fakeClient(kimiReply("wait"));
+    const mine = comparing(videoReply("Fridge again"), videoReply("Fridge again"), videoReply("Fridge again"), videoReply("Fridge again"), videoReply("Couch", { decision: "change" }));
+    const filmed = await play(await longAgo(), 130, [reply("filmContent")], mine, kimiClient);
+    expect(filmed.run.world.content.drafts).toMatchObject([{ list: { title: "Fridge again" }, tooMuchLike: "Fridge" }]);
+    const free = { ...filmed.run, mandoHeard: "Edit it!", world: { ...filmed.run.world, mando: { ...filmed.run.world.mando, activity: null } } };
+    const edited = await play(free, 40, [reply("editVideo", 30)], mine, kimiClient);
+    expect(mine.client.prompts[4]!.user).toContain('It\'s a lot like "Fridge"');
+    expect(edited.run.world.content.drafts).toMatchObject([{ list: { title: "Couch" }, idea: "A video called Couch." }]);
+    expect(edited.run.world.content.drafts[0]).not.toHaveProperty("tooMuchLike");
+    for (const { user } of kimiClient.prompts) expect(user).not.toMatch(/a lot like|A video called|again/);
+  });
+
+  it("nothing is compared while there's no word table", async () => {
+    const videos = { ...fakeVideoTools(videoReply("Fridge again")), originality: { meaning: () => null } };
+    const seen = await play(await longAgo(), 130, [reply("filmContent")], videos);
+    expect(seen.run.world.content.drafts).toHaveLength(1);
+    expect(videos.client.prompts).toHaveLength(2);
+  });
+});
+
 describe("when it goes wrong", () => {
   it("two replies he can't use: the footage was no good, and neither remembers a video", async () => {
     const seen = await play(createWorld(START), 125, [reply("filmContent")], fakeVideoTools("I filmed it!"));

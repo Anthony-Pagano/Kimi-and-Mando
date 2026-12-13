@@ -625,6 +625,13 @@ export const DIALS = {
     postedForKimi: 3,
     /** The longest note he can write himself about how one did, in characters. */
     noteMaxChars: 200,
+    /** Comparing a new video with his others (packages/agents/src/originality). */
+    originality: {
+      /** From 0 (nothing to do with each other) to 1 (the same). From here on two are too much alike. On 24 of his real scripts, two about the same thing scored 0.50 to 0.85, and two that weren't 0.25 to 0.55. */
+      tooAlike: 0.55,
+      /** How many times he's asked for another idea when a new one is. After that he keeps it, with a warning. */
+      redos: 1,
+    },
     /** How many lessons (prompts/content/) he may read before writing a video. */
     maxLessons: 3,
     /** How many times he's asked again when a reply can't be used. */

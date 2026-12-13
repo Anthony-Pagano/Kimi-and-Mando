@@ -46,6 +46,13 @@ describe("filming", () => {
     expect(events).toEqual([{ type: "videoFilmed", at: world.time, video: { filmedAt, title: "Fridge review" } }]);
   });
 
+  it("keeps what it's about, and which of his videos it's too much like", () => {
+    const filmed = doAction(fresh(), film).world;
+    const { world } = makeDraft(filmed, aList("Fridge review"), { idea: "He reviews his fridge.", tooMuchLike: "Night five" });
+    expect(world.content.drafts).toMatchObject([{ idea: "He reviews his fridge.", tooMuchLike: "Night five" }]);
+    expect(makeDraft(filmed, aList("Fridge review"), { idea: "He reviews his fridge.", tooMuchLike: null }).world.content.drafts[0]).not.toHaveProperty("tooMuchLike");
+  });
+
   it("comes to nothing if the footage was no good", () => {
     const { world, events } = makeDraft(doAction(fresh(), film).world, null);
     expect(world.content).toMatchObject({ footage: null, drafts: [] });
@@ -167,6 +174,18 @@ describe("editing", () => {
     expect(world.content.drafts).toEqual([aDraft(1, "First"), { filmedAt: 2, mess: 70, fromKimisIdea: true, lookedOver: true, list: aList("Better") }]);
     expect(world.content.editing).toBeNull();
     expect(events).toEqual([{ type: "videoEdited", at: world.time, video: { filmedAt: 2, title: "Better" }, was: "Second" }]);
+  });
+
+  it("a change says anew what it's about and what it's too much like; leaving it alone changes neither", () => {
+    const alike = { ...aDraft(1, "First"), idea: "Old idea.", tooMuchLike: "Night five" };
+    const open = runTicks(start(withDrafts(fresh(), alike), edit(1)), 30 / TICK).world;
+    const after = (...args: [Parameters<typeof finishEdit>[1], (string | null)?]) => finishEdit(open, ...args).world.content.drafts[0]!;
+    const list = aList("Better");
+    expect(after({ decision: "change", list, idea: "New idea." }, "Couch")).toMatchObject({ idea: "New idea.", tooMuchLike: "Couch" });
+    const different = after({ decision: "change", list });
+    expect(different.idea).toBe("Old idea.");
+    expect(different).not.toHaveProperty("tooMuchLike");
+    expect(after({ decision: "keep" })).toMatchObject({ idea: "Old idea.", tooMuchLike: "Night five" });
   });
 
   it("the same list sent back is no change, so a refused video is still refused", () => {

@@ -128,6 +128,8 @@ export interface Draft {
   readonly filmedAt: EpochMs;
   readonly mess: number;
   readonly fromKimisIdea: boolean;
+  /** What it's about, in a sentence or two of his own. Missing for a video from before this was kept. */
+  readonly idea?: string;
   readonly list: ShotList;
   /** When he chose to post it; missing while it's a draft. */
   readonly postedAt?: EpochMs;
@@ -135,6 +137,8 @@ export interface Draft {
   readonly refused?: string;
   /** He has been back over it at his desk, whatever he did with it. */
   readonly lookedOver?: true;
+  /** The title of the video of his that this one is too much like. Only a warning: he can post it anyway. */
+  readonly tooMuchLike?: string;
 }
 
 /** Which of his drafts he's editing, and since when. */
@@ -160,7 +164,7 @@ export interface VideoName {
 }
 
 /** One of his videos that people can see. In a live game it's on Instagram, and its numbers are the real ones. */
-export interface PostedVideo extends Pick<Draft, "filmedAt" | "list"> {
+export interface PostedVideo extends Pick<Draft, "filmedAt" | "idea" | "list"> {
   /** When he posted it, which tells it from the others. */
   readonly postedAt: EpochMs;
   /** When it went up, by the world's clock or the real one, whichever is later. In a live game it had to be made and uploaded first. */

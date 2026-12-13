@@ -45,9 +45,9 @@ export const KIMI_PLACEHOLDERS = [
 export const REFLECTION_PLACEHOLDERS = ["week", "how_it_ended", "recent_memories", "long_term_memories"] as const;
 
 /** The placeholders in prompts/video-idea.md, video-script.md, video-edit.md, video-note.md and video-check.md. */
-export const VIDEO_IDEA_PLACEHOLDERS = ["recent_memories", "long_term_memories", "past_videos", "kimis_idea", "most_lessons", "lessons", "problem"] as const;
+export const VIDEO_IDEA_PLACEHOLDERS = ["recent_memories", "long_term_memories", "past_videos", "kimis_idea", "too_alike", "most_lessons", "lessons", "problem"] as const;
 export const VIDEO_SCRIPT_PLACEHOLDERS = ["idea", "recent_memories", "long_term_memories", "past_videos", "lessons", "problem"] as const;
-export const VIDEO_EDIT_PLACEHOLDERS = ["video", "refused", "recent_memories", "long_term_memories", "past_videos", "problem"] as const;
+export const VIDEO_EDIT_PLACEHOLDERS = ["video", "refused", "too_alike", "recent_memories", "long_term_memories", "past_videos", "problem"] as const;
 export const VIDEO_NOTE_PLACEHOLDERS = ["video", "how_it_did", "recent_memories", "long_term_memories", "past_videos", "problem"] as const;
 export const VIDEO_CHECK_PLACEHOLDERS = ["video", "problem"] as const;
 

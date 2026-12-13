@@ -16,7 +16,7 @@ Tried on 24 of his real scripts (`logs/*-lessons.md`): four situations, three ru
 | --- | --- | --- |
 | Counting shared words | 31 of 48 | Nothing |
 | A small AI model on our machine (MiniLM), script only | 45 of 48 | 23 MB, and an engine that takes 85 to 385 MB of memory |
-| Word table, script only | 40 of 48 | 30 MB, about 48 MB of memory, plain arithmetic |
+| Word table, script only | 40 of 48 | 31 MB, about 75 MB of memory, plain arithmetic |
 | **Word table, idea and script** (chosen) | **47 of 48** | The same |
 | Asking the AI | Not tried | A call a video, and it can be down |
 
@@ -34,11 +34,11 @@ Kimi is never told.
 
 ## Tasks
 
-- [ ] **The world** (`shared/world.ts`, `sim/content/videos.ts`, `going-up.ts`, `dials.ts`): `Draft.idea?`, `Draft.tooMuchLike?`; `PostedVideo.idea?`. `makeDraft(world, list, about?)` and `finishEdit(world, edit, tooMuchLike?)`. A change sets the warning anew, leaving it alone keeps it. Dials `video.originality: { tooAlike: 0.55, redos: 1 }`.
-- [ ] **Comparing** (`agents/originality/alike.ts`): `type Meaning = (text: string) => readonly number[]`, `mostAlike(meaning, video, others): { video, score } | null`, `everyVideo(world, made)`, `remembered(made, world)`.
-- [ ] **The table** (`agents/originality/word-table.ts`): `openWordTable(folder, fetch): Promise<Meaning>`: fetches two files once, refuses any whose SHA-256 isn't ours, reads them.
-- [ ] **Writing and editing** (`write-video.ts`, `edit-video.ts`, `video-work.ts`, `run-both.ts`, `mando-view.ts`, `video-idea.md`, `video-edit.md`): the redo, the warning. `MandoMind.videosMade` remembers every video that went up, in short.
-- [ ] **The server** (`main.ts`, `old-saves.ts`): the table in the data folder, opened in the background. Save version 6; version 5 is live, so it's brought up to date.
+- [x] **The world** (`shared/world.ts`, `sim/content/videos.ts`, `going-up.ts`, `dials.ts`): `Draft.idea?`, `Draft.tooMuchLike?`; `PostedVideo.idea?`. `makeDraft(world, list, about?)` and `finishEdit(world, edit, tooMuchLike?)`. A change sets the warning anew, leaving it alone keeps it. Dials `video.originality: { tooAlike: 0.55, redos: 1 }`.
+- [x] **Comparing** (`agents/originality/alike.ts`): `type Meaning = (text: string) => readonly number[]`, `mostAlike(meaning, video, others): { video, score } | null`, `everyVideo(world, made)`, `remembered(made, world)`.
+- [x] **The table** (`agents/originality/word-table.ts`): `openWordTable` and `openInBackground`: fetches two files once, refuses any whose SHA-256 isn't ours, reads them.
+- [x] **Writing and editing** (`write-video.ts`, `edit-video.ts`, `video-work.ts`, `run-both.ts`, `mando-view.ts`, `video-idea.md`, `video-edit.md`): the redo, the warning. `MandoMind.videosMade` remembers every video that went up, in short.
+- [x] **The server** (`main.ts`, `old-saves.ts`): the table in the data folder, opened in the background. Save version 6; version 5 is live, so it's brought up to date. The last game day stays at version 5: viewers are sent nothing new.
 - [ ] **Docs and one review.**
 
 ## Worth a second look

@@ -3,6 +3,10 @@
 // with only those lessons in front of him. Both prompts hold only what Mando
 // himself remembers, plus the idea Kimi gave him.
 //
+// A video that's too much like another of his isn't kept at first: he's told
+// which, and starts again from the idea. Only so often (a dial); after that he
+// keeps it, with a warning, as what goes up is his to decide.
+//
 // A reply that can't be used is asked for again with the reason. If the next
 // one can't be used either, there's no video. A failing AI call never throws.
 
@@ -12,6 +16,7 @@ import type { ChatClient } from "../ai/client";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import { memoryText } from "../perception/common";
+import type { Originality, VideoInShort } from "../originality/alike";
 import { loadPrompt } from "../prompt/load-prompt";
 import { parsePromptFile, VIDEO_CHECK_PLACEHOLDERS, VIDEO_EDIT_PLACEHOLDERS, VIDEO_IDEA_PLACEHOLDERS, VIDEO_NOTE_PLACEHOLDERS, VIDEO_SCRIPT_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
 import { parseWith, type Parsed } from "../response/parse-response";
@@ -44,9 +49,13 @@ export interface VideoTools {
   readonly client: ChatClient;
   readonly prompts: VideoPrompts;
   readonly lessons: readonly Lesson[];
+  /** For comparing a new one with his others. Without it, nothing is compared. */
+  readonly originality?: Originality;
 }
 
-export const loadVideoTools = (client: ChatClient): VideoTools => ({ client, prompts: loadVideoPrompts(), lessons: loadLessons() });
+export const loadVideoTools = (client: ChatClient, originality?: Originality): VideoTools => (
+  { client, prompts: loadVideoPrompts(), lessons: loadLessons(), ...(originality === undefined ? {} : { originality }) }
+);
 
 /** What he has to go on: what he remembers, and how his videos have done. */
 export interface Memories {
@@ -62,8 +71,19 @@ export interface VideoSituation extends Memories {
   readonly kimisIdea: string | null;
 }
 
+/** A video he has just written. */
+interface NewVideo {
+  readonly idea: string;
+  readonly lessons: readonly string[];
+  readonly list: ShotList;
+}
+
+/** Finds the video of his that a new one is too much like, or null. */
+export type Compare = (video: Pick<NewVideo, "idea" | "list">) => VideoInShort | null;
+
 export type WrittenVideo =
-  | { readonly ok: true; readonly idea: string; readonly lessons: readonly string[]; readonly list: ShotList }
+  /** `tooMuchLike`: the title of the one it's still too much like, or null. */
+  | (NewVideo & { readonly ok: true; readonly tooMuchLike: string | null })
   /** `unreachable`: the AI gave no reply at all, so it's worth trying again later. */
   | { readonly ok: false; readonly reason: string; readonly unreachable: boolean };
 
@@ -92,7 +112,27 @@ export function writeScript(client: ChatClient, file: PromptFile, idea: string, 
   return ask(client, file, values, checkScript);
 }
 
-export async function writeVideo(client: ChatClient, prompts: VideoPrompts, lessons: readonly Lesson[], situation: VideoSituation): Promise<WrittenVideo> {
+/** Why he has to think of something else. */
+const tryAnother = ({ title }: ShotList, { title: other, idea }: VideoInShort): string =>
+  `You just wrote "${title}", but it's a lot like "${other}", which you already have${idea === undefined ? "" : ` (${idea})`}. Leave that one, and come up with something else: another situation and another joke, not the same one told differently.`;
+
+/** Writes a video, and another instead while `compare` finds it too much like one he has, as often as the dial says. */
+export async function writeVideo(client: ChatClient, prompts: VideoPrompts, lessons: readonly Lesson[], situation: VideoSituation, compare: Compare = () => null): Promise<WrittenVideo> {
+  let written = await writeOne(client, prompts, lessons, situation, "");
+  for (let redos = 0; written.ok; redos++) {
+    const other = compare(written);
+    if (other === null) return { ...written, tooMuchLike: null };
+    const withWarning = { ...written, tooMuchLike: other.title };
+    if (redos === DIALS.video.originality.redos) return withWarning;
+    written = await writeOne(client, prompts, lessons, situation, tryAnother(written.list, other));
+    // That came to nothing: he still has the one before.
+    if (!written.ok) return withWarning;
+  }
+  return written;
+}
+
+/** One go at it: the idea, then the shot list. `tooAlike` says why his last one won't do, or is empty. */
+async function writeOne(client: ChatClient, prompts: VideoPrompts, lessons: readonly Lesson[], situation: VideoSituation, tooAlike: string): Promise<(NewVideo & { readonly ok: true }) | Extract<WrittenVideo, { ok: false }>> {
   const { kimisIdea } = situation;
   const choice = await ask(
     client,
@@ -100,6 +140,7 @@ export async function writeVideo(client: ChatClient, prompts: VideoPrompts, less
     {
       ...memories(situation),
       kimis_idea: kimisIdea === null ? "" : `Kimi's idea for this one: "${kimisIdea}". Use it, change it or ignore it.`,
+      too_alike: tooAlike,
       most_lessons: String(DIALS.video.maxLessons),
       lessons: lessonList(lessons),
     },

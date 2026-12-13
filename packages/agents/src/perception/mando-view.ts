@@ -94,6 +94,7 @@ function videoLines(world: WorldState): string[] {
     ...ready.map(({ list: { title }, lookedOver }) => (lookedOver ? `"${title}" is ready to post.` : `You filmed "${title}", but you haven't looked back over it yet.`)),
     ...(open === undefined ? [] : [`You're still editing "${open.list.title}".`]),
     ...drafts.flatMap(({ list, refused }) => (refused === undefined ? [] : [`Instagram wouldn't take "${list.title}": ${refused}. Edit it to change that, or bin it.`])),
+    ...drafts.flatMap(({ list, tooMuchLike }) => (tooMuchLike === undefined ? [] : [`"${list.title}" is a lot like "${tooMuchLike}", which you already have. It's up to you what you do with it.`])),
     ...(videosKept(world) < maxDrafts ? [] : [`You have ${maxDrafts} videos waiting, the most you can keep: post or bin one before you film again.`]),
     ...(footage === null ? [] : ["You're still putting together the last video you filmed."]),
     ...(posting === null ? [] : [`Your video "${posting.list.title}" is still going up.`]),

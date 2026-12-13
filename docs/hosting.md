@@ -34,12 +34,12 @@ What to look at: is it still interesting at real speed, does it come back well a
 ## Before it goes online
 
 - [ ] **Its own AI key.** Make a new one on OpenRouter just for the site, with a credit limit that resets weekly (a dollar is plenty). Then no mistake here can cost more, and the other projects' keys aren't touched.
-- [ ] **A Fly.io account, with a card on it.** It should cost about $4 a month, and Fly's free plan covers the first $5 of use. Anything above that is charged to the card.
+- [ ] **A Fly.io account, with a card on it.** It should cost about $3.85 a month, plus $0.02 to $0.06 for each GB visitors load (a first visit is about 5 MB). Fly's free plan covers up to $5 a month, only in your personal organization. **Go over $5 and the whole month is charged, not just the part above it,** and the plan changes to Pay As You Go. Fly emails you when $1 is left. Without a card, Fly stops the machine every 5 minutes.
 - [ ] **A look on a real phone.**
 
 ## On Fly.io
 
-Three files in the repo describe the site: `Dockerfile` (how it's packed), `.dockerignore` (what may go in: never a key or a saved game) and `fly.toml` (one small machine in Los Angeles, always on, with a 1 GB disk).
+Three files in the repo describe the site: `Dockerfile` (how it's packed), `.dockerignore` (what may go in: never a key or a saved game) and `fly.toml` (one small machine in Virginia, Fly's cheapest place, always on, with a 1 GB disk).
 
 1. Get Fly's tool, and sign in (it opens your browser):
 

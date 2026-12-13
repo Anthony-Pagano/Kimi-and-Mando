@@ -3,8 +3,9 @@
 
 # The site's address is this name + .fly.dev, so it must be one nobody has yet.
 app = "kimi-and-mando"
-# Los Angeles: Sydney costs about a quarter more. The world runs on Sydney time wherever it is.
-primary_region = "lax"
+# Ashburn, Virginia: Fly's cheapest. Sydney costs about a quarter more, which would come too close to the $5 a month that's free.
+# The world runs on Sydney time wherever it is.
+primary_region = "iad"
 
 # How it's told to stop: finish the turn, save, then end. It gets two minutes.
 kill_signal = "SIGTERM"

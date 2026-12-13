@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { videoWorkSchema, type VideoWork } from "@kimi-mando/shared";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DRAFT } from "./test-helpers/with-draft";
 import { openVideoWorker, readWorkerKeys, type VideoWorker } from "./video-worker";
 
@@ -70,6 +70,8 @@ function make(name = "a", title = DRAFT.list.title, stop = new AbortController()
   );
   return { out, done, stop, ended: () => ended };
 }
+/** Checks how often the service was asked to start it. The worker can be here before that has arrived. */
+const wakes = (times: number) => vi.waitFor(() => expect(woken).toHaveLength(times));
 /** The job, once there is one. */
 async function job(): Promise<VideoWork> {
   for (;;) {
@@ -87,6 +89,7 @@ describe("the video worker, as the server sees it", () => {
     expect((await ask(`/${work.id}`, { method: "PUT", body: VIDEO })).status).toBe(200);
     expect(await video.done).toBe("made");
     expect(readFileSync(video.out).equals(VIDEO)).toBe(true);
+    await wakes(1);
     expect(woken).toEqual([{ authorization: "Bearer wake-key", body: JSON.stringify({ payload: {} }) }]);
     expect((await ask()).status).toBe(204);
   });
@@ -128,10 +131,10 @@ describe("the video worker, as the server sees it", () => {
       expect(await video.done).toBe("The video worker couldn't make it: the browser broke");
     }
     expect(await make().done).toMatch(/twice|2 times/);
-    expect(woken).toHaveLength(2);
+    await wakes(2);
     const other = make("b", "Another one");
     await job();
-    expect(woken).toHaveLength(3);
+    await wakes(3);
     other.stop.abort();
     await other.done;
   });
@@ -147,14 +150,14 @@ describe("the video worker, as the server sees it", () => {
     expect((await job()).id).toBe(id);
     expect((await ask(`/${id}`, { method: "PUT", body: VIDEO })).status).toBe(200);
     expect(await after.done).toBe("made");
-    expect(woken).toHaveLength(1);
+    await wakes(1);
   });
 
   it("gives up on it after a while, also when it was started before a restart", async () => {
     worker = open({ longestMs: 50 });
     expect(await make().done).toMatch(/too long/);
     expect(await make().done).toMatch(/too long/); // a new try, so it's woken again
-    expect(woken).toHaveLength(2);
+    await wakes(2);
   });
 
   it("doesn't count a try that the service refused, and never repeats what it said", async () => {
@@ -177,7 +180,7 @@ describe("the video worker, as the server sees it", () => {
     worker = open({ perMonth: 1 });
     expect(worker.hasRoom(0)).toBe(false);
     expect(await make("b", "Another one").done).toMatch(/this month/);
-    expect(woken).toHaveLength(1);
+    await wakes(1);
     now = Date.parse("2027-01-01T00:30:00+11:00");
     expect(worker.hasRoom(0)).toBe(true);
     const next = make("b", "Another one");
@@ -225,7 +228,7 @@ describe("the video worker, as the server sees it", () => {
     expect((await ask(`/${id}`, { method: "PUT", body: VIDEO })).status).toBe(200);
     expect(await video.done).toBe("made");
     expect(await make("b", "Another one").done).toMatch(/directory/i); // it can't be counted, so it isn't started
-    expect(woken).toHaveLength(1);
+    await wakes(1);
     rmdirSync(`${file}.tmp`);
     const late = make("b", "Another one");
     await job();
@@ -281,14 +284,14 @@ describe("the video worker, as the server sees it", () => {
     wakeStatus = 504;
     for (const name of ["a", "b"]) expect(await make(name).done).toMatch(/too long/);
     expect(await make("c").done).toMatch(/this month/);
-    expect(woken).toHaveLength(2);
+    await wakes(2);
   });
 
   it("counts the tries of each video, also when two take turns, and posting one again is a new one", async () => {
     worker = open({ longestMs: 1 });
     for (const name of ["a", "b", "a", "b"]) expect(await make(name).done).toMatch(/too long/);
     for (const name of ["a", "b"]) expect(await make(name).done).toMatch(/2 times/);
-    expect(woken).toHaveLength(4);
+    await wakes(4);
     expect(await make("posted-again").done).toMatch(/too long/); // the same video, posted another day
   });
 

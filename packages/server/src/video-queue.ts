@@ -36,11 +36,17 @@ const FAILED = ".failed.json";
 const sceneSchema = z.object({ filmedAt: z.number(), mess: z.number() });
 const asName = (title: string): string =>
   title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-/, "").slice(0, SERVER_SETTINGS.video.nameMaxChars).replace(/-$/, "") || "video";
-const clock = (at: number): string => {
+/** "15:30", in Sydney. */
+export const clock = (at: number): string => {
   const { hour, minute } = toSydneyTime(at);
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 };
 const inWords = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** What a video that was stopped halfway leaves behind: the maker can't always clear up after itself. */
+export function clearHalfMade(folder: string): void {
+  for (const file of readdirSync(folder)) if (file.startsWith(".making-")) rmSync(join(folder, file), { recursive: true, force: true });
+}
 
 export function openVideoQueue({ folder, make, waitsMs, say }: { folder: string; make: Make; waitsMs: readonly number[]; say(line: string): void }): VideoQueue {
   const stopping = new AbortController();
@@ -56,11 +62,6 @@ export function openVideoQueue({ folder, make, waitsMs, say }: { folder: string;
       .map((file) => file.slice(0, -".json".length))
       .filter((name) => !existsSync(path(name, ".mp4")))
       .sort();
-
-  /** What a video that was stopped halfway leaves behind: the maker can't always clear up after itself. */
-  function clearHalfMade(): void {
-    for (const file of readdirSync(folder)) if (file.startsWith(".making-")) rmSync(join(folder, file), { recursive: true, force: true });
-  }
 
   async function makeOne(name: string): Promise<void> {
     const list = path(name, ".json");
@@ -78,13 +79,13 @@ export function openVideoQueue({ folder, make, waitsMs, say }: { folder: string;
       if (wait === undefined) renameSync(list, path(name, FAILED));
       else await sleep(wait, undefined, { signal: stopping.signal }).catch(() => {}); // stopping ends the wait
     } finally {
-      clearHalfMade();
+      clearHalfMade(folder);
     }
   }
 
   async function makeAll(): Promise<void> {
     try {
-      clearHalfMade();
+      clearHalfMade(folder);
       for (let name = waiting()[0]; name !== undefined && !stopping.signal.aborted; name = waiting()[0]) await makeOne(name);
     } catch (error) {
       say(`Stopped making his videos: ${inWords(error)}`);

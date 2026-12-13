@@ -22,11 +22,11 @@ Thoughts stay private on the wire all the same. Nothing the viewer sends reaches
 ### `hello`: once, on connect
 
 ```json
-{ "type": "hello", "protocol": 3, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
+{ "type": "hello", "protocol": 4, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
 ```
 
 - `protocol`: the version number. If it isn't the one the viewer was built for, show an error rather than guess.
-- `state`: the whole world now (`WorldState` in `packages/shared/src/world.ts`; `world.json` is a new one), except for what's in his videos: a draft comes with its title, and an empty shot list and caption. Nobody reads the joke before it's up, and a day of `past` stays small.
+- `state`: the whole world now (`WorldState` in `packages/shared/src/world.ts`; `world.json` is a new one), except for what's in his videos: a draft comes with its title, and an empty shot list and caption. `content.live` is null in a practice game. In a live one it says which videos are on their way up to Instagram, and the speed can't be changed. Nobody reads the joke before it's up, and a day of `past` stays small.
 - `clock`: see below.
 - `backlog`: the last game day of history (`viewer.backlogHours` in `dials.ts`, 24), oldest first, so a viewer who joins late can fill its history logs.
 - `past`: the whole world at every step of that same game day, oldest first, for looking back. Each is `{ "state", "clock", "log" }`, exactly what that step's `update` said. A full day is 289 of them, since both ends count. It can reach less far back than `backlog`: it starts when the server first kept it. A speed change isn't a step, so it's not in it.
@@ -59,7 +59,7 @@ Something that happened, a turn, or a weekly reflection:
 
 A reflection is what one of them wrote, privately, looking back on the week at the rent deadline: 2 or 3 sentences, `week` counting from 1. Only saved ones are sent. It comes in the rent-day update, after the rent events and before that tick's turns.
 
-Events are the `WorldEvent` union in `world.ts`: `actionStarted`, `actionFinished`, `kimiActionStarted`, `kimiActionFinished`, `videoFilmed`, `filmingFailed`, `videoRefused`, `uploadFailed`, `videoEdited`, `videoLeftAlone`, `videoBinned`, `contentPosted`, `statsChecked`, `itemFound`, `rentPaid`, `evicted`, `newWeek`, `luckWeekRolled`, `luckEvent`. One of them, `luckWeekRolled`, says what kind of luck week it is; the audience may see it, though Mando never does.
+Events are the `WorldEvent` union in `world.ts`: `actionStarted`, `actionFinished`, `kimiActionStarted`, `kimiActionFinished`, `videoFilmed`, `filmingFailed`, `videoRefused`, `uploadFailed`, `videoSent`, `videoUp`, `videoEdited`, `videoLeftAlone`, `videoBinned`, `contentPosted`, `statsChecked`, `itemFound`, `rentPaid`, `evicted`, `newWeek`, `luckWeekRolled`, `luckEvent`. One of them, `luckWeekRolled`, says what kind of luck week it is; the audience may see it, though Mando never does.
 
 ### `MindEntry`: one agent's turn
 

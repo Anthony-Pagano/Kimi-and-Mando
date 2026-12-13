@@ -79,8 +79,8 @@ openLogin({ path, firstToken, ... }): { token(), renewIfDue() }
 createStorage({ ... }): { url(name), put(name, file), remove(name) }
 ```
 
-- [ ] Tests first, against the fake: the exact requests; every kind of error; no token in any message; a slow answer is cut off; the renewed token is kept (readable only by its owner) and used after a restart; a new first token replaces a stored one; the signed upload arrives whole.
-- [ ] Build it.
+- [x] Tests first, against the fake: the exact requests; every kind of error; no token in any message; a slow answer is cut off; the renewed token is kept (readable only by its owner) and used after a restart; a new first token replaces a stored one; the signed upload arrives whole.
+- [x] Build it.
 
 ### Task 4: The uploader
 
@@ -90,8 +90,8 @@ createStorage({ ... }): { url(name), put(name, file), remove(name) }
 openUploader({ folder, make, api, login, storage, say, now, ... }): Instagram & { send(goingUp: readonly Draft[]): void; stop(): Promise<void> }
 ```
 
-- [ ] Tests first: the whole way up; stopped and reopened after every single step, it's published exactly once; a publish whose answer is lost, both when it went through and when it didn't; a container that fails or expires; given up after 24 hours, and not while a publish is unsettled; a blocked login stops posting, says so once and recovers; a video the world doesn't claim is never touched; files are deleted after a week.
-- [ ] Build it.
+- [x] Tests first: the whole way up; stopped and reopened after every single step, it's published exactly once; a publish whose answer is lost, both when it went through and when it didn't; a container that fails or expires; given up after 24 hours, and not while a publish is unsettled; a blocked login stops posting, says so once and recovers; a video the world doesn't claim is never touched; files are deleted after a week.
+- [x] Build it.
 
 ### Task 5: The lock
 
@@ -101,8 +101,8 @@ openUploader({ folder, make, api, login, storage, say, now, ... }): Instagram & 
 isLive(request: { posting: string | undefined; scripted: boolean; speed: Speed | null; saved: SavedGame | null }, ready: boolean): boolean   // throws with what to do
 ```
 
-- [ ] Tests first: every mix of conditions; a live save without the switch, and a practice save with it, both refuse to start; viewers can't change a live game's speed; the uploader hears of a video only after the save; a practice game opens nothing.
-- [ ] Build it.
+- [x] Tests first: every mix of conditions; a live save without the switch, and a practice save with it, both refuse to start; viewers can't change a live game's speed; the uploader hears of a video only after the save; a practice game opens nothing.
+- [x] Build it.
 
 ### Task 6: Check it all, and hand over
 

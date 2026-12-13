@@ -1,6 +1,10 @@
 // Settings for running the server. These are about the machine, not the game,
 // so they live here rather than in the sim's dials.
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
 export const SERVER_SETTINGS = {
   /** The WebSocket port while developing (docs/design/server-protocol.md). */
   port: 8787,
@@ -30,5 +34,32 @@ export const SERVER_SETTINGS = {
     environment: ["PATH", "HOME", "TMPDIR", "LANG", "XDG_CACHE_HOME", "PLAYWRIGHT_BROWSERS_PATH", "FFMPEG_BIN"],
     /** The most of a title that goes in the file's name. */
     nameMaxChars: 40,
+  },
+  /** Putting his videos on the real Instagram, in a live game (instagram/mode.ts). */
+  instagram: {
+    /** The last lock. False until a live game gets real numbers (build step 9e): without them he'd never hear how a video did. */
+    ready: false,
+    baseUrl: "https://graph.instagram.com",
+    /** Meta keeps a version working for about two years. */
+    version: "v27.0",
+    /** A call that takes longer is given up on, and tried again later. */
+    longestCallMs: 2 * 60_000,
+    /** Where the login and the videos on their way up are kept, from the repo root. Git-ignored. */
+    loginPath: "data/instagram/login.json",
+    folder: "data/instagram/videos",
+    /** The login lasts 60 days. */
+    renewEveryMs: 7 * DAY,
+    times: {
+      /** Meta asks for no more than once a minute. */
+      statusEveryMs: MINUTE,
+      waitsMs: [MINUTE, 5 * MINUTE, 15 * MINUTE, HOUR, 3 * HOUR],
+      giveUpMs: DAY,
+      /** They last a day. The extra hour is to be sure. */
+      containerLifeMs: DAY + HOUR,
+      blockedMs: 6 * HOUR,
+      checkEveryMs: HOUR,
+      keepMs: 7 * DAY,
+      caughtUpMs: 15 * MINUTE,
+    },
   },
 } as const;

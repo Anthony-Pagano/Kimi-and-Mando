@@ -1,0 +1,59 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { errorBody, startFakeInstagram, type FakeInstagram } from "../test-helpers/fake-instagram";
+import { createInstagramApi, InstagramError } from "./api";
+
+let fake: FakeInstagram;
+beforeEach(async () => void (fake = await startFakeInstagram()));
+afterEach(() => fake.close());
+const api = (longestCallMs = 2000) => createInstagramApi({ baseUrl: fake.url, version: "v27.0", longestCallMs, token: () => "FIRST-TOKEN" });
+const problem = (promise: Promise<unknown>): Promise<InstagramError> => promise.then(() => { throw new Error("it worked"); }, (error: InstagramError) => error);
+
+describe("talking to Instagram", () => {
+  it("makes a Reel in the author's three steps, labelled as made by AI", async () => {
+    fake.files.set("a.mp4", Buffer.from("video"));
+    const reel = { videoUrl: `${fake.url}/public/a.mp4`, caption: "day 1 #sydney" };
+    const container = await api().createReel(reel);
+    const request = fake.seen.find(({ method, path }) => method === "POST" && path === "/v27.0/178/media")!;
+    expect(JSON.parse(request.body.toString())).toEqual({ media_type: "REELS", video_url: reel.videoUrl, caption: reel.caption, share_to_feed: true, is_ai_generated: true });
+    expect(request.authorization).toBe("Bearer FIRST-TOKEN");
+    expect(await api().status(container)).toBe("IN_PROGRESS");
+    expect(await api().status(container)).toBe("FINISHED");
+    expect(await api().publish(container)).toBe("m1");
+    expect(await api().status(container)).toBe("PUBLISHED");
+    expect(await api().latest()).toEqual([{ id: "m1", at: Date.parse(fake.published[0]!.timestamp) }]);
+  });
+
+  it("says whose account it is, and gets a new login", async () => {
+    expect(await api().me()).toEqual({ userId: "178", username: "mando.makes" });
+    expect(await api().renew()).toBe("FIRST-TOKEN+");
+    expect(Object.fromEntries(fake.seen.at(-1)!.query)).toEqual({ grant_type: "ig_refresh_token", access_token: "FIRST-TOKEN" });
+  });
+
+  it("tells a blocked login or account from anything that may pass", async () => {
+    const codes: [number, number | undefined, boolean][] = [
+      [190, undefined, true], [102, undefined, true], [10, undefined, true], [200, undefined, true], [25, 2207050, true], [368, undefined, true], [4, 2207051, true], [9, 2207042, true],
+      [1, undefined, false], [2, undefined, false], [4, undefined, false], [100, undefined, false], [9004, 2207052, false],
+    ];
+    for (const [code, subcode, blocked] of codes) {
+      fake.wrong = () => ({ status: 400, body: errorBody(code, "Nope", subcode) });
+      const error = await problem(api().me());
+      expect(error, String(code)).toBeInstanceOf(InstagramError);
+      expect([code, error.blocked]).toEqual([code, blocked]);
+      expect(error.message).toContain(`Nope (code ${code}`);
+    }
+  });
+
+  it("an answer that makes no sense, a lost one, and none at all are errors that may pass", async () => {
+    for (const wrong of [{ status: 502, body: "<html>" }, { status: 200, body: "<html>" }, { status: 200, body: {} }, "dropBefore", "silent"] as const) {
+      fake.wrong = () => wrong;
+      expect((await problem(api(100).me())).blocked).toBe(false);
+    }
+  });
+
+  it("never puts the token in an error", async () => {
+    fake.wrong = () => ({ status: 400, body: errorBody(190, "Bad token FIRST-TOKEN in ?access_token=FIRST-TOKEN") });
+    for (const call of [api().me, api().renew]) expect((await problem(call())).message).not.toContain("FIRST-TOKEN");
+    const nowhere = createInstagramApi({ baseUrl: "http://127.0.0.1:1", version: "v27.0", longestCallMs: 500, token: () => "FIRST TOKEN" });
+    expect((await problem(nowhere.renew())).message).not.toMatch(/FIRST.{1,3}TOKEN/);
+  });
+});

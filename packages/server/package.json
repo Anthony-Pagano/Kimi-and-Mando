@@ -10,6 +10,7 @@
     "@kimi-mando/agents": "*",
     "@kimi-mando/shared": "*",
     "@kimi-mando/sim": "*",
+    "aws4fetch": "^1.0.20",
     "ws": "^8.23.2",
     "zod": "^4.6.7"
   },

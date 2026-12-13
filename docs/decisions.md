@@ -4,6 +4,12 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Live posting refuses to start until real numbers are built (step 9e), whatever the server's settings say (provisional: made while building step 9d) | A live game has no dice, so he'd never hear how a video did. It's also one more lock on posting too early |
+| 2026-12-13 | `INSTAGRAM_POSTING` only counts in the server's real environment, not in a `.env` file. A live save won't run without it, nor a practice save with it (provisional: made while building step 9d) | A copied file or save can't switch real posting on |
+| 2026-12-13 | No $3 monthly cap on the safety checks; the author sets a credit limit on the OpenRouter key instead (provisional: made while building step 9d) | A check costs about a hundredth of a cent, so the cap could never be reached. The limit covers every AI call |
+| 2026-12-13 | Instagram is asked once a minute whether a video is ready, not every 10 seconds (provisional: made while building step 9d) | It's what Meta asks for |
+| 2026-12-13 | Once publishing has been tried, a video isn't given up on until Instagram says what became of it, even after 24 hours (provisional: made while building step 9d) | Otherwise he could get a video back that's already up, and post it twice |
+| 2026-12-13 | Videos on their way up count towards his 5, but don't stop Kimi's next idea (provisional: made while building step 9d) | One may come back and needs room; her idea is for the next video |
 | 2026-12-13 | The Instagram branch and main aren't merged, either way, until the site is running | The author's call |
 | 2026-12-13 | Mando's prompt says what he films is a first go that he often fixes before posting, and he's told which ones he hasn't looked back over (provisional: made while building step 9c) | With a milder line he posted all 5 videos of two live games straight away. Now, in 36 tries of the same moments, he edited about 2 in 3 when fresh and 1 in 4 when tired or hungry |
 | 2026-12-13 | When Mando edits a video he changes it, leaves it or bins it, in one AI call. Binning isn't an action of its own (provisional: made while building step 9c) | The design has it as part of editing, and he should look at a video before he throws it away |

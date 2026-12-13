@@ -2,15 +2,15 @@
 
 ## Step 9, Mando's real Instagram (branch `step-9-instagram`)
 
-- **Now:** step 9c is built and waits for the author's review. Mando can reopen a video at his desk, read it back, and change it, leave it or bin it. A refused one comes back to him with the reason.
-- **Before that:** 9b, his own videos: he films, writes the video himself (up to 3 lessons from `prompts/content/`), and posts it; it's checked, the dice say how it did, and the server makes the real video into `data/videos/mando/`. Nothing in it talks to Instagram.
+- **Now:** step 9d is built and waits for the author's review: putting his videos on Instagram by itself, behind a lock. It has only ever talked to a stand-in on this computer. Nothing can be posted yet, on purpose.
+- **Before that:** 9c, editing (the author went straight on to 9d): he reopens a video at his desk and changes it, leaves it or bins it, and a refused one comes back to him. 9b, his own videos: he films, writes and posts them, and the server makes the real ones into `data/videos/mando/`.
 - **Merging waits:** this branch and main stay apart until the site is running (the author, 2026-12-13). Then merge the latest main, not the older `instagram-catch-up` branch, which misses main's newer commits.
-- **Next:** 9d, Instagram itself, with the lock that keeps posting off until the server is up (`design/instagram.md`, "Build order").
+- **Next:** 9e, real numbers: followers and views from Instagram, the result after 48 hours, his own notes on what works, and what changes for Kimi and evictions (`design/instagram.md`). It also opens the last lock, `instagram.ready` in the server's settings.
 - **To see it:** `npm run server -- --new --speed fastForward --videos` plays with the real AI until you press Ctrl+C, and makes what he posts. Without `--videos`, videos are only made in real time. A game saved before this needs `--new`.
-- **Prompts changed, for the author to read:** `video-edit.md` (new: what he does with a draft he reopens), three sentences and one line in `mando.md` (what he films is a first go, and he often fixes one before posting; `"video"` is for that too), and in `video-script.md` and `video-check.md` his real talking speed and no strong swearing. `video-edit.md` and `video-script.md` share three parts word for word; a test says so if only one is changed.
+- **Going live, later:** the steps are in `design/instagram.md`, "The author's one-time setup". The server also needs somewhere always on: Vercel suits the page, not the world server.
+- **Prompts changed in 9c, for the author to read:** `video-edit.md` (new), three sentences and one line in `mando.md`, and his real talking speed and no strong swearing in `video-script.md` and `video-check.md`. 9d changed none. `video-edit.md` and `video-script.md` share three parts word for word; a test says so if only one is changed.
 - **Slow without a graphics card:** about 25 seconds of video takes 10 to 60 minutes.
-- **Known, left alone:** a post that ends exactly at the rent deadline pays after the rent; a wrong list or a missing browser is only reported once the voice has loaded; if the first voice download is interrupted, delete `data/voice-model`; a server that's killed outright (not stopped) leaves the video program running until that video is done; two servers at once would share the same save and videos.
-- **For 9d:** the server needs an emoji font, `npm audit`'s two warnings (through `kokoro-js`) need another look, and an upload must only start once the game is saved (today the video joins the list just before the save).
+- **Known, left alone:** a post that ends exactly at the rent deadline pays after the rent; a wrong list or a missing browser is only reported once the voice has loaded; if the first voice download is interrupted, delete `data/voice-model`; a server that's killed outright (not stopped) leaves the video program running until that video is done; two servers at once would share the same save and videos. `npm audit` names two packages that come with the voice (`sharp` and `tar`). The first is for pictures and the second for unpacking downloads, and neither is given anything from outside.
 
 ## The night of 12 to 13 December, in the viewer: start here
 

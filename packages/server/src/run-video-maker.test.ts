@@ -50,7 +50,7 @@ describe("runVideoMaker", () => {
       process.on("SIGTERM", () => {});
       const child = spawn(process.execPath, ["-e", "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"]);
       writeFileSync(out + ".pid", String(child.pid));
-      setInterval(() => {}, 1000);`, 2_000);
+      setInterval(() => {}, 1000);`, 5_000); // long enough to start on a busy computer
     await expect(make(job, stop.signal)).rejects.toThrow(/too long/);
     const pid = Number(readFileSync(`${job.out}.pid`, "utf8"));
     await until(() => !isRunning(pid));

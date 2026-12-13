@@ -4,7 +4,7 @@ import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
 import { newGame, openGame, type Agents } from "./game";
 import type { SavedGame } from "./store";
-import { DRAFT, worldWithDraft } from "./test-helpers/with-draft";
+import { DRAFT, liveWorldWithDraft, worldWithDraft } from "./test-helpers/with-draft";
 
 const SUNDAY_MORNING = Date.parse("2026-12-19T21:00:00Z"); // Sun 20 Dec 08:00 Sydney
 const agents = (): Agents => ({
@@ -90,5 +90,11 @@ describe("a game", () => {
     await game.step();
     await game.step();
     expect(posted).toEqual([DRAFT]);
+  });
+
+  it("nobody can change the speed of a live game", () => {
+    const game = openGame(newGame(liveWorldWithDraft(SUNDAY_MORNING), 7, "realTime"), agents());
+    expect(game.setSpeed("fastForward")).toBeNull();
+    expect([game.speed(), game.saved().speed]).toEqual(["realTime", "realTime"]);
   });
 });

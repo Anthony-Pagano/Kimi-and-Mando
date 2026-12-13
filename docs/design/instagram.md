@@ -1,6 +1,6 @@
 # Mando's real Instagram
 
-**Status: approved by the author on 2026-12-12.** Build steps 1, one video, 2, his own videos, and 3, editing, are built; the author is happy with the first and chose the voice (`am_puck`). The rest isn't built. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
+**Status: approved by the author on 2026-12-12.** Build steps 1, one video, 2, his own videos, 3, editing, and 4, Instagram, are built; the author is happy with the first and chose the voice (`am_puck`). Step 4 has only ever talked to a stand-in for Instagram. Step 5 isn't built. Lines marked **(proposed)** were the builder's suggestions, approved with the rest; they're the first to revisit if something doesn't work.
 
 ## What it is and why
 
@@ -97,7 +97,9 @@ There are two modes, and **practice** is the default.
 | Results | The dice, as today, straight away | Real numbers |
 | Everything else: the safety check, the limits, refused drafts | The same | The same |
 
-- `INSTAGRAM_POSTING=live` is set only on the deployed server. It's never in the repo or in `.env.example` as a live value.
+- `INSTAGRAM_POSTING=live` is set only on the deployed server. It's never in the repo or in `.env.example` as a live value, and a `.env` file can't set it: it's read before that file is.
+- **The last lock:** live mode refuses to start until build step 5, real numbers, is done (`instagram.ready` in the server's settings). Without them a live game would never tell him how a video did.
+- **Neither kind of save starts as the other.** A live save refuses to run anywhere without the switch, and a practice save refuses to run with it.
 - Practice mode makes no request to Instagram at all, and a test checks this.
 - **Going live starts a new game:** no memories, drafts or coins carried over, so everything he remembers about his videos is true.
 - **A game is practice or live for good**, set when it starts and stored in its save. A live game never falls back to dice, and viewers can't change its speed.
@@ -112,10 +114,11 @@ There are two modes, and **practice** is the default.
 The author's three steps, through the Instagram API with Instagram Login (`graph.instagram.com`, v27.0):
 
 1. `POST /<IG_USER_ID>/media` with `media_type: REELS`, `video_url`, `caption`, `share_to_feed: true`, and `is_ai_generated: true`, Instagram's AI label.
-2. `GET /<CONTAINER_ID>?fields=status_code` every 10 seconds until `FINISHED` or `ERROR`.
+2. `GET /<CONTAINER_ID>?fields=status_code` once a minute (Meta asks for no more) until `FINISHED` or `ERROR`.
 3. `POST /<IG_USER_ID>/media_publish` with the `creation_id`.
 
 - **`video_url` must be public**, so the video first goes to online storage, with a random name. **(proposed)** Cloudflare R2, whose free allowance (10 GB) is plenty, deleting each file a week after it's posted.
+- **What to upload** is the list of videos that the saved world says are on their way up, so nothing else can ever go up. Each one's progress is written down after every step, in `data/instagram/videos/`.
 - **The account** is a professional one whose bio says Mando is an AI character. An app that only serves its owner's account needs no Meta app review.
 - **(proposed) At most 2 uploads in a real Sydney day**, his natural limit. After that the action isn't offered until tomorrow.
 
@@ -128,12 +131,21 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
   - It lowers the risk but can't remove it. Some posts the author wouldn't have chosen may go up.
 - **The login** lasts 60 days. The server renews it every week.
 - **Failures:** each step is retried with growing waits for up to 24 hours, then the draft goes back to him as "the upload failed". The world never waits for any of it.
-- **Restarts:** each video's progress is saved, so a restart carries on. If the server doesn't know whether a publish went through, it looks at the account's latest posts before trying again, so nothing is posted twice.
-- **(proposed) Spending cap:** $3 a month on checks, and on the voice if it's a paid one. Beyond it, posting stops until the next month.
+- **Restarts:** each video's progress is saved, so a restart carries on. If the server doesn't know whether a publish went through, it asks Instagram what became of it, and looks at the account's latest posts, before doing anything else, so nothing is posted twice. Until that's known the video isn't given up on either, even after the 24 hours.
+- **No spending cap here.** The design had one of $3 a month for the checks, but a check costs about a hundredth of a cent and the voice is free, so it could never be reached. A credit limit on the OpenRouter key covers these and every other AI call.
+- **A blocked account:** if Instagram says the account or login may not post, posting stops. The login is checked every hour. After a block it's tried again when a waiting video's next try is due, or after 6 hours if none is waiting.
 - **While posting is stopped**, for whatever reason, the action isn't offered and he's told "Instagram isn't working at the moment". He can still film and edit, up to his 5 drafts. Results he's waiting for arrive when the numbers can be read again.
 - **What can't fix itself:** Meta locking the account, or a login that expired while the server was off for weeks. Posting then stops, the server says so once in its log, and the world carries on.
 
-**The author's one-time setup**, at deployment: the Instagram account, the Meta app and its first login, the storage and voice keys, and the server. All keys stay in the server's environment.
+**The author's one-time setup**, at deployment, once build step 5 is done. All keys stay in the server's environment:
+
+1. **The server:** an always-on computer with Node, the project, and a font with emoji (on Linux, `fonts-noto-color-emoji`), or the emoji in his videos come out as empty boxes.
+2. **Instagram:** a professional account whose bio says Mando is an AI character. In the Meta app's dashboard, add the account and generate its login, with permission to read the account and publish: `INSTAGRAM_ACCESS_TOKEN`. The server renews it from then on.
+3. **Storage:** a Cloudflare R2 bucket with public access, and a key that can write to it: `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and the bucket's public address, `R2_PUBLIC_URL`.
+4. **The AI:** `OPENROUTER_API_KEY`, with a credit limit set on it at OpenRouter.
+5. **Start it once** with `INSTAGRAM_POSTING=live` and `--new`, and from then on without `--new`, which would start his life over. It says "LIVE", and then whose account it posts as.
+
+If Instagram ever ends the login for good, put a new one in `INSTAGRAM_ACCESS_TOKEN` and restart: it replaces the old one.
 
 ## Real numbers in his world
 

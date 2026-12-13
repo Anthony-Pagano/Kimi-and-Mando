@@ -4,7 +4,9 @@
 // current time. It steps the world at its speed, saves after every step, and
 // streams everything to the viewers (docs/design/server-protocol.md). Ctrl+C
 // saves and stops; starting again carries on where it stopped. Meanwhile the
-// videos he posts are made into real ones, in a folder on this computer.
+// videos he posts are made into real ones, in a folder on this computer. Only a
+// live game puts them on Instagram, which takes more than an option here: see
+// instagram/mode.ts.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +16,8 @@ import type { LogEntry } from "@kimi-mando/shared";
 import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
+import { isLive, readKeys } from "./instagram/mode";
+import { openInstagram } from "./instagram/open";
 import { howFarFromRealTime, runGame } from "./pace";
 import { pastFile, saveAll } from "./past-store";
 import { runVideoMaker } from "./run-video-maker";
@@ -53,6 +57,8 @@ function describe(entry: LogEntry): string {
 }
 
 async function main() {
+  // Before anything reads a .env file, so that only the server's own environment can switch posting on.
+  const posting = process.env.INSTAGRAM_POSTING;
   let args;
   try {
     args = parseServerArgs(process.argv.slice(2));
@@ -74,18 +80,26 @@ async function main() {
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
+  let live;
+  try {
+    live = isLive({ posting, scripted: args.scripted, speed: args.speed, saved });
+    if (live) readKeys(process.env); // a missing key is better found now
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
   const fresh = saved === null;
   let seed = 0;
   if (saved === null) {
     const now = Math.floor(Date.now() / TICK_MS) * TICK_MS;
     seed = args.seed ?? Math.floor(Math.random() * 2 ** 31);
-    saved = newGame(createWorld(now), seed, args.speed ?? "realTime");
+    saved = newGame(createWorld(now, live), seed, args.speed ?? "realTime");
   }
 
   // The last game day for viewers. A new game has none: the old one's is another world.
   const pastStore = pastFile(join(REPO_ROOT, SERVER_SETTINGS.pastPath), console.log);
   let videoTrouble = "";
   const game = openGame(saved, agents, fresh ? [] : pastStore.load(saved.run.world), {
+    instagram: { working: (worldTime) => uploader?.working(worldTime) ?? false, outcome: (video) => uploader?.outcome(video) ?? null },
     onPosted: (video) => {
       videoTrouble = "";
       if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);
@@ -126,9 +140,11 @@ async function main() {
 
   // Opened only now, with the port taken, so starting the server twice doesn't make the same videos twice.
   const { folder, waitsMs, longestMs, graceMs } = SERVER_SETTINGS.video;
-  const makesVideos = args.videos || !args.scripted;
+  const makesVideos = !live && (args.videos || !args.scripted);
   const make = runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
   const videos = makesVideos ? openVideoQueue({ folder: join(REPO_ROOT, folder), make, waitsMs, say: console.log }) : null;
+  const uploader = openInstagram({ world: game.world(), keys: () => readKeys(process.env), root: REPO_ROOT, settings: SERVER_SETTINGS.instagram, make, say: console.log });
+  console.log(live ? "LIVE: his videos go to the real Instagram." : "Practice: nothing is posted anywhere.");
 
   let stopping = false;
   let wake = () => {};
@@ -157,7 +173,10 @@ async function main() {
       if (streak === 1) console.log(`AI request failed (${reason}). Waiting ${waitMs / 1000} s, then longer each time it fails, up to ${SERVER_SETTINGS.aiFailureBackoffMs.max / 60_000} min.`);
     },
     stepMs: args.stepMs,
-    save: () => saveAll(game, pastStore, store),
+    save: () => {
+      saveAll(game, pastStore, store);
+      uploader?.send(game.world().content.live?.goingUp ?? []); // only once it's saved
+    },
     onUpdate: (update) => {
       viewers.broadcast(update);
       const time = toSydneyTime(update.state.time).label;
@@ -167,6 +186,7 @@ async function main() {
 
   saveAll(game, pastStore, store);
   await videos?.stop();
+  await uploader?.stop();
   await viewers.close();
   console.log(`Saved at ${toSydneyTime(game.world().time).label}. Start again to carry on.`);
 }

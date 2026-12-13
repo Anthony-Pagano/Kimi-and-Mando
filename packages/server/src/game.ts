@@ -46,7 +46,7 @@ export interface Game {
   /** What a viewer gets on connecting. */
   hello(): Hello;
   speed(): Speed;
-  /** Changes the speed. Returns the update to send every viewer (the new clock, nothing new in the log), or null if the speed didn't change. */
+  /** Changes the speed. Returns the update to send every viewer (the new clock, nothing new in the log), or null if the speed didn't change. A live game's never does. */
   setSpeed(speed: Speed): Update | null;
   world(): WorldState;
   /** Everything needed to carry on later, as plain data. */
@@ -60,8 +60,8 @@ export function newGame(world: WorldState, seed: number, speed: Speed): SavedGam
   return { version: SAVE_VERSION, speed, run: startRun(world), dice: diceStates(diceFromSeed(seed)), history: [] };
 }
 
-/** What happens to his videos, for whoever runs the game. */
-export type VideoNews = Pick<StepOptions, "onPosted" | "onVideoTrouble">;
+/** What happens to his videos, for whoever runs the game, and a live game's way to Instagram. */
+export type VideoNews = Pick<StepOptions, "onPosted" | "onVideoTrouble" | "instagram">;
 
 /** Opens a saved game, with the last game day for its viewers if that was kept. */
 export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMoment[] = [], videoNews: VideoNews = {}): Game {
@@ -96,7 +96,7 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
     hello: () => feed.hello(run.world),
     speed: () => speed,
     setSpeed(next) {
-      if (next === speed) return null;
+      if (next === speed || run.world.content.live !== null) return null;
       speed = next;
       feed.setSpeed(next);
       return { type: "update", state: forViewers(run.world), clock: clockFor(run.world, next), log: [] };

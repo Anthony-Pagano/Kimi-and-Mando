@@ -66,7 +66,7 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Scroll phone | Anywhere | 15 to 30m | Boredom down slightly |
 | Watch TV | Living area | 30 to 60m | Boredom down |
 | Nap | Bedroom or couch | 30 to 60m | Energy up slightly |
-| Post content | Anywhere | 5m | He picks one of his videos. It's checked, then the payout is rolled; a refused one pays nothing, and he gets it back with the reason |
+| Post content | Anywhere | 5m | He picks one of his videos. It's checked, then the payout is rolled; a refused one pays nothing, and he gets it back with the reason. In a live game there are no dice: it goes up to the real Instagram (`instagram.md`), at most 2 a day |
 | Edit a video | Bedroom (his desk) | 30 to 60m | He reopens one of his videos and changes it, leaves it or bins it; energy −5, boredom down a little. One that Instagram refused can't be posted until he changes it |
 | Check follower stats | Anywhere | 5m | Mood swings with the numbers |
 | Do the dishes | Kitchen | 15m | Mess −25, boredom +5 |

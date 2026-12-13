@@ -171,7 +171,7 @@ describe("his videos that are up, as Kimi sees them", () => {
   it("are the last three with how they did, and every word of the newest", () => {
     const text = seen(true, video(1, { result: "eh", views: 1_500 }), video(2, { result: "dead", views: 1 }), video(3, { result: "dead" }), video(4));
     expect(text).not.toContain("Video 1");
-    expect(text).toContain('- "Video 2": 1 view, dead');
+    expect(text).toContain('- "Video 2": 1 view: dead');
     expect(text).toContain('- "Video 3": dead');
     expect(text).toContain('- "Video 4": up since Wed 16 Dec 08:00. How it does is settled on Fri 18 Dec 08:00, and only then does it pay');
     expect(text).toContain('In "Video 4" he says: "line 4". On screen: "SCREEN 4". Caption: "caption 4".');

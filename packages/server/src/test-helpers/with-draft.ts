@@ -21,7 +21,7 @@ export function worldWithDraft(time: number): WorldState {
 }
 
 /** One that's up and has its result, which he hasn't thought over yet. */
-const POSTED: PostedVideo = { filmedAt: 3, list: DRAFT.list, postedAt: 4, upAt: 5, views: 12, likes: 1, result: "dead" };
+const POSTED: PostedVideo = { filmedAt: 3, list: DRAFT.list, postedAt: 4, upAt: 5, views: 12, likes: 1, result: "dead", settledAt: 6 };
 
 /** The same in a live game, with another of his videos on its way up and a third that's up: what's saved then has every shape in it. */
 export function liveWorldWithDraft(time: number): WorldState {

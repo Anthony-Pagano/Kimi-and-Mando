@@ -33,7 +33,7 @@ describe("a live video's result", () => {
     expect(events).toEqual([{ type: "videoResult", at: DUE, video: { filmedAt: 1, title: "V1" }, outcome: "decent", coins: 5, views: 12_000, likes: 3 }]);
     expect(world.coins).toBe(before.coins + 5);
     expect(world.mando.belief).toBe(before.mando.belief + 5);
-    expect(world.content.posted).toEqual([video(1, { views: 12_000, likes: 3, result: "decent" })]);
+    expect(world.content.posted).toEqual([video(1, { views: 12_000, likes: 3, result: "decent", settledAt: DUE })]);
     expect(ruleBreaks(world)).toEqual([]);
 
     const later = takeNumbers({ ...world, time: DUE + HOUR }, 1, numbers(5_000_000, DUE + HOUR));

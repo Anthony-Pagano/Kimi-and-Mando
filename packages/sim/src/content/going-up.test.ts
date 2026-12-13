@@ -46,7 +46,10 @@ describe("a live game's videos on their way up", () => {
 
   it("is up, or comes back to its old place to be posted again", () => {
     const sent = post(live(aDraft(1, "Fridge"), aDraft(2, "Couch")));
-    const up = videoIsUp(sent, START);
+    const up = videoIsUp(sent, START, 0);
+    expect(up.world.content.posted).toMatchObject([{ upAt: sent.time }]);
+    // The world can be behind the real time: then it went up later than the world's clock says.
+    expect(videoIsUp(sent, START, sent.time + 7).world.content.posted).toMatchObject([{ upAt: sent.time + 7 }]);
     expect(up.world.content.live!.goingUp).toEqual([]);
     expect(up.events).toEqual([{ type: "videoUp", at: sent.time, video: { filmedAt: 1, title: "Fridge" } }]);
 
@@ -55,7 +58,7 @@ describe("a live game's videos on their way up", () => {
     expect(back.world.content.drafts).toEqual([aDraft(1, "Fridge"), aDraft(2, "Couch")]);
     expect(back.events).toEqual([{ type: "uploadFailed", at: sent.time, video: { filmedAt: 1, title: "Fridge" } }]);
     expect(post(back.world).content.live!.goingUp[0]!.postedAt).toBe(sent.time); // another upload, with its own time
-    expect(() => videoIsUp(sent, 5)).toThrow();
+    expect(() => videoIsUp(sent, 5, 0)).toThrow();
   });
 
   it(`lets him post ${DIALS.video.maxPostsPerDay} a day`, () => {

@@ -4,7 +4,7 @@ Each agent decides with a hybrid model: the numbers shape what they feel, and th
 
 Thinking cycle (one per agent):
 
-1. **Trigger:** an event, or the 15-minute heartbeat.
+1. **Trigger:** an event, or the 15-minute heartbeat. In a live game, a video's result is such an event for both of them.
 2. **Build prompt:** state as feelings, perception, memories, available options.
 3. **AI decides:** returns `{ thought, speech, action }`.
 4. **World server checks the action is possible**, then routes the three outputs:

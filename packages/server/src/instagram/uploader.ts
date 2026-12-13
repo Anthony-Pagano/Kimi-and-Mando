@@ -308,6 +308,10 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
   return {
     working: (worldTime) => loginWorks && now() >= blockedUntil && now() - worldTime <= times.caughtUpMs,
     outcome: (video) => look(idOf(video))?.end?.how ?? null,
+    wentUpAt(video) {
+      const end = look(idOf(video))?.end;
+      return end?.how === "up" ? end.at : null;
+    },
     followers: () => followers,
     postOf,
     send(goingUp) {

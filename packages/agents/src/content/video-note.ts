@@ -10,7 +10,7 @@ import type { PromptFile } from "../prompt/prompt-file";
 import { parseWith, type Parsed } from "../response/parse-response";
 import { ask, type Answer } from "./ask";
 import { readBack } from "./edit-video";
-import { howItDid } from "./past-videos";
+import { howItDid } from "./results-in-words";
 import { memories, type Memories } from "./write-video";
 
 /** The note on one line, if it's short enough. */

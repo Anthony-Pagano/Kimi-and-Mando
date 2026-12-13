@@ -76,7 +76,7 @@ describe("reading how his videos do", () => {
       { status: 400, body: errorBody(100, "Unsupported get request. Object with ID 'p1' does not exist", 33) },
     ];
     for (const wrong of none) {
-      fake.wrong = () => wrong;
+      fake.wrong = ({ path }) => (path.endsWith("/insights") ? wrong : null);
       const { numbers } = open();
       numbers.watch([VIDEO]);
       await until(() => numbers.numbers(VIDEO) !== null);

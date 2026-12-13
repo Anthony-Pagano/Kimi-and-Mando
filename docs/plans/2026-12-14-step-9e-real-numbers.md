@@ -1,6 +1,6 @@
 # Step 9e: Real numbers
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** In a live game his real followers and views replace the dice: each video gets its result 48 hours after it went up, he can write himself a note about it, and both of them hear about it. Practice gets the same five results and the same weekly cap, picked by dice.
 
@@ -62,8 +62,8 @@
 - `takeNumbers(world, postedAt, numbers: Numbers): StepResult`, with `Numbers { views: number | null, likes: number | null, at: EpochMs }`
 - `setFollowers(world, followers): WorldState`, `toNote(world): PostedVideo | null`, `noted(world, postedAt): WorldState`
 
-- [ ] Tests: each tier's edge (999/1,000 and so on); the cap (part of a payout, nothing left, starts again after the rent); five dead in a row said once, and again only after one that wasn't; not decided before 48 hours by either clock; decided once; nothing after 7 days is dead; old decided videos drop off, undecided ones never do; live followers survive an eviction, practice loses 20%.
-- [ ] Build, run, commit.
+- [x] Tests: each tier's edge (999/1,000 and so on); the cap (part of a payout, nothing left, starts again after the rent); five dead in a row said once, and again only after one that wasn't; not decided before 48 hours by either clock; decided once; nothing after 7 days is dead; old decided videos drop off, undecided ones never do; live followers survive an eviction, practice loses 20%.
+- [x] Build, run, commit.
 
 ### Task 2: Both of them hear about it
 
@@ -71,8 +71,8 @@
 
 **Produces:** `Instagram` + `followers(): number | null`, `numbers(video: { postedAt }): Numbers | null`.
 
-- [ ] Tests: a result wakes each if free, and posting still wakes neither; it takes the upload's place in both memories; big and viral are key moments, and so are five dead in a row; an eviction without lost followers doesn't mention them; views aren't in his prompt before a result or a check; Kimi gets every word of the newest and not his thoughts; viewers don't get the scripts.
-- [ ] Build, run, commit.
+- [x] Tests: a result wakes each if free, and posting still wakes neither; it takes the upload's place in both memories; big and viral are key moments, and so are five dead in a row; an eviction without lost followers doesn't mention them; views aren't in his prompt before a result or a check; Kimi gets every word of the newest and not his thoughts; viewers don't get the scripts.
+- [x] Build, run, commit.
 
 ### Task 3: His notes, and his past videos when he writes
 
@@ -80,8 +80,8 @@
 
 **Produces:** `VideoNote { video: EpochMs, text }`, `writeNote(client, file, video, mind): Promise<Answer<string>>`, `pastVideos(world, notes): string`.
 
-- [ ] Tests: a note only in a live game, only when he's free, once per video; an AI that's down tries again; nonsense means no note; notes and results are in his three video prompts and never in Kimi's.
-- [ ] Build, run, commit.
+- [x] Tests: a note only in a live game, only when he's free, once per video; an AI that's down tries again; nonsense means no note; notes and results are in his three video prompts and never in Kimi's.
+- [x] Build, run, commit.
 
 ### Task 4: Reading the numbers
 
@@ -89,19 +89,19 @@
 
 **Produces:** `InstagramApi.me()` + `followers: number | null`; `InstagramApi.numbers(post): Promise<{ views, likes }>`; `Uploader.postOf(video): Promise<string | null>`; `openNumbers(options): { watch(videos), numbers(video), stop() }`.
 
-- [ ] Tests: an empty answer, "not enough viewers" and a gone post are "none"; a missing permission, an error or no answer is nothing at all, is said once, and leaves posting on; a post whose id was lost is found among the latest, and never another video's; a whole live game from filming to the 48-hour result and the coins; a practice game reads nothing.
-- [ ] Open the last lock: remove `instagram.ready`. The switch, the keys, real time, the real AI and a new game are still all needed.
-- [ ] Build, run, commit.
+- [x] Tests: an empty answer, "not enough viewers" and a gone post are "none"; a missing permission, an error or no answer is nothing at all, is said once, and leaves posting on; a post whose id was lost is found among the latest, and never another video's; a whole live game from filming to the 48-hour result and the coins; a practice game reads nothing.
+- [x] The last lock, `instagram.ready`, stays shut: the author opens it after their review. (The plan was to remove it here.)
+- [x] Build, run, commit.
 
 ### Task 5: What viewers see, and the save
 
 **Files:** `viewer/src/characters/event-pops.ts`, `config/visuals.ts`, `ui/describe.ts`, `studio/*`, `data/mock-script.ts`, tests; the three version numbers (4 to 5), the protocol samples, `server-protocol.md`.
 
-- [ ] Five results in words and pops, reusing what's drawn already: no new art.
-- [ ] Build, run, commit.
+- [x] Five results in words and pops, reusing what's drawn already: no new art.
+- [x] Build, run, commit.
 
 ### Task 6: Check it and hand over
 
-- [ ] Play it with the real AI and made-up numbers, and read what he writes.
-- [ ] Docs: `instagram.md`, `economy-and-luck.md`, `needs-and-actions.md`, `memory.md`, `dials.md`, `brain-loop.md`, `decisions.md`, `progress.md`.
-- [ ] Every test and the typecheck, one fresh review, fixes, commit. Stop for the author.
+- [x] Play it with the real AI and made-up numbers, and read what he writes.
+- [x] Docs: `instagram.md`, `economy-and-luck.md`, `needs-and-actions.md`, `memory.md`, `dials.md`, `brain-loop.md`, `decisions.md`. The other session writes `progress.md`.
+- [x] Every test and the typecheck, one fresh review, fixes, commit. Stop for the author.

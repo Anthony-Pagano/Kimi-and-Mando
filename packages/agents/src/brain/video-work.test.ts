@@ -198,7 +198,7 @@ describe("when it goes wrong", () => {
 });
 
 describe("in a live game", () => {
-  const works: Instagram = { working: () => true, outcome: () => null, followers: () => null, numbers: () => null };
+  const works: Instagram = { working: () => true, outcome: () => null, wentUpAt: () => null, followers: () => null, numbers: () => null };
   const filmAndPost = [reply("filmContent"), reply("postContent")];
   const go = (state: RunState | WorldState, minutes: number, does: string[], instagram: Instagram | undefined, kimiClient = fakeClient(kimiReply("wait"))) =>
     play(state, minutes, does, fakeVideoTools(videoReply("Fridge"), videoReply("Fridge")), kimiClient, undefined, instagram);
@@ -265,11 +265,18 @@ describe("in a live game", () => {
     const done = await play(free, 5, [], fakeVideoTools(videoReply("Fridge")), kimiClient, undefined, counting, (who, { trigger }) => thought.push(`${who}: ${trigger}`));
     expect(kinds(done.events)).toEqual(["videoResult"]);
     expect(done.run.world.coins).toBe(early.run.world.coins + 5);
-    expect(lasting(done).his).toContain('filmed and posted "Fridge": 12,000 views after 2 days, decent, +5 coins');
-    expect(lasting(done).hers).toContain('Mando filmed and posted "Fridge": 12,000 views after 2 days, decent, +5 coins');
+    expect(lasting(done).his).toContain('filmed and posted "Fridge": 12,000 views, decent, +5 coins');
+    expect(lasting(done).hers).toContain('Mando filmed and posted "Fridge": 12,000 views, decent, +5 coins');
     expect(thought).toContain("mando: a video's result came in");
     const later = await go(done.run, 60, [], counting);
     expect(kinds(later.events)).toEqual([]);
+  });
+
+  it("went up when it really did, though the world was behind", async () => {
+    const sent = await go(createWorld(START, true), 150, filmAndPost, works);
+    const real = sent.run.world.time + 11 * 3_600_000;
+    const up = await go(sent.run, 5, [], { ...works, outcome: () => "up", wentUpAt: () => real });
+    expect(up.run.world.content.posted).toMatchObject([{ upAt: real }]);
   });
 
   describe("his note about how it did", () => {
@@ -308,6 +315,11 @@ describe("in a live game", () => {
       expect(down.run.mando.videoNotes).toMatchObject([{ text: NOTE }]);
     });
 
+    it("gets a whole day of tries, however late the result came", async () => {
+      const late = await decided([new Error("503"), new Error("503"), noteReply], 240, (run) => ({ ...run, world: { ...run.world, content: { ...run.world.content, posted: run.world.content.posted.map((v) => ({ ...v, upAt: v.upAt - 5 * 24 * 3_600_000 })) } } }));
+      expect(late.run.mando.videoNotes).toMatchObject([{ text: NOTE }]);
+    });
+
     it("is nothing if he has nothing to say, or can't say it", async () => {
       for (const replies of [['{"note":""}'], ["Nah."]]) {
         const seen = await decided(replies, 60);
@@ -334,7 +346,7 @@ describe("in a live game", () => {
 
   it("a practice game never asks Instagram anything", async () => {
     const never = (): never => { throw new Error("asked Instagram in a practice game"); };
-    const seen = await go(createWorld(START), 150, filmAndPost, { working: never, outcome: never, followers: never, numbers: never });
+    const seen = await go(createWorld(START), 150, filmAndPost, { working: never, outcome: never, wentUpAt: never, followers: never, numbers: never });
     expect(kinds(seen.events)).toEqual(["videoFilmed", "contentPosted"]);
   });
 });

@@ -71,6 +71,9 @@ describe("the uploader", () => {
     expect(jobs[0]).toMatchObject({ mess: 20 });
     expect(shotListSchema.parse(JSON.parse(readFileSync(jobs[0]!.list, "utf8")))).toEqual(video().list);
     expect([...fake.files.keys()][0]).toMatch(/^[0-9a-f-]{36}\.mp4$/);
+    expect(uploader.wentUpAt(video())).toBeGreaterThan(POSTED);
+    expect(uploader.wentUpAt(video())).toBeLessThanOrEqual(ticking());
+    expect(uploader.wentUpAt(video("Other", 5))).toBeNull();
     expect(said.join("\n")).toContain("@mando.makes");
     uploader.send([video()]); // the world hasn't heard yet
     await new Promise((done) => setTimeout(done, 30));

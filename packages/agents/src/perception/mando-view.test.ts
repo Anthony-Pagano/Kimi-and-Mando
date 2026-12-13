@@ -255,4 +255,13 @@ describe("his videos that are up, in a live game", () => {
     expect(text).toContain('"Video 1" is up on Instagram. How it does is settled on Fri 18 Dec 08:00, and only then does it pay.');
     expect(text).not.toMatch(/777|Video 2/);
   });
+
+  it("isn't told a date that has passed, or about more than his latest few, however many are waiting", () => {
+    const w = { ...createWorld(START, true), time: START + 60 * 24 * 3_600_000 };
+    const posted = Array.from({ length: 100 }, (_, i) => up(i + 1));
+    const text = mandoPromptValues({ ...w, content: { ...w.content, posted } }, EMPTY_MEMORY, EMPTY_LONG_TERM, { heard: null, talkAllowed: true, lastRejection: null }, "words").perception;
+    expect(text).toContain(`"Video 100" is up on Instagram. How it does isn't settled yet: Instagram's numbers for it are late, and only once they're in does it pay.`);
+    expect(text.match(/is up on Instagram/g)).toHaveLength(DIALS.video.postedKept);
+    expect(text).not.toContain("is settled on");
+  });
 });

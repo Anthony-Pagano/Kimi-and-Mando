@@ -5,7 +5,7 @@
 
 import { KIMI_ACTIONS, type ItemLocation, type KimiActionName, type WorldState } from "@kimi-mando/shared";
 import { checkKimiAction, DIALS, isFun, isTalking, isWriting, kimiCost, kimiMinutes, mandoCanHear, noShiftsLeftToday, planFor, shiftsToday, toSydneyTime, videosWaiting } from "@kimi-mando/sim";
-import { notSettledText, viewsText } from "../content/results-in-words";
+import { howItDid, notSettledText } from "../content/results-in-words";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
@@ -48,7 +48,7 @@ function itemPlace(location: ItemLocation): string {
 }
 
 /** His latest videos that people can see, so she can too: how each did, and every word of the newest. */
-function postedLines({ content: { posted } }: WorldState): string[] {
+function postedLines({ time, content: { posted } }: WorldState): string[] {
   const latest = posted.slice(-DIALS.video.postedForKimi);
   const newest = latest.at(-1);
   if (newest === undefined) return [];
@@ -58,8 +58,7 @@ function postedLines({ content: { posted } }: WorldState): string[] {
   return [
     "His latest videos that are up, oldest first:",
     ...latest.map((video) => {
-      const { views, result, upAt } = video;
-      const how = result === null ? `up since ${toSydneyTime(upAt).label}. ${notSettledText(video)}` : `${views === null ? "" : `${viewsText(views)}, `}${result}`;
+      const how = video.result === null ? `up since ${toSydneyTime(video.upAt).label}. ${notSettledText(video, time)}` : howItDid(video);
       return `- "${video.list.title}": ${how}`;
     }),
     `In "${title}" he says: ${quoted(shots.map((shot) => shot.line)) || "nothing"}.${onScreen === "" ? "" : ` On screen: ${onScreen}.`}${caption === "" ? "" : ` Caption: "${caption}".`}`,

@@ -156,7 +156,7 @@ describe("a video that's too much like another of his", () => {
     const kimiClient = fakeClient(kimiReply("wait"));
     const mine = comparing(videoReply("Fridge again"), videoReply("Fridge again"), videoReply("Fridge again"), videoReply("Fridge again"), videoReply("Couch", { decision: "change" }));
     const filmed = await play(await longAgo(), 130, [reply("filmContent")], mine, kimiClient);
-    expect(filmed.run.world.content.drafts).toMatchObject([{ list: { title: "Fridge again" }, tooMuchLike: "Fridge" }]);
+    expect(filmed.run.world.content.drafts).toMatchObject([{ list: { title: "Fridge again" }, tooMuchLike: { title: "Fridge" } }]);
     const free = { ...filmed.run, mandoHeard: "Edit it!", world: { ...filmed.run.world, mando: { ...filmed.run.world.mando, activity: null } } };
     const edited = await play(free, 40, [reply("editVideo", 30)], mine, kimiClient);
     expect(mine.client.prompts[4]!.user).toContain('It\'s a lot like "Fridge"');

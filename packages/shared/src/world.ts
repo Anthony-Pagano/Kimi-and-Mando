@@ -137,8 +137,8 @@ export interface Draft {
   readonly refused?: string;
   /** He has been back over it at his desk, whatever he did with it. */
   readonly lookedOver?: true;
-  /** The title of the video of his that this one is too much like. Only a warning: he can post it anyway. */
-  readonly tooMuchLike?: string;
+  /** The video of his that this one is too much like. Only a warning: he can post it anyway. */
+  readonly tooMuchLike?: VideoName;
 }
 
 /** Which of his drafts he's editing, and since when. */

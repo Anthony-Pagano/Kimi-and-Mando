@@ -164,7 +164,7 @@ describe("createFeed: the last game day, step by step", () => {
 describe("forViewers", () => {
   it("never gives away what a video is about before it's up", () => {
     const world = createWorld(0, true);
-    const draft = { filmedAt: 1, mess: 0, fromKimisIdea: false, idea: "THE JOKE", tooMuchLike: "Night five", list: { title: "Fridge", shots: [], caption: "THE JOKE" } };
+    const draft = { filmedAt: 1, mess: 0, fromKimisIdea: false, idea: "THE JOKE", tooMuchLike: { filmedAt: 2, title: "Night five" }, list: { title: "Fridge", shots: [], caption: "THE JOKE" } };
     const { live } = world.content;
     const sent = forViewers({ ...world, content: { ...world.content, drafts: [draft], posting: draft, live: { ...live!, goingUp: [draft] } } });
     expect(JSON.stringify(sent)).not.toMatch(/THE JOKE|Night five/);

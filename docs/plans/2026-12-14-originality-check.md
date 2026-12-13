@@ -34,12 +34,12 @@ Kimi is never told.
 
 ## Tasks
 
-- [x] **The world** (`shared/world.ts`, `sim/content/videos.ts`, `going-up.ts`, `dials.ts`): `Draft.idea?`, `Draft.tooMuchLike?`; `PostedVideo.idea?`. `makeDraft(world, list, about?)` and `finishEdit(world, edit, tooMuchLike?)`. A change sets the warning anew, leaving it alone keeps it. Dials `video.originality: { tooAlike: 0.55, redos: 1 }`.
+- [x] **The world** (`shared/world.ts`, `sim/content/videos.ts`, `going-up.ts`, `dials.ts`): `Draft.idea?`, `Draft.tooMuchLike?` (which video it is, so the warning goes when that one does); `PostedVideo.idea?`. `makeDraft(world, list, about?)` and `finishEdit(world, edit, tooMuchLike?)`. A change sets the warning anew, leaving it alone keeps it. Dials `video.originality: { tooAlike: 0.55, redos: 1 }`.
 - [x] **Comparing** (`agents/originality/alike.ts`): `type Meaning = (text: string) => readonly number[]`, `mostAlike(meaning, video, others): { video, score } | null`, `everyVideo(world, made)`, `remembered(made, world)`.
 - [x] **The table** (`agents/originality/word-table.ts`): `openWordTable` and `openInBackground`: fetches two files once, refuses any whose SHA-256 isn't ours, reads them.
 - [x] **Writing and editing** (`write-video.ts`, `edit-video.ts`, `video-work.ts`, `run-both.ts`, `mando-view.ts`, `video-idea.md`, `video-edit.md`): the redo, the warning. `MandoMind.videosMade` remembers every video that went up, in short.
 - [x] **The server** (`main.ts`, `old-saves.ts`): the table in the data folder, opened in the background. Save version 6; version 5 is live, so it's brought up to date. The last game day stays at version 5: viewers are sent nothing new.
-- [ ] **Docs and one review.**
+- [x] **Docs and one review.**
 
 ## Worth a second look
 

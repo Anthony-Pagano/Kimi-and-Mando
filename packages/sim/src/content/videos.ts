@@ -23,8 +23,8 @@ export const videosWaiting = ({ content }: WorldState): number =>
 export interface AboutVideo {
   /** What it's about, in his words. */
   readonly idea?: string | undefined;
-  /** The title of the one it's too much like, or null. */
-  readonly tooMuchLike?: string | null;
+  /** The one it's too much like, or null. Missing if it wasn't compared. */
+  readonly tooMuchLike?: VideoName | null | undefined;
 }
 
 /** Only what there is to say, so a draft never holds an empty warning. */
@@ -106,8 +106,12 @@ export function toEdit({ content: { drafts, editing }, mando }: WorldState): Dra
   return drafts.find(({ filmedAt }) => filmedAt === editing.filmedAt) ?? null;
 }
 
-/** Settles what he did with the draft he had open. `tooMuchLike` is for a changed one: the title of the video it's too much like now, or null. */
-export function finishEdit(world: WorldState, edit: VideoEdit, tooMuchLike: string | null = null): StepResult {
+/**
+ * Settles what he did with the draft he had open. `tooMuchLike` is for a changed
+ * one: the video it's too much like now, or null. Without it, it wasn't
+ * compared, so every warning stays as it was.
+ */
+export function finishEdit(world: WorldState, edit: VideoEdit, tooMuchLike?: VideoName | null): StepResult {
   const { drafts, editing } = world.content;
   const draft = drafts.find(({ filmedAt }) => filmedAt === editing?.filmedAt);
   if (draft === undefined) throw new Error("finishEdit called with no draft open");
@@ -116,13 +120,19 @@ export function finishEdit(world: WorldState, edit: VideoEdit, tooMuchLike: stri
     events: [event],
   });
 
-  if (edit.decision === "bin") return done(drafts.filter((d) => d !== draft), { type: "videoBinned", at: world.time, video: nameOf(draft) });
+  /** The others, without a warning about this one: it's gone, or another video now. (If it's still too much alike, it has the warning itself.) */
+  const unwarned = (all: readonly Draft[]): readonly Draft[] =>
+    all.map((other) => {
+      const { tooMuchLike: about, ...rest } = other;
+      return about?.filmedAt === draft.filmedAt ? rest : other;
+    });
+  if (edit.decision === "bin") return done(unwarned(drafts.filter((d) => d !== draft)), { type: "videoBinned", at: world.time, video: nameOf(draft) });
   const put = (looked: Draft): readonly Draft[] => drafts.map((d) => (d === draft ? { ...looked, lookedOver: true } : d));
   // The same list again is no change, so it can't get a refused video past Instagram.
   if (edit.decision !== "change" || JSON.stringify(edit.list) === JSON.stringify(draft.list)) {
     return done(put(draft), { type: "videoLeftAlone", at: world.time, video: nameOf(draft) });
   }
-  const { refused: _, tooMuchLike: __, ...rest } = draft;
-  const changed: Draft = { ...rest, ...kept({ idea: edit.idea, tooMuchLike }), list: edit.list };
-  return done(put(changed), { type: "videoEdited", at: world.time, video: nameOf(changed), was: draft.list.title });
+  const { refused: _, tooMuchLike: before, ...rest } = draft;
+  const changed: Draft = { ...rest, ...kept({ idea: edit.idea, tooMuchLike: tooMuchLike === undefined ? before : tooMuchLike }), list: edit.list };
+  return done(tooMuchLike === undefined ? put(changed) : unwarned(put(changed)), { type: "videoEdited", at: world.time, video: nameOf(changed), was: draft.list.title });
 }

@@ -107,5 +107,5 @@ export function openInBackground(folder: string, say: (line: string) => void, ge
       if (!stopping.signal.aborted) say(`His videos aren't compared with each other until the next start: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
-  return { originality: { meaning: () => table, onAlike: say }, done: open(), stop: () => stopping.abort() };
+  return { originality: { meaning: () => table, onCompared: say }, done: open(), stop: () => stopping.abort() };
 }

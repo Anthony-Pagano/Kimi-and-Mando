@@ -53,7 +53,7 @@ export const videoIdeaSchema = z.object({
 /** What he does with a draft he has reopened (prompts/video-edit.md). With "change" comes a whole new shot list, and what it's about now. */
 export const videoDecisionSchema = z.object({
   decision: z.enum(["change", "keep", "bin"]),
-  idea: z.string().trim().default(""),
+  idea: z.string().trim().nullish(),
 });
 
 /** What he writes down about how a video did (prompts/video-note.md). It can be empty. */

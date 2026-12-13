@@ -99,14 +99,14 @@ describe("a video that's too much like another of his", () => {
   test("the last one he may try is kept, with a warning, when that's too alike as well", async () => {
     const { redos } = DIALS.video.originality;
     const client = fakeClient(picks(), video());
-    expect(await writeVideo(client, prompts, lessons, situation, () => FRIDGE)).toMatchObject({ ok: true, tooMuchLike: "Night five" });
+    expect(await writeVideo(client, prompts, lessons, situation, () => FRIDGE)).toMatchObject({ ok: true, tooMuchLike: { title: "Night five" } });
     expect(client.prompts).toHaveLength(2 * (1 + redos));
   });
 
   test("a second go that comes to nothing leaves him the first one, with its warning", async () => {
     for (const nothing of [new Error("no connection"), "I can't think of anything."]) {
       const written = await writeVideo(fakeClient(picks(), video(), nothing), prompts, lessons, situation, like("Me and my fridge"));
-      expect(written).toMatchObject({ ok: true, list: { title: "Me and my fridge" }, tooMuchLike: "Night five" });
+      expect(written).toMatchObject({ ok: true, list: { title: "Me and my fridge" }, tooMuchLike: { title: "Night five" } });
     }
   });
 });

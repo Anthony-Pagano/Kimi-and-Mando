@@ -1,7 +1,7 @@
 import { shotListSchema, type Draft, type PostedVideo, type ShotList, type WorldState } from "@kimi-mando/shared";
 import { createWorld, DIALS } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
-import { everyVideo, inShort, mostAlike, remembered, type Meaning } from "./alike";
+import { everyVideo, inShort, mostAlike, remembered, tooMuchLike, type Meaning } from "./alike";
 
 /** A stand-in for the word table: one number for each of four words, counting how often it's there. */
 const WORDS = ["fridge", "noodles", "work", "rent"];
@@ -59,5 +59,19 @@ describe("every video of his", () => {
     for (let i = 2; i <= postedKept + 5; i++) kept = remembered(kept, having({ posted: [posted(i, `Video ${i}`)] }));
     expect(kept).toHaveLength(postedKept + 5);
     expect(remembered(kept, having({ posted: [posted(2, "Video 2")] }))).toBe(kept);
+  });
+});
+
+describe("tooMuchLike", () => {
+  it("tells one that's too much like another from one that isn't, and from one nobody compared", () => {
+    const said: string[] = [];
+    const originality = { meaning: () => meaning, onCompared: (line: string) => said.push(line) };
+    const all = [video(1, "Fridge"), video(2, "Rent")];
+    expect(tooMuchLike(originality, video(9, "My fridge"), all)?.title).toBe("Fridge");
+    expect(tooMuchLike(originality, video(9, "Work"), all)).toBeNull();
+    expect(tooMuchLike(originality, video(9, "Work"), [])).toBeNull();
+    expect(said).toEqual(['"My fridge" is most like his "Fridge": 1.00, which is too much.', '"Work" is most like his "Fridge": 0.00.']);
+    expect(tooMuchLike({ meaning: () => null }, video(9, "Fridge"), all)).toBeUndefined();
+    expect(tooMuchLike(undefined, video(9, "Fridge"), all)).toBeUndefined();
   });
 });

@@ -84,7 +84,7 @@ describe("availableOptions", () => {
     });
 
     it("come with a warning when they're too much like another of his", () => {
-      const { perception } = seen(having({ drafts: [video(1, "Fridge", { lookedOver: true, tooMuchLike: "Night five" }), video(2, "Couch")] }));
+      const { perception } = seen(having({ drafts: [video(1, "Fridge", { lookedOver: true, tooMuchLike: { filmedAt: 9, title: "Night five" } }), video(2, "Couch")] }));
       expect(perception).toContain('"Fridge" is a lot like "Night five", which you already have.');
       expect(perception).not.toContain('"Couch" is a lot like');
     });

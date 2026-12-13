@@ -27,6 +27,16 @@ describe("kimiPromptValues", () => {
     expect(v.apartment_state).toContain("6 meals");
   });
 
+  it("never tells her what his videos are about in his own words, or that one is like another", () => {
+    const w = fresh();
+    const list = { title: "Fridge", shots: [], caption: "" };
+    const draft = { filmedAt: 1, mess: 0, fromKimisIdea: false, list, idea: "SECRET", tooMuchLike: { filmedAt: 2, title: "SECRET" } };
+    const posted = { filmedAt: 3, postedAt: 3, upAt: START, views: null, likes: null, result: null, list, idea: "SECRET" };
+    const told = JSON.stringify(values({ ...w, content: { ...w.content, drafts: [draft], posting: draft, posted: [posted] } }));
+    expect(told).toContain("Fridge");
+    expect(told).not.toContain("SECRET");
+  });
+
   it("knows when the shop has no more shifts for him today", () => {
     const w = fresh();
     const done = { ...w, mando: { ...w.mando, shiftsToday: { date: sydneyDate(START), count: 2 } } };

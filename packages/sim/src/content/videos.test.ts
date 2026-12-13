@@ -1,4 +1,4 @@
-import type { ActionRequest, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { ActionRequest, WorldEvent, WorldState, VideoName } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { actionMinutes, checkAction } from "../actions/check-action";
 import { startAction } from "../actions/start-action";
@@ -13,6 +13,8 @@ const START = Date.parse("2026-12-15T21:00:00Z"); // Wed 08:00 Sydney
 const TICK = DIALS.time.tickMinutes;
 const MINUTE = 60_000;
 const fresh = () => createWorld(START);
+const NIGHT_FIVE: VideoName = { filmedAt: 3, title: "Night five" };
+const COUCH: VideoName = { filmedAt: 4, title: "Couch" };
 const film: ActionRequest = { action: "filmContent" };
 const edit = (video?: number): ActionRequest => ({ action: "editVideo", minutes: 30, ...(video === undefined ? {} : { video }) });
 const post = (video?: number): ActionRequest => (video === undefined ? { action: "postContent" } : { action: "postContent", video });
@@ -48,8 +50,8 @@ describe("filming", () => {
 
   it("keeps what it's about, and which of his videos it's too much like", () => {
     const filmed = doAction(fresh(), film).world;
-    const { world } = makeDraft(filmed, aList("Fridge review"), { idea: "He reviews his fridge.", tooMuchLike: "Night five" });
-    expect(world.content.drafts).toMatchObject([{ idea: "He reviews his fridge.", tooMuchLike: "Night five" }]);
+    const { world } = makeDraft(filmed, aList("Fridge review"), { idea: "He reviews his fridge.", tooMuchLike: NIGHT_FIVE });
+    expect(world.content.drafts).toMatchObject([{ idea: "He reviews his fridge.", tooMuchLike: NIGHT_FIVE }]);
     expect(makeDraft(filmed, aList("Fridge review"), { idea: "He reviews his fridge.", tooMuchLike: null }).world.content.drafts[0]).not.toHaveProperty("tooMuchLike");
   });
 
@@ -177,15 +179,27 @@ describe("editing", () => {
   });
 
   it("a change says anew what it's about and what it's too much like; leaving it alone changes neither", () => {
-    const alike = { ...aDraft(1, "First"), idea: "Old idea.", tooMuchLike: "Night five" };
+    const alike = { ...aDraft(1, "First"), idea: "Old idea.", tooMuchLike: NIGHT_FIVE };
     const open = runTicks(start(withDrafts(fresh(), alike), edit(1)), 30 / TICK).world;
-    const after = (...args: [Parameters<typeof finishEdit>[1], (string | null)?]) => finishEdit(open, ...args).world.content.drafts[0]!;
+    const after = (...args: [Parameters<typeof finishEdit>[1], (VideoName | null)?]) => finishEdit(open, ...args).world.content.drafts[0]!;
     const list = aList("Better");
-    expect(after({ decision: "change", list, idea: "New idea." }, "Couch")).toMatchObject({ idea: "New idea.", tooMuchLike: "Couch" });
-    const different = after({ decision: "change", list });
+    expect(after({ decision: "change", list, idea: "New idea." }, COUCH)).toMatchObject({ idea: "New idea.", tooMuchLike: COUCH });
+    const different = after({ decision: "change", list }, null);
     expect(different.idea).toBe("Old idea.");
     expect(different).not.toHaveProperty("tooMuchLike");
-    expect(after({ decision: "keep" })).toMatchObject({ idea: "Old idea.", tooMuchLike: "Night five" });
+    expect(after({ decision: "keep" })).toMatchObject({ idea: "Old idea.", tooMuchLike: NIGHT_FIVE });
+    // It couldn't be compared: nobody knows if the warning still holds, so it stays.
+    expect(after({ decision: "change", list })).toMatchObject({ tooMuchLike: NIGHT_FIVE });
+  });
+
+  it("takes back the warning on his other drafts when the one they were like is binned or becomes another video", () => {
+    const like = (filmedAt: number, title: string) => aDraft(filmedAt + 10, "Again", { tooMuchLike: { filmedAt, title } });
+    const open = runTicks(start(withDrafts(fresh(), aDraft(1, "Fridge"), like(1, "Fridge"), like(5, "Fridge")), edit(1)), 30 / TICK).world;
+    const warned = (...args: [Parameters<typeof finishEdit>[1], (VideoName | null)?]) => finishEdit(open, ...args).world.content.drafts.filter(({ tooMuchLike }) => tooMuchLike).map(({ filmedAt }) => filmedAt);
+    expect(warned({ decision: "bin" })).toEqual([15]);
+    expect(warned({ decision: "change", list: aList("Pigeon") }, null)).toEqual([15]);
+    expect(warned({ decision: "change", list: aList("Pigeon") })).toEqual([11, 15]); // not compared
+    expect(warned({ decision: "keep" })).toEqual([11, 15]);
   });
 
   it("the same list sent back is no change, so a refused video is still refused", () => {

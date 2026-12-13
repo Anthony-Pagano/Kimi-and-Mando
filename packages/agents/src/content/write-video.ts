@@ -10,7 +10,7 @@
 // A reply that can't be used is asked for again with the reason. If the next
 // one can't be used either, there's no video. A failing AI call never throws.
 
-import { shotListSchema, videoIdeaSchema, type ShotList, type VideoIdea } from "@kimi-mando/shared";
+import { shotListSchema, videoIdeaSchema, type ShotList, type VideoIdea, type VideoName } from "@kimi-mando/shared";
 import { checkShotList, DIALS } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
@@ -78,12 +78,12 @@ interface NewVideo {
   readonly list: ShotList;
 }
 
-/** Finds the video of his that a new one is too much like, or null. */
-export type Compare = (video: Pick<NewVideo, "idea" | "list">) => VideoInShort | null;
+/** Finds the video of his that a new one is too much like: null if there's none, undefined if it can't be compared. */
+export type Compare = (video: Pick<NewVideo, "idea" | "list">) => VideoInShort | null | undefined;
 
 export type WrittenVideo =
-  /** `tooMuchLike`: the title of the one it's still too much like, or null. */
-  | (NewVideo & { readonly ok: true; readonly tooMuchLike: string | null })
+  /** `tooMuchLike`: the one it's still too much like, or null. */
+  | (NewVideo & { readonly ok: true; readonly tooMuchLike: VideoName | null })
   /** `unreachable`: the AI gave no reply at all, so it's worth trying again later. */
   | { readonly ok: false; readonly reason: string; readonly unreachable: boolean };
 
@@ -121,8 +121,8 @@ export async function writeVideo(client: ChatClient, prompts: VideoPrompts, less
   let written = await writeOne(client, prompts, lessons, situation, "");
   for (let redos = 0; written.ok; redos++) {
     const other = compare(written);
-    if (other === null) return { ...written, tooMuchLike: null };
-    const withWarning = { ...written, tooMuchLike: other.title };
+    if (!other) return { ...written, tooMuchLike: null };
+    const withWarning = { ...written, tooMuchLike: { filmedAt: other.filmedAt, title: other.title } };
     if (redos === DIALS.video.originality.redos) return withWarning;
     written = await writeOne(client, prompts, lessons, situation, tryAnother(written.list, other));
     // That came to nothing: he still has the one before.

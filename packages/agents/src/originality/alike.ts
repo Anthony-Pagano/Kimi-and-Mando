@@ -27,8 +27,8 @@ export interface VideoInShort {
 export interface Originality {
   /** The word table, or null while it isn't there (still downloading, or it can't be had). Then nothing is compared. */
   readonly meaning: () => Meaning | null;
-  /** Told whenever a video is too much like another, so whoever runs this can see if the dial is right. */
-  readonly onAlike?: (line: string) => void;
+  /** Told which one every compared video is most like, and how much, so whoever runs this can see if the dial is right. */
+  readonly onCompared?: (line: string) => void;
 }
 
 export interface Alike {
@@ -86,11 +86,13 @@ export function remembered(made: readonly VideoInShort[], { content: { posted } 
   return fresh.length === 0 ? made : [...made, ...fresh.map(inShort)];
 }
 
-/** The video of his that a new or changed one is too much like, or null. It's compared with every other one in `all`. */
-export function tooMuchLike(originality: Originality | undefined, video: VideoInShort, all: readonly VideoInShort[]): VideoInShort | null {
+/** The video of his that a new or changed one is too much like, or null. It's compared with every other one in `all`. Undefined if it can't be compared. */
+export function tooMuchLike(originality: Originality | undefined, video: VideoInShort, all: readonly VideoInShort[]): VideoInShort | null | undefined {
   const meaning = originality?.meaning() ?? null;
-  const alike = meaning === null ? null : mostAlike(meaning, video, all);
-  if (alike === null || alike.score < DIALS.video.originality.tooAlike) return null;
-  originality?.onAlike?.(`His video "${video.title}" is a lot like "${alike.video.title}" (${alike.score.toFixed(2)}).`);
-  return alike.video;
+  if (meaning === null) return undefined;
+  const alike = mostAlike(meaning, video, all);
+  if (alike === null) return null;
+  const tooMuch = alike.score >= DIALS.video.originality.tooAlike;
+  originality?.onCompared?.(`"${video.title}" is most like his "${alike.video.title}": ${alike.score.toFixed(2)}${tooMuch ? ", which is too much" : ""}.`);
+  return tooMuch ? alike.video : null;
 }

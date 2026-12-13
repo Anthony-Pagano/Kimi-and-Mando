@@ -36,7 +36,7 @@ function checkEdit(text: string): Parsed<VideoEdit> {
   if (decision !== "change") return { ok: true, response: { decision } };
   const script = checkScript(text);
   const { idea } = decided.response;
-  return script.ok ? { ok: true, response: { decision, list: script.response, ...(idea === "" ? {} : { idea }) } } : script;
+  return script.ok ? { ok: true, response: { decision, list: script.response, ...(idea ? { idea } : {}) } } : script;
 }
 
 /** The draft he has open. */

@@ -78,6 +78,7 @@ describe("editVideo", () => {
 
   test("a change can say what it's about now", async () => {
     expect(await edit(change({ idea: "A fridge gets two stars." })).answer).toMatchObject({ response: { idea: "A fridge gets two stars." } });
+    expect(await edit('{"decision":"bin","idea":null}').answer).toEqual({ ok: true, response: { decision: "bin" } });
     expect((await edit(change()).answer as { response: object }).response).not.toHaveProperty("idea");
   });
 

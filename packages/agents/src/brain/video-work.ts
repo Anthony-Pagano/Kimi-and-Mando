@@ -109,7 +109,7 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
   const waitedTooLong = (since: EpochMs): boolean => world.time - since >= LONGEST_WAIT_MS;
   const troubles: VideoTrouble[] = [];
 
-  /** The video of his that this one is too much like, or null. */
+  /** The video of his that this one is too much like: null if there's none, undefined if it can't be compared. */
   const compare = (video: Pick<Draft, "filmedAt" | "idea" | "list">) => tooMuchLike(originality, inShort(video), everyVideo(now, mind.videosMade));
 
   const result = toNote(now);
@@ -134,10 +134,11 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
 
   const open = toEdit(now);
   if (open !== null) {
-    const edited = await editVideo(client, prompts.edit, { list: open.list, refused: open.refused ?? null, tooMuchLike: open.tooMuchLike ?? null }, remembered());
+    const edited = await editVideo(client, prompts.edit, { list: open.list, refused: open.refused ?? null, tooMuchLike: open.tooMuchLike?.title ?? null }, remembered());
     if (edited.ok) {
       const edit = edited.response;
-      then(finishEdit(now, edit, edit.decision === "change" ? (compare({ ...open, ...edit })?.title ?? null) : null));
+      const alike = edit.decision === "change" ? compare({ ...open, ...edit }) : undefined;
+      then(finishEdit(now, edit, alike && { filmedAt: alike.filmedAt, title: alike.title }));
     }
     else {
       troubles.push({ reason: `Couldn't edit his video: ${edited.reason}`, unreachable: edited.unreachable });

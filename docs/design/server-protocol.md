@@ -39,7 +39,7 @@ Thoughts stay private on the wire all the same. Nothing the viewer sends reaches
 { "type": "update", "state": { ...WorldState }, "clock": { ...Clock }, "log": [ ...LogEntry ] }
 ```
 
-One per tick (5 game minutes), in order. `state` is the world after the tick and the turns it led to. `log` is that tick's events first, then the turns, in the order they happened. Many updates have an empty log: the world still moved (needs drift, the clock advanced).
+One per tick (5 game minutes), in order. `state` is the world after the tick and the turns it led to. `log` is that tick's events first, then the turns, in the order they happened. `content.posted` is always empty here: every word of his last 10 videos, in each moment of a day, would be most of what's sent. Many updates have an empty log: the world still moved (needs drift, the clock advanced).
 
 ### `Clock`
 

@@ -6,21 +6,25 @@ Rent is 100 coins a week, and a normal week needs three or four shifts: three co
 
 - **Kimi's way, steady work:** a shift pays about 30 coins, reliably.
 - **Mando's way, content:** filmed and posted content rarely pays, but occasionally pays big. His dream is itself an "it'll work itself out" bet.
-- **Social platform:** simulated for now. A real account is a possible later step, with moderation and platform rules to handle.
+- **Social platform:** the dice in a practice game, the real Instagram in a live one (`instagram.md`).
 
 ### Content payouts
 
-Each posted video rolls once:
+There are five results. Each pays the same in both kinds of game. In a practice game each posted video rolls once, straight away. In a live game its real views decide, once, 48 hours after it went up.
 
-| Outcome | Chance | Coins | Followers |
-| --- | --- | --- | --- |
-| Flop | 75% (72% with Kimi's content idea) | 0 to 1 | +0 to 10 |
-| Decent | 22% | 2 to 6 | +10 to 50 |
-| Viral | 3% (6% with Kimi's content idea) | 20 to 35 | +200 to 500 |
+| Result | Coins | Belief | Practice: chance | Practice: followers | Live: views |
+| --- | --- | --- | --- | --- | --- |
+| Dead | 0 | No change | 75% (72% with Kimi's content idea) | +0 to 10 | Under 1,000 |
+| Eh | 1 | +2 | 17% | +10 to 50 | 1,000 |
+| Decent | 5 | +5 | 5% | +50 to 200 | 10,000 |
+| Big | 15 | +10 | 2.5% (5.5% with Kimi's content idea) | +200 to 500 | 100,000 |
+| Viral | 40 | +20 | 0.5% | +500 to 2,000 | 1,000,000 |
 
-With Kimi's content idea the extra 3% comes out of flops.
+With Kimi's content idea the extra 3% for a big one comes out of the dead ones. In a live game her idea helps only if it's good.
 
-A post earns about 2 coins on average, so filming pays roughly 1 coin an hour against 7.5 for a shift: it's the dream, not an income. The rare viral hit keeps that dream alive. A test keeps filming below a fifth of a shift's hourly pay. Content earnings come from his own action, so they don't count toward the weekly luck cap.
+**At most 60 coins a week from videos**, from one rent deadline to the next, so they can never pay the rent by themselves.
+
+A post earns about 1 coin on average in a practice game, against 7.5 an hour for a shift: it's the dream, not an income. The rare hit keeps that dream alive. A test keeps filming below a fifth of a shift's hourly pay. Content earnings come from his own action, so they don't count toward the weekly luck cap.
 
 Both agents can see the follower count, and it moves Mando's mood when he checks his stats: fewer than 10 new followers since his last check feels flat, 50 or more feels like a surge. Whether followers should raise payouts over time is a later decision.
 
@@ -46,7 +50,7 @@ What an eviction does, all at 12am Monday:
 | Coins | All taken as back rent; he starts the week at 0 | The next week starts urgent, which is Kimi's opening |
 | Wants | Everything he bought is left behind | They're the visible record of progress, so losing them hurts most |
 | Fridge | Emptied | Moving out; food becomes the first worry |
-| Followers | 20% lost | Getting evicted is embarrassing; his audience shrinks but his dream survives |
+| Followers | 20% lost, but none in a live game, where they're real people | Getting evicted is embarrassing; his audience shrinks but his dream survives |
 | Moving day | He starts the week with a forced 4-hour "moving out" big action: energy −30, cleanliness −20, boredom +15 an hour | Turns the eviction into something viewers watch, and costs him the first morning |
 | Mess, hidden items | New place: mess back to the starting level, and anything hidden turns up in the boxes | It's a new apartment |
 | Unposted videos | Kept | They're on his phone |

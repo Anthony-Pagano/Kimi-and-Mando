@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | The Instagram branch and main aren't merged, either way, until the site is running | The author's call |
 | 2026-12-13 | Mando's prompt says what he films is a first go that he often fixes before posting, and he's told which ones he hasn't looked back over (provisional: made while building step 9c) | With a milder line he posted all 5 videos of two live games straight away. Now, in 36 tries of the same moments, he edited about 2 in 3 when fresh and 1 in 4 when tired or hungry |
 | 2026-12-13 | When Mando edits a video he changes it, leaves it or bins it, in one AI call. Binning isn't an action of its own (provisional: made while building step 9c) | The design has it as part of editing, and he should look at a video before he throws it away |
 | 2026-12-13 | A refused video goes back to him with the reason, and he can't post it until he has changed it. One whose upload failed he can post again as it is (provisional: made while building step 9c). This replaces "a refused video is gone" | Posting the very same video would be refused again, over and over |

@@ -4,6 +4,7 @@
 
 - **Now:** step 9c is built and waits for the author's review. Mando can reopen a video at his desk, read it back, and change it, leave it or bin it. A refused one comes back to him with the reason.
 - **Before that:** 9b, his own videos: he films, writes the video himself (up to 3 lessons from `prompts/content/`), and posts it; it's checked, the dice say how it did, and the server makes the real video into `data/videos/mando/`. Nothing in it talks to Instagram.
+- **Merging waits:** this branch and main stay apart until the site is running (the author, 2026-12-13). Then merge the latest main, not the older `instagram-catch-up` branch, which misses main's newer commits.
 - **Next:** 9d, Instagram itself, with the lock that keeps posting off until the server is up (`design/instagram.md`, "Build order").
 - **To see it:** `npm run server -- --new --speed fastForward --videos` plays with the real AI until you press Ctrl+C, and makes what he posts. Without `--videos`, videos are only made in real time. A game saved before this needs `--new`.
 - **Prompts changed, for the author to read:** `video-edit.md` (new: what he does with a draft he reopens), three sentences and one line in `mando.md` (what he films is a first go, and he often fixes one before posting; `"video"` is for that too), and in `video-script.md` and `video-check.md` his real talking speed and no strong swearing. `video-edit.md` and `video-script.md` share three parts word for word; a test says so if only one is changed.

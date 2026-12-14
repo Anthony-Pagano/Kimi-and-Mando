@@ -30,6 +30,10 @@ const WHERE: Record<MandoActionName, readonly Room[] | "away"> = {
   editVideo: ["bedroom"],
   checkFollowerStats: ROOMS,
   research: ["bedroom"],
+  practiseHobby: ["livingArea"],
+  hobbyTrip: "away",
+  teachKimi: ["livingArea"],
+  requestItem: ["bedroom"],
   doDishes: ["kitchen"],
   talkToKimi: ROOMS,
   searchForItem: ROOMS,
@@ -66,6 +70,23 @@ describe("looking something up", () => {
     const parts = [0, 0.4, 0.75, 0.95].map(at);
     expect(parts.map(({ clip }) => clip)).toEqual(["type", "watch", "type", "watch"]);
     for (const { room, holds } of parts) expect([room, holds]).toEqual([["laptopPages"], []]);
+  });
+});
+
+describe("what he does for a hobby", () => {
+  const at = (action: MandoActionName, share: number) => mandoNow(mando("livingArea", action), ITEMS, share * HOUR, null, VISUALS);
+
+  it("practising is seeing on the TV how it's done, then trying it with his own claws, twice over", () => {
+    const parts = [0, 0.4, 0.6, 0.9].map((share) => at("practiseHobby", share));
+    expect(parts.map(({ clip }) => clip)).toEqual(["watch", "sitGaming", "watch", "sitGaming"]);
+    // Nothing in his claws: it could be any hobby. The controller stays where it was, or he'd be gaming.
+    for (const { target, room, holds, controller } of parts) expect([target, room, holds, controller]).toEqual(["couch", ["tvSoft"], [], "table"]);
+  });
+
+  it("teaching Kimi is telling her and showing her in turn, on his feet", () => {
+    const parts = [0, 0.4, 0.6, 0.9].map((share) => at("teachKimi", share));
+    expect(parts.map(({ clip }) => clip)).toEqual(["talk", "scrub", "talk", "scrub"]);
+    for (const { target, holds } of parts) expect([spots[target as SpotName].pose, holds]).toEqual(["stand", []]);
   });
 });
 

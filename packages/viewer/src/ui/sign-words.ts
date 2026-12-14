@@ -22,7 +22,8 @@ export interface SignWords {
 /**
  * Each of his actions, short enough for the sign. The first line (in capitals) for the
  * ones he goes out for, the second for the rest. While he searches, it doesn't
- * say what for: that would tell that something is missing.
+ * say what for: that would tell that something is missing. Nor which hobby he's
+ * at: its name can be so long that nobody could read the sign. The slider does (stops.ts).
  */
 export const DOING_WORDS: Readonly<Record<MandoActionName, string>> = {
   workShift: "AT WORK",
@@ -30,6 +31,7 @@ export const DOING_WORDS: Readonly<Record<MandoActionName, string>> = {
   beachTrip: "at the beach",
   shoppingSpree: "shopping for fun",
   arcadeTrip: "at the arcade",
+  hobbyTrip: "out for his hobby",
   lateNightGrind: "working late",
   filmContent: "filming a video",
   gamingMarathon: "gaming",
@@ -46,6 +48,9 @@ export const DOING_WORDS: Readonly<Record<MandoActionName, string>> = {
   editVideo: "editing a video",
   checkFollowerStats: "checking stats",
   research: "looking stuff up",
+  practiseHobby: "practising",
+  teachKimi: "teaching Kimi",
+  requestItem: "placing an order",
   doDishes: "doing dishes",
   talkToKimi: "talking to Kimi",
   searchForItem: "searching",
@@ -63,6 +68,7 @@ const OFF_TO: Partial<Readonly<Record<MandoActionName, string>>> = {
   beachTrip: "off to the beach",
   shoppingSpree: "off to the shops",
   arcadeTrip: "off to the arcade",
+  hobbyTrip: "off for his hobby",
 };
 /** On his way out, and the world doesn't say where to. */
 const OFF = "going out";

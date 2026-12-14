@@ -104,6 +104,27 @@ describe("plain words", () => {
     expect(eventWords({ type: "interestFaded", at: 0, topic: "stargazing" })).toBe("Mando has lost interest in stargazing");
   });
 
+  it("tells how his hobbies go", () => {
+    expect(eventWords({ type: "hobbyStarted", at: 0, topic: "stargazing" })).toBe("Mando has a hobby now: stargazing");
+    const level = { type: "hobbyLevel", at: 0, topic: "stargazing", level: 3, name: "Into it", up: true } as const;
+    expect(eventWords(level)).toBe("Mando got better at stargazing: level 3, “Into it”");
+    expect(eventWords({ ...level, level: 2, name: "Hobbyist", up: false })).toBe("Mando let stargazing slide: back to level 2, “Hobbyist”");
+    const item = { at: 0, hobby: "stargazing", words: "a tiny telescope" } as const;
+    expect(eventWords({ ...item, type: "itemAsked", level: 2, price: 10 })).toBe("Mando asked for something for stargazing, for 10 coins: “a tiny telescope”");
+    expect(eventWords({ ...item, type: "itemArrived", level: 2 })).toBe("New in the flat, for stargazing: “a tiny telescope”");
+    expect(eventWords({ ...item, type: "itemNotMade", price: 10 })).toBe("It couldn't be made, so Mando got his 10 coins back: “a tiny telescope”");
+  });
+
+  it("says which hobby a turn was about", () => {
+    const action = (name: string, topic?: string) => turnWords(mindOf(mandoTurn(0, "Hm.", "", null, { action: name, ...(topic === undefined ? {} : { topic }) })))!.action;
+    expect(action("practiseHobby", "chess")).toBe("practise chess");
+    expect(action("hobbyTrip", "surfing")).toBe("go out for surfing");
+    expect(action("teachKimi", "chess")).toBe("teach Kimi chess");
+    expect(action("practiseHobby")).toBe("practise hobby");
+    expect(action("practiseHobby", "  ")).toBe("practise hobby");
+    expect(action("research", "chess")).toBe("research");
+  });
+
   it("tells what just happened to him, and never calls it luck", () => {
     expect(eventWords({ type: "luckEvent", at: 0, name: "findsMoneyInCouch", coins: 8 })).toBe("Mando found money in the couch: +8 coins");
     expect(eventWords({ type: "luckEvent", at: 0, name: "parkingFine", coins: -1 })).toBe("Mando got a parking fine: −1 coin");
@@ -160,6 +181,8 @@ describe("why his turn didn't work, for the audience", () => {
       "He can afford a grocery run (30 coins): noodles are for when he's broke.",
       "There's no filmed video to post.",
       "Nothing's missing.",
+      "He has no hobby yet.",
+      `He isn't good enough at chess for that: it takes "Into it", and he's "Curious".`,
     ]) {
       expect(refusalWords(reason)).toBe(reason);
     }
@@ -177,6 +200,7 @@ describe("why his turn didn't work, for the audience", () => {
     expect(refusalWords("A topic is a few words: at most 60 characters.")).toBe("That's too long to look up.");
     expect(refusalWords('He looked up beekeeping on Wed 9 Dec and gave it 4 out of 10: "Not my hat." To do it anyway, he has to add "again": true.')).toBe('He looked up beekeeping on Wed 9 Dec and gave it 4 out of 10: "Not my hat."');
     expect(refusalWords("Not enough coins: shoppingSpree costs 10, he has 4.")).toBe("Not enough coins: it costs 10, he has 4.");
+    expect(refusalWords('Say which hobby, as the "topic": chess, surfing.')).toBe("He didn't say which hobby.");
     expect(refusalWords("You've been talking a while: do something instead.")).toBe("They've talked enough for now.");
     expect(refusalWords("You chose to talk to Kimi but didn't say anything.")).toBe("He didn't say anything.");
   });

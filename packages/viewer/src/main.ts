@@ -12,6 +12,8 @@ import { findKimi } from "./characters/load-kimi";
 import { findMando } from "./characters/load-mando";
 import { VISUALS } from "./config/visuals";
 import type { WorldSource } from "./data/feed";
+import { fetchInterests } from "./data/interest-source";
+import { mockInterests } from "./data/mock-interests";
 import { onBack } from "./data/away";
 import { createLiveSource } from "./data/live-source";
 import { whichWorld } from "./data/which-world";
@@ -38,6 +40,8 @@ import { createHistoryPanel } from "./ui/history-panel";
 import { createLookBackBar } from "./ui/look-back-bar";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
+import { createMapButton } from "./ui/map-button";
+import { createMapPanel } from "./ui/map-panel";
 import { addMoments } from "./ui/moments";
 import { listenForPicks } from "./ui/pick";
 import { addBehindScenes } from "./ui/behind-scenes";
@@ -45,6 +49,7 @@ import { addTopDisplay } from "./ui/top-display";
 import { applyTheme } from "./ui/theme";
 import { addWhoCard } from "./ui/who-card";
 import "./ui/ui.css";
+import "./ui/map.css";
 
 function findContainer(): HTMLElement {
   const element = document.getElementById("app");
@@ -104,8 +109,15 @@ const closerView = createCloserView(controls, stage.camera, VISUALS);
 container.appendChild(createCloserButton(closerView, document));
 // On a phone held upright it's on from the start (its button shows the whole home), but not for someone who asked for less motion: it goes from room to room with him.
 if (opensClose(container.clientWidth, container.clientHeight, VISUALS) && !calm()) closerView.toggle();
+// Where the world comes from: the world server, or (null) the made-up day
+// (data/which-world.ts says when).
+const address = new URLSearchParams(location.search);
+const liveUrl = whichWorld({ built: import.meta.env.PROD, href: location.href, developmentUrl: VISUALS.live.url });
+// The map of his interests, from the same place. It's only fetched once somebody opens it.
+const map = createMapPanel({ load: async () => (liveUrl === null ? mockInterests(VISUALS) : fetchInterests(liveUrl, VISUALS.map.waitSeconds)), visuals: VISUALS });
+container.appendChild(map.element);
 // Who they are, for someone here for the first time. (Just asking for the browser's storage fails if it's blocked.)
-addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen, beside: [createHistoryButton(panel, document)] });
+addWhoCard(container, { visuals: VISUALS, storage: () => window.localStorage, covered: () => panel.isOpen || map.isOpen, beside: [createHistoryButton(panel, document), createMapButton(map, document)] });
 
 function fitToWindow(): void {
   // Read the pixel density each time: it changes if the window moves to
@@ -145,12 +157,9 @@ renderer.setAnimationLoop((now) => {
   bubbleLayer.render(bubbleScene, stage.camera);
 });
 
-// Where the world comes from: the world server, or the made-up day
-// (data/which-world.ts says when). With a live world, a note shows while it's
-// connecting, and `?controls` adds the author's speed buttons (the server
-// obeys them only if it was started with --controls).
-const address = new URLSearchParams(location.search);
-const liveUrl = whichWorld({ built: import.meta.env.PROD, href: location.href, developmentUrl: VISUALS.live.url });
+// With a live world, a note shows while it's connecting, and `?controls` adds
+// the author's speed buttons (the server obeys them only if it was started
+// with --controls).
 let origin: WorldSource;
 if (liveUrl === null) {
   origin = createMadeUpDay(VISUALS);

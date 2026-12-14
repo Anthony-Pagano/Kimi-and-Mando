@@ -31,6 +31,16 @@ describe("the stops of the last game day", () => {
     expect(words).toEqual(["Kimi is playing his game", "Kimi is dancing around", "Kimi is napping on his bed"]);
   });
 
+  it("say which hobby he does something for", () => {
+    const words = (action: string, topic?: string) => stopsOf([moment(5, mandoTurn(at(5), "Hm.", "", null, { action, ...(topic === undefined ? {} : { topic }) }))])[0]!.words;
+    expect(words("practiseHobby", "lock picking")).toBe("Mando is practising lock picking");
+    expect(words("hobbyTrip", "surfing")).toBe("Mando is out for surfing");
+    expect(words("teachKimi", "chess")).toBe("Mando is teaching Kimi chess");
+    expect(words("practiseHobby")).toBe("Mando is practising");
+    // Only then is the topic a hobby.
+    expect(words("research", "chess")).toBe("Mando is looking stuff up");
+  });
+
   it("are at the time of the world they're in, which is where the page goes", () => {
     expect(stopsOf([moment(5, mandoTurn(at(3), "Food.", "", null, { action: "cookMeal" }))])[0]!.at).toBe(at(5));
   });
@@ -77,6 +87,7 @@ describe("what's going on between stops", () => {
   const doing = (mando: Partial<WorldState["mando"]>): string => doingWords({ ...start, mando: { ...start.mando, ...mando } });
   it("is what he's at, or nothing", () => {
     expect(doing({ activity: { action: "workShift", startedAt: at(0), endsAt: at(240) } })).toBe("Mando is at work");
+    expect(doing({ activity: { action: "practiseHobby", startedAt: at(0), endsAt: at(60), hobby: "chess" } })).toBe("Mando is practising chess");
     expect(doing({ activity: null })).toBe("Mando is doing nothing");
   });
 });

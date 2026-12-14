@@ -4,7 +4,10 @@
 
 - **Done:** the rules for hobbies (becoming one, points, levels, three things to do, getting worse), what the two of them see and say about them, and the data for the public map. Three scripted weeks ran with no rule broken.
 - **Done too:** the rules for things in his flat: asking, paying, waiting, arriving, being replaced and packed away.
-- **Being built:** the map on the page, how he looks doing a hobby, the item maker, the server's workshop with the author's page, and the things in the 3D flat.
+- **Done too:** the map on the page (tried against a real server with scripted replies), how he looks doing a hobby, and the item maker on Modal. The hobby rules were reviewed and what that found is fixed.
+- **Built, on branches of their own:** the server's workshop with the author's page (`items-server`). It has to be merged and connected (`itemMaker` in `main.ts`).
+- **Being built:** the things in the 3D flat (`items-viewer`).
+- **Before it goes live:** real-AI tests (a few game days, and 6 items), a review of the items and the map, the new keys on Fly (`ITEM_MAKER_URL`, `ITEM_MAKER_KEY`, `AUTHOR_PASSWORD`), and the author's look at the changed prompts.
 - **Not started:** asking for items in the game, the author's page to say yes or no, and showing them in the flat.
 - **Not tried with the real AI yet:** that needs the author's yes. Changed prompts: one sentence and the `topic` field in `mando.md`; two sentences and a `cheer` field in `kimi.md`.
 

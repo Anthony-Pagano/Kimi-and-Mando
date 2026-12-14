@@ -1,0 +1,413 @@
+/*
+ * The public map of his interests (map-panel.ts): the sheet, the tree of topics
+ * and a topic's page. Colours and sizes come from the config through theme.ts,
+ * as in ui.css; its paper and text are the history panel's.
+ */
+
+/* How he stands with a topic, as a colour for whatever is inside. */
+.map-panel .hobby {
+  --standing: var(--map-hobby);
+}
+.map-panel .interest {
+  --standing: var(--map-interest);
+}
+.map-panel .faded {
+  --standing: var(--map-faded);
+}
+.map-panel .dropped {
+  --standing: var(--map-dropped);
+}
+.map-panel .meh {
+  --standing: var(--map-meh);
+}
+
+.map-panel {
+  box-sizing: border-box;
+  width: min(var(--map-width), calc(100% - 2 * var(--map-edge)));
+  height: min(var(--map-height), calc(100% - 2 * var(--map-edge)));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--history-round);
+  background: var(--history-background);
+  color: var(--history-text);
+  font: var(--history-font-size) / 1.4 system-ui, sans-serif;
+  box-shadow: 0 0.3em 2em rgb(0 0 0 / 30%);
+  overflow: hidden;
+}
+/* Only open: closed it has to stay hidden, as the browser has it. */
+.map-panel[open] {
+  display: flex;
+  flex-direction: column;
+}
+.map-panel::backdrop {
+  background: rgb(0 0 0 / var(--map-dark));
+}
+.map-panel:focus {
+  outline: none;
+}
+.map-panel header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.9em 1.15em 0.6em;
+}
+.map-panel h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.3em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.map-panel p,
+.map-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map-panel button {
+  position: relative;
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.3em 0.85em;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.map-panel :is(.back, .again) {
+  font-weight: 600;
+  background: rgb(0 0 0 / 8%);
+}
+.map-panel .back {
+  flex: none;
+}
+.map-panel [hidden] {
+  display: none;
+}
+.map-panel button:focus-visible {
+  outline: 0.2em solid var(--kimi-speech-edge);
+  outline-offset: -0.1em;
+}
+/* The part that scrolls. The room for its scroll bar is kept free from the start: what's in it is drawn to fit. */
+.map-panel .sheet {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 0.2em 1.15em 1.5em;
+}
+.map-panel .note {
+  padding: 2em 0 1em;
+  color: var(--history-muted);
+  text-align: center;
+}
+.map-panel .again {
+  display: block;
+  margin: 0 auto;
+}
+.map-panel .dot {
+  flex: none;
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--standing);
+}
+
+/* What the colours mean. */
+.map-panel .key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.1em;
+}
+.map-panel .key li {
+  white-space: nowrap;
+}
+.map-panel :is(.key, .about, .leads-to) .dot {
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.4em;
+}
+.map-panel .hint {
+  margin: 0.3em 0 1em;
+  color: var(--history-muted);
+  font-size: 0.9em;
+}
+
+/* The tree: a drawing with the lines, and over it a row for each topic, each put in its place by interest-map.ts. */
+.map-panel .tree {
+  position: relative;
+}
+.map-panel .tree svg {
+  position: absolute;
+  inset: 0;
+}
+.map-panel .tree path {
+  fill: none;
+  stroke: rgb(0 0 0 / 14%);
+  stroke-linecap: round;
+}
+.map-panel .topic {
+  position: absolute;
+  height: var(--map-row);
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0 0.6em 0 0;
+  text-align: left;
+}
+.map-panel .topic:hover,
+.map-panel .leads-to:hover {
+  background: rgb(0 0 0 / 6%);
+}
+/* As wide as the biggest dot, so the names under one another line up. */
+.map-panel .place {
+  flex: none;
+  position: relative;
+  width: calc(2 * var(--map-dot));
+  display: grid;
+  place-items: center;
+}
+/* A ring of paper keeps a dot clear of the line it hangs from. */
+.map-panel .place .dot {
+  box-shadow: 0 0 0 2px var(--history-background);
+}
+/* Words stay in the text's colour: coloured ones would be too pale to read. */
+.map-panel .badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  translate: 15% 25%;
+  box-sizing: border-box;
+  width: var(--map-badge);
+  height: var(--map-badge);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--standing);
+  border-radius: 50%;
+  background: var(--history-background);
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+}
+.map-panel .words {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+.map-panel .topic :is(.name, .standing) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.map-panel .topic .name {
+  font-weight: 600;
+}
+.map-panel .topic.meh .name {
+  font-weight: 400;
+}
+.map-panel .topic .standing {
+  font-size: 0.85em;
+  color: var(--history-muted);
+}
+
+/* A topic's page. */
+.map-panel :is(.topic-page, .beside) {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+}
+/* With room for it, what came of it goes beside its story; how it stands and the chart are over both. */
+@media (min-width: 60em) {
+  .map-panel .topic-page {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    align-items: start;
+    gap: 1.4em 2.5em;
+  }
+  .map-panel :is(.about, section:has(> .scores)) {
+    grid-column: 1 / -1;
+  }
+}
+.map-panel .about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 1.4em;
+}
+.map-panel .about > .standing {
+  font-weight: 600;
+}
+.map-panel .by-now b {
+  font-size: 1.5em;
+  line-height: 1;
+}
+.map-panel .leads-to {
+  max-width: 100%;
+  background: rgb(0 0 0 / 5%);
+  text-align: left;
+}
+.map-panel .level {
+  flex-basis: 100%;
+  /* Over the whole of a wide sheet its bar would look like a heading. */
+  max-width: 30em;
+}
+.map-panel .level .name {
+  font-weight: 600;
+}
+.map-panel .level .bar {
+  height: var(--stats-bar-height);
+  margin: 0.3em 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 10%);
+  overflow: hidden;
+}
+.map-panel .level .full {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--standing);
+}
+.map-panel .level .points,
+.map-panel .when {
+  color: var(--history-muted);
+  font-size: 0.9em;
+}
+.map-panel h3 {
+  margin: 0 0 0.5em;
+  font-size: 1.05em;
+}
+.map-panel section li {
+  overflow-wrap: anywhere;
+}
+.map-panel section li + li {
+  margin-top: 0.8em;
+}
+
+.map-panel section .hint {
+  margin-bottom: 0;
+}
+
+/* The chart (score-chart.ts). */
+.map-panel .scores {
+  display: block;
+}
+.map-panel .scores text {
+  fill: var(--history-muted);
+  font-size: var(--map-chart-font-size);
+}
+.map-panel .scores .grid {
+  stroke: rgb(0 0 0 / 8%);
+}
+.map-panel .scores :is(polyline, .since) {
+  fill: none;
+  stroke: var(--history-text);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.map-panel .scores .since {
+  stroke-dasharray: 1 5;
+}
+.map-panel .scores .score {
+  fill: var(--history-text);
+  stroke: var(--history-background);
+}
+.map-panel .scores .touch {
+  fill: transparent;
+}
+.map-panel .scores .mark line {
+  stroke: var(--standing);
+  opacity: 0.6;
+}
+.map-panel .scores .sign {
+  fill: var(--history-background);
+  stroke: var(--standing);
+}
+.map-panel .scores .mark text {
+  fill: var(--history-text);
+  font-weight: 700;
+}
+
+/* Its story: a line down the side, with the chart's signs on it. */
+.map-panel .story {
+  margin-left: 0.7em;
+  padding-left: 1.3em;
+  border-left: 2px solid rgb(0 0 0 / 10%);
+}
+.map-panel .story li {
+  position: relative;
+}
+.map-panel .story .sign {
+  position: absolute;
+  left: calc(-1.3em - 1px);
+  top: 0.1em;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: 1.4em;
+  height: 1.4em;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--standing);
+  border-radius: 50%;
+  background: var(--history-background);
+  font-weight: 700;
+  line-height: 1;
+}
+.map-panel .what {
+  font-weight: 600;
+}
+.map-panel .reason {
+  font-style: italic;
+}
+.map-panel .said {
+  width: fit-content;
+  margin-top: 0.35em;
+  padding: 0.45em 0.85em;
+  border-radius: var(--history-round);
+}
+.map-panel .said.mando {
+  background: var(--mando-speech-fill);
+}
+.map-panel .said.kimi {
+  background: var(--kimi-speech-fill);
+}
+.map-panel .said .tag {
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.map-panel .facts li {
+  padding-left: 1em;
+  border-left: 0.2em solid rgb(0 0 0 / 12%);
+}
+.map-panel .grown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.map-panel .grown li + li {
+  margin: 0;
+}
+
+/* On a narrow screen, or a low one (a phone held sideways), it has the whole window. As in ui.css. */
+@media (max-width: 44em), (max-height: 26em) {
+  .map-panel {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+}
+/* For a thumb the small buttons can be touched a little above and below them too. */
+@media (pointer: coarse) {
+  .map-panel :is(.back, .close, .again, .leads-to)::after {
+    content: "";
+    position: absolute;
+    inset: calc((100% - var(--touch)) / 2) 0;
+  }
+  .map-panel .close::after {
+    inset-inline: calc((100% - var(--touch)) / 2);
+  }
+}

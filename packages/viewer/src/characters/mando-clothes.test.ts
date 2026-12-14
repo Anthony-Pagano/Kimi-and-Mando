@@ -155,21 +155,22 @@ describe("showering", () => {
     let seed = 7;
     const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const HOMES = ["bedroom", "bathroom", "kitchen", "livingArea"] as const;
-    const out: readonly MandoActionName[] = ["workShift", "groceryRun", "beachTrip", "shoppingSpree", "arcadeTrip"];
+    const out: readonly MandoActionName[] = ["workShift", "groceryRun", "beachTrip", "shoppingSpree", "arcadeTrip", "hobbyTrip"];
     const actions = MANDO_ACTIONS.filter((action) => !out.includes(action));
     let bare = 0;
     let showering = false;
     for (let jump = 0; jump < 150; jump++) {
       const kind = random();
-      showering = kind < 0.5;
       const done = random() * 0.9;
-      director.apply(
-        showering
+      const next =
+        kind < 0.5
           ? update("bathroom", "shower", { at: jump * 15, done, pace: random() * 200 })
           : kind < 0.6
             ? update("away", "workShift", { at: jump * 15, done })
-            : update(HOMES[Math.floor(random() * 4)]!, kind < 0.7 ? null : actions[Math.floor(random() * actions.length)]!, { at: jump * 15, done, pace: random() * 200 }),
-      );
+            : update(HOMES[Math.floor(random() * 4)]!, kind < 0.7 ? null : actions[Math.floor(random() * actions.length)]!, { at: jump * 15, done, pace: random() * 200 });
+      // Any of his actions can also turn out to be a shower.
+      showering = next.state.mando.location === "bathroom" && next.state.mando.activity?.action === "shower";
+      director.apply(next);
       expect(looks() === "bare" && !showering).toBe(false);
       bare += run(random() < 0.5 ? random() : random() * 12, () => showering);
     }

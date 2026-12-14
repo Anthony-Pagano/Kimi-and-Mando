@@ -191,7 +191,7 @@ export function createDirector(apartment: Apartment, visuals: Visuals, options: 
 
   // --- His look at Kimi ------------------------------------------------------
   const gaze = createMandoGaze(mando, visuals);
-  const talkingToHer = (): boolean => world?.mando.activity?.action === "talkToKimi";
+  const talkingToHer = (): boolean => ["talkToKimi", "teachKimi"].includes(world?.mando.activity?.action ?? "");
 
   /** Whether he can look at her now: not on the move, asleep, or taking something in. */
   const freeToLook = (): boolean => settled() && moves.pose !== "lie" && !now?.asleep && elapsed >= watchingUntil;

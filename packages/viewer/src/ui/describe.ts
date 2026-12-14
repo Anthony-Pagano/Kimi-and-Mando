@@ -16,6 +16,19 @@ export function actionWords(name: string): string {
   return words.map((word) => CAPITALS[word] ?? word).join(" ");
 }
 
+/** The things he does for a hobby, with which one: "practise lock picking". The action's name alone would only say "hobby". */
+const FOR_A_HOBBY: Readonly<Record<string, (hobby: string) => string>> = {
+  practiseHobby: (hobby) => `practise ${hobby}`,
+  hobbyTrip: (hobby) => `go out for ${hobby}`,
+  teachKimi: (hobby) => `teach ${NAMES.kimi} ${hobby}`,
+};
+
+/** What a turn asked for, in plain words. */
+function askedWords({ action, topic }: { readonly action: string; readonly topic?: string | undefined }): string {
+  const words = FOR_A_HOBBY[action];
+  return words && topic !== undefined && topic.trim() !== "" ? words(topic.trim()) : actionWords(action);
+}
+
 /** One for each time zone: making one takes far longer than using it, and the history asks for hundreds at once. */
 const clocks = new Map<string, Intl.DateTimeFormat>();
 
@@ -49,7 +62,7 @@ const LUCK_WORDS: Readonly<Record<LuckEventName, string>> = {
 };
 
 /** "1 coin", "12 coins". */
-const count = (number: number, one: string): string => `${number.toLocaleString("en-AU")} ${one}${number === 1 ? "" : "s"}`;
+export const count = (number: number, one: string): string => `${number.toLocaleString("en-AU")} ${one}${number === 1 ? "" : "s"}`;
 
 /** What he said about something he looked up, and Kimi's answer, to go after `what`. Whoever said nothing is left out. */
 function talkWords(what: string, words: string, kimi: string): string {
@@ -109,6 +122,16 @@ export function eventWords(event: WorldEvent): string {
       return talkWords(`Mando nearly got into ${event.topic}, but left it`, event.words, event.kimi);
     case "interestFaded":
       return `Mando has lost interest in ${event.topic}`;
+    case "hobbyStarted":
+      return `Mando has a hobby now: ${event.topic}`;
+    case "hobbyLevel":
+      return `Mando ${event.up ? `got better at ${event.topic}: level` : `let ${event.topic} slide: back to level`} ${event.level}, “${event.name}”`;
+    case "itemAsked":
+      return `Mando asked for something for ${event.hobby}, for ${count(event.price, "coin")}: “${event.words}”`;
+    case "itemArrived":
+      return `New in the flat, for ${event.hobby}: “${event.words}”`;
+    case "itemNotMade":
+      return `It couldn't be made, so Mando got his ${count(event.price, "coin")} back: “${event.words}”`;
     case "rentPaid":
       return `Rent paid: ${count(event.rent, "coin")}. He has ${event.coinsLeft} left`;
     case "evicted":
@@ -141,11 +164,11 @@ export interface TurnWords {
  */
 export function turnWords(mind: Mind): TurnWords | null {
   if (mind.response === null) return null;
-  const { thought, speech, action } = mind.response;
+  const { thought, speech } = mind.response;
   return {
     thought,
     speech: mind.words !== null && speech.trim() !== "" ? { text: speech, words: mind.words } : null,
-    action: actionWords(action),
+    action: askedWords(mind.response),
     // Anything but "started" means the action didn't happen (refused now; the world may add others).
     refused: mind.outcome !== "started" ? (mind.reason ?? "not possible right now") : null,
   };
@@ -162,6 +185,7 @@ const PLAIN_REASONS: readonly (readonly [reason: RegExp, plain: string])[] = [
   [/^Choose how long to .*$/, "He didn't decide how long."],
   [/^Say which video to .*$/, "He didn't say which video."],
   [/^Say what to look up.*$/, "He didn't say what to look up."],
+  [/^Say which hobby.*$/, "He didn't say which hobby."],
   [/^A topic is a few words: .*$/, "That's too long to look up."],
   // He looked it up before: when, and what he thought of it, stay.
   [/ To do it anyway, .*$/, ""],

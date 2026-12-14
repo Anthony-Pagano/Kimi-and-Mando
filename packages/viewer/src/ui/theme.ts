@@ -1,13 +1,13 @@
 // Hands the config's bubble and panel colours and sizes to the style sheet
-// (ui.css) as CSS variables, so every value still lives in visuals.ts.
+// (ui.css, and map.css for the map) as CSS variables, so every value still lives in visuals.ts.
 
 import type { Visuals } from "../config/visuals";
 
-/** The CSS variables for the bubbles, the history panel and the display along the top, by name. */
+/** The CSS variables for the bubbles, the history panel, the map and the display along the top, by name. */
 export function themeVariables(visuals: Visuals): Record<string, string> {
   const { bubbles, history, stats, touch, whoCard, lookBack: { bar } } = visuals;
   const px = (value: number): string => `${value}px`;
-  const { moments, cloud: { place: { corners } } } = visuals;
+  const { map, moments, cloud: { place: { corners } } } = visuals;
   const variables: Record<string, string> = {
     "--bubble-font-size": px(bubbles.fontSize),
     "--bubble-max-width": px(bubbles.maxWidth),
@@ -35,6 +35,7 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--look-back-height": px(bar.height),
     "--look-back-most": px(bar.most),
     "--look-back-left": px(bar.corners.left),
+    "--look-back-left-narrow": px(bar.corners.leftNarrow),
     "--look-back-right": px(bar.corners.right),
     "--look-back-button": px(bar.button),
     "--look-back-thumb": px(bar.thumb),
@@ -62,6 +63,19 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--stats-good": stats.colors.good,
     "--stats-warning": stats.colors.warning,
     "--stats-bad": stats.colors.bad,
+    "--map-width": px(map.width),
+    "--map-height": px(map.height),
+    "--map-edge": px(map.edge),
+    "--map-dark": String(map.dark),
+    "--map-row": px(map.tree.row),
+    "--map-dot": px(map.dot.most),
+    "--map-badge": px(map.badge),
+    "--map-chart-font-size": px(map.chart.fontSize),
+    "--map-hobby": map.colors.hobby,
+    "--map-interest": map.colors.interest,
+    "--map-faded": map.colors.faded,
+    "--map-dropped": map.colors.dropped,
+    "--map-meh": map.colors.meh,
     "--moment-seconds": `${moments.seconds}s`,
     "--moment-comes": `${moments.comes}s`,
     "--moment-goes": `${moments.goes}s`,

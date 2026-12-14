@@ -5555,6 +5555,7 @@ const MANDO_LOOKS = {
   beachTrip: { where: { spots: {} } },
   shoppingSpree: { where: { spots: {} } },
   arcadeTrip: { where: { spots: {} } },
+  hobbyTrip: { where: { spots: {} } },
   lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"] },
   editVideo: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"], gagsOf: "lateNightGrind" },
   // He types it in, sits back and reads; then something in there makes him look up one more thing.
@@ -5565,6 +5566,34 @@ const MANDO_LOOKS = {
       { from: 0.12, clip: "watch", room: ["laptopPages"] },
       { from: 0.7, clip: "type", room: ["laptopPages"] },
       { from: 0.8, clip: "watch", room: ["laptopPages"] },
+    ],
+  },
+  // He looks for something nice, and writes what it should be.
+  requestItem: {
+    where: { spots: { bedroom: "deskStool" } },
+    phases: [
+      { from: 0, clip: "watch", room: ["laptopPages"] },
+      { from: 0.4, clip: "type", room: ["laptopPages"] },
+    ],
+  },
+  // It can be any hobby, so nothing says which: somebody on the TV shows how it's done, and he tries it with his own claws, twice over.
+  practiseHobby: {
+    where: { spots: { livingArea: "couch" } },
+    phases: [
+      { from: 0, clip: "watch", room: ["tvSoft"] },
+      { from: 0.2, clip: "sitGaming", room: ["tvSoft"] },
+      { from: 0.55, clip: "watch", room: ["tvSoft"] },
+      { from: 0.65, clip: "sitGaming", room: ["tvSoft"] },
+    ],
+  },
+  // On his feet in front of her: he tells her, then shows her with both claws, twice over.
+  teachKimi: {
+    where: { spots: { livingArea: "livingFilm" } },
+    phases: [
+      { from: 0, clip: "talk" },
+      { from: 0.3, clip: "scrub" },
+      { from: 0.5, clip: "talk" },
+      { from: 0.75, clip: "scrub" },
     ],
   },
   filmContent: {
@@ -14162,6 +14191,48 @@ export const VISUALS = {
   },
 
   /**
+   * The public map of his interests (ui/map-panel.ts): a sheet over the home,
+   * and the whole window on a phone. Its paper, text and text size are the
+   * history panel's. Sizes in CSS pixels.
+   */
+  map: {
+    /** The sheet, if the window has room for it, and the gap it leaves to the window's edges. */
+    width: 1080,
+    height: 780,
+    edge: 24,
+    /** How dark the home behind it gets (0: not at all, 1: black). */
+    dark: 0.4,
+    /** Opened again within this many minutes, it shows the answer it already has: the world only moves every 5. */
+    keepMinutes: 5,
+    /** With no answer after this many seconds, it says it couldn't be fetched. */
+    waitSeconds: 15,
+    /**
+     * How he stands with a topic. Coral, teal and lavender were checked to stay
+     * apart for the colour-blind; what he's done with and what he never liked
+     * are meant to be greyish. The word is always beside the colour too.
+     */
+    colors: { hobby: "#E8743B", interest: "#2B9C8C", faded: "#9A82E6", dropped: "#6B5A4C", meh: "#BDB3A6" },
+    /**
+     * The tree: a row for each topic, what grew out of it under it and
+     * `indent` further in. Trees stand side by side in columns at least
+     * `column.least` wide. In a deep tree the steps get smaller, down to
+     * `indentLeast`, so a name always keeps `nameRoom`.
+     */
+    tree: { row: 46, indent: 32, indentLeast: 10, nameRoom: 130, column: { least: 250, most: 360, gap: 24 }, gap: 12, line: 2.5, bend: 10 },
+    /** A topic's dot by how often he looked it up: its radius the first time, and from `fullAt` times on. In between, its area grows evenly. */
+    dot: { least: 6, most: 19, fullAt: 25 },
+    /** The little round badge with a hobby's level. */
+    badge: 18,
+    /**
+     * The chart of his scores. `left` and `bottom` are the room for the numbers
+     * and the dates. What happened is marked in rows over it: a mark too close
+     * to the one before goes a row higher, with at most `rows` of them. It
+     * covers at least `leastDays`, so one score isn't a chart of a moment.
+     */
+    chart: { height: 130, left: 24, right: 12, bottom: 20, fontSize: 11, line: 2, dot: 4, ring: 2, touch: 12, grid: [0, 5, 10], leastDays: 1, mark: { radius: 9, gap: 3, line: 2, rows: 3 } },
+  },
+
+  /**
    * The who's-who card (ui/who-card.ts), bottom left, or below the home
    * on a phone. The small button that brings it back is in the same corner.
    * Its paper and text are the history panel's. Sizes in CSS pixels. A test
@@ -14320,12 +14391,13 @@ export const VISUALS = {
      * The slider (ui/look-back-bar.ts), along the bottom. Its paper and text
      * are the history panel's, and its marks the colours of the bubbles and
      * the needs. Sizes in CSS pixels. `corners` is the room it leaves for the
-     * buttons left and right of it, on a window wider than it's tall; on one
+     * buttons left and right of it, on a window wider than it's tall
+     * (`leftNarrow`: where two of them are only their picture); on one
      * taller than wide it has a row of its own, and they go over that. It
      * gets no longer than `most`. `row` is how tall the part over it is, with
      * the moment that's shown: one line, or two with little width.
      */
-    bar: { height: 44, most: 680, corners: { left: 236, right: 134 }, button: 34, thumb: 20, line: 6, mark: { width: 4, height: 16 }, row: { wide: 40, tall: 54 } },
+    bar: { height: 44, most: 680, corners: { left: 350, leftNarrow: 236, right: 134 }, button: 34, thumb: 20, line: 6, mark: { width: 4, height: 16 }, row: { wide: 40, tall: 54 } },
   },
 
   /** Playback of the mock day (src/data/mock-script.ts), shown when the page isn't watching the world server. */

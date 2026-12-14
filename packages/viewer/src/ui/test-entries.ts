@@ -4,13 +4,13 @@ import type { KimiActionName, WorldEvent } from "@kimi-mando/shared";
 import type { LogEntry, Words } from "../data/feed";
 
 /** A turn of Mando's at `at`. */
-export function mandoTurn(at: number, thought: string, speech = "", words: Words | null = null, change: { outcome?: "started" | "rejected"; reason?: string | null; action?: string } = {}): LogEntry {
+export function mandoTurn(at: number, thought: string, speech = "", words: Words | null = null, change: { outcome?: "started" | "rejected"; reason?: string | null; action?: string; topic?: string } = {}): LogEntry {
   return {
     kind: "mind",
     mind: {
       at,
       who: "mando",
-      response: { thought, speech, action: (change.action ?? "scrollPhone") as never },
+      response: { thought, speech, action: (change.action ?? "scrollPhone") as never, ...(change.topic === undefined ? {} : { topic: change.topic }) },
       trigger: "heartbeat",
       outcome: change.outcome ?? "started",
       reason: change.reason ?? null,

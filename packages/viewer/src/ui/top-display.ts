@@ -107,7 +107,7 @@ function picture(name: string): HTMLImageElement {
 }
 
 /** A new piece of a drawing, with its attributes. */
-function svgPart<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Readonly<Record<string, string | number>>, text = ""): SVGElementTagNameMap[K] {
+export function svgPart<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Readonly<Record<string, string | number>>, text = ""): SVGElementTagNameMap[K] {
   const part = document.createElementNS(SVG, tag);
   for (const [name, value] of Object.entries(attributes)) part.setAttribute(name, String(value));
   part.textContent = text;

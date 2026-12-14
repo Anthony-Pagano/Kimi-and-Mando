@@ -2,17 +2,17 @@ import { describe, expect, it } from "vitest";
 import { VISUALS } from "../config/visuals";
 import { themeVariables } from "./theme";
 
-// The style sheet's text, read with Node's file reader. (Tests hand CSS
+// The style sheets' text, read with Node's file reader. (Tests hand CSS
 // imports over empty, and the viewer's types are the browser's, so Node's
 // reader is loaded by name with just the type it needs.)
 const fs = (await import("node:fs" as string)) as { readFileSync(path: URL, encoding: "utf8"): string };
-const css = fs.readFileSync(new URL("./ui.css", import.meta.url), "utf8");
+const css = ["./ui.css", "./map.css"].map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");
 
 describe("the bubble and panel theme", () => {
   it("gives the style sheet every variable it reads, and nothing it doesn't", () => {
     const read = new Set([...css.matchAll(/var\((--[a-z-]+)\)/g)].map((match) => match[1]!));
-    // Set inside the style sheet itself: per character, per need (how good it is), and by how wide the window is.
-    for (const own of ["--fill", "--edge", "--thought-fill", "--thought-edge", "--ink", "--band", "--picture", "--bar", "--rent-bar", "--line", "--half", "--left", "--right"]) read.delete(own);
+    // Set inside the style sheet itself: per character, per need (how good it is), per topic (how he stands with it), and by how wide the window is.
+    for (const own of ["--fill", "--edge", "--thought-fill", "--thought-edge", "--ink", "--band", "--standing", "--picture", "--bar", "--rent-bar", "--line", "--half", "--left", "--right"]) read.delete(own);
     expect([...read].sort()).toEqual(Object.keys(themeVariables(VISUALS)).sort());
   });
 

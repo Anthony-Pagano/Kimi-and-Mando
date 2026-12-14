@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | Mando posts for real, in a new story on the public site. Interests come after, as an update to the running story | The author's call. Real posting had been tried least, and it's better to find its problems with 0 followers than later |
 | 2026-12-14 | Modal makes his videos for the public site, on 4 cores (`packages/video/modal_worker.py`), started at most 60 times a month | The author's computer isn't always on. A video costs about 3 cents and $30 a month is free; Trigger.dev's free $5 is less, and GitHub's rules don't allow it. More than 4 cores hardly made it faster |
 | 2026-12-14 | For the public site his videos are made on another computer, the video worker. The site holds the video to make; the worker fetches it with a key and brings it back (provisional) | The site's machine is small, and one video takes a big one 10 to 20 minutes. This way any service can do it, or the author's own computer for free, and the service learns nothing but when to start |
 | 2026-12-14 | (Now 60: see Modal, above) A worker at a service is started at most 6 times a month, spread over the month, and twice for one video (`SERVER_SETTINGS.video.worker`; provisional) | Every start costs money, and 6 videos is about what Trigger.dev's free $5 covers. With Modal it can be raised to 60, the most he could post |

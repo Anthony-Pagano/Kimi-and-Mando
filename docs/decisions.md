@@ -4,6 +4,10 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-15 | While a new thing for a hobby is being made, he can go on with the hobby without it (provisional) | Making one waits for the author's yes, which can take a day or more, and he would lose points for not practising |
+| 2026-12-15 | If a hobby ends while its thing is being made, he gets his coins back and it's no longer made (provisional) | He would have paid for something that never turns up |
+| 2026-12-15 | The AI writes the scripts for his things without thinking first, and lists the parts and what each one touches before it builds | With thinking, a guitar used up all the room and came back empty. Without, 6 of 6 worked and cost a ninth. The list is there because parts floated in the air |
+| 2026-12-15 | A thing has at most 100 parts, and only six models are given out: those in the flat, what they replaced, and the newest others | Many small parts slow down a phone, and the small server would read old models again and again for whoever asks |
 | 2026-12-15 | Kimi cheering him on gives points, but doesn't start the 3 days of neglect again (provisional) | With a cheer a day, a hobby he never touched got better by itself |
 | 2026-12-15 | A hobby can't end while he's busy with it | He would practise it and lose it in the same hour |
 | 2026-12-15 | Doing a hobby takes its thing in the flat, once things can be made. Without an item maker, hobbies work as they did (provisional) | It gives the thing a use, and a reason to save up for it |

@@ -6,7 +6,7 @@ Mando looks things up in the real world, is picky about what he likes, and stick
 
 ## The four parts
 
-Part 1 went live on 14 December. The author then asked for the rest in one go: its design is `hobbies.md`.
+Part 1 went live on 14 December. The author then asked for the rest in one go, live since 15 December: its design is `hobbies.md`.
 
 1. **Research and interests** (designed below): looking things up, ratings, the list of five, the news, Kimi's nudges, and videos about them.
 2. **Hobbies and levels:** XP, levels, fading levels, and things to do for each hobby.

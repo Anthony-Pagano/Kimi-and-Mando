@@ -105,6 +105,22 @@ The key is one you make up, the same on both sides: `openssl rand -hex 32`. On F
 
 The finished videos wait for Instagram on the site itself, at a random address under `/videos/`, and are deleted a week after he posted them. The ones a practice game makes with `--videos` are never deleted, so don't leave that on there: the disk is small.
 
+## The things in his flat
+
+When Mando asks for something for a hobby, the AI writes a script for it in Blender, a program for 3D models. A program on Modal, the **item maker**, checks the script and runs it in a closed box, and you say yes or no to what comes out. The building costs a few seconds of Modal's free $30, and the AI's part is about a tenth of a cent for each thing.
+
+**Saying yes or no:** open `/author` on the site (https://kimi-and-mando.fly.dev/author) and give the password. Each thing waits there with its picture. A yes puts it in the flat, a no gives him his coins back. Neither can be taken back. Nobody tells you that something is waiting: look there now and then.
+
+**Setting it up.** Three secrets on Fly, as in step 3 above:
+
+| Secret | What it is |
+| --- | --- |
+| `ITEM_MAKER_URL` | The address that `modal deploy packages/items/modal_items.py` prints. Do that again after changing the Python files in `packages/items` |
+| `ITEM_MAKER_KEY` | A Modal key of the form `wk-….ws-…`, made as for the video worker (its step 4). The same one will do for both |
+| `AUTHOR_PASSWORD` | One you make up, at least 16 characters. After a few wrong ones the page stops answering for a while |
+
+It takes all three. Without them he isn't offered to ask for things, and his hobbies work without.
+
 ## Instead of Fly: a rented server of your own
 
 You'd need a small server that's always on, with Node.js 22.12 or newer and [Caddy](https://caddyserver.com) as the front door, and a name (a domain) that points at it. 1 GB of memory is enough for 200 viewers. Don't use `--open` there: Caddy is on the same machine.

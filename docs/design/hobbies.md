@@ -62,16 +62,16 @@ A new action, `requestItem`: at his desk, 15 minutes. Offered when a hobby has r
 
 - **Price:** level 2: 10 coins, 3: 15, 4: 25, 5: 40 **(provisional)**. Refused if paying leaves him with less than the rent, counted as the plan has it.
 - **Places:** 3 in the flat **(provisional)**. A hobby that ended gives its place back, and its item goes to storage. With no place free he can't ask for a new hobby's first item.
-- **One at a time.** The coins are paid when he asks, and come back if it can't be made or the author turns it down. The 3 days count from when he asked, also when it came to nothing.
-- **What it's for:** once things can be made, he needs the one for a hobby in the flat before he can practise it, go out for it or teach it. An older version will do.
+- **One at a time.** The coins are paid when he asks, and come back if it can't be made or the author turns it down. The 3 days count from when he asked, also when it came to nothing. If the hobby ends before it's there, he gets the coins back too, and it's no longer made.
+- **What it's for:** once things can be made, he needs the one for a hobby in the flat before he can practise it, go out for it or teach it. An older version will do, and while a new one is on its way he makes do without.
 - **His words** for it keep to the same rules as his videos, as everyone can read them.
 
 ## Making it
 
 1. The request waits in the saved game, and the server asks the item maker.
-2. The AI that plays Mando writes a Blender script, given a style guide, one good example, and for an upgrade the script of the item it replaces.
+2. The AI that plays Mando writes a Blender script, given a style guide, one good example, and for an upgrade the script of the item it replaces. It plans first: a list of the parts and what each one touches, so nothing floats. It writes without thinking first: thinking cost nine times as much and sometimes left no room for the script.
 3. **Safety:** a check on the script's structure (not on its text, which can be tricked) only lets through the allowed modules and calls. Then Blender runs it on Modal in a box of its own with no internet, no keys and a time limit. Nothing written by the AI ever runs on the author's computer or on the site's.
-4. **Shape checks:** something is there, it has a root called "Item", under 6,000 triangles, a sensible size. On a mistake the AI gets the error and tries again, 3 times at most.
+4. **Shape checks:** something is there, it has a root called "Item", under 6,000 triangles, at most 100 parts, a sensible size. On a mistake the AI gets the error and tries again, 3 times at most.
 5. **The author says yes or no** to every item, on a page with its picture, behind a password. Nothing turns up in the flat without that.
 6. It appears in its place, replacing the one before. Mando notices and can say something about it.
 
@@ -80,7 +80,7 @@ The plan also has a library of ready-made scripts. Every script the author says 
 ## Who does what
 
 - **The simulation** (`packages/sim`): who may ask, the price, the places, when one arrives or is packed away. It never waits for the making.
-- **The server** (`packages/server/src/workshop/`): has the script written, sends it to the item maker on Modal, shows the result to the author, and gives out the models the author said yes to, at `/items/<askedAt>.glb`. Everything about one item is kept in a folder of its own under `data/items/`, so a restart carries on.
+- **The server** (`packages/server/src/workshop/`): has the script written, sends it to the item maker on Modal, shows the result to the author, and gives out models at `/items/<askedAt>.glb`: those in the flat, the ones they replaced, and a few more for looking back, six in all. Everything about one item is kept in a folder of its own under `data/items/`, so a restart carries on.
 - **The item maker** (`packages/items`): checks a script, runs it in its box, and gives back the model, a picture and some numbers.
 - **The page** (`packages/viewer`): shows the items that are in the flat, each in its place.
 

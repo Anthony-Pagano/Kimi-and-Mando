@@ -26,7 +26,7 @@ Designed in `instagram.md`. Each part stops for the author's review.
 
 ## Step 10: interests and hobbies
 
-Designed in `interests.md`, in four parts: research and interests, hobbies and levels, items in his flat, and a public map. Each goes live before the next.
+Designed in `interests.md`, in four parts: research and interests, hobbies and levels, items in his flat, and a public map. The first went live on 14 December, the other three together on 15 December (`hobbies.md`).
 
 ## Later versions (rough ideas, not finalised)
 

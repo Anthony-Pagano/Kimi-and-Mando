@@ -1,15 +1,22 @@
 # Progress
 
-## Step 10, parts 2 to 4: hobbies, items and the map (being built, on the branch `step-10-hobbies`)
+## Step 10, parts 2 to 4: hobbies, items and the map (built and put live on 15 December)
 
-- **Done:** the rules for hobbies (becoming one, points, levels, three things to do, getting worse), what the two of them see and say about them, and the data for the public map. Three scripted weeks ran with no rule broken.
-- **Done too:** the rules for things in his flat: asking, paying, waiting, arriving, being replaced and packed away.
-- **Done too:** the map on the page (tried against a real server with scripted replies), how he looks doing a hobby, and the item maker on Modal. The hobby rules were reviewed and what that found is fixed.
-- **Built, on branches of their own:** the server's workshop with the author's page (`items-server`). It has to be merged and connected (`itemMaker` in `main.ts`).
-- **Being built:** the things in the 3D flat (`items-viewer`).
-- **Before it goes live:** real-AI tests (a few game days, and 6 items), a review of the items and the map, the new keys on Fly (`ITEM_MAKER_URL`, `ITEM_MAKER_KEY`, `AUTHOR_PASSWORD`), and the author's look at the changed prompts.
-- **Not started:** asking for items in the game, the author's page to say yes or no, and showing them in the flat.
-- **Not tried with the real AI yet:** that needs the author's yes. Changed prompts: one sentence and the `topic` field in `mando.md`; two sentences and a `cheer` field in `kimi.md`.
+Design: `design/hobbies.md`. The author asked for all of it in one go.
+
+- **Hobbies:** what he sticks with becomes a hobby with five levels. He can practise it, go out for it and teach it to Kimi, and gets worse if he leaves it alone.
+- **Things in his flat:** from level 2 he can ask for something for a hobby and pays for it. The AI writes it, Modal builds it, **and the author says yes or no at `/author`** (`hosting.md`, "The things in his flat"). Then it stands in the 3D flat.
+- **The public map:** a button on the site shows everything he ever looked up, and the story of each thing.
+- **Reviewed twice by fresh reviewers:** the hobbies, and the items. What they found is fixed, each with a test.
+- **Tried with the real AI** (about 35 cents): ten things to make, and a few game days. See the open points.
+- **Prompts changed,** for the author to read: one sentence and the `topic` and `about` fields in `mando.md`; two sentences and a `cheer` field in `kimi.md`. New: `packages/items/prompt/style_guide.md`, for the AI that makes the things.
+- **Not seen yet:** a hobby in the live story. He has to look one thing up 5 times, over 3 days, and give it an 8, so it takes days at least.
+- **Open points for the author:**
+  - In the tests he mostly gave 4 to 7, so an 8, and with it a hobby, may be rare. `becomes` in `dials.ts` decides that.
+  - Nobody tells the author that a thing is waiting, except `/author` itself and the server's log.
+  - Of the three places for things, only the one by the kitchen counter suits something tall.
+  - Practising looks much like watching TV, and going out for a hobby has no picture of its own.
+- **Known, left alone:** if the file about one thing is damaged, its model is lost; no test starts the whole server, so nothing would notice if `main.ts` stopped connecting the item maker.
 
 ## Step 10, part 1: research and interests (built, merged and put live on 14 December)
 
@@ -20,7 +27,6 @@
 - **Live** as an update to the running story, with `TAVILY_API_KEY` as a Fly secret. **Not seen yet:** his first real look-up there.
 - **Reviewed by a fresh reviewer:** no serious problems. Fixed, each with a test: text off the web could still hold orders and disguised addresses; one fact could end up in two videos; a failed reading cost another search each time; he could rate things in his sleep; Kimi could tell from the order which interest he likes best; one bad rating could sink an interest; and some smaller ones.
 - **Known, left alone:** a page that calmly says something untrue can become a "fact" of his; code can't tell. The checks in code only catch the usual tricks and orders: the rest is left to the AI that reads the pages, and to the video check. If he rewrites a video so that it's no longer about the thing he looked up, the fact still counts as used once it's posted. What he and Kimi say about a new interest is in the history, not in bubbles over their heads.
-- **Next:** part 2, hobbies and levels.
 
 ## Step 9, Mando's real Instagram (merged and pushed on 14 December)
 

@@ -1,0 +1,95 @@
+# Hobbies, items and the public map
+
+Parts 2, 3 and 4 of `interests.md`. The author's full plan is `../plans/2026-12-14-interests-and-hobbies-spec.md`. Where this file differs from it, this file counts. The author asked for all of it to be built in one go (14 December); every choice marked **(provisional)** is the builder's and theirs to change.
+
+# Part 2: hobbies and mastery
+
+**Goal:** something he sticks with becomes a hobby you can watch him get better at.
+
+## Becoming a hobby
+
+An interest becomes a hobby by itself, at level 1, once all of these hold: he has looked it up 5 times, he gives it an 8 or more by now, and it has been on his list for 3 days. It's checked at every step. It stays one of his five interests.
+
+## Points
+
+He and Kimi never see numbers of points, only the level's name. The audience sees both.
+
+| What | Points | Limit |
+| --- | --- | --- |
+| Looking it up | 10 | Full the first time in a Sydney day, half the second, then nothing |
+| Doing it | 25 | Once a day |
+| A video about it that goes up | 15 | Full the first time in a day, half the second, then nothing |
+| How that video did | dead 0, eh 5, decent 10, big 20, viral 40 (provisional) | Once, when its result is settled |
+| Kimi cheering him on about it | 5 | Once a day |
+
+| Level | Name | Points | What's new |
+| --- | --- | --- | --- |
+| 1 | Curious | 0 | It's a hobby |
+| 2 | Hobbyist | 60 | He can practise it. His first item (part 3) |
+| 3 | Into it | 180 | He can go out and do it. A better item |
+| 4 | Obsessed | 400 | He can teach Kimi. He makes videos about it as someone who knows. A better item |
+| 5 | Master | 800 | A title by his name. The last item |
+
+## Doing it
+
+Three new actions, the same for every hobby **(provisional)**: the hobby gives them their words ("practising lock picking"). He names the hobby in `topic`.
+
+| Action | From level | Where | Minutes | Effects |
+| --- | --- | --- | --- | --- |
+| `practiseHobby` | 2 | living area | 60 | energy -10, boredom -15 an hour |
+| `hobbyTrip` | 3 | away, by day | 120 | energy -20, boredom -25 an hour |
+| `teachKimi` | 4 | living area | 30 | energy -5, boredom -15 an hour |
+
+Once part 3 is in, all three need the hobby's item to be in the flat. That's a rule of the plan; until then they work without.
+
+## Kimi cheering him on
+
+Her reply gets one more field, `cheer`: the hobby she's encouraging, if she is. It only counts when she's talking to him and he can hear her. Code can't tell encouragement from nagging by the words, so she says so herself.
+
+## Letting it slide
+
+After 3 days without any points a hobby loses 10 a day, and it can drop a level. What that level gave him is locked until he's back. If it leaves his list (faded, or given up for another), it's no longer a hobby; its points are gone, and its story is kept.
+
+Giving up a hobby of level 2 or more for something new takes a 9 or a 10.
+
+# Part 3: items in his flat
+
+**Goal:** each hobby has one thing in the flat that gets better as he does.
+
+## Asking for one
+
+A new action, `requestItem`: at his desk, 15 minutes. Offered when a hobby has reached a level whose item he hasn't asked for, he can pay for it, and he hasn't asked for one in the last 3 days. He says which hobby (`topic`) and what it should be (`about`, at most 15 words).
+
+- **Price:** level 2: 10 coins, 3: 15, 4: 25, 5: 40 **(provisional)**. Refused if paying leaves him with less than the rent, counted as the plan has it.
+- **Places:** 3 in the flat **(provisional)**. A hobby that ended gives its place back, and its item goes to storage. With no place free he can't ask for a new hobby's first item.
+- **One at a time.** The coins are paid when he asks, and come back if it can't be made or the author turns it down.
+
+## Making it
+
+1. The request waits in the saved game, and the server asks the item maker.
+2. The AI that plays Mando writes a Blender script, given a style guide, one good example, and for an upgrade the script of the item it replaces.
+3. **Safety:** a check on the script's structure (not on its text, which can be tricked) only lets through the allowed modules and calls. Then Blender runs it on Modal in a box of its own with no internet, no keys and a time limit. Nothing written by the AI ever runs on the author's computer or on the site's.
+4. **Shape checks:** something is there, it has a root called "Item", under 6,000 triangles, a sensible size. On a mistake the AI gets the error and tries again, 3 times at most.
+5. **The author says yes or no** to every item, on a page with its picture, behind a password. Nothing turns up in the flat without that.
+6. It appears in its place, replacing the one before. Mando notices and can say something about it.
+
+The plan also has a library of ready-made scripts. Every script the author says yes to is kept, so that library fills up by itself; picking from it comes later **(provisional)**.
+
+## Before it's switched on
+
+The plan's own test: 6 items, at least 5 built within 3 tries, at least 5 that the author would put in the flat, and under 1 cent each. It runs on Modal.
+
+# Part 4: the public map
+
+**Goal:** anyone watching can see everything he ever got into, and how it went.
+
+A button on the site opens it. It's fetched when it's opened and not sent with every step, as it grows for ever.
+
+- **The map:** every topic he has looked up, as a tree: each hangs from the interest it grew out of. Bigger for what he has spent more time on, coloured by how it stands: interest, hobby, faded, dropped, meh. Hobbies show their level.
+- **One topic:** his scores over time with what happened marked on them, what he said each time, what Kimi said, the facts he picked up, his level and items, his videos about it, and what grew out of it.
+- **What isn't shared:** the addresses of the pages he read **(provisional)**: nobody checks those. His videos that aren't up yet aren't mentioned either.
+- **Kimi never gets any of it.** It's for the audience, like his thoughts.
+
+# When an older story is loaded
+
+It carries on. Everything he looked up counts towards a hobby, as each look-up was kept with its date.

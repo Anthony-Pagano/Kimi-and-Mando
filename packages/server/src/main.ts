@@ -149,6 +149,7 @@ async function main() {
       followers: () => uploader?.followers() ?? null,
       numbers: (video) => uploader?.numbers(video) ?? null,
     },
+    itemMaker: items.maker,
     onPosted: (video) => {
       videoTrouble = "";
       if (args.videos || (!args.scripted && game.speed() === "realTime")) videos?.add(video);

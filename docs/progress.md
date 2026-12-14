@@ -8,7 +8,7 @@ Design: `design/hobbies.md`. The author asked for all of it in one go.
 - **Things in his flat:** from level 2 he can ask for something for a hobby and pays for it. The AI writes it, Modal builds it, **and the author says yes or no at `/author`** (`hosting.md`, "The things in his flat"). Then it stands in the 3D flat.
 - **The public map:** a button on the site shows everything he ever looked up, and the story of each thing.
 - **Reviewed twice by fresh reviewers:** the hobbies, and the items. What they found is fixed, each with a test.
-- **Tried with the real AI** (about 45 cents): the six test things, until all six came out in one piece, for 0.18 cents each; and five game days. In the last two he asked for juggling balls, practised while he waited, went out to juggle, and got them.
+- **Tried with the real AI** (about 42 cents): the six test things, until all six came out in one piece, for 0.18 cents each; and about four game days. In the last one he asked for juggling balls, practised while he waited, went out to juggle, and got them.
 - **Prompts changed,** for the author to read: one sentence and the `topic` and `about` fields in `mando.md`; two sentences and a `cheer` field in `kimi.md`. New: `packages/items/prompt/style_guide.md`, for the AI that makes the things.
 - **Not seen yet:** a hobby in the live story. He has to look one thing up 5 times, over 3 days, and give it an 8, so it takes days at least.
 - **Open points for the author:**

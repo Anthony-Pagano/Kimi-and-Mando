@@ -32,6 +32,8 @@ import { fileStore } from "./store";
 import { openVideoQueue } from "./video-queue";
 import { openVideoWorker, readWorkerKeys, type VideoWorker } from "./video-worker";
 import { startViewerServer } from "./viewers";
+import { openItems, type ItemsSide } from "./workshop/open";
+import { scriptedItems } from "./workshop/scripted";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const ENV_FILE = join(REPO_ROOT, ".env");
@@ -111,6 +113,8 @@ async function main() {
   let worker: VideoWorker | null;
   /** Whether his videos are made into real ones. A public site's computer is too small to do it just for practice. */
   let makesVideos: boolean;
+  /** Things for his flat (docs/design/hobbies.md, "Part 3"). */
+  let items: ItemsSide;
   try {
     live = isLive({ posting, scripted: args.scripted, speed: args.speed, saved });
     keys = live ? readKeys(process.env) : null; // a missing key is better found now
@@ -119,6 +123,9 @@ async function main() {
     if (makesVideos && args.open && workerKeys === null) throw new Error("With --open his videos are made on another computer, the video worker: set VIDEO_WORKER_KEY (docs/hosting.md).");
     const { file, ...settings } = SERVER_SETTINGS.video.worker;
     worker = workerKeys === null ? null : openVideoWorker({ ...workerKeys, path: join(data, file), settings, now: Date.now });
+    items = args.scripted
+      ? scriptedItems()
+      : openItems({ env: process.env, client: agents.mandoClient, data, settings: SERVER_SETTINGS.items, hasMoney: () => !spending?.usedUp(), now: Date.now, say: console.log });
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
@@ -172,7 +179,8 @@ async function main() {
       hello: game.hello,
       page,
       data: new Map([["/interests.json", () => interestMap(game.world())]]),
-      others: (request, response) => worker?.handle(request, response) || storage?.handle(request, response) || false,
+      others: (request, response) => worker?.handle(request, response) || storage?.handle(request, response) || items.handle(request, response),
+      itemModel: items.model,
       // Without --controls nobody watching can change the speed.
       ...(args.controls ? { onSetSpeed: changeSpeed } : {}),
     });
@@ -200,6 +208,7 @@ async function main() {
   const make = worker?.make ?? runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
   const videos = makesVideos && !live ? openVideoQueue({ folder: join(data, folder), make, waitsMs, say: console.log }) : null;
   const uploader = openInstagram({ world: game.world(), firstToken: () => keys?.firstToken ?? "", account: keys?.account ?? null, storage, root: data, settings: SERVER_SETTINGS.instagram, make, say: console.log });
+  items.start();
   console.log(live ? "LIVE: his videos go to the real Instagram." : "Practice: nothing is posted anywhere.");
 
   let stopping = false;
@@ -244,6 +253,7 @@ async function main() {
   await videos?.stop();
   await uploader?.stop();
   await viewers.close();
+  await items.stop();
   console.log(`Saved at ${toSydneyTime(game.world().time).label}. Start again to carry on.`);
 }
 

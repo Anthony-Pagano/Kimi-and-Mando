@@ -36,6 +36,14 @@ describe("OpenRouter client", () => {
     expect(new Headers(call?.init.headers).get("Authorization")).toBe(`Bearer ${KEY}`);
   });
 
+  it("asks for plain text of a limited length when the prompt says so", async () => {
+    const { fn, calls } = fakeFetch(200, reply("import bpy"));
+    expect(await createOpenRouterClient(KEY, fn).complete({ ...PROMPT, plainText: { maxTokens: 500 } })).toBe("import bpy");
+    const body = JSON.parse(String(calls[0]?.init.body));
+    expect(body.response_format).toBeUndefined();
+    expect(body.max_tokens).toBe(500);
+  });
+
   it("returns the reply text", async () => {
     const { fn } = fakeFetch(200, reply('{"thought":"hi"}'));
     expect(await createOpenRouterClient(KEY, fn).complete(PROMPT)).toBe('{"thought":"hi"}');

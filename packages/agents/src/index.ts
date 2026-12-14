@@ -12,6 +12,7 @@ export type { Instagram, VideoTrouble } from "./brain/video-work";
 export { loadVideoTools, type VideoTools } from "./content/write-video";
 export type { Meaning, Originality } from "./originality/alike";
 export { loadInterestTools, type InterestTools } from "./interests/interest-prompts";
+export { loadItemPrompts, writeItemScript, type ItemPrompts, type ItemToWrite, type ScriptLimits, type WrittenScript } from "./items/write-script";
 export { createTavilySearch, type SearchCounter, type WebSearch } from "./web/search";
 export { openInBackground, type OpeningTable } from "./originality/word-table";
 export { MODEL_SETTINGS } from "./config/model";

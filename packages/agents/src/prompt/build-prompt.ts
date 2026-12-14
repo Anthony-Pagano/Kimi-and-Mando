@@ -7,6 +7,8 @@ import { fillTemplate, type PromptFile, type PromptValues } from "./prompt-file"
 export interface Prompt {
   readonly system: string;
   readonly user: string;
+  /** Set for a reply that's plain text and not JSON, like a script: the longest it may be, its thinking included. A token is about 4 characters. */
+  readonly plainText?: { readonly maxTokens: number };
 }
 
 /** Builds either agent's prompt from their template and this turn's values. */

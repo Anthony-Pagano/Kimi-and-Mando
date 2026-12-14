@@ -10,7 +10,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { viewerMessageSchema, type ServerMessage, type Speed } from "@kimi-mando/shared";
 import { WebSocket, WebSocketServer } from "ws";
 import { limitData, type DataPerMonth } from "./data-limit";
-import { givePage, jsonFile, type Page, type PageFile } from "./page";
+import { givePage, itemAt, jsonFile, type Page, type PageFile } from "./page";
 import { SERVER_SETTINGS } from "./settings";
 
 export interface ViewerServer {
@@ -41,6 +41,8 @@ export interface ViewerServerOptions {
   readonly page?: Page;
   /** What there is to fetch besides the page, by its address: made when it's asked for, and again only after the next update. */
   readonly data?: ReadonlyMap<string, () => unknown>;
+  /** The model of a thing in his flat, by when he asked for it. Undefined if there's none to give out. */
+  readonly itemModel?: (askedAt: number) => PageFile | undefined;
   /** The most data to send in a month, and the file to count it in. Left out, there's no limit. */
   readonly dataPerMonth?: { readonly limit: DataPerMonth; readonly path: string; readonly now: () => number };
   /** Asked first about every request. True if it has answered: the video worker's and Instagram's aren't for the page. */
@@ -69,6 +71,8 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
   /** What was asked for since the last update. */
   const fetched = new Map<string, PageFile>();
   const made = (address: string): PageFile | undefined => {
+    const askedAt = itemAt(address);
+    if (askedAt !== null) return options.itemModel?.(askedAt);
     const make = options.data?.get(address);
     if (make === undefined) return undefined;
     const file = fetched.get(address) ?? jsonFile(make());

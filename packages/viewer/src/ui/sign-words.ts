@@ -45,6 +45,7 @@ export const DOING_WORDS: Readonly<Record<MandoActionName, string>> = {
   postContent: "posting a video",
   editVideo: "editing a video",
   checkFollowerStats: "checking stats",
+  research: "looking stuff up",
   doDishes: "doing dishes",
   talkToKimi: "talking to Kimi",
   searchForItem: "searching",

@@ -12,6 +12,7 @@ import { readNote, startAction, VIDEO_ACTIONS } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import type { VideoNote } from "../content/past-videos";
+import { whyNotSay } from "../content/text-rules";
 import { EMPTY_LONG_TERM, type LongTermMemory } from "../memory/long-term";
 import { EMPTY_MEMORY, rememberAction, rememberThought, type ShortTermMemory } from "../memory/short-term";
 import { mandoPromptValues } from "../perception/mando-view";
@@ -48,7 +49,7 @@ export interface TurnRecord {
   readonly trigger: string;
   readonly thought: string | null;
   readonly speech: string | null;
-  readonly action: { readonly action: string; readonly minutes?: number; readonly video?: number } | null;
+  readonly action: ({ readonly action: string } & Omit<ActionRequest, "action">) | null;
   readonly outcome: "started" | "rejected" | "invalid" | "failed";
   readonly reason: string | null;
   /** How they came across, if the reply said (optional; for the viewer). */
@@ -104,17 +105,18 @@ export async function mandoTurn(
     };
   }
 
-  const { thought, speech, minutes, video } = parsed.response;
+  const { thought, speech, minutes, video, topic, about, again } = parsed.response;
   const action: ActionRequest = {
     action: parsed.response.action,
     ...(minutes === undefined ? {} : { minutes }),
     ...(video === undefined || !VIDEO_ACTIONS.includes(parsed.response.action) ? {} : { video }),
+    ...(parsed.response.action !== "research" ? {} : { ...(topic === undefined ? {} : { topic }), ...(about === undefined ? {} : { about }), ...(again === true ? { again } : {}) }),
   };
   memory = rememberThought(memory, { at, text: thought });
   const mood = parsed.response.mood;
   const said = { at, trigger, thought, speech, action, ...(mood === undefined ? {} : { mood }) };
 
-  const refusal = talkRefusal(action, speech, hearing);
+  const refusal = talkRefusal(action, speech, hearing) ?? topicRefusal(action);
   const started = refusal === null ? startAction(seen, action) : { ok: false as const, reason: refusal };
   if (!started.ok) {
     const reason = `You tried ${action.action}: ${started.reason}`;
@@ -144,4 +146,10 @@ function talkRefusal(action: ActionRequest, speech: string, hearing: Hearing): s
   if (!hearing.talkAllowed) return "You've been talking a while: do something instead.";
   if (speech.trim() === "") return "You chose to talk to Kimi but didn't say anything.";
   return null;
+}
+
+/** What he looks up goes to a search and may end up in a video, so it keeps to the same words as his videos. */
+function topicRefusal({ topic = "", about = "" }: ActionRequest): string | null {
+  const why = whyNotSay(`${topic} ${about}`);
+  return why === null ? null : `Look up something else: ${why}.`;
 }

@@ -81,6 +81,29 @@ describe("plain words", () => {
     expect(eventWords({ type: "evicted", at: 0, coinsTaken: 1, followersLost: 0 })).toBe("Evicted: he couldn't pay the rent. It cost him 1 coin");
   });
 
+  it("tells what he looked up, with his score and his reason", () => {
+    const rated = { type: "topicRated", at: 0, topic: "beekeeping", score: 4, reason: "Cool, but I'm not wearing that hat." } as const;
+    expect(eventWords(rated)).toBe("Mando looked up beekeeping: 4 out of 10. “Cool, but I'm not wearing that hat.”");
+    expect(eventWords({ ...rated, about: "bees on city roofs" })).toBe("Mando looked up beekeeping (bees on city roofs): 4 out of 10. “Cool, but I'm not wearing that hat.”");
+    // Nothing is quoted when he gave no reason.
+    expect(eventWords({ ...rated, reason: " " })).toBe("Mando looked up beekeeping: 4 out of 10");
+    expect(eventWords({ type: "researchFailed", at: 0, topic: "beekeeping", why: "noInternet" })).toBe("Mando tried to look up beekeeping, but the internet was down");
+    expect(eventWords({ type: "researchFailed", at: 0, topic: "beekeeping", why: "nothingGood" })).toBe("Mando looked up beekeeping and found nothing good");
+  });
+
+  it("tells what he's into, what he said about it, and what Kimi answered", () => {
+    const kept = { type: "interestKept", at: 0, topic: "stargazing", words: "It's free and I can lie down.", kimi: "It's dark out there. Take a jumper." } as const;
+    expect(eventWords(kept)).toBe("Mando is into stargazing now: “It's free and I can lie down.” Kimi: “It's dark out there. Take a jumper.”");
+    expect(eventWords({ ...kept, kimi: "" })).toBe("Mando is into stargazing now: “It's free and I can lie down.”");
+    expect(eventWords({ ...kept, words: "" })).toBe("Mando is into stargazing now. Kimi: “It's dark out there. Take a jumper.”");
+    expect(eventWords({ ...kept, words: "", kimi: "" })).toBe("Mando is into stargazing now");
+    expect(eventWords({ ...kept, kimi: "", instead: "origami" })).toBe("Mando is into stargazing now, and gave up origami for it: “It's free and I can lie down.”");
+    const passed = { ...kept, type: "interestPassed" } as const;
+    expect(eventWords(passed)).toBe("Mando nearly got into stargazing, but left it: “It's free and I can lie down.” Kimi: “It's dark out there. Take a jumper.”");
+    expect(eventWords({ ...passed, words: "", kimi: "" })).toBe("Mando nearly got into stargazing, but left it");
+    expect(eventWords({ type: "interestFaded", at: 0, topic: "stargazing" })).toBe("Mando has lost interest in stargazing");
+  });
+
   it("tells what just happened to him, and never calls it luck", () => {
     expect(eventWords({ type: "luckEvent", at: 0, name: "findsMoneyInCouch", coins: 8 })).toBe("Mando found money in the couch: +8 coins");
     expect(eventWords({ type: "luckEvent", at: 0, name: "parkingFine", coins: -1 })).toBe("Mando got a parking fine: −1 coin");
@@ -150,6 +173,9 @@ describe("why his turn didn't work, for the audience", () => {
     }
     expect(refusalWords("Not enough coins: groceryRun costs 30, he has 12.")).toBe("Not enough coins: it costs 30, he has 12.");
     expect(refusalWords("Say which video to edit: 1 to 3.")).toBe("He didn't say which video.");
+    expect(refusalWords('Say what to look up, as the "topic".')).toBe("He didn't say what to look up.");
+    expect(refusalWords("A topic is a few words: at most 60 characters.")).toBe("That's too long to look up.");
+    expect(refusalWords('He looked up beekeeping on Wed 9 Dec and gave it 4 out of 10: "Not my hat." To do it anyway, he has to add "again": true.')).toBe('He looked up beekeeping on Wed 9 Dec and gave it 4 out of 10: "Not my hat."');
     expect(refusalWords("Not enough coins: shoppingSpree costs 10, he has 4.")).toBe("Not enough coins: it costs 10, he has 4.");
     expect(refusalWords("You've been talking a while: do something instead.")).toBe("They've talked enough for now.");
     expect(refusalWords("You chose to talk to Kimi but didn't say anything.")).toBe("He didn't say anything.");

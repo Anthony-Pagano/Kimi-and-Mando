@@ -48,6 +48,9 @@ export const shotListSchema = z.object({
 export const videoIdeaSchema = z.object({
   idea: z.string().trim().min(1, "the idea is empty"),
   lessons: z.array(z.string().trim()).default([]),
+  /** The interest of his it's about, and the number of the fact it uses. Only to keep track, so anything odd here counts as none. */
+  interest: z.string().nullish().catch(null),
+  fact: z.number().nullish().catch(null),
 });
 
 /** What he does with a draft he has reopened (prompts/video-edit.md). With "change" comes a whole new shot list, and what it's about now. */

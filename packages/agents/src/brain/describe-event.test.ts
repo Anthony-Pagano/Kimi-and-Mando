@@ -134,3 +134,24 @@ describe("Kimi's own fun", () => {
     expect(eventForKimi(kimiDid("playHisGame"))).toBe("you finished playHisGame");
   });
 });
+
+describe("what he looks up", () => {
+  const rated: WorldEvent = { type: "topicRated", at: START, topic: "bees", about: "their dances", score: 4, reason: "Too busy for me." };
+  const kept: WorldEvent = { type: "interestKept", at: START, topic: "bees", words: "I'm a bee guy.", kimi: "Are you?", instead: "darts" };
+
+  it("is told to him in full, and to Kimi without his opinion", () => {
+    expect(eventForMando(rated, home())).toBe('looked up bees (their dances): 4 out of 10, "Too busy for me."');
+    expect(eventForKimi(rated)).toBe("Mando looked up bees on his computer");
+  });
+
+  it("tells each of them who said what", () => {
+    expect(eventForMando(kept, home())).toBe('took up bees and gave up darts for it: you said "I\'m a bee guy.", Kimi said "Are you?"');
+    expect(eventForKimi(kept)).toBe('Mando took up bees and gave up darts for it: he said "I\'m a bee guy.", you said "Are you?"');
+    expect(eventForKimi({ type: "interestPassed", at: START, topic: "bees", words: "Bees!", kimi: "" })).toBe('Mando nearly took up bees, but left it: he said "Bees!"');
+  });
+
+  it("can come to nothing, or grow cold", () => {
+    expect(eventForMando({ type: "researchFailed", at: START, topic: "bees", why: "noInternet" }, home())).toBe("tried to look up bees, but the internet was down");
+    expect(eventForKimi({ type: "interestFaded", at: START, topic: "bees" })).toBe("Mando lost interest in bees");
+  });
+});

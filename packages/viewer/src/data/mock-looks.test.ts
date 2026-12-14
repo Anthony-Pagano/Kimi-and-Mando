@@ -64,7 +64,7 @@ describe("the made-up day", () => {
       // Not just touching it: some way into the last part, so it's seen.
       expect(fraction, action).toBeGreaterThan(starts + SEEN);
     }
-    expect(checked.sort()).toEqual(["deepClean", "eatInstantNoodles", "orderTakeout", "searchForItem", "searchForItem"]);
+    expect(checked.sort()).toEqual(["deepClean", "eatInstantNoodles", "orderTakeout", "research", "searchForItem", "searchForItem"]);
   });
 
   it("gives him time to settle at every stop and every spot, not just walk between them", () => {

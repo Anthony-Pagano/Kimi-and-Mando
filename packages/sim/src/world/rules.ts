@@ -6,6 +6,7 @@ import type { MandoActionName, WorldState } from "@kimi-mando/shared";
 import { ACTION_PLACES } from "../actions/catalogue";
 import { DIALS } from "../config/dials";
 import { shiftsToday } from "../actions/shifts";
+import { interestsOf, researchToday } from "../interests/interests";
 import { weeklyPoints } from "../kimi/kimi-catalogue";
 import { weeklyLuckCap } from "../luck/weekly-luck";
 
@@ -64,6 +65,11 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
   if (content.earnedThisWeek > weeklyCoins) broken("videos within the cap", `His videos paid ${content.earnedThisWeek} coins this week, more than ${weeklyCoins}.`);
   const { editing } = content;
   if (editing !== null && !content.drafts.some(({ filmedAt }) => filmedAt === editing.filmedAt)) broken("editing one of his drafts", "Mando is editing a video he doesn't have.");
+
+  const interests = interestsOf(world).length;
+  if (interests > DIALS.interests.most) broken("interests within the limit", `Mando has ${interests} interests, more than ${DIALS.interests.most}.`);
+  const lookedUp = researchToday(world);
+  if (lookedUp > DIALS.interests.perDay) broken("research per day", `Mando looked up ${lookedUp} things today, more than ${DIALS.interests.perDay}.`);
 
   if (activity === "gamingMarathon" && items.controller === "hidden") broken("gaming needs the controller", "Mando is gaming but the controller is hidden.");
   if (activity !== undefined && PHONE_ACTIONS.includes(activity) && items.phone !== "withMando") {

@@ -10,12 +10,13 @@
 // A reply that can't be used is asked for again with the reason. If the next
 // one can't be used either, there's no video. A failing AI call never throws.
 
-import { shotListSchema, videoIdeaSchema, type ShotList, type VideoIdea, type VideoName } from "@kimi-mando/shared";
+import { shotListSchema, videoIdeaSchema, type ShotList, type VideoAbout, type VideoIdea, type VideoName } from "@kimi-mando/shared";
 import { checkShotList, DIALS } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import { memoryText } from "../perception/common";
+import { aboutFrom, type ForVideos } from "../perception/interests-in-words";
 import type { Originality, VideoInShort } from "../originality/alike";
 import { loadPrompt } from "../prompt/load-prompt";
 import { parsePromptFile, VIDEO_CHECK_PLACEHOLDERS, VIDEO_EDIT_PLACEHOLDERS, VIDEO_IDEA_PLACEHOLDERS, VIDEO_NOTE_PLACEHOLDERS, VIDEO_SCRIPT_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
@@ -69,13 +70,19 @@ export interface Memories {
 export interface VideoSituation extends Memories {
   /** The content idea Kimi gave him for this video, or null. */
   readonly kimisIdea: string | null;
+  /** His interests, and the facts he hasn't used in a video yet. */
+  readonly interests?: ForVideos;
 }
+
+const NO_INTERESTS: ForVideos = { text: "", topics: [], facts: [] };
 
 /** A video he has just written. */
 interface NewVideo {
   readonly idea: string;
   readonly lessons: readonly string[];
   readonly list: ShotList;
+  /** The thing he looked up that it's about, if any. */
+  readonly about?: VideoAbout;
 }
 
 /** Finds the video of his that a new one is too much like: null if there's none, undefined if it can't be compared. */
@@ -133,13 +140,14 @@ export async function writeVideo(client: ChatClient, prompts: VideoPrompts, less
 
 /** One go at it: the idea, then the shot list. `tooAlike` says why his last one won't do, or is empty. */
 async function writeOne(client: ChatClient, prompts: VideoPrompts, lessons: readonly Lesson[], situation: VideoSituation, tooAlike: string): Promise<(NewVideo & { readonly ok: true }) | Extract<WrittenVideo, { ok: false }>> {
-  const { kimisIdea } = situation;
+  const { kimisIdea, interests = NO_INTERESTS } = situation;
   const choice = await ask(
     client,
     prompts.idea,
     {
       ...memories(situation),
       kimis_idea: kimisIdea === null ? "" : `Kimi's idea for this one: "${kimisIdea}". Use it, change it or ignore it.`,
+      interests: interests.text,
       too_alike: tooAlike,
       most_lessons: String(DIALS.video.maxLessons),
       lessons: lessonList(lessons),
@@ -147,10 +155,13 @@ async function writeOne(client: ChatClient, prompts: VideoPrompts, lessons: read
     (text) => checkIdea(text, lessons),
   );
   if (!choice.ok) return choice;
-  const { idea, lessons: picked } = choice.response;
+  const { idea, lessons: picked, interest, fact } = choice.response;
+  const about = aboutFrom(interests, interest, fact);
+  // The fact goes along word for word, so it isn't told wrong from memory.
+  const whole = about === null || about.fact === null ? idea : `${idea}\n\nSomething true you read, which it uses: ${about.fact}`;
 
-  const script = await writeScript(client, prompts.script, idea, lessons.filter(({ id }) => picked.includes(id)), situation);
-  return script.ok ? { ok: true, idea, lessons: picked, list: script.response } : script;
+  const script = await writeScript(client, prompts.script, whole, lessons.filter(({ id }) => picked.includes(id)), situation);
+  return script.ok ? { ok: true, idea, lessons: picked, list: script.response, ...(about === null ? {} : { about }) } : script;
 }
 
 /** The placeholders that all his video prompts share. */

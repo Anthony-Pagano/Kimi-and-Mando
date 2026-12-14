@@ -4,9 +4,10 @@
 // learns whether he worked out she hid it, unless he says so.
 
 import type { KimiActionName, LuckEventName, WorldEvent, WorldState } from "@kimi-mando/shared";
-import { isAsleep } from "@kimi-mando/sim";
+import { findTopic, isAsleep } from "@kimi-mando/sim";
 import { paidText, resultText, viewsText } from "../content/results-in-words";
 import { plural } from "../perception/common";
+import { scoreText } from "../perception/interests-in-words";
 
 /** Kimi's finished actions that Mando notices when he's home and awake. */
 const KIMI_SEEN_DONE: Partial<Record<KimiActionName, string>> = {
@@ -46,6 +47,10 @@ const signed = (n: number): string => (n < 0 ? String(n) : `+${n}`);
 const evictionCosts = (coinsTaken: number, followersLost: number, who: { readonly his: string; readonly he: string }): string =>
   `all ${coinsTaken} of ${who.his} coins went as back rent, ${followersLost === 0 ? "and the fridge is empty" : `the fridge is empty, and ${who.he} lost ${followersLost} followers`}`;
 
+/** What he and Kimi said to each other about a new interest: `he` and `she` as the one remembering it calls them. */
+const exchange = ({ words, kimi }: { readonly words: string; readonly kimi: string }, he: string, she: string): string =>
+  `${he} said "${words}"${kimi === "" ? "" : `, ${she} said "${kimi}"`}`;
+
 /** The events about Mando himself, worded without a subject ("started workShift"). */
 function mandoOwn(event: WorldEvent, whose: "your" | "his" = "his"): string | null {
   switch (event.type) {
@@ -75,6 +80,12 @@ function mandoOwn(event: WorldEvent, whose: "your" | "his" = "his"): string | nu
       return `checked stats: ${event.followers} followers, ${signed(event.gained)} since the last check`;
     case "itemFound":
       return `found the ${event.item}`;
+    case "topicRated":
+      return `looked up ${event.topic}${event.about === undefined ? "" : ` (${event.about})`}: ${scoreText(event.score)} out of 10, "${event.reason}"`;
+    case "researchFailed":
+      return event.why === "noInternet" ? `tried to look up ${event.topic}, but the internet was down` : `looked up ${event.topic} and found nothing good`;
+    case "interestFaded":
+      return `lost interest in ${event.topic}`;
     default:
       return null;
   }
@@ -101,6 +112,14 @@ export function eventForMando(event: WorldEvent, world: WorldState): string | nu
       const videos = (event.videos ?? []).map(({ video, views, likes }) => `; "${video.title}" has ${viewsText(views)}${likes === null ? "" : `, ${plural(likes, "like")}`}`);
       return `${mandoOwn(event) ?? ""}${videos.join("")}`;
     }
+    case "topicRated": {
+      const read = findTopic(world, event.topic)?.summary ?? "";
+      return `${mandoOwn(event) ?? ""}${read === "" ? "" : `. What you read: ${read}`}`;
+    }
+    case "interestKept":
+      return `took up ${event.topic}${event.instead === undefined ? "" : ` and gave up ${event.instead} for it`}: ${exchange(event, "you", "Kimi")}`;
+    case "interestPassed":
+      return `nearly took up ${event.topic}, but left it: ${exchange(event, "you", "Kimi")}`;
   }
   if (event.type === "itemFound") return event.caughtKimi ? `found the ${event.item}, and worked out Kimi hid it` : `found the ${event.item}`;
   if (event.type === "kimiActionFinished") {
@@ -150,6 +169,13 @@ export function eventForKimi(event: WorldEvent): string | null {
       return `Mando's video "${event.video.title}": ${resultText(event, "his")}`;
     case "videosAllDied":
       return `Mando's last ${event.count} videos all died`;
+    // What he thought of it is his, until he says it.
+    case "topicRated":
+      return `Mando looked up ${event.topic} on his computer`;
+    case "interestKept":
+      return `Mando took up ${event.topic}${event.instead === undefined ? "" : ` and gave up ${event.instead} for it`}: ${exchange(event, "he", "you")}`;
+    case "interestPassed":
+      return `Mando nearly took up ${event.topic}, but left it: ${exchange(event, "he", "you")}`;
     case "statsChecked":
       return `Mando checked his stats: ${event.followers} followers, ${signed(event.gained)} since the last check`;
     default: {
@@ -175,6 +201,9 @@ export function eventForLog(event: WorldEvent): string {
     case "videoResult":
     case "videosAllDied":
       return eventForKimi(event) ?? event.type;
+    case "interestKept":
+    case "interestPassed":
+      return `Mando ${event.type === "interestKept" ? `took up ${event.topic}${event.instead === undefined ? "" : ` instead of ${event.instead}`}` : `left ${event.topic} after all`}: ${exchange(event, "he", "Kimi")}`;
     case "filmingFailed":
       return "Mando's footage was no good";
     case "luckWeekRolled":

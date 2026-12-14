@@ -4,6 +4,7 @@
 // Every field is `readonly`: the simulation never changes a state in place.
 // Each update builds a new state, so old states stay intact for logs and tests.
 
+import type { Interests, VideoAbout } from "./interests";
 import type { ShotList } from "./shot-list";
 
 /** A moment in time: milliseconds since 1 January 1970, UTC (what Date.now() returns). */
@@ -57,6 +58,8 @@ export const MANDO_ACTIONS = [
   /** Reopening one of his videos at the desk: to change it, leave it or bin it. */
   "editVideo",
   "checkFollowerStats",
+  /** Looking something up in the real world, at his desk (docs/design/interests.md). */
+  "research",
   "doDishes",
   "talkToKimi",
   "searchForItem",
@@ -78,6 +81,12 @@ export interface ActionRequest {
   readonly minutes?: number;
   /** Only for posting and editing: which of his drafts, counting from 1. Not needed when he has just one. */
   readonly video?: number;
+  /** Only for research, which needs it: what to look up. */
+  readonly topic?: string;
+  /** Only for research: what exactly about it. */
+  readonly about?: string;
+  /** Only for research: he knows he has tried it before, and wants to anyway. */
+  readonly again?: boolean;
 }
 
 /** Kimi's help that an action of Mando's is using up. */
@@ -139,6 +148,8 @@ export interface Draft {
   readonly lookedOver?: true;
   /** The video of his that this one is too much like. Only a warning: he can post it anyway. */
   readonly tooMuchLike?: VideoName;
+  /** Something he looked up that it's about. */
+  readonly about?: VideoAbout;
 }
 
 /** Which of his drafts he's editing, and since when. */
@@ -164,7 +175,7 @@ export interface VideoName {
 }
 
 /** One of his videos that people can see. In a live game it's on Instagram, and its numbers are the real ones. */
-export interface PostedVideo extends Pick<Draft, "filmedAt" | "idea" | "list"> {
+export interface PostedVideo extends Pick<Draft, "filmedAt" | "idea" | "list" | "about"> {
   /** When he posted it, which tells it from the others. */
   readonly postedAt: EpochMs;
   /** When it went up, by the world's clock or the real one, whichever is later. In a live game it had to be made and uploaded first. */
@@ -322,6 +333,16 @@ export type WorldEvent =
   /** He went through a draft and left it as it was. */
   | { readonly type: "videoLeftAlone"; readonly at: EpochMs; readonly video: VideoName }
   | { readonly type: "videoBinned"; readonly at: EpochMs; readonly video: VideoName }
+  /** He looked something up and made up his mind about it. The score and the reason are private, like a thought: for the audience, never for Kimi. */
+  | { readonly type: "topicRated"; readonly at: EpochMs; readonly topic: string; readonly about?: string; readonly score: number; readonly reason: string }
+  /** He looked something up and got nowhere. */
+  | { readonly type: "researchFailed"; readonly at: EpochMs; readonly topic: string; readonly why: "noInternet" | "nothingGood" }
+  /** It's on his list now. `words` is what he said out loud to Kimi, `kimi` her answer ("" for nothing), `instead` what he gave up for it. */
+  | { readonly type: "interestKept"; readonly at: EpochMs; readonly topic: string; readonly words: string; readonly kimi: string; readonly instead?: string }
+  /** He wanted it on his list, and after hearing Kimi he left it. */
+  | { readonly type: "interestPassed"; readonly at: EpochMs; readonly topic: string; readonly words: string; readonly kimi: string }
+  /** He hasn't touched it for so long that it's off his list. */
+  | { readonly type: "interestFaded"; readonly at: EpochMs; readonly topic: string }
   | {
       readonly type: "actionStarted";
       readonly at: EpochMs;
@@ -425,6 +446,7 @@ export interface WorldState {
   readonly apartment: Apartment;
   readonly items: Readonly<Record<ItemName, ItemLocation>>;
   readonly content: ContentStats;
+  readonly interests: Interests;
   /** The running scoreboard: "Weeks survived: 7 · Evictions: 3". */
   readonly record: { readonly weeksSurvived: number; readonly evictions: number };
   readonly luck: LuckState;

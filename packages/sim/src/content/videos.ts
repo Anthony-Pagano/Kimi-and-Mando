@@ -8,8 +8,9 @@
 // did with it (an AI call too). Footage, posting and editing wait in the world
 // until the outside part answers, so a restart or an AI that's down loses nothing.
 
-import type { ContentStats, Draft, ShotList, VideoEdit, VideoName, WorldState } from "@kimi-mando/shared";
+import type { ContentStats, Draft, ShotList, VideoAbout, VideoEdit, VideoName, WorldState } from "@kimi-mando/shared";
 import type { StepResult } from "../actions/finish-action";
+import { videoWasAbout } from "../interests/interests";
 import { payFor, withOneMore } from "./results";
 import { rollPayout } from "./roll-payout";
 
@@ -25,12 +26,15 @@ export interface AboutVideo {
   readonly idea?: string | undefined;
   /** The one it's too much like, or null. Missing if it wasn't compared. */
   readonly tooMuchLike?: VideoName | null | undefined;
+  /** The thing he looked up that it's about, if any. */
+  readonly about?: VideoAbout | undefined;
 }
 
 /** Only what there is to say, so a draft never holds an empty warning. */
-const kept = ({ idea, tooMuchLike }: AboutVideo): Pick<Draft, "idea" | "tooMuchLike"> => ({
+const kept = ({ idea, tooMuchLike, about }: AboutVideo): Pick<Draft, "idea" | "tooMuchLike" | "about"> => ({
   ...(idea ? { idea } : {}),
   ...(tooMuchLike ? { tooMuchLike } : {}),
+  ...(about ? { about } : {}),
 });
 
 /** Turns the footage into a draft, or (null: he couldn't make anything of it) into nothing. */
@@ -52,7 +56,7 @@ export function toPost({ content, mando }: WorldState): Draft | null {
 }
 
 /** What's kept of a draft once people can see it. */
-export const asPosted = ({ filmedAt, idea, list }: Draft): Pick<Draft, "filmedAt" | "idea" | "list"> => ({ filmedAt, ...kept({ idea }), list });
+export const asPosted = ({ filmedAt, idea, about, list }: Draft): Pick<Draft, "filmedAt" | "idea" | "about" | "list"> => ({ filmedAt, ...kept({ idea, about }), list });
 
 /** It's up, in a practice game: the dice say how it does, and he gets the coins and followers at once. */
 export function publishVideo(world: WorldState, random: () => number): StepResult {
@@ -63,7 +67,7 @@ export function publishVideo(world: WorldState, random: () => number): StepResul
   const { postedAt = world.time } = posting;
   const posted = withOneMore(paid.content, { ...asPosted(posting), postedAt, upAt: world.time, views: null, likes: null, result: outcome });
   return {
-    world: { ...paid, content: { ...paid.content, posting: null, posted, followers: paid.content.followers + followers } },
+    world: videoWasAbout({ ...paid, content: { ...paid.content, posting: null, posted, followers: paid.content.followers + followers } }, posting.about),
     events: [{ type: "contentPosted", at: world.time, video: nameOf(posting), outcome, coins, ...capped, followers }, ...events],
   };
 }

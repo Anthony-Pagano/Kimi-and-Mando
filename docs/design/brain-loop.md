@@ -35,6 +35,8 @@ Numbers such as needs, belief and fatigue become feelings in the prompt ("you're
 - Thoughts are never shared between agents. Only speech and actions pass between them, enforced by the world server.
 - Mando doesn't know luck exists, and never sees Kimi's points or costs.
 - Kimi can see Mando's money and follower stats, but never his thoughts.
+- She sees what he looks up and what's on his list of interests, but never his scores or reasons: those are his opinion until he says it (`interests.md`).
+- What strangers write on the web reaches neither of them. A separate AI call reads it, and Mando sees only the form it fills in, once code has checked it (`interests.md`).
 
 ## When they think
 

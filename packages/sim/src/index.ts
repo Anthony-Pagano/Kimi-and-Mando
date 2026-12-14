@@ -19,4 +19,8 @@ export { ruleBreaks, type RuleBreak } from "./world/rules";
 export { sendVideo, sentVideoFailed, setWorking, videoIsUp, videosKept } from "./content/going-up";
 export { noted, outcomeFor, setFollowers, takeNumbers, toNote, type Numbers } from "./content/results";
 export { finishEdit, makeDraft, publishVideo, refuseVideo, toEdit, toPost, uploadFailed, videosWaiting } from "./content/videos";
+export {
+  currentScore, findTopic, foundOut, gotNowhere, interestsOf, keepInterest, newsToday, passOnInterest, randomTopic, rateTopic,
+  researchToday, sameTopic, setNews, setOnline, toRate, whyNotKeep, type Talk, type Verdict,
+} from "./interests/interests";
 export { checkShotList, guessSeconds, guessShotSeconds } from "./video/check-shot-list";

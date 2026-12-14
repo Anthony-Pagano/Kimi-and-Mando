@@ -18,6 +18,8 @@ import {
   stepRun,
   type Agent,
   type ChatClient,
+  type InterestTools,
+  type InterestTrouble,
   type PromptSet,
   type RunState,
   type StepOptions,
@@ -36,13 +38,15 @@ export interface Agents extends PromptSet {
   readonly mandoClient: ChatClient;
   readonly kimiClient: ChatClient;
   readonly videos: VideoTools;
+  /** What looking things up needs; without it he isn't offered it. */
+  readonly interests?: InterestTools;
 }
 
 export interface Game {
   /** One step: the opening turns at first, then one tick and the turns it leads to. */
   step(): Promise<Update>;
-  /** Why a video couldn't be written, edited or checked in the last step because the AI gave no answer, or null. */
-  videoTrouble(): string | null;
+  /** Why something for his videos, or something he looked up, got no answer in the last step (from the AI or the search), or null. It's tried again soon, so the loop waits a while first. */
+  workTrouble(): string | null;
   /** Why an AI call failed in the last step, for the server's own log, or null if none did. Viewers are only told that it failed. */
   whyAiFailed(): string | null;
   /** What a viewer gets on connecting. */
@@ -62,8 +66,8 @@ export function newGame(world: WorldState, seed: number, speed: Speed): SavedGam
   return { version: SAVE_VERSION, speed, run: startRun(world), dice: diceStates(diceFromSeed(seed)), history: [] };
 }
 
-/** What happens to his videos, for whoever runs the game, and a live game's way to Instagram. */
-export type VideoNews = Pick<StepOptions, "onPosted" | "onVideoTrouble" | "instagram">;
+/** What whoever runs the game wants to hear about: his videos, and trouble looking things up. And a live game's way to Instagram. */
+export type VideoNews = Pick<StepOptions, "onPosted" | "onVideoTrouble" | "onInterestTrouble" | "instagram">;
 
 /** Opens a saved game, with the last game day for its viewers if that was kept. */
 export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMoment[] = [], videoNews: VideoNews = {}): Game {
@@ -71,7 +75,7 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
   const dice = diceFromStates(saved.dice);
   const feed = createFeed(saved.speed, saved.history, past);
   let speed = saved.speed;
-  let videoTrouble: string | null = null;
+  let workTrouble: string | null = null;
   let whyAiFailed: string | null = null;
   const options = {
     ...agents,
@@ -85,21 +89,25 @@ export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMo
     onReflection: feed.reflection,
     ...videoNews,
     onVideoTrouble: (trouble: VideoTrouble) => {
-      if (trouble.unreachable) videoTrouble = trouble.reason;
+      if (trouble.unreachable) workTrouble = trouble.reason;
       videoNews.onVideoTrouble?.(trouble);
+    },
+    onInterestTrouble: (trouble: InterestTrouble) => {
+      if (trouble.unreachable) workTrouble = trouble.reason;
+      videoNews.onInterestTrouble?.(trouble);
     },
   };
 
   return {
     async step() {
-      videoTrouble = null;
+      workTrouble = null;
       whyAiFailed = null;
       run = await stepRun(run, options);
       const update = feed.flush();
       // A step always makes a tick or turns, so there's an update; this is only a safe default.
       return update ?? { type: "update", state: forViewers(run.world), clock: feed.hello(run.world).clock, log: [] };
     },
-    videoTrouble: () => videoTrouble,
+    workTrouble: () => workTrouble,
     whyAiFailed: () => whyAiFailed,
     hello: () => feed.hello(run.world),
     speed: () => speed,

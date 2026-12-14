@@ -60,6 +60,8 @@ Three files in the repo describe the site: `Dockerfile` (how it's packed), `.doc
    read -rsp "Key: " KEY && echo "OPENROUTER_API_KEY=$KEY" | fly secrets import; unset KEY
    ```
 
+   For Mando to look things up on the web, do the same with a free key from https://app.tavily.com, as `TAVILY_API_KEY`. Without it he isn't offered it, and everything else works.
+
 4. Put it online. `--ha=false` matters: without it Fly starts two machines, so two worlds, each paying for its own AI.
 
    ```sh

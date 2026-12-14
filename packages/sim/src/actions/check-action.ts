@@ -6,6 +6,7 @@ import { toSydneyTime } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
 import { videosKept, whyNotPosting } from "../content/going-up";
+import { findTopic, whyNotResearch } from "../interests/interests";
 import { actionPrice, effect, isDaytimeOnly, isForced, lengthRange, VIDEO_ACTIONS } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
@@ -73,7 +74,23 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   }
   if (action === "searchForItem" && hiddenItems(world).length === 0) return "Nothing's missing.";
 
+  if (action === "research") return checkResearch(world, request);
+
   return VIDEO_ACTIONS.includes(action) ? checkVideoAction(world, request) : null;
+}
+
+/** Looking something up: can he at all, and is it a topic? One he tried and didn't keep needs `again`, so he's reminded of it first. */
+function checkResearch(world: WorldState, { topic, about, again }: ActionRequest): string | null {
+  const cant = whyNotResearch(world);
+  if (cant !== null) return cant;
+  const { topicMaxChars } = DIALS.interests;
+  if (topic === undefined || topic.trim() === "") return 'Say what to look up, as the "topic".';
+  if (topic.length > topicMaxChars || (about ?? "").length > topicMaxChars) return `A topic is a few words: at most ${topicMaxChars} characters.`;
+  const known = findTopic(world, topic);
+  const last = known?.ratings.at(-1);
+  if (known === undefined || last === undefined || again === true || known.status === "interest" || known.status === "faded") return null;
+  const when = toSydneyTime(last.at).label.split(" ").slice(0, 3).join(" ");
+  return `He looked up ${known.name} on ${when} and gave it ${last.score} out of 10: "${last.reason}" To do it anyway, he has to add "again": true.`;
 }
 
 /** Posting and editing: does he have the video he means, and can he do that to it now? */

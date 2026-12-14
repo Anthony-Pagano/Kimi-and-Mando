@@ -4,6 +4,7 @@ import { checkAction } from "../actions/check-action";
 import { startAction } from "../actions/start-action";
 import { DIALS } from "../config/dials";
 import { checkKimiAction } from "../kimi/kimi-actions";
+import { anInterest, FOUND } from "../test-helpers/interests";
 import { aDraft, withDrafts } from "../test-helpers/videos";
 import { createWorld } from "../world/create-world";
 import { ruleBreaks } from "../world/rules";
@@ -83,5 +84,16 @@ describe("a live game's videos on their way up", () => {
     expect(checkKimiAction(post(live(aDraft(1))), idea)).toBeNull();
     const tooMany = { ...sent, content: { ...sent.content, drafts: [...sent.content.drafts, aDraft(9)] } };
     expect(ruleBreaks(tooMany).map(({ rule }) => rule)).toContain("drafts within the limit");
+  });
+});
+
+describe("a video about something he looked up", () => {
+  it("uses the fact up once it's on Instagram, and not before", () => {
+    const fact = FOUND.facts[0]!.text;
+    const start = live(aDraft(1, "Bees", { about: { topic: "bees", fact } }));
+    const sent = post({ ...start, interests: { ...start.interests, topics: [anInterest("bees")] } });
+    expect(sent.interests.topics[0]?.facts[0]?.usedAt).toBeUndefined();
+    const up = videoIsUp(sent, sent.content.live!.goingUp[0]!.postedAt!, sent.time).world;
+    expect(up.interests.topics[0]).toMatchObject({ touchedAt: sent.time, facts: [{ text: fact, usedAt: sent.time }] });
   });
 });

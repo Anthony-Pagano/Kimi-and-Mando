@@ -5,8 +5,12 @@
 // Version 1 was the public site's first night. Back then his videos were only
 // counted; now each one is written (docs/design/instagram.md). Version 5 was
 // its first day with those; since then every video that went up is remembered,
-// to compare new ones with. Versions 2 to 4 were only ever used while building,
+// to compare new ones with. Version 6 was live until he could look things up
+// (docs/design/interests.md): since then the world holds what he looked up, and
+// the last game day has a place for it. Versions 2 to 4 were only ever used while building,
 // so those are still refused.
+
+import { NO_INTERESTS } from "@kimi-mando/shared";
 
 type Data = Record<string, unknown>;
 
@@ -79,11 +83,28 @@ function withVideosMade(old: Data): Data {
   return { ...old, version: 6, run: { ...old.run, mando: { ...old.run.mando, videosMade: [] } } };
 }
 
+/** A version 6 save of the game, as version 7: he hasn't looked anything up yet. */
+function withInterests(old: Data): Data {
+  if (!isObject(old.run) || !isObject(old.run.world)) return old;
+  return { ...old, version: 7, run: { ...old.run, world: { ...old.run.world, interests: NO_INTERESTS } } };
+}
+
+/** A version 5 file of the last game day, as version 6. */
+function pastWithInterests(old: Data): Data {
+  if (!Array.isArray(old.past)) return old;
+  const moment = (one: unknown): unknown => (isObject(one) && isObject(one.state) ? { ...one, state: { ...one.state, interests: NO_INTERESTS } } : one);
+  return { ...old, version: 6, past: old.past.map(moment) };
+}
+
 /** What was read from a save file or a last game day file, brought up to date if it's from a version this knows. Anything else comes back as it was, for the checks to refuse. */
 export function upToDate(data: unknown): unknown {
   if (!isObject(data)) return data;
-  // The last game day is still at version 5: what viewers are sent hasn't changed since.
-  if ("past" in data) return data.version === 1 ? past(data) : data;
-  const now = data.version === 1 ? game(data) : data;
-  return now.version === 5 ? withVideosMade(now) : now;
+  let now = data;
+  if ("past" in data) {
+    if (now.version === 1) now = past(now);
+    return now.version === 5 ? pastWithInterests(now) : now;
+  }
+  if (now.version === 1) now = game(now);
+  if (now.version === 5) now = withVideosMade(now);
+  return now.version === 6 ? withInterests(now) : now;
 }

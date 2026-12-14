@@ -26,6 +26,8 @@ import { reflect, type ReflectionRecord } from "./reflect";
 import { kimiTurn, NEW_KIMI_MIND, type KimiMind } from "./kimi-turn";
 import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-turn";
 import { kimiTrigger, thinkingTrigger } from "./triggers";
+import type { InterestTools } from "../interests/interest-prompts";
+import { interestWork, type InterestTrouble } from "./interest-work";
 import { videoWork, type Instagram, type VideoTrouble } from "./video-work";
 
 export type Agent = "mando" | "kimi";
@@ -42,6 +44,8 @@ export interface StepOptions {
   readonly kimiReflectionPrompt: PromptFile;
   /** What writes and checks his videos. */
   readonly videos: VideoTools;
+  /** What looking things up needs. Without it, he isn't offered it. */
+  readonly interests?: InterestTools;
   /** For a live game. Without it, he can't post in one. */
   readonly instagram?: Instagram;
   readonly display?: NeedsDisplay;
@@ -60,6 +64,8 @@ export interface StepOptions {
   readonly onPosted?: (video: Draft) => void;
   /** Whenever a video couldn't be written, edited or checked. */
   readonly onVideoTrouble?: (trouble: VideoTrouble) => void;
+  /** Whenever the search, the reading or the rating of something he looked up didn't work. */
+  readonly onInterestTrouble?: (trouble: InterestTrouble) => void;
   /** After each weekly reflection call, saved or not. */
   readonly onReflection?: (record: ReflectionRecord, world: WorldState) => void;
   /** After each tick, before its events and anyone's turn. */
@@ -225,6 +231,12 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   mando = { ...mando, videosMade: remembered(mando.videosMade, world) };
   if (work.posted !== null) options.onPosted?.(work.posted);
   work.troubles.forEach((trouble) => options.onVideoTrouble?.(trouble));
+
+  // What he has looked up is read for him, and he makes up his mind about it.
+  const looked = await interestWork(world, mando, kimi, options.interests);
+  world = looked.world;
+  looked.events.forEach(notice);
+  looked.troubles.forEach((trouble) => options.onInterestTrouble?.(trouble));
   lies = syncWatch(lies, world);
 
   // At the rent deadline each looks back on the week that just ended, before anyone's turn.
@@ -239,7 +251,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
     onReflection?.(hers.record, world);
   }
 
-  const happened = [...step.events, ...work.events];
+  const happened = [...step.events, ...work.events, ...looked.events];
   const mandoReason = thinkingTrigger(before, world, happened, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
   if (mandoReason !== null) await mandoTakesTurn(mandoReason);
   const kimiReason = kimiTrigger(before, world, happened, kimi, kimiHeard !== null && !kimiFailed);

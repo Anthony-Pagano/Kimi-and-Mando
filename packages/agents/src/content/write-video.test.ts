@@ -123,3 +123,24 @@ test("the script prompt has the same limits as the code", () => {
   expect(prompts.script.system).toContain(`at most ${titleMaxChars} characters`);
   expect(prompts.script.system).toContain(`at most ${maxHashtags} hashtags`);
 });
+
+describe("a video about something he looked up", () => {
+  const interests = { text: "## What you're into right now\n\n- chess\n  - fact 1: Queens move any way they like.", topics: ["chess"], facts: [{ topic: "chess", fact: "Queens move any way they like." }] };
+  const idea = (change: object) => JSON.stringify({ idea: "Chess with the fridge.", lessons: [], ...change });
+
+  test("has the fact word for word when he writes it, and is kept track of", async () => {
+    const client = fakeClient(idea({ interest: "chess", fact: 1 }), video());
+    const written = await writeVideo(client, prompts, lessons, { ...situation, interests });
+    expect(client.prompts[0]?.user).toContain("What you're into right now");
+    expect(client.prompts[1]?.user).toContain("Queens move any way they like.");
+    expect(written).toMatchObject({ ok: true, idea: "Chess with the fridge.", about: { topic: "chess", fact: "Queens move any way they like." } });
+  });
+
+  test("or about something else, whatever he fills in", async () => {
+    for (const change of [{}, { interest: null, fact: null }, { interest: "bees", fact: 9 }, { interest: 4, fact: "one" }]) {
+      const written = await writeVideo(fakeClient(idea(change), video()), prompts, lessons, { ...situation, interests });
+      expect(written).toMatchObject({ ok: true });
+      expect(written).not.toHaveProperty("about");
+    }
+  });
+});

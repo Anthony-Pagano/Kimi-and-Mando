@@ -35,6 +35,8 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   postContent: "anywhere",
   editVideo: ["bedroom"],
   checkFollowerStats: "anywhere",
+  // On the computer at his desk, so it works while his phone is hidden.
+  research: ["bedroom"],
   doDishes: ["kitchen"],
   talkToKimi: "anywhere",
   searchForItem: "anywhere",

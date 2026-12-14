@@ -7,6 +7,7 @@
 import {
   kimiResponseSchema,
   mandoResponseSchema,
+  NO_INTERESTS,
   PROTOCOL_VERSION,
   type Clock,
   type Draft,
@@ -69,13 +70,15 @@ function entryTime(entry: LogEntry): number {
  * The world as viewers get it: his videos without their scripts or what they're
  * about, only their titles, and without the ones that are up: what happens to them is in the
  * history. Nobody should read a joke before it's up, and a day of updates with
- * all that in them would be megabytes.
+ * all that in them would be megabytes. The same goes for everything he ever
+ * looked up: the history says what he made of each.
  */
 export function forViewers(world: WorldState): WorldState {
   const { drafts, posting, live } = world.content;
-  const brief = ({ idea: _, tooMuchLike: __, ...draft }: Draft): Draft => ({ ...draft, list: { title: draft.list.title, shots: [], caption: "" } });
+  const brief = ({ idea: _, tooMuchLike: __, about: ___, ...draft }: Draft): Draft => ({ ...draft, list: { title: draft.list.title, shots: [], caption: "" } });
   return {
     ...world,
+    interests: NO_INTERESTS,
     content: {
       ...world.content,
       drafts: drafts.map(brief),

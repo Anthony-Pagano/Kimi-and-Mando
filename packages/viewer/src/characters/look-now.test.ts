@@ -29,6 +29,7 @@ const WHERE: Record<MandoActionName, readonly Room[] | "away"> = {
   postContent: ROOMS,
   editVideo: ["bedroom"],
   checkFollowerStats: ROOMS,
+  research: ["bedroom"],
   doDishes: ["kitchen"],
   talkToKimi: ROOMS,
   searchForItem: ROOMS,
@@ -56,6 +57,15 @@ describe("how long he goes on looking the same", () => {
     const until = (action: MandoActionName, share: number): number => mandoNow(mando("livingArea", action), ITEMS, share * HOUR, null, VISUALS).until;
     expect([until("watchTv", 0.3), until("orderTakeout", 0.3), until("orderTakeout", 0.7)]).toEqual([1, 2 / 3, 1]);
     expect([until("deepClean", 0), until("deepClean", 0.3), until("deepClean", 0.99)]).toEqual([0.25, 0.5, 1]);
+  });
+});
+
+describe("looking something up", () => {
+  it("is typing it in, then sitting back to read, twice over, with the pages on his screen all the while", () => {
+    const at = (share: number) => mandoNow(mando("bedroom", "research"), ITEMS, share * HOUR, null, VISUALS);
+    const parts = [0, 0.4, 0.75, 0.95].map(at);
+    expect(parts.map(({ clip }) => clip)).toEqual(["type", "watch", "type", "watch"]);
+    for (const { room, holds } of parts) expect([room, holds]).toEqual([["laptopPages"], []]);
   });
 });
 

@@ -50,6 +50,7 @@ describe("what the room does for what he's doing", () => {
     ["livingArea", "filmContent", [], []],
     ["bedroom", "lateNightGrind", ["laptop"], []],
     ["bedroom", "editVideo", ["laptop"], []],
+    ["bedroom", "research", ["laptopPages"], []],
     ["bedroom", "sleep", ["blanket"], ["sleepZs"]],
     ["bedroom", "nap", [], ["napZs"]],
     ["livingArea", "nap", [], ["napZs"]],

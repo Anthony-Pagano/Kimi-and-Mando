@@ -22,6 +22,8 @@ export const SERVER_SETTINGS = {
   pastFile: "past-day.json",
   /** What the AI has cost today. */
   spendingFile: "spending.json",
+  /** Looking things up (docs/design/interests.md): which environment variable holds Tavily's key, where the month's searches are counted, and the most he may make. Tavily gives 1,500 a month for free; he needs about 120. */
+  searches: { keyEnv: "TAVILY_API_KEY", file: "searches.json", perMonth: 900 },
   /** The most people who can watch at once. The next one is told it's full. */
   maxViewers: 200,
   /** A viewer with more than this still waiting to be sent (a bad connection) is cut off. Their page comes back by itself, and starts from now. A long day's hello is under 1 MB. */

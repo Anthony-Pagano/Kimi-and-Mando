@@ -35,6 +35,7 @@ import { editVideo } from "../content/edit-video";
 import { pastVideos, type VideoNote } from "../content/past-videos";
 import { writeNote } from "../content/video-note";
 import { writeVideo, type Memories, type VideoTools } from "../content/write-video";
+import { interestsForVideos } from "../perception/interests-in-words";
 import { everyVideo, inShort, tooMuchLike } from "../originality/alike";
 import type { MandoMind } from "./mando-turn";
 
@@ -124,7 +125,7 @@ export async function videoWork(world: StepResult["world"], mind: MandoMind, { c
 
   const { footage } = world.content;
   if (footage !== null) {
-    const written = await writeVideo(client, prompts, lessons, { ...remembered(), kimisIdea: footage.kimisIdea }, (video) => compare({ ...video, filmedAt: footage.filmedAt }));
+    const written = await writeVideo(client, prompts, lessons, { ...remembered(), kimisIdea: footage.kimisIdea, interests: interestsForVideos(now) }, (video) => compare({ ...video, filmedAt: footage.filmedAt }));
     if (written.ok) then(makeDraft(now, written.list, written));
     else {
       troubles.push({ reason: `Couldn't write his video: ${written.reason}`, unreachable: written.unreachable });

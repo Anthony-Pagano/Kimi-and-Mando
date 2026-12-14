@@ -12,6 +12,7 @@ import { longTermText, type LongTermMemory } from "../memory/long-term";
 import type { ShortTermMemory } from "../memory/short-term";
 import type { MandoPlaceholder } from "../prompt/prompt-file";
 import { memoryText, mandoActivityText, plural, ROOM_NAMES, whenValues } from "./common";
+import { interestLinesForMando } from "./interests-in-words";
 import { describeConfidence, describeMess, describeNeeds, isGroggy } from "./feelings";
 import type { Situation } from "./situation";
 
@@ -37,7 +38,9 @@ export function availableOptions(world: WorldState, talkAllowed = true): readonl
       const videos = world.content.drafts.map((_, i) => i + 1).filter((video) => checkAction(world, { ...request, video }) === null);
       return videos.length === 0 ? [] : [{ action, minutes, videos }];
     }
-    return checkAction(world, request) === null ? [{ action, minutes }] : [];
+    // Any topic will do to see whether he could look something up at all.
+    const asked = action === "research" ? { ...request, topic: "anything", again: true } : request;
+    return checkAction(world, asked) === null ? [{ action, minutes }] : [];
   });
 }
 
@@ -115,6 +118,7 @@ function perceptionText(world: WorldState, situation: Situation): string {
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `You have ${content.followers} followers.`,
     ...videoLines(world),
+    ...interestLinesForMando(world, availableOptions(world).some(({ action }) => action === "research")),
     ...(noShiftsLeftToday(world) ? ["The pizza shop has no more shifts for you today."] : []),
     `Weeks you've made rent: ${world.record.weeksSurvived}. Times evicted: ${world.record.evictions}.`,
     ...(situation.lastRejection === null ? [] : [`Your last choice didn't work: ${situation.lastRejection}`]),
@@ -122,7 +126,10 @@ function perceptionText(world: WorldState, situation: Situation): string {
 }
 
 /** What an action is, where its name doesn't say enough. */
-const EXPLAINED: Partial<Record<MandoActionName, string>> = { editVideo: "reopen a video to rewrite, cut or bin it" };
+const EXPLAINED: Partial<Record<MandoActionName, string>> = {
+  editVideo: "reopen a video to rewrite, cut or bin it",
+  research: 'look into something online, anything you like: say the "topic"',
+};
 
 /** The food that's in the price of an outing: its name doesn't say so. How much it fills him up is in dials.ts. */
 const FOOD_INCLUDED: Partial<Record<MandoActionName, string>> = { shoppingSpree: "lunch included", arcadeTrip: "snack included" };

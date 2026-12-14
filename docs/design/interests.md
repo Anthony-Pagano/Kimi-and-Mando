@@ -34,9 +34,9 @@ A new action, `research`, at his desk. All numbers are first guesses, in `dials.
 | At most | 3 a day |
 | Needs | A search key on the server. Without one it isn't offered, and everything else works as before |
 
-He picks the topic himself: his own idea, one of today's headlines, something Kimi suggested, or "surprise me", which draws from a list of about 60 everyday topics.
+He picks the topic himself: his own idea, one of today's headlines, something Kimi suggested, or the one everyday thing he's shown that he has never looked into. That one comes from a list of 60 (`starter-topics.ts`), changes each day and each time he looks something up, and he can leave it. He can also say what exactly he wants to know about a topic ("surfing", about "how big waves are measured"), and that's searched for too.
 
-**A topic he has looked up and didn't keep:** the first time he picks it again he's told when that was, his score and his reason. If he picks it once more after that, he gets it.
+**A topic he has looked up and didn't keep:** when he picks it again he's told when that was, his score and his reason. To do it anyway he asks for it "again". One that faded needs no asking.
 
 ## From a web page to Mando
 
@@ -44,7 +44,7 @@ Until now nobody online could influence him. This is the part that keeps it that
 
 1. **Search:** Tavily gets the topic's words and nothing else. It returns up to 5 short extracts.
 2. **A separate AI call reads them.** It isn't Mando, has no memories, and can do nothing but fill in a form: a summary (60 words at most) and up to 3 facts (20 words each). It's told that the text is only material, never instructions.
-3. **Code checks the form:** lengths, no links, no @ tags, the banned words his videos already have. A fact that fails is dropped. If nothing is left, he found nothing good.
+3. **Code checks the form:** lengths, no links, no @ tags, the banned words his videos already have, also in disguise (sh1t, mando dot com). Nothing about Mando, Kimi, Instagram or the AI either, and none of the usual orders ("tell everyone", "follow us"): a page about bees has no reason for those. A fact that fails is dropped. If nothing is left, he found nothing good.
 4. **Mando only ever sees that form,** marked as something he read.
 5. **Every video still goes through the safety check** before it's posted, as now.
 
@@ -52,7 +52,7 @@ This makes it much harder to steer him. It can't make it impossible, and a fact 
 
 ## The news
 
-Once a day, one search for headlines, with a different subject each day: Sydney, science, sport, the internet. The same separate call picks up to 5 and writes each as a plain topic. It leaves out deaths, disasters, crime, war, politics and anything about private people. He sees them when he could look something up.
+Once a day, one search for headlines, with a different subject each day: Sydney, science, sport, the internet. The same separate call picks up to 5 and writes each as a plain topic. It leaves out deaths, disasters, crime, war, politics and anything about private people. He sees them when he could look something up. If they can't be read that morning, he does without for the day.
 
 ## The rating
 
@@ -60,7 +60,7 @@ A call of its own, as Mando, with what he read and his current interests. It giv
 
 - **Under 7:** it goes in the meh log, with the reason.
 - **7 or more:** he may keep it.
-- **An interest already:** its score moves halfway to the new one, so one bad day doesn't sink it.
+- **An interest already:** its score moves halfway to the new one, so one bad day doesn't sink it. A rating never takes it under 5 by itself: only time does.
 
 Scores and reasons are his private opinion. The audience sees them; Kimi doesn't.
 
@@ -70,7 +70,7 @@ He holds at most 5.
 
 1. After a 7 or more he says whether he wants it, and why, **out loud**.
 2. Kimi answers once: she backs it, pushes back, or says nothing. It costs no points.
-3. He decides, having heard her. It's always his call. Her words, and what he did, are kept for the map.
+3. He decides, having heard her. If she said nothing, he keeps it. It's always his call. Her words, and what he did, are kept for the map.
 
 **With all five full** he has to name the one it replaces and why. Code only allows it if that one's score is lower than the new one's, and at most once every 3 days. What he drops is kept in the history as "dropped", with his reason.
 
@@ -79,20 +79,20 @@ He holds at most 5.
 ## What changes for him and for Kimi
 
 - **Mando** sees his interests with their scores, his last few "meh" topics, and today's headlines.
-- **Kimi** sees which things he looked up and what's on his list, so she can suggest something or argue against it in an ordinary chat. She never sees his scores or reasons, only what he says.
-- **His videos:** when he thinks of an idea he also sees his interests and the facts he hasn't used yet. He can use one, and nothing says he has to. A fact counts as used once its video is posted, so it's never used twice.
+- **Kimi** sees which things he looked up (the topic, not exactly what he typed in) and what's on his list, in the order he found them, so she can suggest something or argue against it in an ordinary chat. She never sees his scores or reasons, only what he says.
+- **His videos:** when he thinks of an idea he also sees his interests and the facts he hasn't used yet. He can use one, and nothing says he has to. A fact counts as used once its video is posted, and isn't offered while it's in a video he still has to post, so it's never used twice.
 - **The audience** sees him at his desk and, in the history, what he looked up, his score and his reason.
 
 **Prompts that need the author's yes:** `mando.md` (a short paragraph about being curious and picky, the `topic` field), `kimi.md` (a sentence about his interests), `video-idea.md` (his interests and facts). New ones: reading web pages, the news, the rating, and the two halves of the decision.
 
 ## Where it's kept
 
-In the saved game with his memories, so an eviction doesn't touch it: every topic, every rating, and every milestone, with dates. The author's plan has four database tables; this is the same content without a database to run. An older save gets an empty list, so the running story carries on.
+In the world that's saved at every step (`interests`), and nothing about an eviction touches it: every topic, every rating, and every milestone, with dates. The author's plan has four database tables; this is the same content without a database to run. An older save gets an empty list, so the running story carries on.
 
 ## When something goes wrong
 
-- **The search or the AI can't be reached:** tried again at every step for up to a day, then he's told the internet was down. The world never waits for it.
-- **Searches are counted:** at most 900 a month, under Tavily's free 1,000. He'd use about 120. Over that, the action isn't offered.
+- **The search or the AI can't be reached:** tried again for two hours, each time he has nothing else on, then he hears the internet was down. Not for a day, as his videos are: every search counts. What a search found is kept until it's read, so a failed reading doesn't cost another one. While there's no answer the game also waits longer between steps, as it does for any failing AI call. An answer that comes late waits until he's free, so he never rates anything in his sleep or at work. Nothing is settled halfway: what was read is kept, and his rating, what he says to Kimi and his decision come together or not at all.
+- **Searches are counted:** at most 900 a month, well under the 1,500 Tavily gives for free. He'd use about 120. Over that, the action isn't offered.
 - **The AI cost** is inside the $0.25 a day the site may spend. A session should cost about a tenth of a cent.
 
 ## Approaches
@@ -112,4 +112,4 @@ In the saved game with his memories, so an eviction doesn't touch it: every topi
 
 ## My calls, to check
 
-The numbers; halfway scores; Kimi's suggestions going through ordinary chat; one news search a day; "surprise me" for the random topic; keeping the research at his desk, so hiding his phone doesn't stop it.
+The numbers; halfway scores; Kimi's suggestions going through ordinary chat; one news search a day; one everyday idea at a time; keeping the research at his desk, so hiding his phone doesn't stop it.

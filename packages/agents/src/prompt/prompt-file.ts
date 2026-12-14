@@ -45,11 +45,17 @@ export const KIMI_PLACEHOLDERS = [
 export const REFLECTION_PLACEHOLDERS = ["week", "how_it_ended", "recent_memories", "long_term_memories"] as const;
 
 /** The placeholders in prompts/video-idea.md, video-script.md, video-edit.md, video-note.md and video-check.md. */
-export const VIDEO_IDEA_PLACEHOLDERS = ["recent_memories", "long_term_memories", "past_videos", "kimis_idea", "too_alike", "most_lessons", "lessons", "problem"] as const;
+export const VIDEO_IDEA_PLACEHOLDERS = ["recent_memories", "long_term_memories", "past_videos", "interests", "kimis_idea", "too_alike", "most_lessons", "lessons", "problem"] as const;
 export const VIDEO_SCRIPT_PLACEHOLDERS = ["idea", "recent_memories", "long_term_memories", "past_videos", "lessons", "problem"] as const;
 export const VIDEO_EDIT_PLACEHOLDERS = ["video", "refused", "too_alike", "recent_memories", "long_term_memories", "past_videos", "problem"] as const;
 export const VIDEO_NOTE_PLACEHOLDERS = ["video", "how_it_did", "recent_memories", "long_term_memories", "past_videos", "problem"] as const;
 export const VIDEO_CHECK_PLACEHOLDERS = ["video", "problem"] as const;
+
+/** The placeholders in prompts/interest-rate.md, interest-want.md, interest-kimi.md and interest-decide.md. */
+export const INTEREST_RATE_PLACEHOLDERS = ["topic", "findings", "earlier", "interests", "recent_memories", "long_term_memories", "problem"] as const;
+export const INTEREST_WANT_PLACEHOLDERS = ["topic", "findings", "score", "reason", "interests", "room", "recent_memories", "long_term_memories", "problem"] as const;
+export const INTEREST_KIMI_PLACEHOLDERS = ["day", "time", "rent", "time_until_rent", "money", "topic", "interests", "words", "recent_memories", "long_term_memories", "problem"] as const;
+export const INTEREST_DECIDE_PLACEHOLDERS = ["topic", "score", "reason", "room", "words", "kimi", "interests", "recent_memories", "long_term_memories", "problem"] as const;
 
 export type MandoPlaceholder = (typeof MANDO_PLACEHOLDERS)[number];
 export type KimiPlaceholder = (typeof KIMI_PLACEHOLDERS)[number];

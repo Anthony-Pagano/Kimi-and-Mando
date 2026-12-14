@@ -123,6 +123,12 @@ describe("MOCK_DAY", () => {
     for (const action of KIMI_ACTIONS) expect(done, action).toContain(action);
   });
 
+  it("has him look something up at his desk, with his score and what he did with it", () => {
+    const session = MOCK_DAY.find((beat): beat is MandoBeat => beat.who === "mando" && beat.action === "research")!;
+    expect(session).toMatchObject({ minutes: 45, room: "bedroom" });
+    expect(session.onFinish!.map(({ type }) => type)).toEqual(["topicRated", "interestKept"]);
+  });
+
   it("has her own fun only while he's out, and over before he's back", () => {
     const { looks } = VISUALS.characters.kimi;
     const fun = MOCK_DAY.filter((beat) => beat.who === "kimi" && looks[beat.action].whileOut);

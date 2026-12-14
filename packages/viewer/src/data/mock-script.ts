@@ -626,7 +626,7 @@ export const MOCK_DAY: readonly Beat[] = [
     at: "19:10",
     who: "mando",
     action: "watchTv",
-    minutes: 60,
+    minutes: 40,
     room: "livingArea",
     thought: "One episode. Then I'm a responsible adult.",
     mood: "guilty",
@@ -640,6 +640,23 @@ export const MOCK_DAY: readonly Beat[] = [
     thought: "One episode, he said. That was two episodes ago.",
     mood: "frustrated",
     speech: "No, no, watch your show. I only tidied the whole flat while you were out.",
+  },
+  {
+    // Something from that episode, looked up at his desk. He's still at it when she says her bit about an early night.
+    at: "19:52",
+    who: "mando",
+    action: "research",
+    minutes: 45,
+    room: "bedroom",
+    realSeconds: 38,
+    playsOver: 45,
+    thought: "There was a telescope in that episode. Do stars have names? Who names them? Can I?",
+    mood: "excited",
+    speech: "Going to the desk. For science.",
+    onFinish: [
+      { type: "topicRated", topic: "stargazing", about: "what you can see from a city", score: 8, reason: "You lie on your back in the dark and it counts as a hobby." },
+      { type: "interestKept", topic: "stargazing", words: "I'm a stargazer now, Kimi. You do it lying down. LYING DOWN.", kimi: "It's outside, though. You did see that part?", instead: "sourdough" },
+    ],
   },
   {
     at: "20:30",

@@ -8,6 +8,7 @@
 import type { ActionRequest, Boosts, ContentStats, Draft, KimiHelp, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { ACTION_PLACES, effect, VIDEO_ACTIONS } from "./catalogue";
 import { sydneyDate } from "../clock/sydney-time";
+import { startReading } from "../interests/interests";
 import { actionMinutes, checkAction } from "./check-action";
 import { shiftsToday } from "./shifts";
 
@@ -62,6 +63,7 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
       },
     },
     help: helpLeft,
+    interests: action === "research" ? startReading(world, request.topic ?? "", request.about) : world.interests,
     content: chosen === undefined ? world.content : withVideoInHand(world, action, chosen),
     apartment: {
       ...world.apartment,

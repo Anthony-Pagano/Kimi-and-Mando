@@ -37,6 +37,9 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Beach (provisional) | Free, 1 to 2 hours; boredom −20 an hour, energy −8, cleanliness −15 | How good free fun is, and what it costs him in showers and energy |
 | Shopping for fun (provisional) | 10 coins, 1 hour; boredom −35 an hour, energy −5, hunger +35 (lunch) | What the quickest fun costs him in rent |
 | Arcade (provisional) | 6 coins, 1 to 2 hours; boredom −30 an hour, energy −8, hunger +20 (a snack) | How much hiding the controller is worth |
+| Looking things up (provisional) | 45 minutes, at most 3 a day; energy −5, boredom −8 an hour | How fast he finds new interests |
+| Interests (provisional) | At most 5; a 7 out of 10 or more to keep one; one swap every 3 days | How picky he is, and how much his interests change |
+| Fading interests (provisional) | After 4 days alone, half a point a day; off the list under 5 | How long he stays into something he doesn't touch |
 | Outings: setting off (provisional hours) | Between 8:00 and 17:00 | Keeps going out for fun a daytime thing; evenings are for home |
 | Takeout | 15 coins | Cost of being lazy about food |
 | Mess | +0.5 per hour at home, meals +3 to +6; dishes −25 | How often chores come up |

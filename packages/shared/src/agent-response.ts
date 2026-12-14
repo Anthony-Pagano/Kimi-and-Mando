@@ -16,11 +16,17 @@ const optionalMood = <T extends readonly [string, ...string[]]>(moods: T) => z.e
 /** A number that may be left out. Models write null and 0 for "not applicable", so both count as not given. */
 const optionalCount = z.preprocess((count) => (count === null || count === 0 ? undefined : count), z.number().int().positive().optional());
 
+/** Words that may be left out, null included. */
+const optionalWords = z.preprocess((words) => (words === null ? undefined : words), z.string().optional());
+/** A name, or null for none. Models also write "" and "null" for that. */
+const nameOrNull = z.preprocess((name) => (name === undefined || (typeof name === "string" && ["", "null", "none"].includes(name.trim().toLowerCase())) ? null : name), z.string().nullable());
+
 /**
  * Mando's reply, in the shape prompts/mando.md asks for: a private thought,
  * what he says out loud ("" for nothing), one action he can do, for actions
  * whose length he chooses, how many minutes, and, for posting and editing, which of his
- * videos (counting from 1).
+ * videos (counting from 1). For looking something up: the topic, what exactly
+ * about it, and whether he wants to do that again.
  */
 export const mandoResponseSchema = z.object({
   thought: z.string().min(1),
@@ -28,6 +34,9 @@ export const mandoResponseSchema = z.object({
   action: z.enum(MANDO_ACTIONS),
   minutes: optionalCount,
   video: optionalCount,
+  topic: optionalWords,
+  about: optionalWords,
+  again: z.boolean().optional().catch(undefined),
   mood: optionalMood(MANDO_MOODS),
 });
 
@@ -52,3 +61,22 @@ export const reflectionSchema = z.object({
   reflection: z.string().trim().min(1, "the reflection is empty"),
 });
 export type ReflectionResponse = z.infer<typeof reflectionSchema>;
+
+/** How much he liked something he looked up (docs/design/interests.md, "The rating"). */
+export const ratingSchema = z.object({
+  score: z.number().int().min(0).max(10),
+  reason: z.string().trim().min(1, "the reason is empty"),
+  /** The interest that led him to it. */
+  from: nameOrNull,
+});
+export type RatingResponse = z.infer<typeof ratingSchema>;
+
+/** Whether he wants it on his list, what he tells Kimi about it, and what it would replace. */
+export const wantSchema = z.object({ want: z.boolean(), words: z.string().trim(), instead: nameOrNull });
+export type WantResponse = z.infer<typeof wantSchema>;
+
+/** What Kimi says to that: "" for nothing. */
+export const nudgeSchema = z.object({ speech: z.string().trim() });
+
+/** And what he does, having heard her. */
+export const keepSchema = z.object({ keep: z.boolean() });

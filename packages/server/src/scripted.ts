@@ -4,7 +4,7 @@
 // moment, say); that's fine, and shows refusals too. Every reply also carries a
 // reflection, used when it's asked for one at the rent deadline.
 
-import { loadPromptSet, loadVideoTools, type ChatClient } from "@kimi-mando/agents";
+import { loadInterestTools, loadPromptSet, loadVideoTools, type ChatClient, type WebSearch } from "@kimi-mando/agents";
 import type { Agents } from "./game";
 
 const line = (reply: Record<string, unknown>) => JSON.stringify(reply);
@@ -17,6 +17,7 @@ export const MANDO_SCRIPT: readonly string[] = [
   line({ thought: "That ending needs work.", speech: "", action: "editVideo", minutes: 30, mood: "smug", reflection: "Spent ages on one video. Worth it." }),
   line({ thought: "Let's see if it hits.", speech: "", action: "postContent", mood: "excited", reflection: "Posted. Nobody watched. Classic." }),
   line({ thought: "Sun's out. So am I.", speech: "Going to the beach. Back later.", action: "beachTrip", minutes: 90, mood: "excited", reflection: "There was a beach day. Worth it." }),
+  line({ thought: "What do bees even do all day?", speech: "", action: "research", topic: "beekeeping", about: "what bees do all day", again: true, mood: "excited", reflection: "Got into bees. Didn't see that coming." }),
   line({ thought: "Couch.", speech: "", action: "watchTv", minutes: 60, mood: "bored", reflection: "Mostly the couch, if I'm honest." }),
   line({ thought: "Just looking. Probably.", speech: "Popping out to the shops.", action: "shoppingSpree", mood: "smug", reflection: "Went shopping. Lunch was good, at least." }),
   line({ thought: "Quick nap.", speech: "", action: "nap", minutes: 30, mood: "bored", reflection: "Slept a lot. No regrets." }),
@@ -46,6 +47,19 @@ export const VIDEO_SCRIPT: readonly string[] = [
   }),
 ];
 
+/** Looking things up. One reply does for all of it: the headlines, what the pages say, his score, what he and Kimi say about it, and what he decides. */
+export const INTEREST_SCRIPT: readonly string[] = [
+  line({
+    topics: ["a giant pumpkin", "a lost penguin"],
+    summary: "Bees dance to tell each other where the flowers are.", facts: [{ text: "A bee visits thousands of flowers in a day.", page: 1 }],
+    score: 8, reason: "They dance instead of having meetings. I get it.", from: null,
+    want: true, words: "Kimi, I'm a bee guy now. They dance directions.", instead: null, speech: "Bees also work all day, Mando.", keep: true,
+  }),
+];
+
+/** Finds the same made-up page every time, without asking anybody. */
+const scriptedSearch: WebSearch = { available: () => true, search: async () => [{ url: "https://example.org/bees", title: "Bees", text: "Bees dance to tell each other where the flowers are." }] };
+
 /** Both agents, scripted, with the real prompts (the prompts are built as usual, just never sent). */
 export function scriptedAgents(): Agents {
   // Keeps no prompts (unlike the test helpers), so a long-running server doesn't grow.
@@ -53,5 +67,5 @@ export function scriptedAgents(): Agents {
     let call = 0;
     return { complete: async () => script[call++ % script.length] ?? "" };
   };
-  return { ...loadPromptSet(), mandoClient: round(MANDO_SCRIPT), kimiClient: round(KIMI_SCRIPT), videos: loadVideoTools(round(VIDEO_SCRIPT)) };
+  return { ...loadPromptSet(), mandoClient: round(MANDO_SCRIPT), kimiClient: round(KIMI_SCRIPT), videos: loadVideoTools(round(VIDEO_SCRIPT)), interests: loadInterestTools(round(INTEREST_SCRIPT), scriptedSearch) };
 }

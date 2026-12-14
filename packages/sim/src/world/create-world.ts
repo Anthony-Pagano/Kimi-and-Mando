@@ -1,7 +1,7 @@
 // A brand-new game's world. Starting numbers come from DIALS.start
 // (docs/design/premise-and-world.md, "Starting values").
 
-import type { EpochMs, KimiHelp, WorldState } from "@kimi-mando/shared";
+import { NO_INTERESTS, type EpochMs, type KimiHelp, type WorldState } from "@kimi-mando/shared";
 import { sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { weeklyPoints } from "../kimi/kimi-catalogue";
@@ -52,6 +52,7 @@ export function createWorld(startTime: EpochMs, live = false): WorldState {
       followers,
       followersAtLastCheck: followers,
     },
+    interests: NO_INTERESTS,
     record: { weeksSurvived: 0, evictions: 0 },
     // The first, partial week is a typical one; its days are rolled from the first midnight.
     luck: { week: "typical", positiveThisWeek: 0, scheduled: [] },

@@ -117,3 +117,26 @@ describe("mandoTurn", () => {
     expect(capped.mind.lastRejection).toMatch(/talking a while/i);
   });
 });
+
+describe("looking something up", () => {
+  const world = { ...createWorld(START), interests: { ...createWorld(START).interests, online: true } };
+  const asks = (change: object) => fakeClient(JSON.stringify({ thought: "Bees?", speech: "", action: "research", ...change }));
+
+  it("starts with the topic he gave", async () => {
+    const { world: after, record } = await mandoTurn(world, NEW_MIND, asks({ topic: "bees", about: "their dances" }), PROMPT, "heartbeat");
+    expect(record).toMatchObject({ outcome: "started", action: { action: "research", topic: "bees", about: "their dances" } });
+    expect(after.interests.reading).toMatchObject({ topic: "bees", about: "their dances" });
+  });
+
+  it("never sends off a word or a link that couldn't be in a video", async () => {
+    for (const topic of ["porn", "mando.com", "@someone"]) {
+      const { record } = await mandoTurn(world, NEW_MIND, asks({ topic }), PROMPT, "heartbeat");
+      expect(record, topic).toMatchObject({ outcome: "rejected" });
+    }
+  });
+
+  it("needs a topic, and leaves one out of anything else he does", async () => {
+    expect((await mandoTurn(world, NEW_MIND, asks({}), PROMPT, "heartbeat")).record.reason).toContain("topic");
+    expect((await mandoTurn(world, NEW_MIND, asks({ action: "shower", topic: "bees" }), PROMPT, "heartbeat")).record.action).toEqual({ action: "shower" });
+  });
+});

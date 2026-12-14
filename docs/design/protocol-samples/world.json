@@ -53,6 +53,17 @@
     "followers": 100,
     "followersAtLastCheck": 100
   },
+  "interests": {
+    "online": false,
+    "topics": [],
+    "reading": null,
+    "today": {
+      "date": "",
+      "count": 0
+    },
+    "news": null,
+    "swappedAt": null
+  },
   "record": {
     "weeksSurvived": 0,
     "evictions": 0

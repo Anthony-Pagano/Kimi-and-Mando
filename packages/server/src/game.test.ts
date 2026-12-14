@@ -1,4 +1,4 @@
-import { fakeClient, loadPromptSet, loadVideoTools } from "@kimi-mando/agents";
+import { fakeClient, loadInterestTools, loadPromptSet, loadVideoTools } from "@kimi-mando/agents";
 import { PROTOCOL_VERSION, type Draft } from "@kimi-mando/shared";
 import { createWorld } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
@@ -39,6 +39,19 @@ describe("a game", () => {
     expect(update.log[0]).toMatchObject({ kind: "mind", mind: { who: "mando", outcome: "failed" } });
     for (const sent of [update, game.hello()]) expect(JSON.stringify(sent)).not.toContain("user_123");
     while (game.whyAiFailed() !== null) await game.step(); // forgotten once a step goes well
+  });
+
+  it("tells the loop when something he looked up gets no answer, so it waits before trying again", async () => {
+    const start = createWorld(SUNDAY_MORNING);
+    const reading = { topic: "bees", about: null, startedAt: SUNDAY_MORNING, findings: null };
+    const world = { ...start, interests: { ...start.interests, online: true, reading } };
+    const search = { available: () => true, search: async () => Promise.reject(new Error("the search is down")) };
+    const told: string[] = [];
+    const game = openGame(newGame(world, 7, "fastForward"), { ...agents(), interests: loadInterestTools(fakeClient(""), search) }, [], { onInterestTrouble: ({ reason }) => told.push(reason) });
+    await game.step();
+    for (let i = 0; i < 12 && game.workTrouble() === null; i++) await game.step();
+    expect(game.workTrouble()).toBe("the search is down");
+    expect(told).toContain("the search is down");
   });
 
   it("a speed change shows in the next clock and in the save", async () => {

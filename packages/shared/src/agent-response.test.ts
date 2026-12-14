@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kimiResponseSchema, mandoResponseSchema } from "./agent-response";
+import { kimiResponseSchema, mandoResponseSchema, ratingSchema, wantSchema } from "./agent-response";
 
 // The shape prompts/mando.md asks for: { thought, speech, action, minutes? }.
 const valid = { thought: "Rent's days away.", speech: "", action: "sleep", minutes: 480 };
@@ -67,5 +67,20 @@ describe("moods (optional, for the viewer)", () => {
     const kimi = { thought: "Again?", speech: "", action: "wait" };
     expect(kimiResponseSchema.parse({ ...kimi, mood: "fed up" }).mood).toBe("fed up");
     expect(kimiResponseSchema.parse({ ...kimi, mood: "smug" }).mood).toBeUndefined();
+  });
+});
+
+describe("looking something up", () => {
+  const asked = { thought: "Bees?", speech: "", action: "research" };
+  it("takes a topic, what about it, and whether it's again, all of which may be left out", () => {
+    expect(mandoResponseSchema.parse({ ...asked, topic: "bees", about: "their dances", again: true })).toMatchObject({ topic: "bees", about: "their dances", again: true });
+    expect(mandoResponseSchema.parse({ ...asked, topic: null, about: null, again: null })).toEqual(asked);
+  });
+
+  it("takes a score from 0 to 10, and null in any way models write it", () => {
+    expect(ratingSchema.safeParse({ score: 11, reason: "x", from: null }).success).toBe(false);
+    expect(ratingSchema.safeParse({ score: 5, reason: " ", from: null }).success).toBe(false);
+    for (const from of [null, undefined, "", "null", "None"]) expect(ratingSchema.parse({ score: 5, reason: "x", from }).from).toBeNull();
+    expect(wantSchema.parse({ want: true, words: "Yes.", instead: "darts" }).instead).toBe("darts");
   });
 });

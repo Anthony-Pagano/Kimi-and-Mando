@@ -98,6 +98,16 @@ function describe(event: WorldEvent): string {
       return `(this is a ${event.week} week)`;
     case "luckEvent":
       return `${event.name}: ${event.coins > 0 ? "+" : ""}${event.coins} coins`;
+    case "topicRated":
+      return `gives ${event.topic} ${event.score} out of 10: ${event.reason}`;
+    case "researchFailed":
+      return `found nothing about ${event.topic}`;
+    case "interestKept":
+      return `${event.topic} is an interest now${event.instead === undefined ? "" : `, instead of ${event.instead}`}`;
+    case "interestPassed":
+      return `leaves ${event.topic} after all`;
+    case "interestFaded":
+      return `is over ${event.topic}`;
     case "evicted":
       return `evicted: ${event.coinsTaken} coins taken, ${event.followersLost} followers lost`;
   }

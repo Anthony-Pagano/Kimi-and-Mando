@@ -51,6 +51,13 @@ const LUCK_WORDS: Readonly<Record<LuckEventName, string>> = {
 /** "1 coin", "12 coins". */
 const count = (number: number, one: string): string => `${number.toLocaleString("en-AU")} ${one}${number === 1 ? "" : "s"}`;
 
+/** What he said about something he looked up, and Kimi's answer, to go after `what`. Whoever said nothing is left out. */
+function talkWords(what: string, words: string, kimi: string): string {
+  const his = words.trim() === "" ? "" : `: “${words}”`;
+  const hers = kimi.trim() === "" ? "" : `${his === "" ? "." : ""} ${NAMES.kimi}: “${kimi}”`;
+  return `${what}${his}${hers}`;
+}
+
 /** One world event as a sentence. An event this viewer doesn't know yet still gets its name. */
 export function eventWords(event: WorldEvent): string {
   switch (event.type) {
@@ -92,6 +99,16 @@ export function eventWords(event: WorldEvent): string {
       return `Mando went through “${event.video.title}” and left it as it was`;
     case "videoBinned":
       return `Mando binned “${event.video.title}”`;
+    case "topicRated":
+      return `Mando looked up ${event.topic}${event.about ? ` (${event.about})` : ""}: ${event.score} out of 10${event.reason.trim() === "" ? "" : `. “${event.reason}”`}`;
+    case "researchFailed":
+      return event.why === "noInternet" ? `Mando tried to look up ${event.topic}, but the internet was down` : `Mando looked up ${event.topic} and found nothing good`;
+    case "interestKept":
+      return talkWords(`Mando is into ${event.topic} now${event.instead ? `, and gave up ${event.instead} for it` : ""}`, event.words, event.kimi);
+    case "interestPassed":
+      return talkWords(`Mando nearly got into ${event.topic}, but left it`, event.words, event.kimi);
+    case "interestFaded":
+      return `Mando has lost interest in ${event.topic}`;
     case "rentPaid":
       return `Rent paid: ${count(event.rent, "coin")}. He has ${event.coinsLeft} left`;
     case "evicted":
@@ -144,6 +161,10 @@ const PLAIN_REASONS: readonly (readonly [reason: RegExp, plain: string])[] = [
   [/^Mando is busy with .*$/, "He's still busy with something else."],
   [/^Choose how long to .*$/, "He didn't decide how long."],
   [/^Say which video to .*$/, "He didn't say which video."],
+  [/^Say what to look up.*$/, "He didn't say what to look up."],
+  [/^A topic is a few words: .*$/, "That's too long to look up."],
+  // He looked it up before: when, and what he thought of it, stay.
+  [/ To do it anyway, .*$/, ""],
   [/^(\w+ always takes|\w+ must last|Lengths must be) .*$/, "It can't be done in that time."],
   [/^(Not enough coins:) \w+/, "$1 it"],
   [/^You've been talking a while.*$/, "They've talked enough for now."],

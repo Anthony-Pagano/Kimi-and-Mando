@@ -61,6 +61,7 @@ function isBigMoment(event: WorldEvent): boolean {
     case "contentPosted":
     case "videoResult":
     case "videosAllDied":
+    case "interestKept":
     case "rentPaid":
     case "evicted":
       return true;

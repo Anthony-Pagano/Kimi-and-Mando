@@ -23,6 +23,7 @@ import { runBoth, type Agent } from "../brain/run-both";
 import { MODEL_SETTINGS } from "../config/model";
 import { AGENT_SETTINGS } from "../config/settings";
 import { loadVideoTools } from "../content/write-video";
+import { loadInterestTools } from "../interests/interest-prompts";
 import { openInBackground } from "../originality/word-table";
 import { EMPTY_LONG_TERM } from "../memory/long-term";
 import { EMPTY_MEMORY } from "../memory/short-term";
@@ -31,6 +32,7 @@ import { mandoPromptValues } from "../perception/mando-view";
 import { buildPrompt } from "../prompt/build-prompt";
 import { loadPrompt } from "../prompt/load-prompt";
 import { KIMI_PLACEHOLDERS, MANDO_PLACEHOLDERS, parsePromptFile, REFLECTION_PLACEHOLDERS, type PromptFile } from "../prompt/prompt-file";
+import { createTavilySearch, type SearchCounter } from "../web/search";
 import { diceFromSeed, diceOptions } from "./dice";
 import { addRuleBreaks, countEvent, countReflection, countTurn, emptyStats, freshBreaks, summaryLines, type RunStats } from "./run-summary";
 
@@ -40,6 +42,8 @@ const DEFAULT_HOURS = 24;
 const ENV_FILE = fileURLToPath(new URL("../../../../.env", import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const LOGS_DIR = join(REPO_ROOT, "logs");
+/** The most web searches in one run: about two game weeks' worth. The site has its own limit (packages/server). */
+const MOST_SEARCHES = 50;
 const NOTHING_HAPPENED = { heard: null, talkAllowed: true, lastRejection: null };
 
 function fail(message: string): never {
@@ -99,6 +103,11 @@ function logPath(hours: number, seed: number): string {
   return join(LOGS_DIR, `${stamp}-${hours}h-seed${seed}.log`);
 }
 
+function countSearches(): SearchCounter {
+  let made = 0;
+  return { left: () => made < MOST_SEARCHES, add: () => void made++ };
+}
+
 const time = (world: WorldState) => toSydneyTime(world.time).label;
 
 function turnLines(who: Agent, record: TurnRecord, world: WorldState): string[] {
@@ -106,7 +115,7 @@ function turnLines(who: Agent, record: TurnRecord, world: WorldState): string[] 
   const lines = [`\n${toSydneyTime(record.at).label}  ${name}  [${record.trigger}]`];
   if (record.thought !== null) lines.push(`  (thinks) ${record.thought}`);
   if (record.speech) lines.push(`  says: "${record.speech}"`);
-  const chosen = record.action === null ? "nothing" : `${record.action.action}${record.action.minutes ? ` ${record.action.minutes} min` : ""}`;
+  const chosen = record.action === null ? "nothing" : `${record.action.action}${record.action.minutes ? ` ${record.action.minutes} min` : ""}${record.action.topic ? ` "${record.action.topic}"` : ""}${record.action.about ? ` (${record.action.about})` : ""}`;
   switch (record.outcome) {
     case "started":
       lines.push(`  does: ${chosen}`);
@@ -156,6 +165,8 @@ async function main(): Promise<void> {
   const seed = seedArgument(args);
   const client = createOpenRouterClient(apiKey);
 
+  const searchKey = process.env.TAVILY_API_KEY;
+
   mkdirSync(LOGS_DIR, { recursive: true });
   const logFile = logPath(hours, seed);
   /** Prints a line and saves it to the log. */
@@ -172,6 +183,8 @@ async function main(): Promise<void> {
   );
   say(`Repeat with: npm run live -- --hours ${hours} --seed ${seed}`);
   say(`Log: ${relative(REPO_ROOT, logFile)}`);
+
+  if (!searchKey) say("No TAVILY_API_KEY, so he can't look things up.");
 
   // Rule checks run after every tick and every turn. A break is printed (and counted) when it
   // first appears, not again on every check while it lasts, even as its numbers change.
@@ -199,6 +212,7 @@ async function main(): Promise<void> {
     mandoReflectionPrompt,
     kimiReflectionPrompt,
     videos: loadVideoTools(client, wordTable.originality),
+    ...(searchKey ? { interests: loadInterestTools(client, createTavilySearch(searchKey, { counter: countSearches() })) } : {}),
     ...diceOptions(diceFromSeed(seed)),
     onTick: (w) => checkRules(w),
     onTurn: (who, record, w) => {
@@ -211,6 +225,7 @@ async function main(): Promise<void> {
       stats = countEvent(stats, event);
     },
     onVideoTrouble: ({ reason }) => say(`      ${reason}`),
+    onInterestTrouble: ({ reason }) => say(`      ${reason}`),
     onPosted: ({ list }) => {
       for (const { line } of list.shots) say(`      "${line}"`);
       say(`      ${list.caption}`);

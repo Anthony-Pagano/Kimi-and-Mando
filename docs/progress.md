@@ -1,12 +1,22 @@
 # Progress
 
+## Step 10, part 1: research and interests (built on 14 December, on the branch `step-10-interests`, not live)
+
+- **What's new:** Mando looks things up at his desk, says how much he liked it, and takes up the few things he really likes after hearing Kimi out. They come up in his talk and his videos, and fade if he leaves them alone. Design: `design/interests.md`.
+- **Tried with the real AI** (about 25 cents): the same 20 topics four times, while tuning how picky he is (now 5 of 20 get a 7, the rest 2 to 6); 36 game hours, in which he looked up bees (4), vinyl records (5) and lock picking (7, and kept it); and three videos about an interest, all three with a fact he had read and all three past the safety check.
+- **Tried for free:** eight scripted game days with no rule broken, and a copy of the live story, which carries on with everything it had.
+- **Prompts for the author to read before it goes live.** New: `interest-rate.md`, `interest-want.md`, `interest-kimi.md`, `interest-decide.md`, `read-pages.md`, `read-news.md`. Changed: one paragraph and three reply fields in `mando.md`, one paragraph in `kimi.md`, and one paragraph, two reply fields and a place for his interests in `video-idea.md`.
+- **To go live:** the author's yes, then `TAVILY_API_KEY` as a Fly secret, then a deploy.
+- **Reviewed by a fresh reviewer:** no serious problems. Fixed, each with a test: text off the web could still hold orders and disguised addresses; one fact could end up in two videos; a failed reading cost another search each time; he could rate things in his sleep; Kimi could tell from the order which interest he likes best; one bad rating could sink an interest; and some smaller ones.
+- **Known, left alone:** a page that calmly says something untrue can become a "fact" of his; code can't tell. The checks in code only catch the usual tricks and orders: the rest is left to the AI that reads the pages, and to the video check. If he rewrites a video so that it's no longer about the thing he looked up, the fact still counts as used once it's posted. What he and Kimi say about a new interest is in the history, not in bubbles over their heads.
+- **Next:** part 2, hobbies and levels.
+
 ## Step 9, Mando's real Instagram (merged and pushed on 14 December)
 
 - **Now: Mando posts for real**, since 14 December, 18:50, as @yeahnahmando, whose bio says he's an AI character. The author opened the last lock, and a new story started on the public site as a live game. He films, writes, edits and posts by himself; Instagram's real views and followers come back to him. **Not seen yet:** his first real post, so uploading, publishing and reading its numbers have only ever been tried on a stand-in.
 - **The practice story** that was on the site is kept there in `/data/practice-story`, and on the author's computer in `data/practice-story-2026-12-14`.
 - **The video worker:** the site's machine is too small to make videos, so Modal does it (`hosting.md`, "The video worker"). A 24-second example took 7 minutes and cost 3 cents of the free $30 a month. The whole trip is tried out too: the public site asked for an 11-second video and had it back 3 minutes later.
 - **The key** is from Facebook's side (`design/instagram.md`, "Uploading"), and the author checked that it never ends.
-- **Later, the author's idea:** teach Mando about new things, so he has interests and not only his own life to talk about (`open-questions.md`).
 - **Originality check** (new): a video that's too much like another of his sends him back for a new idea, once; after that it carries a warning (`design/instagram.md`, "Originality"). It goes by a word table, not an AI call. Tried on his real scripts and with scripted replies, not yet with the real AI. Changed prompts to read: one line and an "idea" in `video-edit.md`; `video-idea.md` only got a place for the message, whose words are in `write-video.ts`.
 - **Open point for the author:** his videos were nearly all the same idea, Kimi nagging him to go to work. See if the check is enough; if not, `video-idea.md` is the next place to look.
 - **New odds and coins for his videos**, in a practice game too: five results instead of three, and at most 60 coins a week (`design/instagram.md`, "Real numbers in his world").

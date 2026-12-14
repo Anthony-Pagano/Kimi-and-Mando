@@ -312,6 +312,13 @@ export const DIALS = {
       big: false,
       minutes: 5,
     },
+    /** Looking something up at his desk. Curiosity is fun, but less than a screen that does the work for him. */
+    research: {
+      big: false,
+      minutes: 45,
+      energy: -5,
+      boredomPerHour: -8,
+    },
     doDishes: {
       big: false,
       minutes: 15,
@@ -542,6 +549,37 @@ export const DIALS = {
       worriedAbove: 20,
       // 20 and below: panicking.
     },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Interests: what he looks up, and what he keeps
+  // docs/design/interests.md, "Part 1"; docs/design/dials.md
+  // ---------------------------------------------------------------------------
+  interests: {
+    /** The most he can look up in one Sydney day. */
+    perDay: 3,
+    /** The most he can have on his list. */
+    most: 5,
+    score: { min: 0, max: 10, keepFrom: 7 },
+    /** At least this many days between giving up one interest for another, and the next time. */
+    swapDays: 3,
+    /** After `afterDays` without touching an interest it loses `perDay` a day, and under `below` it's off his list. */
+    fading: { afterDays: 4, perDay: 0.5, below: 5 },
+    /** The longest topic, and the longest "about" that goes with it. */
+    topicMaxChars: 60,
+    /** What's kept of the pages he reads. */
+    found: { summaryMaxWords: 60, facts: 3, factMaxWords: 20 },
+    /** The longest reason for a score, and the longest line they say to each other about it. The prompts ask for 15 words, so this is only for what's really too long. */
+    reasonMaxWords: 25,
+    saidMaxWords: 25,
+    /** How long he goes on trying when the search or the AI can't be reached. Every try costs a search, so not for long. */
+    waitsHours: 2,
+    /** The day's headlines: from this hour (Sydney), and at most this many, each this long. */
+    news: { fromHour: 7, most: 5, maxWords: 10 },
+    /** How many of the things he didn't keep are in his prompt, latest first. */
+    mehShown: 8,
+    /** How many unused facts about each interest he sees when he thinks of a video. */
+    factsShown: 3,
   },
 
   // ---------------------------------------------------------------------------

@@ -453,6 +453,18 @@ function stool(top: number, at: Vec3): Part {
   );
 }
 
+/** His laptop, open: its screen, and the little light on the back of its lid, shine in this colour. */
+const laptop = (glow: string): Part[] => [
+  { shape: "box", size: [0.36, 0.024, 0.22], round: 0.011, at: [0, 0.012, 0.02], color: "#D5DADF" },
+  { shape: "box", size: [0.3, 0.008, 0.11], round: 0.004, at: [0, 0.026, 0.01], color: GADGET },
+  { shape: "box", size: [0.36, 0.25, 0.02], round: 0.01, at: [0, 0.14, -0.12], turn: [-14, 0, 0], color: "#D5DADF" },
+  { shape: "box", size: [0.32, 0.2, 0.012], round: 0.005, at: [0, 0.142, -0.109], turn: [-14, 0, 0], color: "#2E3A55", glow },
+  { shape: "sphere", radius: 0.035, stretch: [1, 1, 0.25], at: [0, 0.14, -0.132], color: PORCELAIN, glow },
+];
+/** Where it stands on the desk, only there while it's in use; and the light it gives. */
+const LAPTOP_ON_DESK = { pivot: vec3(0, 0.77, 0.17), on: "show" } as const;
+const LAPTOP_LIGHT = { at: vec3(0, 0.26, -0.09), intensity: 0.35, reach: 1.6 };
+
 /** A lamp's shade: a round dome, open underneath, that lights up. It hangs round [0, 0, 0]. */
 const lampShade = (width: number, height: number): Part => ({ shape: "bowl", size: [width, height, width], wall: 0.022, curve: width * 0.27, at: [0, 0, 0], turn: [180, 0, 0], color: "#FFE3D3", glow: "#FFE3D3" });
 
@@ -1096,16 +1108,16 @@ const FURNITURE: readonly FurnitureSpec[] = [
         // His laptop, open on the desk only while he works at it. The little
         // light on the back of its lid is what shows from the default camera.
         name: "laptop",
-        pivot: [0, 0.77, 0.17],
-        parts: [
-          { shape: "box", size: [0.36, 0.024, 0.22], round: 0.011, at: [0, 0.012, 0.02], color: "#D5DADF" },
-          { shape: "box", size: [0.3, 0.008, 0.11], round: 0.004, at: [0, 0.026, 0.01], color: GADGET },
-          { shape: "box", size: [0.36, 0.25, 0.02], round: 0.01, at: [0, 0.14, -0.12], turn: [-14, 0, 0], color: "#D5DADF" },
-          { shape: "box", size: [0.32, 0.2, 0.012], round: 0.005, at: [0, 0.142, -0.109], turn: [-14, 0, 0], color: "#2E3A55", glow: "#CFE6FF" },
-          { shape: "sphere", radius: 0.035, stretch: [1, 1, 0.25], at: [0, 0.14, -0.132], color: PORCELAIN, glow: "#CFE6FF" },
-        ],
-        on: "show",
-        light: { at: [0, 0.26, -0.09], color: "#BFDCFF", intensity: 0.35, reach: 1.6 },
+        ...LAPTOP_ON_DESK,
+        parts: laptop("#CFE6FF"),
+        light: { ...LAPTOP_LIGHT, color: "#BFDCFF" },
+      },
+      {
+        // The same one while he looks something up: web pages shine warm, so it isn't taken for work.
+        name: "laptopPages",
+        ...LAPTOP_ON_DESK,
+        parts: laptop("#FFD28A"),
+        light: { ...LAPTOP_LIGHT, color: "#FFCF8F" },
       },
     ],
   },
@@ -2143,6 +2155,7 @@ export const REACTION_NAMES = [
   "ringLight",
   "cameraLight",
   "laptop",
+  "laptopPages",
   "fridgeOpen",
   "fridgeFood",
   "fridgePrepped",
@@ -2175,6 +2188,7 @@ const REACTIONS: Readonly<Record<ReactionName, ReactionSpec>> = {
   ringLight: { pieces: ["ringLight.ring"] },
   cameraLight: { pieces: ["camera.recordLight"] },
   laptop: { pieces: ["desk.laptop"] },
+  laptopPages: { pieces: ["desk.laptopPages"] },
   fridgeOpen: { pieces: ["fridge.door", "fridge.inside"] },
   fridgeFood: { pieces: ["fridge.food"] },
   fridgePrepped: { pieces: ["fridge.prepped"] },
@@ -5543,6 +5557,16 @@ const MANDO_LOOKS = {
   arcadeTrip: { where: { spots: {} } },
   lateNightGrind: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"] },
   editVideo: { where: { spots: { bedroom: "deskStool" } }, clip: "type", room: ["laptop"], gagsOf: "lateNightGrind" },
+  // He types it in, sits back and reads; then something in there makes him look up one more thing.
+  research: {
+    where: { spots: { bedroom: "deskStool" } },
+    phases: [
+      { from: 0, clip: "type", room: ["laptopPages"] },
+      { from: 0.12, clip: "watch", room: ["laptopPages"] },
+      { from: 0.7, clip: "type", room: ["laptopPages"] },
+      { from: 0.8, clip: "watch", room: ["laptopPages"] },
+    ],
+  },
   filmContent: {
     where: { spots: { bedroom: "deskStool", livingArea: "livingFilm" } },
     // At the desk the ring light and the camera are on; in the living area he films himself, his phone held out and turned to his face.
@@ -11604,6 +11628,48 @@ const BOX_WITHOUT_BOTTOM: readonly Part[] = [
 /** Over his head, it's a good deal bigger than in his arms: his head is bigger than the box. */
 const OVER_HIS_HEAD = { on: "set", to: [0, 1.29, 0.045], size: [1.5, 1.6, 1.7] } as const;
 
+/** The question mark and the exclamation mark over his head as he reads: dark lines from point to point, as across and up, with a dot under them, on a card that stands out from the wall and its pictures. */
+const MARK = { ink: "#2E3A55", dot: -0.135 };
+const QUESTION_LINE = [[-0.075, 0.075], [-0.05, 0.125], [0, 0.145], [0.055, 0.12], [0.07, 0.07], [0.045, 0.025], [0.005, -0.01], [0, -0.06]] as const;
+const markOn = (card: string, cardGlow: string, line: readonly (readonly [number, number])[]): readonly Part[] => [
+  { shape: "box", size: [0.3, 0.4, 0.03], round: 0.014, at: [0, 0, 0], color: card, glow: cardGlow },
+  ...line.slice(1).map((next, index) => stroke(line[index]!, next, MARK.ink, MARK.ink)),
+  { shape: "sphere", radius: 0.028, at: [0, MARK.dot, 0.02], color: MARK.ink },
+];
+/** Such a card pops up over his head at `from` and goes at `to`, turned to the audience. */
+const markPops = (from: number, to: number): readonly CloudKey[] => {
+  const place = { on: "head", to: [0, 0.84, 0.05], turn: [0, -54, 0] } as const;
+  return [
+    { at: from, ...place, size: [0, 0, 0] },
+    { at: from + 0.14, ...place, size: [1.3, 1.3, 1.3], by: "up" },
+    { at: from + 0.26, ...place },
+    { at: to - 0.1, ...place },
+    { at: to, ...place, size: [0, 0, 0] },
+  ];
+};
+
+/** His gags while he looks something up. They're in the part where he sits back and reads, so he plays what he does in front of the TV. */
+const MANDO_RESEARCH_GAGS: Readonly<Record<string, MandoGag>> = {
+  // Huh? He tips his head and scratches his belly over it. Then he gets it. Huh!
+  huh: {
+    during: "research",
+    within: "watch",
+    seconds: 8,
+    clip: "watch",
+    faces: [
+      { at: 2.6, face: "bored" },
+      { at: 5.5, face: "excited" },
+      { at: 7.4, face: "smug" },
+    ],
+    things: {
+      question: { parts: markOn("#FFF6E3", "#6E6A64", QUESTION_LINE), keys: markPops(2.6, 5.3) },
+      exclamation: { parts: markOn("#F2C14E", "#8A6414", [[0, 0.145], [0, -0.06]]), keys: markPops(5.5, 7.6) },
+    },
+  },
+  // Still reading, he reaches for a snack that isn't there, and eats it anyway.
+  readsAndSnacks: { during: "research", within: "watch", seconds: 5.6, clip: "airSnack" },
+};
+
 /** A second helping for the desk, filming, cleaning, the shower and moving out. */
 const MANDO_BUSY_MORE_GAGS: Readonly<Record<string, MandoGag>> = {
   // A whole line is finished: round he goes on the stool, arms up. The stool stops, the room doesn't.
@@ -12888,7 +12954,7 @@ const KIMI_PASTIMES: Readonly<Record<string, KimiPastime>> = {
 const GAGS = {
   kimi: KIMI_GAGS,
   /** The gags inside what they're doing at home, his and hers. */
-  mandoHome: { ...MANDO_COUCH_GAGS, ...MANDO_KITCHEN_GAGS, ...MANDO_BUSY_GAGS, ...MANDO_COUCH_MORE_GAGS, ...MANDO_KITCHEN_MORE_GAGS, ...MANDO_BED_MORE_GAGS, ...MANDO_TALK_MORE_GAGS, ...MANDO_BUSY_MORE_GAGS },
+  mandoHome: { ...MANDO_COUCH_GAGS, ...MANDO_KITCHEN_GAGS, ...MANDO_BUSY_GAGS, ...MANDO_COUCH_MORE_GAGS, ...MANDO_KITCHEN_MORE_GAGS, ...MANDO_BED_MORE_GAGS, ...MANDO_TALK_MORE_GAGS, ...MANDO_BUSY_MORE_GAGS, ...MANDO_RESEARCH_GAGS },
   kimiHome: { ...KIMI_PERSUADING_GAGS, ...KIMI_HELPING_GAGS, ...KIMI_MORE_GAGS },
   first: { mando: [3, 5], kimi: [7, 12] } as const,
   gap: { mando: [9, 18], kimi: [20, 40] } as const,

@@ -11,7 +11,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createOpenRouterClient, eventForLog, loadPromptSet, loadVideoTools, MODEL_SETTINGS, openInBackground, type OpeningTable } from "@kimi-mando/agents";
+import { createOpenRouterClient, createTavilySearch, eventForLog, loadInterestTools, loadPromptSet, loadVideoTools, MODEL_SETTINGS, openInBackground, type OpeningTable } from "@kimi-mando/agents";
 import type { LogEntry, Speed } from "@kimi-mando/shared";
 import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
@@ -24,6 +24,7 @@ import { loadPage } from "./page";
 import { pastFile, saveAll } from "./past-store";
 import { runVideoMaker } from "./run-video-maker";
 import { scriptedAgents } from "./scripted";
+import { searchesOrNone } from "./searches";
 import { SERVER_SETTINGS } from "./settings";
 import { openSpending, type Spending } from "./spending";
 import { fileStore } from "./store";
@@ -43,12 +44,23 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function realAgents(spending: Spending, wordTable: OpeningTable | null): Agents {
+function realAgents(spending: Spending, wordTable: OpeningTable | null, data: string): Agents {
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
   const apiKey = process.env[MODEL_SETTINGS.apiKeyEnv];
   if (!apiKey) fail(`No API key. Copy .env.example to .env and set ${MODEL_SETTINGS.apiKeyEnv}, or run with --scripted (no AI).`);
   const client = createOpenRouterClient(apiKey, fetch, spending.add);
-  return { ...loadPromptSet(), mandoClient: client, kimiClient: client, videos: loadVideoTools(client, wordTable?.originality) };
+  const { keyEnv, file, perMonth } = SERVER_SETTINGS.searches;
+  const searchKey = process.env[keyEnv];
+  const searches = searchKey ? searchesOrNone({ path: join(data, file), perMonth, now: Date.now }, console.log) : null;
+  const search = searchKey && searches !== null ? createTavilySearch(searchKey, { counter: searches }) : null;
+  console.log(search !== null ? "He can look things up on the web." : searchKey ? "He can't look things up." : `No ${keyEnv}, so he can't look things up.`);
+  return {
+    ...loadPromptSet(),
+    mandoClient: client,
+    kimiClient: client,
+    videos: loadVideoTools(client, wordTable?.originality),
+    ...(search === null ? {} : { interests: loadInterestTools(client, search) }),
+  };
 }
 
 /** One short line for the console. */
@@ -81,7 +93,7 @@ async function main() {
       const { spendingFile, assumedDollarsPerReply } = SERVER_SETTINGS;
       spending = openSpending({ path: join(data, spendingFile), dollarsPerDay: args.dollarsPerDay, assumedDollarsPerReply, now: Date.now });
     }
-    agents = spending === null ? scriptedAgents() : realAgents(spending, wordTable);
+    agents = spending === null ? scriptedAgents() : realAgents(spending, wordTable, data);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
@@ -138,6 +150,7 @@ async function main() {
       if (reason !== videoTrouble) console.log(reason);
       videoTrouble = reason;
     },
+    onInterestTrouble: ({ reason }) => console.log(reason),
   });
   if (args.speed !== null) game.setSpeed(args.speed);
   const page = loadPage(join(REPO_ROOT, SERVER_SETTINGS.pagePath));

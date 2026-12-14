@@ -3,7 +3,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { WorldState } from "@kimi-mando/shared";
+import { NO_INTERESTS, type WorldState } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { openGame } from "./game";
 import { upToDate } from "./old-saves";
@@ -33,7 +33,8 @@ describe("a save from before his videos were real (version 1)", () => {
     expect(game.run.kimi).toEqual(saved.game.run.kimi);
     expect(game.dice).toEqual(saved.game.dice);
     expect(game.history).toEqual(saved.game.history);
-    const { content, ...rest } = game.run.world;
+    const { content, interests, ...rest } = game.run.world;
+    expect(interests).toEqual(NO_INTERESTS);
     const { content: _, ...before } = saved.game.run.world;
     expect(rest).toEqual(before);
     expect(content).toEqual({ footage: null, drafts: [], posting: null, editing: null, live: null, posted: [], earnedThisWeek: 0, deadInARow: 0, followers: 100, followersAtLastCheck: 100 });
@@ -122,7 +123,7 @@ describe("a save from before his videos were compared (version 5, the live site'
   it("carries on as it was, and remembers the videos that are up from its first step", async () => {
     const old = before();
     const game = load(old);
-    expect(game).toEqual({ ...old, version: SAVE_VERSION, run: { ...old.run, mando: { ...old.run.mando, videosMade: [] } } });
+    expect(game).toEqual({ ...old, version: SAVE_VERSION, run: { ...old.run, mando: { ...old.run.mando, videosMade: [] }, world: { ...old.run.world, interests: NO_INTERESTS } } });
     const playing = openGame(game, scriptedAgents());
     await playing.step();
     expect(playing.saved().run.mando.videosMade).toMatchObject([{ filmedAt: 1, title: "Fridge" }]);
@@ -132,5 +133,20 @@ describe("a save from before his videos were compared (version 5, the live site'
     const path = file("game.json", before());
     fileStore(path).load();
     expect(JSON.parse(readFileSync(`${path}.v5`, "utf8")).version).toBe(5);
+  });
+});
+
+describe("a save from before he looked things up (version 6, and 5 for the last game day)", () => {
+  it("carries on as it was, with nothing looked up yet, and can still be looked back at", async () => {
+    const played = openGame(load(saved.game), scriptedAgents());
+    for (let i = 0; i < 12; i++) await played.step();
+    const without = (world: any) => { const { interests: _, ...rest } = world; return rest; };
+    const now = played.saved();
+    const old = { ...now, version: 6, run: { ...now.run, world: without(now.run.world) } };
+    const oldPast = { version: 5, past: played.past().map((moment) => ({ ...moment, state: without(moment.state) })) };
+
+    const game = load(old);
+    expect(game).toEqual({ ...now, run: { ...now.run, world: { ...now.run.world, interests: NO_INTERESTS } } });
+    expect(pastFile(file("past-day.json", oldPast), () => {}).load(game.run.world)).toEqual(played.past());
   });
 });

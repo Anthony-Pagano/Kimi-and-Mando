@@ -176,3 +176,11 @@ describe("forViewers", () => {
     expect(forViewers({ ...world, content: { ...world.content, posted } }).content.posted).toEqual([]);
   });
 });
+
+describe("forViewers: what he looked up", () => {
+  it("isn't in every update, as it only ever grows: the history says what he made of it", () => {
+    const world = createWorld(START);
+    const topic = { name: "bees", from: null, status: "meh" as const, score: 4, touchedAt: START, summary: "", facts: [], ratings: [], milestones: [] };
+    expect(forViewers({ ...world, interests: { ...world.interests, online: true, topics: [topic] } })).toEqual(forViewers(world));
+  });
+});

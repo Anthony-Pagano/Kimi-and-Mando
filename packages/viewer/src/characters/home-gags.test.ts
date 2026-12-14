@@ -451,6 +451,16 @@ describe("gags at home", () => {
   }, 300_000);
 });
 
+describe("looking something up", () => {
+  it("has gags of its own, not his other work's, and only while he sits back and reads", () => {
+    const reading = fitting(VISUALS, "bedroom", "research", 0.4);
+    expect(reading.length).toBeGreaterThanOrEqual(2);
+    const work = fitting(VISUALS, "bedroom", "lateNightGrind", 0.4);
+    for (const name of reading) expect(work, name).not.toContain(name);
+    expect(fitting(VISUALS, "bedroom", "research", 0.05)).toEqual([]);
+  });
+});
+
 describe("editing a video", () => {
   it("has the same gags as his other work at the desk", () => {
     const editing = fitting(VISUALS, "bedroom", "editVideo", 0.5);

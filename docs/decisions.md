@@ -4,6 +4,13 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | Mando looks things up on the real web with Tavily, rates them, and keeps at most 5 as interests (`design/interests.md`, part 1) | The author's plan and choice of search. His videos were nearly all about Kimi nagging him |
+| 2026-12-14 | What he reads goes through a separate AI call with no memories, then through checks in code. He only sees the form that's left | His videos go up with nobody checking, so no stranger's page may tell him what to say |
+| 2026-12-14 | A topic by itself is searched for as "strange and funny facts about" it (provisional) | The plain word brought up encyclopedia pages, and all his reasons were "textbook" and "homework" |
+| 2026-12-14 | His bar: about one in four things gets a 7 (provisional, in `prompts/interest-rate.md`) | Tried on the same 20 topics: an early wording gave half of them a 7, a stricter one none, this one 5 |
+| 2026-12-14 | When the search is down he tries for 2 hours, not a day, and the headlines get one try a day (provisional) | Every try uses up one of the month's searches |
+| 2026-12-14 | The headlines come from a few named sites, with another kind of story each day (provisional, `packages/agents/src/config/web.ts`) | A plain search for Sydney news gave court cases and the anniversary of a shooting |
+| 2026-12-14 | What he reads is dropped if it mentions Mando, Kimi, Instagram, prompts or the like, or has one of the usual orders in it (provisional, `packages/agents/src/web/plain-text.ts`) | It would otherwise stay in his memory and could end up in a post. A harmless fact lost now and then costs nothing |
 | 2026-12-14 | Mando posts for real, in a new story on the public site. Interests come after, as an update to the running story | The author's call. Real posting had been tried least, and it's better to find its problems with 0 followers than later |
 | 2026-12-14 | Modal makes his videos for the public site, on 4 cores (`packages/video/modal_worker.py`), started at most 60 times a month | The author's computer isn't always on. A video costs about 3 cents and $30 a month is free; Trigger.dev's free $5 is less, and GitHub's rules don't allow it. More than 4 cores hardly made it faster |
 | 2026-12-14 | For the public site his videos are made on another computer, the video worker. The site holds the video to make; the worker fetches it with a key and brings it back (provisional) | The site's machine is small, and one video takes a big one 10 to 20 minutes. This way any service can do it, or the author's own computer for free, and the service learns nothing but when to start |

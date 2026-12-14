@@ -8,6 +8,7 @@ import type { Draft, EpochMs, LiveInstagram, WorldState } from "@kimi-mando/shar
 import type { StepResult } from "../actions/finish-action";
 import { sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
+import { videoWasAbout } from "../interests/interests";
 import { withOneMore } from "./results";
 import { asPosted, backToDraft, nameOf, videosWaiting, withReturned } from "./videos";
 
@@ -59,7 +60,7 @@ function settle(world: WorldState, postedAt: EpochMs): { video: Draft; world: Wo
 export function videoIsUp(before: WorldState, postedAt: EpochMs, wentUpAt: EpochMs): StepResult {
   const { video, world } = settle(before, postedAt);
   const posted = withOneMore(world.content, { ...asPosted(video), postedAt, upAt: Math.max(world.time, wentUpAt), views: null, likes: null, result: null });
-  return { world: { ...world, content: { ...world.content, posted } }, events: [{ type: "videoUp", at: world.time, video: nameOf(video) }] };
+  return { world: videoWasAbout({ ...world, content: { ...world.content, posted } }, video.about), events: [{ type: "videoUp", at: world.time, video: nameOf(video) }] };
 }
 
 /** It couldn't be made or uploaded: he has it back as it was. */

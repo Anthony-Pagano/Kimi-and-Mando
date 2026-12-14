@@ -1,7 +1,7 @@
-import { kimiResponseSchema, mandoResponseSchema, reflectionSchema, shotListSchema, videoCheckSchema, videoIdeaSchema } from "@kimi-mando/shared";
+import { keepSchema, kimiResponseSchema, mandoResponseSchema, nudgeSchema, ratingSchema, wantSchema, reflectionSchema, shotListSchema, videoCheckSchema, videoIdeaSchema } from "@kimi-mando/shared";
 import { checkShotList, lengthRange } from "@kimi-mando/sim";
 import { describe, expect, it } from "vitest";
-import { KIMI_SCRIPT, MANDO_SCRIPT, scriptedAgents, VIDEO_SCRIPT } from "./scripted";
+import { INTEREST_SCRIPT, KIMI_SCRIPT, MANDO_SCRIPT, scriptedAgents, VIDEO_SCRIPT } from "./scripted";
 
 describe("the scripted agents", () => {
   it("every line is a valid reply and a valid reflection, with a mood for the viewer", () => {
@@ -24,6 +24,11 @@ describe("the scripted agents", () => {
       expect(checkShotList(shotListSchema.parse(data))).toBeNull();
       expect(videoCheckSchema.parse(data).ok).toBe(true);
     }
+  });
+
+  it("has him find an interest, with a reply that does for every question", () => {
+    for (const line of INTEREST_SCRIPT) for (const schema of [ratingSchema, wantSchema, nudgeSchema, keepSchema]) expect(schema.safeParse(JSON.parse(line)).success).toBe(true);
+    expect(MANDO_SCRIPT.map((line) => mandoResponseSchema.parse(JSON.parse(line))).find(({ action }) => action === "research")?.topic).toBeDefined();
   });
 
   it("has Mando go on each of his outings, for a length the world allows", () => {

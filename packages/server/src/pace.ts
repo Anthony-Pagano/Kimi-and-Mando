@@ -101,14 +101,14 @@ export async function runGame(game: Game, deps: LoopDeps): Promise<void> {
     // A failing AI (rate limit, provider down) would otherwise be retried every
     // tick, as fast as fast-forward goes: back off, and start again from the
     // shortest wait once a turn succeeds.
-    // His videos count too: they're tried again every tick, and each try costs money.
-    const videoTrouble = game.videoTrouble();
-    const failed = videoTrouble !== null ? true : failedIn(update);
+    // His videos and what he looks up count too: they're tried again soon, and each try costs money or a search.
+    const workTrouble = game.workTrouble();
+    const failed = workTrouble !== null ? true : failedIn(update);
     if (failed === false) streak = 0;
     if (failed) {
       streak++;
       const backoff = Math.min(first * 2 ** (streak - 1), max);
-      deps.onAiFailure?.(game.whyAiFailed() ?? videoTrouble ?? "no reason given", backoff, streak);
+      deps.onAiFailure?.(game.whyAiFailed() ?? workTrouble ?? "no reason given", backoff, streak);
       await deps.sleep(Math.max(deps.stepMs ?? 0, backoff));
       continue;
     }

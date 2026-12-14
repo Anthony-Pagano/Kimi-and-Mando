@@ -11,6 +11,7 @@ import type { ShortTermMemory } from "../memory/short-term";
 import type { KimiPlaceholder } from "../prompt/prompt-file";
 import { memoryText, mandoActivityText, plural, ROOM_NAMES, whenValues } from "./common";
 import { describeMess } from "./feelings";
+import { interestLinesForKimi } from "./interests-in-words";
 import type { Situation } from "./situation";
 
 /** What each writing action's words become. */
@@ -75,6 +76,7 @@ function perceptionText(world: WorldState, situation: Situation): string {
     `Game controller: ${itemPlace(items.controller)}. Phone: ${itemPlace(items.phone)}.`,
     `He has ${videosWaiting(world)} filmed videos not posted yet.`,
     ...postedLines(world),
+    ...interestLinesForKimi(world),
     `Weeks he's made rent: ${world.record.weeksSurvived}. Times evicted: ${world.record.evictions}.`,
     noShiftsLeftToday(world)
       ? `He's worked ${plural(shiftsToday(world), "shift")} today; the pizza shop has no more for him until tomorrow.`

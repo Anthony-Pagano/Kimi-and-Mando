@@ -36,6 +36,11 @@ describe("the map of his interests", () => {
     });
   });
 
+  it("never says he has the points for a level he isn't at", () => {
+    const hobby = { ...chess.hobby!, points: 60, level: 1, touchedAt: T - 3 * DAY - 3_600_000 };
+    expect(interestMap({ ...world, interests: { ...world.interests, topics: [{ ...chess, hobby }] } }).topics[0]?.hobby).toMatchObject({ points: 59, nextAt: 60 });
+  });
+
   it("has the things he had for it, but not one that's still being made", () => {
     const item = { askedAt: 1, hobby: "Chess", level: 2, words: "a cheap set", price: 10, state: "replaced", place: 0, hereAt: T - DAY } as const;
     const { hereAt: _, ...asked } = { ...item, words: "SOON", state: "asked" as const };

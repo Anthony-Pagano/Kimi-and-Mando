@@ -106,6 +106,7 @@ export function rateTopic(world: WorldState, { score: given, reason, from }: Ver
     ratings: [...(known?.ratings ?? []), { at: time, score, reason, ...(about === null ? {} : { about }) }],
     milestones: known?.milestones ?? [],
     ...(known?.hobby === undefined ? {} : { hobby: known.hobby }),
+    ...(known?.videos === undefined ? {} : { videos: known.videos }),
   };
   // For a hobby it's also a step towards getting better at it.
   const step = earn(withTopic(world, topic, { reading: null }), name, "research");
@@ -171,10 +172,11 @@ export function passOnInterest(world: WorldState, name: string, talk: Talk): Ste
   };
 }
 
-/** Takes whatever has gone cold off his list. */
+/** Takes whatever has gone cold off his list, but not a hobby he's busy with right now: that warms it up again. */
 export function fadeInterests(world: WorldState): StepResult {
   const at = world.time;
-  const cold = interestsOf(world).filter((topic) => currentScore(topic, at) < DIALS.interests.fading.below);
+  const busyWith = world.mando.activity?.hobby;
+  const cold = interestsOf(world).filter((topic) => topic.name !== busyWith && currentScore(topic, at) < DIALS.interests.fading.below);
   let now = world;
   for (const topic of cold) now = withTopic(now, { ...noHobby(topic), status: "faded", score: currentScore(topic, at), milestones: reached(topic, { at, type: "faded" }) });
   return { world: now, events: cold.map(({ name }) => ({ type: "interestFaded", at, topic: name })) };

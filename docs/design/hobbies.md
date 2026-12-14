@@ -18,7 +18,7 @@ He and Kimi never see numbers of points, only the level's name. The audience see
 | --- | --- | --- |
 | Looking it up | 10 | Full the first time in a Sydney day, half the second, then nothing |
 | Doing it | 25 | Once a day |
-| A video about it that goes up | 15 | Full the first time in a day, half the second, then nothing |
+| A video about it that goes up | 15 | Full the first time in a day, 8 the second, then nothing |
 | How that video did | dead 0, eh 5, decent 10, big 20, viral 40 (provisional) | Once, when its result is settled |
 | Kimi cheering him on about it | 5 | Once a day |
 
@@ -48,7 +48,7 @@ Her reply gets one more field, `cheer`: the hobby she's encouraging, if she is. 
 
 ## Letting it slide
 
-After 3 days without any points a hobby loses 10 a day, and it can drop a level. What that level gave him is locked until he's back. If it leaves his list (faded, or given up for another), it's no longer a hobby; its points are gone, and its story is kept.
+After 3 days without any points a hobby loses 10 a day (Kimi cheering him on gives points, but doesn't start the 3 days again **(provisional)**: he'd get better by doing nothing), and it can drop a level. What that level gave him is locked until he's back. If it leaves his list (faded, or given up for another), it's no longer a hobby; its points are gone, and its story is kept.
 
 Giving up a hobby of level 2 or more for something new takes a 9 or a 10.
 

@@ -87,7 +87,7 @@ export interface Topic {
   readonly status: TopicStatus;
   /** How much he likes it, as of `touchedAt`. An interest he leaves alone is worth less by now: currentScore (packages/sim). */
   readonly score: number;
-  /** When he last looked it up, or a video of his about it went up. */
+  /** When he last looked it up or did it, or a video of his about it went up. */
   readonly touchedAt: EpochMs;
   /** What he read the last time. */
   readonly summary: string;

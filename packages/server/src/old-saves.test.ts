@@ -7,7 +7,7 @@ import { NO_INTERESTS, type WorldState } from "@kimi-mando/shared";
 import { describe, expect, it } from "vitest";
 import { openGame } from "./game";
 import { upToDate } from "./old-saves";
-import { pastFile } from "./past-store";
+import { PAST_VERSION, pastFile } from "./past-store";
 import { scriptedAgents } from "./scripted";
 import { fileStore, SAVE_VERSION, type SavedGame } from "./store";
 import saved from "./test-helpers/saves-version-1.json" with { type: "json" };
@@ -148,5 +148,15 @@ describe("a save from before he looked things up (version 6, and 5 for the last 
     const game = load(old);
     expect(game).toEqual({ ...now, run: { ...now.run, world: { ...now.run.world, interests: NO_INTERESTS } } });
     expect(pastFile(file("past-day.json", oldPast), () => {}).load(game.run.world)).toEqual(played.past());
+  });
+});
+
+describe("a save from before his interests could become hobbies (version 7, and 6 for the last game day)", () => {
+  it("carries on as it was, and the old file is kept in case it has to go back", () => {
+    const game = load(saved.game);
+    const path = file("game.json", { ...game, version: 7 });
+    expect(fileStore(path).load()).toEqual(game);
+    expect(JSON.parse(readFileSync(`${path}.v7`, "utf8")).version).toBe(7);
+    expect(upToDate({ version: 6, past: [] })).toEqual({ version: PAST_VERSION, past: [] });
   });
 });

@@ -1,6 +1,7 @@
 // The public map of his interests, made from the world when someone opens it
 // (docs/design/hobbies.md, "Part 4"). It's made field by field, so nothing gets
-// out that isn't named here: not the addresses of the pages he read, and
+// out that isn't named here (his ratings and milestones go out whole: whatever is
+// added to those is public): not the addresses of the pages he read, and
 // nothing about a video that isn't up yet.
 
 import type { HobbyItem, InterestMap, MapHobby, MapItem, MapTopic, Topic, WorldState } from "@kimi-mando/shared";
@@ -9,7 +10,7 @@ import { currentPoints, currentScore, levelName, pointsFor, sameTopic } from "@k
 function hobbyOf({ hobby }: Topic, now: number): MapHobby | null {
   if (hobby === undefined) return null;
   const { since, level } = hobby;
-  return { since, level, levelName: levelName(level), points: Math.round(currentPoints(hobby, now)), nextAt: pointsFor(level + 1) };
+  return { since, level, levelName: levelName(level), points: Math.floor(currentPoints(hobby, now)), nextAt: pointsFor(level + 1) };
 }
 
 /** The things he had for this hobby: the ones that made it to the flat, also if they're gone from it by now. */

@@ -74,7 +74,7 @@ He holds at most 5.
 
 **With all five full** he has to name the one it replaces and why. Code only allows it if that one's score is lower than the new one's, and at most once every 3 days. What he drops is kept in the history as "dropped", with his reason.
 
-**Fading:** after 4 days without looking it up or making a video about it, an interest loses half a point a day. Under 5 it's faded and frees its place. He can find it again.
+**Fading:** after 4 days without looking it up, doing it (if it's a hobby) or making a video about it, an interest loses half a point a day. Under 5 it's faded and frees its place. He can find it again.
 
 ## What changes for him and for Kimi
 

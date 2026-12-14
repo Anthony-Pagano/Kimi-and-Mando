@@ -111,9 +111,15 @@ export async function kimiTurn(
     record: { ...said, outcome: "started", reason: null },
     spoken,
     talking: action === "wait" || isTalking(action),
-    ...(spoken === null || cheer === undefined ? {} : { cheer }),
+    ...(spoken === null || cheer === undefined || NO_CHEER.includes(action) ? {} : { cheer: hobbyNamed(cheer) }),
   };
 }
+
+/** Whatever she calls it, this isn't encouraging him. */
+const NO_CHEER: readonly KimiActionName[] = ["guiltTrip", "bringUpPastFailures"];
+
+/** The hobby's name by itself: she may write it as her prompt shows it, like `chess ("Hobbyist")`. */
+const hobbyNamed = (cheer: string): string => cheer.replace(/\s*\("[^"]*"\)/, "").replace(/[.!]+$/, "").trim();
 
 /** How she remembers what she just did. Waiting silently isn't worth a memory slot. */
 function actionMemory(action: KimiActionName, speech: string, cantHear: string | null): string | null {

@@ -7,7 +7,9 @@
 // its first day with those; since then every video that went up is remembered,
 // to compare new ones with. Version 6 was live until he could look things up
 // (docs/design/interests.md): since then the world holds what he looked up, and
-// the last game day has a place for it. Versions 2 to 4 were only ever used while building,
+// the last game day has a place for it. Version 7 was live until interests could
+// become hobbies (docs/design/hobbies.md). Nothing in it has to change for that,
+// but older code can't read what's saved from then on. Versions 2 to 4 were only ever used while building,
 // so those are still refused.
 
 import { NO_INTERESTS } from "@kimi-mando/shared";
@@ -102,9 +104,11 @@ export function upToDate(data: unknown): unknown {
   let now = data;
   if ("past" in data) {
     if (now.version === 1) now = past(now);
-    return now.version === 5 ? pastWithInterests(now) : now;
+    if (now.version === 5) now = pastWithInterests(now);
+    return now.version === 6 ? { ...now, version: 7 } : now;
   }
   if (now.version === 1) now = game(now);
   if (now.version === 5) now = withVideosMade(now);
-  return now.version === 6 ? withInterests(now) : now;
+  if (now.version === 6) now = withInterests(now);
+  return now.version === 7 ? { ...now, version: 8 } : now;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Hobby, Topic, WorldState } from "@kimi-mando/shared";
+import type { Hobby, PostedVideo, Topic, WorldState } from "@kimi-mando/shared";
+import { isBig } from "../actions/catalogue";
 import { checkAction } from "../actions/check-action";
 import { startAction } from "../actions/start-action";
 import { DIALS } from "../config/dials";
@@ -7,8 +8,8 @@ import { makeDraft, publishVideo } from "../content/videos";
 import { aTopic, anInterest, DAY_MS, FOUND, MORNING, online } from "../test-helpers/interests";
 import { aList } from "../test-helpers/videos";
 import { runTicks, tick } from "../world/tick";
-import { currentPoints, earn, hobbiesOf, levelName, updateHobbies } from "./hobbies";
-import { fadeInterests, findTopic, keepInterest, rateTopic, whyNotKeep } from "./interests";
+import { currentPoints, earn, hobbiesOf, levelName, updateHobbies, videoTurnedOut } from "./hobbies";
+import { fadeInterests, findTopic, keepInterest, rateTopic, videoWasAbout, whyNotKeep } from "./interests";
 
 const NONE = { date: "", research: 0, video: 0, practice: 0, cheer: 0 };
 const aHobby = (name: string, points = 0, level = 1, change: Partial<Hobby> = {}): Topic =>
@@ -87,6 +88,20 @@ describe("getting better at it", () => {
   });
 });
 
+describe("the videos about it", () => {
+  const video = (postedAt: number, about = "chess"): PostedVideo => ({ filmedAt: 1, postedAt, upAt: MORNING, list: aList(), views: null, likes: null, result: null, about: { topic: about, fact: null } }) as PostedVideo;
+
+  it("are still there after he looks it up again, and get their result", () => {
+    let { world } = videoWasAbout(online({ topics: [aHobby("chess")], reading: { topic: "chess", about: null, startedAt: MORNING, findings: FOUND } }), video(1));
+    ({ world } = rateTopic(world, { score: 9, reason: "More.", from: null }));
+    ({ world } = videoWasAbout(world, video(2)));
+    const before = points(world) ?? 0;
+    ({ world } = videoTurnedOut(world, { ...video(1), likes: 30 }, "decent"));
+    expect(findTopic(world, "chess")?.videos).toMatchObject([{ postedAt: 1, likes: 30, result: "decent" }, { postedAt: 2, likes: null, result: null }]);
+    expect(points(world)).toBe(before + DIALS.interests.hobbies.videoResult.decent);
+  });
+});
+
 describe("doing it", () => {
   const at = (level: number, time = MORNING + 4 * 3_600_000) => ({ ...online({ topics: [aHobby("chess", [0, 60, 180, 400, 800][level - 1], level, { touchedAt: time })] }), time });
 
@@ -105,6 +120,22 @@ describe("doing it", () => {
     expect(checkAction(at(2), { action: "practiseHobby" })).toBeNull();
     const two = online({ topics: [aHobby("chess", 60, 2), aHobby("darts", 60, 2)] });
     expect(checkAction(two, { action: "practiseHobby" })).toContain("chess, darts");
+  });
+
+  it("is possible by day only, for going out", () => {
+    expect(checkAction(at(3, MORNING + 16 * 3_600_000), { action: "hobbyTrip", topic: "chess" })).not.toBeNull();
+    expect(isBig("hobbyTrip")).toBe(true);
+  });
+
+  it("doesn't end halfway because the interest goes cold", () => {
+    const { below, afterDays, perDay } = DIALS.interests.fading;
+    // It drops under the limit 30 minutes from now.
+    const cold = { ...aHobby("chess", 60, 2), score: below + 1, touchedAt: MORNING - (afterDays + 1 / perDay) * DAY_MS + 30 * 60_000 };
+    const started = startAction(online({ topics: [cold] }), { action: "practiseHobby" });
+    if (!started.ok) throw new Error(started.reason);
+    const { world, events } = runTicks(started.world, DIALS.mandoActions.practiseHobby.minutes / DIALS.time.tickMinutes + 1, () => 0.99);
+    expect(types(events)).not.toContain("interestFaded");
+    expect(points(world)).toBe(85);
   });
 
   it("gives points when he's done, and keeps the interest warm", () => {
@@ -127,6 +158,24 @@ describe("letting it slide", () => {
     expect(events).toEqual([{ type: "hobbyLevel", at: world.time, topic: "chess", level: 1, name: "Curious", up: false }]);
     expect(findTopic(world, "chess")?.milestones).toMatchObject([{ type: "levelDown", level: 1 }]);
     expect(updateHobbies(world).events).toEqual([]);
+  });
+
+  it("starts counting again from anything he does, but not from Kimi cheering him on: that only slows it down", () => {
+    const after = (what: "research" | "cheer") => {
+      const start = online({ topics: [aHobby("chess", 100, 2)] }, MORNING + 2 * DAY_MS);
+      const { world } = earn(start, "chess", what);
+      const hobby = findTopic(world, "chess")?.hobby;
+      return hobby && currentPoints(hobby, MORNING + 5 * DAY_MS);
+    };
+    expect(after("research")).toBe(110);
+    expect(after("cheer")).toBe(85);
+  });
+
+  it("goes by the day in Sydney", () => {
+    // 23:30 and 00:30 in Sydney, which are the same day in London.
+    const evening = Date.parse("2026-12-16T12:30:00Z");
+    const first = earn(online({ topics: [aHobby("chess")] }, evening), "chess", "cheer").world;
+    expect(points(earn({ ...first, time: evening + 3_600_000 }, "chess", "cheer").world)).toBe(10);
   });
 
   it("never goes below nothing, and he picks up from where he is", () => {

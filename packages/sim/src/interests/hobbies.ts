@@ -62,7 +62,10 @@ export function earn(world: WorldState, name: string, what: Effort): StepResult 
   // The first time in a day gives the first number, the second time the second, and after the last there's nothing.
   const points = RULES.points[what][today[what]] ?? 0;
   if (points === 0) return { world, events: [] };
-  return give(world, topic, points, { today: { ...today, [what]: today[what] + 1 } });
+  const counted = { ...today, [what]: today[what] + 1 };
+  // Kind words help, but only doing something himself starts the days without any again. What he has lost since then isn't taken off yet, as it would be taken off twice.
+  if (what === "cheer") return atItsLevel(world, { ...topic, hobby: { ...topic.hobby, points: topic.hobby.points + points, today: counted } });
+  return give(world, topic, points, { today: counted });
 }
 
 /** It's decided how a video did: that's noted with the topic it's about, and a hobby gets more points if it did well. */
@@ -75,11 +78,11 @@ export function videoTurnedOut(before: WorldState, { about, postedAt, likes }: P
   return isHobby(topic) && points > 0 ? give(world, topic, points) : { world, events: [] };
 }
 
-/** He has done it: points, and it keeps the interest itself warm. */
+/** He has done it: points, and it keeps the interest itself warm. It never ends up too cold to keep: he has just done it. */
 export function practised(world: WorldState, name: string): StepResult {
   const topic = findTopic(world, name);
   if (topic === undefined || topic.status !== "interest") return { world, events: [] };
-  return earn(withTopic(world, { ...topic, score: currentScore(topic, world.time), touchedAt: world.time }), name, "practice");
+  return earn(withTopic(world, { ...topic, score: Math.max(DIALS.interests.fading.below, currentScore(topic, world.time)), touchedAt: world.time }), name, "practice");
 }
 
 /** Has he stuck with it for long enough? */

@@ -58,6 +58,26 @@ describe("his hobbies", () => {
     expect(findTopic(unheard.world, "chess")?.hobby?.points).toBe(56);
   });
 
+  it("don't get better from words he never heard, nor from a guilt trip", async () => {
+    const start = worldWith(chess(56, 1));
+    const says = (action: string, cheer = "chess") => JSON.stringify({ thought: "Hm.", speech: "You and your chess.", action, cheer });
+    const note = await play(start, reply("workShift"), says("leaveNote"));
+    expect(note.hers.at(-1)).toContain("leaveNote");
+    expect(findTopic(note.world, "chess")?.hobby?.points).toBe(56);
+    const guilt = await play(start, reply("watchTv", 30), says("guiltTrip"));
+    expect(guilt.hers.at(-1)).toContain("(guiltTrip)");
+    expect(findTopic(guilt.world, "chess")?.hobby?.points).toBe(56);
+    // As it's written in her prompt.
+    const named = await play(start, reply("watchTv", 30), says("talkToMando", 'Chess ("Curious").'));
+    expect(findTopic(named.world, "chess")?.hobby?.points).toBe(61);
+  });
+
+  it("are shown to Kimi in the order he found them, as the best liked first would give that away", async () => {
+    const { his, hers } = await play(worldWith(chess(60, 2), { ...chess(60, 2), name: "darts", score: 10 }), reply("watchTv", 30), kimiReply("wait"));
+    expect(hers[0]).toContain('how good he is: chess ("Hobbyist"), darts ("Hobbyist").');
+    expect(his[0]).toMatch(/darts \(10\), chess \(9\)/);
+  });
+
   it("make him an expert in his videos, from a high enough level", () => {
     expect(interestsForVideos(worldWith(chess(60, 2))).text).toContain("- chess, a hobby of yours");
     expect(interestsForVideos(worldWith(chess(60, 2))).text).not.toContain("know what you're talking about");

@@ -14,6 +14,7 @@ Read the file for the area you're working on before changing code there.
 | `design/viewer.md` | What viewers see: the 3D apartment, thought bubbles, history logs, scoreboard |
 | `design/server-protocol.md` | What the world server and the viewer send each other, with recorded samples in `design/protocol-samples/` |
 | `design/instagram.md` | Mando writes, edits and posts real videos to a real Instagram account |
+| `design/interests.md` | Mando looks things up, picks interests, and later has hobbies and things in his flat |
 | `design/dials.md` | Every tunable number with its starting value |
 | `design/tech-stack.md` | Languages, packages, validation, storage, testing |
 | `design/roadmap.md` | The first prototype milestone step by step, then rough ideas for later versions |

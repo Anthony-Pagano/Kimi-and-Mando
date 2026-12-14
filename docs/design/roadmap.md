@@ -24,6 +24,10 @@ Designed in `instagram.md`. Each part stops for the author's review.
 - **9d, Instagram:** storage, uploading, login renewal, retries, and the lock that keeps posting off until the deployed server is up.
 - **9e, real numbers:** real followers and views replace the dice once it's live.
 
+## Step 10: interests and hobbies
+
+Designed in `interests.md`, in four parts: research and interests, hobbies and levels, items in his flat, and a public map. Each goes live before the next.
+
 ## Later versions (rough ideas, not finalised)
 
 Step 9 goes its own way on some of these: posts go up without the author's approval, after an automatic check, and video pay has its own weekly cap (`decisions.md`).

@@ -1,12 +1,12 @@
 # Progress
 
-## Step 10, part 1: research and interests (built on 14 December, on the branch `step-10-interests`, not live)
+## Step 10, part 1: research and interests (built, merged and put live on 14 December)
 
 - **What's new:** Mando looks things up at his desk, says how much he liked it, and takes up the few things he really likes after hearing Kimi out. They come up in his talk and his videos, and fade if he leaves them alone. Design: `design/interests.md`.
 - **Tried with the real AI** (about 25 cents): the same 20 topics four times, while tuning how picky he is (now 5 of 20 get a 7, the rest 2 to 6); 36 game hours, in which he looked up bees (4), vinyl records (5) and lock picking (7, and kept it); and three videos about an interest, all three with a fact he had read and all three past the safety check.
 - **Tried for free:** eight scripted game days with no rule broken, and a copy of the live story, which carries on with everything it had.
-- **Prompts for the author to read before it goes live.** New: `interest-rate.md`, `interest-want.md`, `interest-kimi.md`, `interest-decide.md`, `read-pages.md`, `read-news.md`. Changed: one paragraph and three reply fields in `mando.md`, one paragraph in `kimi.md`, and one paragraph, two reply fields and a place for his interests in `video-idea.md`.
-- **To go live:** the author's yes, then `TAVILY_API_KEY` as a Fly secret, then a deploy.
+- **Prompts:** the author said yes to them. New: `interest-rate.md`, `interest-want.md`, `interest-kimi.md`, `interest-decide.md`, `read-pages.md`, `read-news.md`. Changed: one paragraph and three reply fields in `mando.md`, one paragraph in `kimi.md`, and one paragraph, two reply fields and a place for his interests in `video-idea.md`.
+- **Live** as an update to the running story, with `TAVILY_API_KEY` as a Fly secret. **Not seen yet:** his first real look-up there.
 - **Reviewed by a fresh reviewer:** no serious problems. Fixed, each with a test: text off the web could still hold orders and disguised addresses; one fact could end up in two videos; a failed reading cost another search each time; he could rate things in his sleep; Kimi could tell from the order which interest he likes best; one bad rating could sink an interest; and some smaller ones.
 - **Known, left alone:** a page that calmly says something untrue can become a "fact" of his; code can't tell. The checks in code only catch the usual tricks and orders: the rest is left to the AI that reads the pages, and to the video check. If he rewrites a video so that it's no longer about the thing he looked up, the fact still counts as used once it's posted. What he and Kimi say about a new interest is in the history, not in bubbles over their heads.
 - **Next:** part 2, hobbies and levels.

@@ -8,7 +8,9 @@ Parts 2, 3 and 4 of `interests.md`. The author's full plan is `../plans/2026-12-
 
 ## Becoming a hobby
 
-An interest becomes a hobby by itself, at level 1, once all of these hold: he has looked it up 5 times, he gives it an 8 or more by now, and it has been on his list for 3 days. It's checked at every step. It stays one of his five interests.
+An interest becomes a hobby by itself, at level 1, once all of these hold: he has looked it up 8 times, he gives it a 6.5 or more by now, and it has been on his list for 3 days. It's checked at every step. It stays one of his five interests.
+
+The plan had 5 times and an 8. But he never gives an 8: in 63 real scores for things already on his list there were 36 sevens, 24 sixes and 3 fives. A 7 would hardly help, as a single 6 takes a 7 to 6.5 and it never gets all the way back. So one off day is fine, and having to come back 8 times is what keeps hobbies rare.
 
 ## Points
 
@@ -50,7 +52,7 @@ Her reply gets one more field, `cheer`: the hobby she's encouraging, if she is. 
 
 After 3 days without any points a hobby loses 10 a day (Kimi cheering him on gives points, but doesn't start the 3 days again **(provisional)**: he'd get better by doing nothing), and it can drop a level. What that level gave him is locked until he's back. If it leaves his list (faded, or given up for another), it's no longer a hobby; its points are gone, and its story is kept.
 
-Giving up a hobby of level 2 or more for something new takes a 9 or a 10.
+Giving up a hobby for something new works as for any interest: his list is full, he likes the new thing more, and it's at most once every 3 days. From level 4 (Obsessed) it takes a 9 or a 10 (the plan had that from level 2, but he never gives a 9, so he could only lose a hobby by leaving it alone).
 
 # Part 3: items in his flat
 

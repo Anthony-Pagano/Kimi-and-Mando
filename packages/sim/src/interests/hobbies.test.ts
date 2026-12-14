@@ -24,23 +24,33 @@ const points = (world: WorldState, name = "chess") => findTopic(world, name)?.ho
 const types = (events: readonly { type: string }[]) => events.map(({ type }) => type);
 
 describe("becoming a hobby", () => {
-  it("takes 5 look-ups, an 8 and 3 days on his list", () => {
-    const { world, events } = updateHobbies(online({ topics: [stuckWith(5, 3)] }));
+  it("takes 8 look-ups, a 6.5 and 3 days on his list", () => {
+    const { world, events } = updateHobbies(online({ topics: [stuckWith(8, 3, 6.5)] }));
     expect(events).toEqual([{ type: "hobbyStarted", at: MORNING, topic: "chess" }]);
     expect(findTopic(world, "chess")).toMatchObject({ status: "interest", hobby: { since: MORNING, points: 0, level: 1 }, milestones: [{ type: "kept" }, { type: "hobby" }] });
     expect(updateHobbies(world).events).toEqual([]);
-    for (const short of [stuckWith(4, 3), stuckWith(5, 2.9), stuckWith(5, 3, 7.5), { ...stuckWith(5, 3), status: "dropped" as const }]) {
+    for (const short of [stuckWith(7, 3), stuckWith(8, 2.9), stuckWith(8, 3, 6.4), { ...stuckWith(8, 3), status: "dropped" as const }]) {
       expect(updateHobbies(online({ topics: [short] })).events).toEqual([]);
     }
   });
 
+  it("can still happen after an off day, with the 6s and 7s he really gives", () => {
+    // The scores of one of his topics, and what they leave it at each time: one 6 takes a 7 to 6.5.
+    let world = online({ topics: [stuckWith(1, 3, 7)] });
+    for (const score of [6, 7, 7, 6, 7, 7, 7]) {
+      expect(updateHobbies(world).events).toEqual([]);
+      ({ world } = rateTopic({ ...world, interests: { ...world.interests, reading: { topic: "chess", about: null, startedAt: MORNING, findings: FOUND } } }, { score, reason: "Alright.", from: null }));
+    }
+    expect(types(updateHobbies(world).events)).toEqual(["hobbyStarted"]);
+  });
+
   it("counts the days from the last time he took it up", () => {
-    const back = { ...stuckWith(5, 30), milestones: [{ at: MORNING - 30 * DAY_MS, type: "kept" as const }, { at: MORNING - 9 * DAY_MS, type: "faded" as const }, { at: MORNING - DAY_MS, type: "kept" as const }] };
+    const back = { ...stuckWith(8, 30), milestones: [{ at: MORNING - 30 * DAY_MS, type: "kept" as const }, { at: MORNING - 9 * DAY_MS, type: "faded" as const }, { at: MORNING - DAY_MS, type: "kept" as const }] };
     expect(updateHobbies(online({ topics: [back] })).events).toEqual([]);
   });
 
   it("happens by itself as the clock runs", () => {
-    expect(types(tick(online({ topics: [stuckWith(5, 3)] }), () => 0.99).events)).toContain("hobbyStarted");
+    expect(types(tick(online({ topics: [stuckWith(8, 3)] }), () => 0.99).events)).toContain("hobbyStarted");
   });
 });
 
@@ -197,10 +207,12 @@ describe("giving up a hobby for something new", () => {
   const list = (newScore: number, level: number) =>
     online({ topics: [...["a", "b", "c", "d"].map((name) => anInterest(name, 10)), { ...aHobby("chess", 60, level), score: 8 }, aTopic("bees", { score: newScore })] });
 
-  it("takes a 9 once he's a Hobbyist", () => {
-    expect(whyNotKeep(list(8.5, 2), "bees", "chess")).toContain("9 or more");
-    expect(whyNotKeep(list(8.5, 1), "bees", "chess")).toBeNull();
-    const { world } = keepInterest(list(9, 2), "bees", { words: "", kimi: "" }, "chess");
+  it("only takes something he likes more, until he's Obsessed: then it takes a 9", () => {
+    for (const level of [1, 2, 3]) expect(whyNotKeep(list(8.5, level), "bees", "chess")).toBeNull();
+    expect(whyNotKeep(list(7.5, 2), "bees", "chess")).toContain("at least as much");
+    for (const level of [4, 5]) expect(whyNotKeep(list(8.5, level), "bees", "chess")).toContain("9 or more");
+    expect(whyNotKeep(list(9, 5), "bees", "chess")).toBeNull();
+    const { world } = keepInterest(list(8.5, 3), "bees", { words: "", kimi: "" }, "chess");
     expect(findTopic(world, "chess")).toMatchObject({ status: "dropped" });
     expect(findTopic(world, "chess")?.hobby).toBeUndefined();
   });

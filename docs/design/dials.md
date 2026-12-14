@@ -44,6 +44,7 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Hobby points | Looking it up 10 then 5, doing it 25, a video 15 then 8, Kimi cheering 5, each per day; a video's result adds 0 to 40 | How fast he gets better |
 | Hobby levels | 0, 60, 180, 400 and 800 points | How long it takes to become a Master |
 | Neglected hobby (provisional) | After 3 days without points, 10 a day | How fast he gets worse |
+| Things for his hobbies (provisional) | 10, 15, 25, 40 coins for levels 2 to 5; 3 places; 3 days between two; at most 15 words | How fast his flat fills up, and what it costs him |
 | Outings: setting off (provisional hours) | Between 8:00 and 17:00 | Keeps going out for fun a daytime thing; evenings are for home |
 | Takeout | 15 coins | Cost of being lazy about food |
 | Mess | +0.5 per hour at home, meals +3 to +6; dishes −25 | How often chores come up |

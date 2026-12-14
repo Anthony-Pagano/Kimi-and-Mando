@@ -33,6 +33,8 @@ export interface HobbyItem {
 export interface Workshop {
   /** Whether things can be made at all right now. If not, he isn't offered to ask. */
   readonly open: boolean;
+  /** When he last asked for something, whatever became of it; missing if never. */
+  readonly lastAskedAt?: EpochMs;
   /** Everything he ever asked for and that was made or still may be, oldest first. One that couldn't be made is taken out again. */
   readonly items: readonly HobbyItem[];
 }

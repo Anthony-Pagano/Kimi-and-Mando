@@ -4,6 +4,8 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-15 | Doing a hobby takes its thing in the flat, once things can be made. Without an item maker, hobbies work as they did (provisional) | It gives the thing a use, and a reason to save up for it |
+| 2026-12-15 | The 3 days between two things also count when the last one couldn't be made or was turned down (provisional) | Otherwise he could ask again and again, and each try costs AI calls and a look from the author |
 | 2026-12-14 | Hobbies, items and the public map are built in one go, without stopping for review after each (`design/hobbies.md`) | The author asked for all of it |
 | 2026-12-14 | Every hobby has the same three things to do: practise it, go out for it, teach Kimi (provisional) | The plan wants actions for each hobby, but he can pick anything in the world as one. The hobby's name makes the difference |
 | 2026-12-14 | Kimi says herself when she's cheering him on about a hobby, with a field in her reply (provisional) | Code can't tell a kind word from nagging |

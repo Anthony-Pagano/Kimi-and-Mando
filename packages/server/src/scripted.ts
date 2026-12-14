@@ -18,6 +18,7 @@ export const MANDO_SCRIPT: readonly string[] = [
   line({ thought: "Let's see if it hits.", speech: "", action: "postContent", mood: "excited", reflection: "Posted. Nobody watched. Classic." }),
   line({ thought: "Sun's out. So am I.", speech: "Going to the beach. Back later.", action: "beachTrip", minutes: 90, mood: "excited", reflection: "There was a beach day. Worth it." }),
   line({ thought: "What do bees even do all day?", speech: "", action: "research", topic: "beekeeping", about: "what bees do all day", again: true, mood: "excited", reflection: "Got into bees. Didn't see that coming." }),
+  line({ thought: "I need the gear.", speech: "", action: "requestItem", topic: "beekeeping", about: "a small wooden beehive with a crooked lid", mood: "smug", reflection: "Ordered a beehive. For indoors." }),
   line({ thought: "Queen bee energy.", speech: "", action: "practiseHobby", topic: "beekeeping", mood: "excited", reflection: "Beekeeping on a couch. It's a start." }),
   line({ thought: "Real bees this time.", speech: "Off to see some bees!", action: "hobbyTrip", topic: "beekeeping", mood: "excited", reflection: "Met actual bees. They were busy." }),
   line({ thought: "She'll love this.", speech: "Sit down, Kimi. Bees.", action: "teachKimi", topic: "beekeeping", mood: "smug", reflection: "Taught Kimi about bees. She took notes." }),

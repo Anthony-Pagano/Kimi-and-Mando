@@ -6,6 +6,7 @@ import type { ContentStats, Needs, WorldEvent, WorldState } from "@kimi-mando/sh
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
 import { practised } from "../interests/hobbies";
+import { waitingFor } from "../interests/hobby-items";
 import { findItems } from "../items/hidden-items";
 import { effect } from "./catalogue";
 
@@ -83,6 +84,11 @@ export function finishAction(world: WorldState, findRandom: () => number): StepR
       world: next,
       events: [finished, { type: "statsChecked", at: world.time, followers: content.followers, gained, ...(content.live === null ? {} : { videos: latestNumbers(content) }) }],
     };
+  }
+  if (action === "requestItem") {
+    // The one he's waiting for is the one he has just asked for: there's never more than one, and nobody starts on it before he's done.
+    const item = waitingFor(next);
+    return { world: next, events: item === null ? [finished] : [finished, { type: "itemAsked", at: world.time, hobby: item.hobby, level: item.level, words: item.words, price: item.price }] };
   }
   if (action === "searchForItem") {
     const search = findItems(next, findRandom, true);

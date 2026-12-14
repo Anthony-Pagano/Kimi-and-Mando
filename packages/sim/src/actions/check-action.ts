@@ -6,7 +6,8 @@ import { toSydneyTime } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
 import { videosKept, whyNotPosting } from "../content/going-up";
-import { isHobbyAction, whyNotHobby } from "../interests/hobbies";
+import { hobbyMeant, isHobbyAction, whyNotHobby, type HobbyAction } from "../interests/hobbies";
+import { itemFor, whyNotAsk } from "../interests/hobby-items";
 import { findTopic, whyNotResearch } from "../interests/interests";
 import { actionPrice, effect, isDaytimeOnly, isForced, lengthRange, VIDEO_ACTIONS } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
@@ -76,9 +77,17 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   if (action === "searchForItem" && hiddenItems(world).length === 0) return "Nothing's missing.";
 
   if (action === "research") return checkResearch(world, request);
-  if (isHobbyAction(action)) return whyNotHobby(world, action, request);
+  if (action === "requestItem") return whyNotAsk(world, request);
+  if (isHobbyAction(action)) return whyNotHobby(world, action, request) ?? whyNothingToDoItWith(world, action, request);
 
   return VIDEO_ACTIONS.includes(action) ? checkVideoAction(world, request) : null;
+}
+
+/** Once things can be made for him, doing a hobby takes the thing that goes with it. */
+function whyNothingToDoItWith(world: WorldState, action: HobbyAction, { topic }: ActionRequest): string | null {
+  const name = hobbyMeant(world, action, topic)?.name;
+  if (!world.workshop?.open || name === undefined || itemFor(world, name) !== null) return null;
+  return `He has nothing to do it with yet: ${name} needs something in the flat first.`;
 }
 
 /** Looking something up: can he at all, and is it a topic? One he tried and didn't keep needs `again`, so he's reminded of it first. */

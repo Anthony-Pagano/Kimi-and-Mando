@@ -4,7 +4,8 @@
 // one couldn't lead to anything.
 // - Mando thinks right after an action finishes, when Kimi speaks to him, when
 //   he finds something, on rent day, when something happens to him (a windfall
-//   or a bill), when the result of one of his videos comes in, when a feeling changes (say he becomes hungry), or on the
+//   or a bill), when the result of one of his videos comes in, when
+//   something he asked for turns up, when a feeling changes (say he becomes hungry), or on the
 //   15-minute heartbeat.
 // - Kimi thinks when he speaks to her, when her action finishes, when he gets
 //   home, finishes a big action or finds something, on rent day, when something
@@ -46,6 +47,7 @@ export function thinkingTrigger(
   if (events.some((e) => e.type === "rentPaid" || e.type === "evicted")) return "rent day";
   if (events.some((e) => e.type === "luckEvent")) return "something happened";
   if (events.some((e) => e.type === "videoResult")) return "a video's result came in";
+  if (events.some((e) => e.type === "itemArrived")) return "something you asked for turned up";
 
   const was = feelings(before);
   const changed = feelings(after).find((word, i) => word !== was[i]);

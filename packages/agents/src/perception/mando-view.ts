@@ -5,7 +5,7 @@
 // item was hidden: he only notices he can't find it.
 
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
-import { actionPrice, checkAction, DIALS, hobbiesOf, isHobbyAction, lengthRange, noShiftsLeftToday, planFor, sydneyDate, VIDEO_ACTIONS, videosKept } from "@kimi-mando/sim";
+import { actionPrice, canAskFor, checkAction, DIALS, hobbiesOf, isHobbyAction, lengthRange, noShiftsLeftToday, planFor, sydneyDate, VIDEO_ACTIONS, videosKept } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
 import { notSettledText } from "../content/results-in-words";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
@@ -22,7 +22,7 @@ export interface Option {
   readonly minutes: { readonly min: number; readonly max: number };
   /** For posting and editing: the videos he can do it to, counting from 1. */
   readonly videos?: readonly number[];
-  /** For the things he does for a hobby: which ones he can do it for. */
+  /** For what he does for a hobby, or asks for: which ones he can do it for. */
   readonly hobbies?: readonly string[];
 }
 
@@ -39,6 +39,10 @@ export function availableOptions(world: WorldState, talkAllowed = true): readonl
     if (VIDEO_ACTIONS.includes(action)) {
       const videos = world.content.drafts.map((_, i) => i + 1).filter((video) => checkAction(world, { ...request, video }) === null);
       return videos.length === 0 ? [] : [{ action, minutes, videos }];
+    }
+    if (action === "requestItem") {
+      const hobbies = canAskFor(world).map(({ hobby }) => hobby).filter((topic) => checkAction(world, { ...request, topic, about: "anything" }) === null);
+      return hobbies.length === 0 ? [] : [{ action, minutes, hobbies }];
     }
     if (isHobbyAction(action)) {
       const hobbies = hobbiesOf(world).map(({ name }) => name).filter((topic) => checkAction(world, { ...request, topic }) === null);
@@ -138,17 +142,24 @@ const EXPLAINED: Partial<Record<MandoActionName, string>> = {
   practiseHobby: "do some of it at home",
   hobbyTrip: "go out and do it",
   teachKimi: "show Kimi how it's done",
+  requestItem: "have something made for the flat that goes with a hobby",
 };
 
 /** The food that's in the price of an outing: its name doesn't say so. How much it fills him up is in dials.ts. */
 const FOOD_INCLUDED: Partial<Record<MandoActionName, string>> = { shoppingSpree: "lunch included", arcadeTrip: "snack included" };
 
 /** One line of his list: the action, how long it takes, what it costs him if it isn't free, any food in the price, and which videos he can choose. */
-function optionLine({ action, minutes: { min, max }, videos, hobbies }: Option, { content }: WorldState): string {
+function optionLine({ action, minutes: { min, max }, videos, hobbies }: Option, world: WorldState): string {
   const price = actionPrice(action);
   const food = FOOD_INCLUDED[action];
   const explained = EXPLAINED[action];
-  const choices = videos?.map((video) => `${video} for "${content.drafts[video - 1]?.list.title}"`).join(", ");
+  const choices = videos?.map((video) => `${video} for "${world.content.drafts[video - 1]?.list.title}"`).join(", ");
+  // What he asks for costs more the better he is, so each hobby has its own price.
+  const prices = action === "requestItem" ? canAskFor(world) : [];
+  const withPrice = (name: string): string => {
+    const asked = prices.find(({ hobby }) => hobby === name);
+    return asked === undefined ? name : `${name} (you pay ${plural(asked.price, "coin")})`;
+  };
   const basics = [
     min === max ? `${min} minutes` : `choose ${min} to ${max} minutes, in steps of ${DIALS.time.tickMinutes}`,
     ...(price > 0 ? [`you pay ${plural(price, "coin")}`] : []),
@@ -159,7 +170,8 @@ function optionLine({ action, minutes: { min, max }, videos, hobbies }: Option, 
     basics,
     ...(explained === undefined ? [] : [explained]),
     ...(choices === undefined ? [] : [`say which "video": ${choices}`]),
-    ...(hobbies === undefined ? [] : [`say which hobby as the "topic": ${hobbies.join(", ")}`]),
+    ...(hobbies === undefined ? [] : [`say which hobby as the "topic": ${hobbies.map(withPrice).join(", ")}`]),
+    ...(action === "requestItem" ? ['say what it should be as the "about"'] : []),
   ];
   return `- ${action} (${details.join("; ")})`;
 }

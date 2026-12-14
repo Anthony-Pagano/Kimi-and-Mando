@@ -9,6 +9,7 @@ import type { ActionRequest, Boosts, ContentStats, Draft, KimiHelp, MandoLocatio
 import { ACTION_PLACES, effect, VIDEO_ACTIONS } from "./catalogue";
 import { sydneyDate } from "../clock/sydney-time";
 import { hobbyMeant, isHobbyAction } from "../interests/hobbies";
+import { askFor } from "../interests/hobby-items";
 import { startReading } from "../interests/interests";
 import { actionMinutes, checkAction } from "./check-action";
 import { shiftsToday } from "./shifts";
@@ -81,7 +82,7 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
     },
   };
 
-  return { ok: true, world: next, event: { type: "actionStarted", at: world.time, action, minutes, ...hobby } };
+  return { ok: true, world: action === "requestItem" ? askFor(next, request) : next, event: { type: "actionStarted", at: world.time, action, minutes, ...hobby } };
 }
 
 /** The video he posts leaves his drafts at once; the one he edits stays among them. */

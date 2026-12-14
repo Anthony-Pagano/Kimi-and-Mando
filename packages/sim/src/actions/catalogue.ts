@@ -40,6 +40,7 @@ export const ACTION_PLACES: Readonly<Record<MandoActionName, Place>> = {
   practiseHobby: ["livingArea"],
   hobbyTrip: ["away"],
   teachKimi: ["livingArea"],
+  requestItem: ["bedroom"],
   doDishes: ["kitchen"],
   talkToKimi: "anywhere",
   searchForItem: "anywhere",

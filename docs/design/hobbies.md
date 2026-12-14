@@ -62,7 +62,9 @@ A new action, `requestItem`: at his desk, 15 minutes. Offered when a hobby has r
 
 - **Price:** level 2: 10 coins, 3: 15, 4: 25, 5: 40 **(provisional)**. Refused if paying leaves him with less than the rent, counted as the plan has it.
 - **Places:** 3 in the flat **(provisional)**. A hobby that ended gives its place back, and its item goes to storage. With no place free he can't ask for a new hobby's first item.
-- **One at a time.** The coins are paid when he asks, and come back if it can't be made or the author turns it down.
+- **One at a time.** The coins are paid when he asks, and come back if it can't be made or the author turns it down. The 3 days count from when he asked, also when it came to nothing.
+- **What it's for:** once things can be made, he needs the one for a hobby in the flat before he can practise it, go out for it or teach it. An older version will do.
+- **His words** for it keep to the same rules as his videos, as everyone can read them.
 
 ## Making it
 

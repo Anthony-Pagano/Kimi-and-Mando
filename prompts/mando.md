@@ -53,8 +53,8 @@ Reply with only this JSON:
   "action": "the id of exactly one action from the list of available actions",
   "minutes": 20 (a number, only for actions where you choose how long, from the range shown),
   "video": 1 (a number, only for postContent and editVideo: which of your videos),
-  "topic": "for research: what to look up, in 1 to 4 words. For something you do for a hobby: which hobby",
-  "about": "only for research, if you want to know something more exact about it: what, in a few words",
+  "topic": "for research: what to look up, in 1 to 4 words. For something you do or ask for, for a hobby: which hobby",
+  "about": "for research, if you want to know something more exact about it: what, in a few words. For requestItem: what it should be and look like, in at most 15 words",
   "again": true (only for research: you've looked that up before, and you want to anyway)
 }
 

@@ -68,6 +68,8 @@ function mandoOwn(event: WorldEvent, whose: "your" | "his" = "his"): string | nu
       return `stuck with ${event.topic} for so long that it's a hobby now`;
     case "hobbyLevel":
       return event.up ? `got better at ${event.topic}: "${event.name}" now` : `let ${event.topic} slide: back to "${event.name}"`;
+    case "itemAsked":
+      return `asked for something to go with ${event.hobby}: ${event.words} (${event.price} coins)`;
     case "videoFilmed":
       return `filmed a video: "${event.video.title}"`;
     case "videoRefused":
@@ -128,6 +130,10 @@ export function eventForMando(event: WorldEvent, world: WorldState): string | nu
     }
     case "interestKept":
       return `took up ${event.topic}${event.instead === undefined ? "" : ` and gave up ${event.instead} for it`}: ${exchange(event, "you", "Kimi")}`;
+    case "itemArrived":
+      return `what you asked for turned up, for ${event.hobby}: ${event.words}`;
+    case "itemNotMade":
+      return `got your ${event.price} coins back: what you asked for, for ${event.hobby}, couldn't be made: ${event.words}`;
     case "interestPassed":
       return `nearly took up ${event.topic}, but left it: ${exchange(event, "you", "Kimi")}`;
   }
@@ -188,6 +194,10 @@ export function eventForKimi(event: WorldEvent): string | null {
       return `Mando took up ${event.topic}${event.instead === undefined ? "" : ` and gave up ${event.instead} for it`}: ${exchange(event, "he", "you")}`;
     case "interestPassed":
       return `Mando nearly took up ${event.topic}, but left it: ${exchange(event, "he", "you")}`;
+    case "itemArrived":
+      return `something new turned up in the flat for Mando's ${event.hobby}: ${event.words}`;
+    case "itemNotMade":
+      return `Mando got his ${event.price} coins back: what he asked for, for ${event.hobby}, couldn't be made: ${event.words}`;
     case "statsChecked":
       return `Mando checked his stats: ${event.followers} followers, ${signed(event.gained)} since the last check`;
     default: {
@@ -212,6 +222,8 @@ export function eventForLog(event: WorldEvent): string {
       return `EVICTED: ${event.coinsTaken} coins taken as back rent${event.followersLost === 0 ? "" : `, ${event.followersLost} followers lost`}`;
     case "videoResult":
     case "videosAllDied":
+    case "itemArrived":
+    case "itemNotMade":
       return eventForKimi(event) ?? event.type;
     case "interestKept":
     case "interestPassed":

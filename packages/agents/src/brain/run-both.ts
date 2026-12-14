@@ -11,7 +11,7 @@
 // so she can react to what he just did or said. What she says reaches him on a
 // later tick, so there's never a loop within one tick.
 
-import type { Draft, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { Draft, ItemMaker, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS, earn, isForced, mandoCanHear, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
@@ -28,6 +28,7 @@ import { mandoTurn, NEW_MIND, type MandoMind, type TurnRecord } from "./mando-tu
 import { kimiTrigger, thinkingTrigger } from "./triggers";
 import type { InterestTools } from "../interests/interest-prompts";
 import { interestWork, type InterestTrouble } from "./interest-work";
+import { itemWork } from "./item-work";
 import { videoWork, type Instagram, type VideoTrouble } from "./video-work";
 
 export type Agent = "mando" | "kimi";
@@ -48,6 +49,8 @@ export interface StepOptions {
   readonly interests?: InterestTools;
   /** For a live game. Without it, he can't post in one. */
   readonly instagram?: Instagram;
+  /** Makes the things he asks for, for his hobbies. Without it, he isn't offered to ask. */
+  readonly itemMaker?: ItemMaker;
   readonly display?: NeedsDisplay;
   /** Dice for posting results (and everything else, unless the two below are given). */
   readonly random?: () => number;
@@ -243,6 +246,11 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   world = looked.world;
   looked.events.forEach(notice);
   looked.troubles.forEach((trouble) => options.onInterestTrouble?.(trouble));
+
+  // What he asked for, for a hobby, turns up once it's made.
+  const made = itemWork(world, options.itemMaker);
+  world = made.world;
+  made.events.forEach(notice);
   lies = syncWatch(lies, world);
 
   // At the rent deadline each looks back on the week that just ended, before anyone's turn.
@@ -257,7 +265,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
     onReflection?.(hers.record, world);
   }
 
-  const happened = [...step.events, ...work.events, ...looked.events];
+  const happened = [...step.events, ...work.events, ...looked.events, ...made.events];
   const mandoReason = thinkingTrigger(before, world, happened, mando.lastThoughtAt, mandoHeard !== null && !mandoFailed);
   if (mandoReason !== null) await mandoTakesTurn(mandoReason);
   const kimiReason = kimiTrigger(before, world, happened, kimi, kimiHeard !== null && !kimiFailed);

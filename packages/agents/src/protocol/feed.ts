@@ -20,7 +20,7 @@ import {
   type WorldState,
   type Words,
 } from "@kimi-mando/shared";
-import { DIALS, nextRentDue, WRITING_ACTIONS } from "@kimi-mando/sim";
+import { DIALS, itemsHere, nextRentDue, WRITING_ACTIONS } from "@kimi-mando/sim";
 import type { TurnRecord } from "../brain/mando-turn";
 import type { ReflectionRecord } from "../brain/reflect";
 import type { Agent } from "../brain/run-both";
@@ -71,7 +71,8 @@ function entryTime(entry: LogEntry): number {
  * about, only their titles, and without the ones that are up: what happens to them is in the
  * history. Nobody should read a joke before it's up, and a day of updates with
  * all that in them would be megabytes. The same goes for everything he ever
- * looked up: the history says what he made of each.
+ * looked up: the history says what he made of each. Of the things for his
+ * hobbies they get what's in the flat.
  */
 export function forViewers(world: WorldState): WorldState {
   const { drafts, posting, live } = world.content;
@@ -79,6 +80,7 @@ export function forViewers(world: WorldState): WorldState {
   return {
     ...world,
     interests: NO_INTERESTS,
+    ...(world.workshop === undefined ? {} : { workshop: { ...world.workshop, items: itemsHere(world) } }),
     content: {
       ...world.content,
       drafts: drafts.map(brief),

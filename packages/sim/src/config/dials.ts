@@ -339,6 +339,12 @@ export const DIALS = {
       energy: -5,
       boredomPerHour: -15,
     },
+    /** Asking for something that goes with a hobby. Its price is in interests.hobbies.items. */
+    requestItem: {
+      big: false,
+      minutes: 15,
+      boredomPerHour: -5,
+    },
     doDishes: {
       big: false,
       minutes: 15,
@@ -624,6 +630,19 @@ export const DIALS = {
       neglect: { afterDays: 3, perDay: 10 },
       /** Giving up a hobby of this level for something new takes this score. */
       swap: { fromLevel: 2, scoreFrom: 9 },
+      /** The thing in his flat that goes with a hobby (docs/design/hobbies.md, "Part 3"). */
+      items: {
+        /** The first level with one, and the price in coins for that level and each after it. He never pays with the rent money. */
+        fromLevel: 2,
+        prices: [10, 15, 25, 40],
+        /** How many fit in the flat. */
+        places: 3,
+        /** At least this many days between asking for one thing and the next. */
+        everyDays: 3,
+        /** How long his words for it may be. */
+        wordsMax: 15,
+        charsMax: 120,
+      },
     },
   },
 

@@ -64,6 +64,7 @@ function isBigMoment(event: WorldEvent): boolean {
     case "interestKept":
     case "hobbyStarted":
     case "hobbyLevel":
+    case "itemArrived":
     case "rentPaid":
     case "evicted":
       return true;

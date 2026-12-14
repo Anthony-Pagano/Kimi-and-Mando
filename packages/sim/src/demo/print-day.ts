@@ -112,6 +112,12 @@ function describe(event: WorldEvent): string {
       return `${event.topic} is a hobby now`;
     case "hobbyLevel":
       return `${event.up ? "gets better" : "gets worse"} at ${event.topic}: "${event.name}"`;
+    case "itemAsked":
+      return `asks for something for ${event.hobby}: ${event.words} (${event.price} coins)`;
+    case "itemArrived":
+      return `has something new in the flat: ${event.words}`;
+    case "itemNotMade":
+      return `won't get this after all: ${event.words}`;
     case "evicted":
       return `evicted: ${event.coinsTaken} coins taken, ${event.followersLost} followers lost`;
   }

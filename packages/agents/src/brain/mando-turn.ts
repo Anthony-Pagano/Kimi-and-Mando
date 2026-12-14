@@ -113,6 +113,7 @@ export async function mandoTurn(
     ...(minutes === undefined ? {} : { minutes }),
     ...(video === undefined || !VIDEO_ACTIONS.includes(parsed.response.action) ? {} : { video }),
     ...(topic === undefined || !isHobbyAction(parsed.response.action) ? {} : { topic }),
+    ...(parsed.response.action !== "requestItem" ? {} : { ...(topic === undefined ? {} : { topic }), ...(about === undefined ? {} : { about }) }),
     ...(parsed.response.action !== "research" ? {} : { ...(topic === undefined ? {} : { topic }), ...(about === undefined ? {} : { about }), ...(again === true ? { again } : {}) }),
   };
   memory = rememberThought(memory, { at, text: thought });
@@ -151,8 +152,8 @@ function talkRefusal(action: ActionRequest, speech: string, hearing: Hearing): s
   return null;
 }
 
-/** What he looks up goes to a search and may end up in a video, so it keeps to the same words as his videos. */
-function topicRefusal({ topic = "", about = "" }: ActionRequest): string | null {
+/** What he looks up goes to a search and may end up in a video, and what he asks for is there for everyone to see, so both keep to the same words as his videos. */
+function topicRefusal({ action, topic = "", about = "" }: ActionRequest): string | null {
   const why = whyNotSay(`${topic} ${about}`);
-  return why === null ? null : `Look up something else: ${why}.`;
+  return why === null ? null : `${action === "requestItem" ? "Ask for" : "Look up"} something else: ${why}.`;
 }

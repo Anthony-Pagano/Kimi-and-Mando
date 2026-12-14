@@ -36,6 +36,12 @@ describe("the map of his interests", () => {
     });
   });
 
+  it("has the things he had for it, but not one that's still being made", () => {
+    const item = { askedAt: 1, hobby: "Chess", level: 2, words: "a cheap set", price: 10, state: "replaced", place: 0, hereAt: T - DAY } as const;
+    const { hereAt: _, ...asked } = { ...item, words: "SOON", state: "asked" as const };
+    expect(interestMap({ ...world, workshop: { open: true, items: [item, asked] } }).topics[0]?.items).toEqual([{ level: 2, words: "a cheap set", placedAt: T - DAY }]);
+  });
+
   it("doesn't say where he read it", () => {
     expect(JSON.stringify(interestMap(world))).not.toContain("SECRET-PAGE");
   });

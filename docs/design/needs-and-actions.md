@@ -78,6 +78,7 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Practise a hobby | Living area | 1h | From level 2 of a hobby (`hobbies.md`); energy −10, boredom −15 an hour |
 | Go out for a hobby | Out, by day | 2h | From level 3; energy −20, boredom −25 an hour |
 | Teach Kimi a hobby | Living area | 30m | From level 4; energy −5, boredom −15 an hour |
+| Ask for something for a hobby | Bedroom | 15m | From level 2; 10, 15, 25 or 40 coins by level, never the rent money; boredom −5 an hour |
 | Do the dishes | Kitchen | 15m | Mess −25, boredom +5 |
 | Talk to Kimi | Anywhere | 5m | Reply or start a conversation |
 | Search for a missing item | Anywhere at home | 15m | 40% chance to find the controller or phone |

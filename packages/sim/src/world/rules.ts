@@ -70,6 +70,8 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
   if (interests > DIALS.interests.most) broken("interests within the limit", `Mando has ${interests} interests, more than ${DIALS.interests.most}.`);
   const strayHobby = world.interests.topics.find(({ hobby, status }) => hobby !== undefined && status !== "interest");
   if (strayHobby !== undefined) broken("a hobby is an interest", `${strayHobby.name} is a hobby but not on his list.`);
+  const places = (world.workshop?.items ?? []).filter(({ state }) => state === "here").map(({ place }) => place);
+  if (new Set(places).size !== places.length || places.length > DIALS.interests.hobbies.items.places) broken("hobby items have a place each", "Two of the things for his hobbies are in the same place.");
   const lookedUp = researchToday(world);
   if (lookedUp > DIALS.interests.perDay) broken("research per day", `Mando looked up ${lookedUp} things today, more than ${DIALS.interests.perDay}.`);
 

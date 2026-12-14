@@ -3,7 +3,7 @@
 // only the names of things.
 
 import type { Topic, VideoAbout, WorldState } from "@kimi-mando/shared";
-import { currentScore, DIALS, interestsOf, levelName, newsToday, randomTopic, sameTopic } from "@kimi-mando/sim";
+import { currentScore, DIALS, interestsOf, itemsHere, levelName, newsToday, randomTopic, sameTopic, waitingFor } from "@kimi-mando/sim";
 
 /** "7", or "6.5" for one that has moved. */
 export const scoreText = (score: number): string => String(Math.round(score * 10) / 10);
@@ -23,15 +23,24 @@ function hobbyLine({ interests }: WorldState, start: string): string[] {
   return all.length === 0 ? [] : [`${start}: ${all.join(", ")}.`];
 }
 
+/** What's in the flat that goes with them: anyone there can see it. */
+function itemsLine(world: WorldState, start: string): string[] {
+  const here = itemsHere(world);
+  return here.length === 0 ? [] : [`${start}: ${here.map(({ words, hobby }) => `${words} (${hobby})`).join(", ")}.`];
+}
+
 /** What Mando has in mind about it on any turn. Ideas for something to look up are only there when he could. */
 export function interestLinesForMando(world: WorldState, canLookUp: boolean): string[] {
   const mine = interestsOf(world);
   const left = lookedUp(world);
   const news = newsToday(world);
   const idea = randomTopic(world);
+  const waiting = waitingFor(world);
   return [
     ...(mine.length === 0 ? [] : [`Your interests, and how much you like them out of 10: ${mine.map((topic) => named(topic, world)).join(", ")}.`]),
     ...hobbyLine(world, "Your hobbies, the ones you've stuck with, and how good you are"),
+    ...itemsLine(world, "In the flat, for your hobbies"),
+    ...(waiting === null ? [] : [`You're waiting for something you asked for, for ${waiting.hobby}: ${waiting.words}.`]),
     ...(!canLookUp || left.length === 0 ? [] : [`You also looked up: ${left.map((topic) => named(topic, world)).join(", ")}.`]),
     ...(!canLookUp || news.length === 0 ? [] : [`People are talking about: ${news.join("; ")}.`]),
     ...(!canLookUp || idea === null ? [] : [`Something you've never looked into: ${idea}.`]),
@@ -47,6 +56,7 @@ export function interestLinesForKimi(world: WorldState): string[] {
   return [
     ...(mine.length === 0 ? [] : [`What he's into: ${names(mine)}.`]),
     ...hobbyLine(world, "His hobbies, the ones he has stuck with, and how good he is"),
+    ...itemsLine(world, "In the flat, for his hobbies"),
     ...(left.length === 0 ? [] : [`Other things he has looked up: ${names(left)}.`]),
   ];
 }

@@ -50,6 +50,15 @@ describe("a thing for his hobby", () => {
     expect(hers.at(-1)).toContain("In the flat, for his hobbies: a wobbly wooden chess set (chess).");
   });
 
+  it("is what he's told he's missing, as long as he has nothing for a hobby", async () => {
+    const line = "You have nothing in the flat to do this with yet: chess. With requestItem you get something made for it.";
+    const { his } = await play(hobbyist(), maker(null), asks("a chess set"));
+    expect(his[1]).toContain(line);
+    expect(his.at(-1)).not.toContain("nothing in the flat to do this with");
+    const closed = await play(hobbyist(), undefined, asks("a chess set"));
+    expect(closed.his.join()).not.toContain("nothing in the flat to do this with");
+  });
+
   it("isn't offered without somebody to make it", async () => {
     for (const none of [undefined, maker(null, false)]) {
       const { events, his } = await play(hobbyist(), none, asks("a chess set"));

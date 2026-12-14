@@ -5,6 +5,7 @@
 import {
   KIMI_ACTIONS,
   MANDO_ACTIONS,
+  type HobbyItem,
   type ItemName,
   type KimiActionName,
   type MandoActionName,
@@ -131,6 +132,19 @@ export function studioPop(address: URLSearchParams): LogEntry[] {
   return [{ kind: "event", event: { type: "contentPosted", at, video: { filmedAt: 0, title: "Me and my fridge" }, outcome: name, coins: 1, followers: 2 } }];
 }
 
+/** The things in the flat, if the address asks for any: items=surfboard,keyboard, one for each place in turn, by their names in the config (or nothing between two commas, for an empty place). */
+function studioWorkshop(address: URLSearchParams): Pick<WorldState, "workshop"> {
+  const { samples } = VISUALS.items;
+  const names = (address.get("items") ?? "").split(",");
+  const items = names.flatMap((name, place): HobbyItem[] => {
+    const known = actionNamed(name || null, Object.keys(samples) as (keyof typeof samples)[]);
+    if (known === null) return [];
+    const { hobby, level, words, price, askedAt, hereAt } = samples[known];
+    return [{ hobby, level, words, price, place, askedAt: Date.parse(askedAt), hereAt: Date.parse(hereAt), state: "here" }];
+  });
+  return items.length > 0 ? { workshop: { open: true, items } } : {};
+}
+
 export function studioState(address: URLSearchParams): WorldState {
   const kimiAction = actionNamed<KimiActionName>(address.get("kimi"), KIMI_ACTIONS);
   // Her own fun is for while he's out, so he's at work unless the address says otherwise.
@@ -152,6 +166,7 @@ export function studioState(address: URLSearchParams): WorldState {
 
   return {
     ...start,
+    ...studioWorkshop(address),
     time,
     mando: {
       ...start.mando,

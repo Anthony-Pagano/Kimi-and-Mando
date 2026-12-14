@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 
 REPO = pathlib.Path(__file__).parents[2]
-# The longest reply we pay for. A script is about 2,000 to 4,000 tokens, and its thinking counts too.
+# The longest reply we pay for. A script is about 2,000 to 4,000 tokens.
 MOST_TOKENS = 10_000
 
 
@@ -32,7 +32,7 @@ def ask_ai(messages: list[dict]) -> tuple[str, float]:
             "model": settings["model"],
             "messages": messages,
             "max_tokens": MOST_TOKENS,
-            "reasoning": {"effort": settings["reasoningEffort"]},
+            "reasoning": {"enabled": False},  # thinking about a guitar took all 10,000 tokens, and no script came
             "provider": settings["provider"],
         }).encode(),
     )

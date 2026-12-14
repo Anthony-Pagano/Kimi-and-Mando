@@ -13,6 +13,7 @@ import { reachOf, roomFor, type KimiGagPlace } from "./kimi-gag";
 import { createFreeTime } from "./kimi-free-time";
 import { createKimiAnimator } from "./kimi-motion";
 import { calmly, flickerAt, hopAt, inRound, kimiLook, leftToDo, stageFor, type AsItEnded } from "./kimi-now";
+import { placeBoxes } from "../scene/item-places";
 import { createKimiSteering } from "./kimi-steer";
 import type { KimiGagNow } from "./kimi-props";
 import type { CharacterModel } from "./models";
@@ -318,8 +319,7 @@ export function createKimiFlight(kimi: CharacterModel, apartment: Apartment, vis
   let wanderWait = 0;
   apartment.group.updateMatrixWorld(true);
   /** Furniture too tall to fly over: wander points inside these are skipped (she'd be inside the fridge). */
-  const tallFurniture = Object.values(apartment.furniture)
-    .map((piece) => new Box3().setFromObject(piece))
+  const tallFurniture = [...Object.values(apartment.furniture).map((piece) => new Box3().setFromObject(piece)), ...placeBoxes(visuals)]
     .filter((box) => box.max.y > floor + config.flyHeight);
 
   /**

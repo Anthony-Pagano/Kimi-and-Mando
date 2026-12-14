@@ -46,8 +46,10 @@ export function createOpenRouterClient(
               { role: "system", content: prompt.system },
               { role: "user", content: prompt.user },
             ],
-            ...(prompt.plainText === undefined ? { response_format: { type: "json_object" } } : { max_tokens: prompt.plainText.maxTokens }),
-            reasoning: { effort: MODEL_SETTINGS.reasoningEffort },
+            // Plain text is a script for a thing in his flat (items/write-script.ts). Thinking about a harder shape took every token it had, and no script came.
+            ...(prompt.plainText === undefined
+              ? { response_format: { type: "json_object" }, reasoning: { effort: MODEL_SETTINGS.reasoningEffort } }
+              : { max_tokens: prompt.plainText.maxTokens, reasoning: { enabled: false } }),
             provider: MODEL_SETTINGS.provider,
           }),
         });

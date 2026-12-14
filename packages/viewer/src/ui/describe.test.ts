@@ -109,10 +109,6 @@ describe("plain words", () => {
     const level = { type: "hobbyLevel", at: 0, topic: "stargazing", level: 3, name: "Into it", up: true } as const;
     expect(eventWords(level)).toBe("Mando got better at stargazing: level 3, “Into it”");
     expect(eventWords({ ...level, level: 2, name: "Hobbyist", up: false })).toBe("Mando let stargazing slide: back to level 2, “Hobbyist”");
-    const item = { at: 0, hobby: "stargazing", words: "a tiny telescope" } as const;
-    expect(eventWords({ ...item, type: "itemAsked", level: 2, price: 10 })).toBe("Mando asked for something for stargazing, for 10 coins: “a tiny telescope”");
-    expect(eventWords({ ...item, type: "itemArrived", level: 2 })).toBe("New in the flat, for stargazing: “a tiny telescope”");
-    expect(eventWords({ ...item, type: "itemNotMade", price: 10 })).toBe("It couldn't be made, so Mando got his 10 coins back: “a tiny telescope”");
   });
 
   it("says which hobby a turn was about", () => {
@@ -123,6 +119,13 @@ describe("plain words", () => {
     expect(action("practiseHobby")).toBe("practise hobby");
     expect(action("practiseHobby", "  ")).toBe("practise hobby");
     expect(action("research", "chess")).toBe("research");
+  });
+
+  it("tells what he ordered for a hobby, when it came, and when it didn't", () => {
+    const ordered = { at: 0, hobby: "surfing", words: "a cheap foam board", price: 10 } as const;
+    expect(eventWords({ ...ordered, type: "itemAsked", level: 2 })).toBe("Mando ordered something for surfing: “a cheap foam board”, for 10 coins");
+    expect(eventWords({ type: "itemArrived", at: 0, hobby: "surfing", level: 2, words: "a cheap foam board" })).toBe("Mando's new thing for surfing is here: “a cheap foam board”");
+    expect(eventWords({ ...ordered, type: "itemNotMade" })).toBe("What Mando ordered for surfing didn't work out: “a cheap foam board”. He has his 10 coins back");
   });
 
   it("tells what just happened to him, and never calls it luck", () => {

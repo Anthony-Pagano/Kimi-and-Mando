@@ -521,6 +521,6 @@ describe("the made-up day before it opens", () => {
     source.subscribe((update) => (first ??= update));
     source.start();
     source.stop();
-    expect(first!).toEqual({ ...opening({ dayBefore: true, beatIntervalMs: 1000, needs: { day: MOCK_NEEDS, everyMinutes: VISUALS.mock.needsEveryMinutes } }), pace: expect.any(Number) });
+    expect(first!).toEqual({ ...opening({ dayBefore: true, beatIntervalMs: 1000, needs: { day: MOCK_NEEDS, everyMinutes: VISUALS.mock.needsEveryMinutes }, items: Object.values(VISUALS.items.samples) }), pace: expect.any(Number) });
   });
 });

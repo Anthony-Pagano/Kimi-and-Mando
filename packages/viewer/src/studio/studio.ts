@@ -24,6 +24,9 @@
 //                    each time the action ends, or with still, on `studio.pop()`
 //   found=phone      the same for what he finds (or controller; with caught, he
 //                    works out that Kimi hid it): with mando=searchForItem
+//   items=surfboard,travelChess,keyboard  his hobbies' things, one for each place in
+//                    turn (nothing between two commas: an empty one). A wrong name lists
+//                    them all
 //   still            time waits for `studio.advance(seconds)` (for screenshots);
 //                    otherwise the action plays from start to end, over and over
 //   over=40          with still: the action runs as time is moved on, start to end
@@ -42,6 +45,8 @@ import { findMando } from "../characters/load-mando";
 import { VISUALS } from "../config/visuals";
 import { MINUTE_MS } from "../data/mock-script";
 import { createApartment } from "../scene/apartment";
+import { createItems } from "../scene/items";
+import { createItemLoader } from "../scene/load-item";
 import { createBeach } from "../scene/beach";
 import { createNeonSign } from "../scene/neon-sign";
 import { createStage } from "../scene/create-stage";
@@ -91,6 +96,9 @@ stage.scene.add(apartment.group);
 const [mando, kimi] = await Promise.all([findMando(VISUALS), findKimi(VISUALS)]);
 const director = createDirector(apartment, VISUALS, { mando, kimi, signOff: !signOn, calm: () => address.has("calm") });
 stage.scene.add(director.group);
+const items = createItems(createItemLoader(null, VISUALS), VISUALS, () => address.has("calm"));
+stage.scene.add(items.group);
+items.show({ state: studioState(address) });
 const daylight = createDaylight(stage, apartment, VISUALS);
 const beach = createBeach(stage, VISUALS);
 const sign = createNeonSign(VISUALS);
@@ -138,6 +146,7 @@ function tick(seconds: number): void {
   beach.show(daylight.at, seconds, { width: window.innerWidth, height: window.innerHeight }, director.cloud.there);
   sign.follow(signWorld, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
+  items.update(seconds);
 }
 function advance(seconds: number): void {
   const step = VISUALS.studio.stepSeconds;

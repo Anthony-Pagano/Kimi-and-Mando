@@ -50,7 +50,7 @@ export const DOING_WORDS: Readonly<Record<MandoActionName, string>> = {
   research: "looking stuff up",
   practiseHobby: "practising",
   teachKimi: "teaching Kimi",
-  requestItem: "placing an order",
+  requestItem: "ordering stuff",
   doDishes: "doing dishes",
   talkToKimi: "talking to Kimi",
   searchForItem: "searching",

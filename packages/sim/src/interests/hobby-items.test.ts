@@ -38,6 +38,12 @@ describe("asking for something", () => {
     expect(checkAction(flat([hobby("chess", 2)]), { action: "requestItem", about: "a chess set" })).toBeNull();
   });
 
+  it("says what he can ask for, when he asks for something that's only an interest", () => {
+    const world = flat([hobby("chess", 2), anInterest("chillies")]);
+    expect(checkAction(world, { ...ask, topic: "Chillies" })).toBe("Chillies isn't a hobby of his yet, only an interest. He can only ask for something for: chess.");
+    expect(checkAction(flat([hobby("chess", 1), anInterest("chillies")]), { ...ask, topic: "chillies" })).toBe("chillies isn't a hobby of his yet, only an interest.");
+  });
+
   it("never with the rent money", () => {
     expect(checkAction(flat([hobby("chess", 2)], [], 109), ask)).toContain("rent");
     expect(checkAction(flat([hobby("chess", 2)], [], 110), ask)).toBeNull();

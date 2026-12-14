@@ -127,11 +127,11 @@ export function eventWords(event: WorldEvent): string {
     case "hobbyLevel":
       return `Mando ${event.up ? `got better at ${event.topic}: level` : `let ${event.topic} slide: back to level`} ${event.level}, “${event.name}”`;
     case "itemAsked":
-      return `Mando asked for something for ${event.hobby}, for ${count(event.price, "coin")}: “${event.words}”`;
+      return `Mando ordered something for ${event.hobby}: “${event.words}”, for ${count(event.price, "coin")}`;
     case "itemArrived":
-      return `New in the flat, for ${event.hobby}: “${event.words}”`;
+      return `Mando's new thing for ${event.hobby} is here: “${event.words}”`;
     case "itemNotMade":
-      return `It couldn't be made, so Mando got his ${count(event.price, "coin")} back: “${event.words}”`;
+      return `What Mando ordered for ${event.hobby} didn't work out: “${event.words}”. He has his ${count(event.price, "coin")} back`;
     case "rentPaid":
       return `Rent paid: ${count(event.rent, "coin")}. He has ${event.coinsLeft} left`;
     case "evicted":

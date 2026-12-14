@@ -42,6 +42,7 @@ describe("OpenRouter client", () => {
     const body = JSON.parse(String(calls[0]?.init.body));
     expect(body.response_format).toBeUndefined();
     expect(body.max_tokens).toBe(500);
+    expect(body.reasoning).toEqual({ enabled: false });
   });
 
   it("returns the reply text", async () => {

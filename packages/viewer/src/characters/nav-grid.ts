@@ -8,6 +8,7 @@
 import { Box3, type Object3D } from "three";
 import { degrees, type FloorPoint, type Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
+import { placeBoxes } from "../scene/item-places";
 
 export interface NavGrid {
   /** True if he can stand at this point. */
@@ -74,6 +75,8 @@ export function createNavGrid(apartment: Apartment, visuals: Visuals): NavGrid {
     ...apartment.walls.children.flatMap((wall) => wall.children),
   ].map((object) => new Box3().setFromObject(object));
   obstacles.push(...openDoors(apartment, visuals));
+  // The places for his hobbies' things, whether there's something in them or not.
+  obstacles.push(...placeBoxes(visuals));
   const blockedAt = (x: number, z: number): boolean =>
     obstacles.some(
       (box) =>

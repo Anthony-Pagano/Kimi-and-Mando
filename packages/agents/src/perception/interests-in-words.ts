@@ -3,7 +3,7 @@
 // only the names of things.
 
 import type { Topic, VideoAbout, WorldState } from "@kimi-mando/shared";
-import { currentScore, DIALS, interestsOf, itemsHere, levelName, newsToday, randomTopic, sameTopic, waitingFor } from "@kimi-mando/sim";
+import { canAskFor, currentScore, DIALS, interestsOf, itemFor, itemsHere, levelName, newsToday, randomTopic, sameTopic, waitingFor } from "@kimi-mando/sim";
 
 /** "7", or "6.5" for one that has moved. */
 export const scoreText = (score: number): string => String(Math.round(score * 10) / 10);
@@ -36,10 +36,12 @@ export function interestLinesForMando(world: WorldState, canLookUp: boolean): st
   const news = newsToday(world);
   const idea = randomTopic(world);
   const waiting = waitingFor(world);
+  const missing = canAskFor(world).map(({ hobby }) => hobby).filter((hobby) => itemFor(world, hobby) === null);
   return [
     ...(mine.length === 0 ? [] : [`Your interests, and how much you like them out of 10: ${mine.map((topic) => named(topic, world)).join(", ")}.`]),
     ...hobbyLine(world, "Your hobbies, the ones you've stuck with, and how good you are"),
     ...itemsLine(world, "In the flat, for your hobbies"),
+    ...(missing.length === 0 ? [] : [`You have nothing in the flat to do this with yet: ${missing.join(", ")}. With requestItem you get something made for it.`]),
     ...(waiting === null ? [] : [`You're waiting for something you asked for, for ${waiting.hobby}: ${waiting.words}.`]),
     ...(!canLookUp || left.length === 0 ? [] : [`You also looked up: ${left.map((topic) => named(topic, world)).join(", ")}.`]),
     ...(!canLookUp || news.length === 0 ? [] : [`People are talking about: ${news.join("; ")}.`]),

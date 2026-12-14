@@ -7,7 +7,7 @@ import type { ActionRequest, EpochMs, HobbyItem, Workshop, WorldState } from "@k
 import type { StepResult } from "../actions/finish-action";
 import { DIALS } from "../config/dials";
 import { hobbiesOf, levelName, type HobbyTopic } from "./hobbies";
-import { MS_PER_DAY, sameTopic } from "./topics";
+import { findTopic, MS_PER_DAY, sameTopic } from "./topics";
 
 const RULES = DIALS.interests.hobbies.items;
 const CLOSED: Workshop = { open: false, items: [] };
@@ -79,7 +79,12 @@ export function whyNotAsk(world: WorldState, { topic: name, about = "" }: Action
   if (cant !== null) return cant;
   const topic = meant(world, name);
   if (topic === undefined) {
-    if (name !== undefined && name.trim() !== "") return `${name.trim()} isn't a hobby of his.`;
+    if (name !== undefined && name.trim() !== "") {
+      // Said in full: he'd only ask for the same thing again.
+      const able = canAskFor(world).map(({ hobby }) => hobby);
+      const only = findTopic(world, name)?.status === "interest" ? " yet, only an interest" : "";
+      return `${name.trim()} isn't a hobby of his${only}.${able.length === 0 ? "" : ` He can only ask for something for: ${able.join(", ")}.`}`;
+    }
     return 'Say which hobby it\'s for, as the "topic".';
   }
   const why = whyNotFor(world, topic);

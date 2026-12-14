@@ -5568,13 +5568,14 @@ const MANDO_LOOKS = {
       { from: 0.8, clip: "watch", room: ["laptopPages"] },
     ],
   },
-  // He looks for something nice, and writes what it should be.
+  // He looks through what there is, and then writes down what he wants.
   requestItem: {
     where: { spots: { bedroom: "deskStool" } },
     phases: [
       { from: 0, clip: "watch", room: ["laptopPages"] },
-      { from: 0.4, clip: "type", room: ["laptopPages"] },
+      { from: 0.55, clip: "type", room: ["laptopPages"] },
     ],
+    gagsOf: "research",
   },
   // It can be any hobby, so nothing says which: somebody on the TV shows how it's done, and he tries it with his own claws, twice over.
   practiseHobby: {
@@ -13806,6 +13807,172 @@ const FILM = {
   },
 } as const;
 
+// ---------------------------------------------------------------------------
+// The things that go with his hobbies (docs/design/hobbies.md, "Part 3"). The
+// server has them made; these are the places they stand in, how they come and
+// go, and what a file has to be like to be shown at all.
+
+/** One of the places in the flat for such a thing. Nobody walks or flies there, whether there's something in it or not. */
+export interface ItemPlace {
+  readonly room: Room;
+  /** The middle of the place on the floor plan, and which way what's in it faces (degrees: 0 = +z, 90 = +x). What isn't as deep as the place stands at its back, against the wall. */
+  readonly at: FloorPoint;
+  readonly facing: number;
+  /** The biggest a thing (with its stand) may be there: width, height, depth, seen from its front. A bigger one is made smaller. */
+  readonly most: Vec3;
+}
+
+/** One of the made-up day's things, as shapes in place of a model file: it stands on the floor at y 0, and its front is +z. */
+export interface SampleItem {
+  readonly hobby: string;
+  readonly level: number;
+  readonly words: string;
+  readonly price: number;
+  readonly place: number;
+  /** When he asked for it and when it was there, Sydney time. Only from then on does the made-up world know of it. */
+  readonly askedAt: string;
+  readonly hereAt: string;
+  readonly parts: readonly Part[];
+}
+
+/** A chess board, `size` metres wide, with a few pieces on it in two colours. */
+function chessBoard(size: number, frame: string, squares: string, [light, dark]: readonly [string, string]): Part[] {
+  const square = size / 5;
+  const middleOf = (index: number): number => (index - 1.5) * square;
+  const piece = (column: number, row: number, tall: number, color: string): Part[] => [
+    { shape: "cylinder", radius: square * 0.3, height: tall, at: [middleOf(column), 0.05 + tall / 2, middleOf(row)], color },
+    { shape: "sphere", radius: square * 0.27, at: [middleOf(column), 0.05 + tall + square * 0.12, middleOf(row)], color },
+  ];
+  return [
+    { shape: "box", size: [size, 0.05, size], round: 0.02, at: [0, 0.025, 0], color: frame },
+    ...[0, 1, 2, 3].flatMap((row) =>
+      [0, 1, 2, 3]
+        .filter((column) => (row + column) % 2 === 0)
+        .map((column): Part => ({ shape: "box", size: [square, 0.012, square], round: 0.005, at: [middleOf(column), 0.051, middleOf(row)], color: squares })),
+    ),
+    ...piece(0, 0, 0.11, dark),
+    ...piece(2, 0, 0.07, dark),
+    ...piece(1, 1, 0.07, dark),
+    ...piece(3, 2, 0.07, light),
+    ...piece(0, 3, 0.07, light),
+    ...piece(2, 3, 0.11, light),
+  ];
+}
+
+const SAMPLE_ITEMS = {
+  // The low one: there from the day before, until the better one takes its place.
+  travelChess: {
+    hobby: "chess",
+    level: 2,
+    words: "a little travel chess set, two pieces already missing",
+    price: 10,
+    place: 1,
+    askedAt: "2026-12-07T19:30:00+11:00",
+    hereAt: "2026-12-08T06:40:00+11:00",
+    parts: chessBoard(0.36, "#E0BE98", "#FFF6E8", ["#FFF6E8", "#8A7766"]),
+  },
+  // The tall one: it turns up soon after the page opens.
+  surfboard: {
+    hobby: "surfing",
+    level: 2,
+    words: "a cheap foam board, blue, for someone who mostly lies on it",
+    price: 10,
+    place: 0,
+    askedAt: "2026-12-08T21:10:00+11:00",
+    hereAt: "2026-12-09T07:44:00+11:00",
+    parts: [
+      // Leaning back: built lying down, its nose away from us, and then tipped up.
+      joined(
+        [
+          { shape: "box", size: [0.52, 0.07, 1.76], round: 0.03, corner: 0.25, at: [0, 0, 0], color: "#78B5DB" },
+          { shape: "box", size: [0.07, 0.074, 1.6], round: 0.02, at: [0, 0.002, 0], color: "#FFF6E8" },
+          { shape: "box", size: [0.5, 0.074, 0.07], round: 0.02, at: [0, 0.002, -0.45], color: "#F28C5B" },
+        ],
+        [0, 0.875, 0],
+        [80, 0, 0],
+      ),
+    ],
+  },
+  // The wide one.
+  keyboard: {
+    hobby: "playing the keyboard",
+    level: 3,
+    words: "a proper keyboard on legs, so I can stand up and be moody",
+    price: 15,
+    place: 2,
+    askedAt: "2026-12-08T13:00:00+11:00",
+    hereAt: "2026-12-09T13:10:00+11:00",
+    parts: [
+      ...[-0.42, 0.42].flatMap((x): Part[] => [
+        { shape: "pipe", radius: 0.022, path: [[x, 0.022, -0.16], [x, 0.7, 0.12]], at: [0, 0, 0], color: GADGET },
+        { shape: "pipe", radius: 0.022, path: [[x, 0.022, 0.16], [x, 0.7, -0.12]], at: [0, 0, 0], color: GADGET },
+      ]),
+      { shape: "box", size: [1.3, 0.11, 0.36], round: 0.045, at: [0, 0.755, 0], color: "#E0603A" },
+      { shape: "box", size: [1.14, 0.03, 0.17], round: 0.01, at: [0, 0.81, 0.075], color: "#FFF6E8" },
+      ...[-6, -5, -3, -2, -1, 1, 2, 4, 5, 6].map((key): Part => ({ shape: "box", size: [0.045, 0.03, 0.1], round: 0.01, at: [key * 0.084, 0.83, 0.045], color: GADGET })),
+      ...[-0.4, -0.28, 0.28, 0.4].map((x): Part => ({ shape: "cylinder", radius: 0.028, height: 0.03, at: [x, 0.82, -0.1], color: BRASS })),
+    ],
+  },
+  // A better one, which takes the first one's place.
+  woodenChess: {
+    hobby: "chess",
+    level: 3,
+    words: "a real wooden board with chunky pieces that go clonk",
+    price: 15,
+    place: 1,
+    askedAt: "2026-12-09T08:20:00+11:00",
+    hereAt: "2026-12-09T18:55:00+11:00",
+    parts: chessBoard(0.5, "#8A5F3F", "#E0BE98", ["#F2C14E", "#4FA37A"]),
+  },
+} satisfies Record<string, SampleItem>;
+
+/** What bursts out as one turns up, from the middle of it (see `EffectSpec`). `from` names no piece of furniture: it's whichever thing has just come. */
+const ITEM_POP: Omit<EffectSpec, "shape" | "colors" | "every" | "burst" | "size" | "opacity"> = {
+  from: { of: "furniture", name: "item", at: [0, 0, 0] },
+  spread: [0.28, 0.25, 0.22],
+  life: 1,
+  velocity: [0, 0.5, 0],
+  drift: 0.45,
+  glow: 0.5,
+};
+
+const ITEMS = {
+  places: [
+    { room: "livingArea", at: [-0.52, -1.15], facing: 0, most: [0.74, 1.3, 0.6] },
+    { room: "bedroom", at: [-5.19, -0.5], facing: 90, most: [0.8, 0.95, 0.42] },
+    { room: "kitchen", at: [0.3, -3.64], facing: 0, most: [1.5, 0.85, 0.5] },
+  ] as readonly ItemPlace[],
+  /** A small thing is made no more than this many times bigger. */
+  mostBigger: 1.25,
+  /**
+   * A thing lower than `under` metres gets a small stand, this high, or it
+   * couldn't be seen from afar. Its top reaches `beyond` past the thing on
+   * every side, but is never narrower than `least`, and grows in steps of
+   * `step`, so that things of nearly the same size have the same stand.
+   */
+  stand: { under: 0.35, height: 0.4, beyond: 0.04, least: 0.4, step: 0.1, top: { thick: 0.07, round: 0.03, color: WOOD.light }, legs: { radius: 0.035, inside: 0.07, color: WOOD.mid } },
+  /**
+   * What its file may be like. They come from elsewhere, so this is strict:
+   * the server lets through at most 6,000 triangles and 1 MB.
+   */
+  file: { mostBytes: 1_500_000, mostTriangles: 8000, waitSeconds: 20 } as { readonly mostBytes: number; readonly mostTriangles: number; readonly waitSeconds: number },
+  /** One that couldn't be loaded is tried again after this many seconds. */
+  retrySeconds: 300,
+  /** One that isn't shown any more is kept this many seconds, for someone going back and forth in the last day, and then thrown away. */
+  keepSeconds: 60,
+  /** One turns up while someone's watching: what stood there shrinks away, and the new one grows up from the floor, a little too far at first (`over`: 0 = not at all). */
+  comes: { goesSeconds: 0.25, seconds: 0.55, over: 1.7 },
+  pops: {
+    itemPuff: { ...ITEM_POP, shape: "puff", colors: ["#FFFFFF", "#FFF3E2"], every: 0.015, burst: 14, size: [0.12, 0.26], opacity: [0.85, 0] },
+    itemStars: { ...ITEM_POP, shape: "star", colors: ["#FFC928", "#FFD95C", "#F28C5B"], every: 0.04, burst: 9, size: [0.06, 0.03], opacity: [1, 0.7] },
+  } satisfies Record<string, EffectSpec>,
+  /** The card that says what one is (ui/item-card.ts). Its paper and text are the history panel's. In CSS pixels: the widest it gets, how far over the thing it is, and how near to the window's edges it may come. */
+  card: { width: 230, gap: 8, margin: 10 },
+  /** How far round a thing still counts as pointing at it, in metres. */
+  reach: 0.04,
+  samples: SAMPLE_ITEMS as Readonly<Record<keyof typeof SAMPLE_ITEMS, SampleItem>>,
+} as const;
+
 export const VISUALS = {
   /** The beach behind the home (its colours come with the light of each time of day, in `daylight`). */
   beach: BEACH,
@@ -14096,6 +14263,8 @@ export const VISUALS = {
     /** The glow on the wall round it: how far it reaches, its colour and strength (1: solid), how far it stands out from the panel's middle (just off the wall), how far under the wall's top it stops, and the small grid it's painted on. */
     glow: { spread: 0.45, color: "#FF8FB8", strength: 0.4, out: -0.015, underTop: 0.03, columns: 48, rows: 24 },
   },
+  /** The things that go with his hobbies: their places, and how they come and go. */
+  items: ITEMS,
   /** The cloud he's in while he's out, and the gags: his there, and Kimi's home alone. */
   cloud: CLOUD,
   gags: GAGS,

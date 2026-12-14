@@ -7,7 +7,7 @@ import { fillTemplate, type PromptFile, type PromptValues } from "./prompt-file"
 export interface Prompt {
   readonly system: string;
   readonly user: string;
-  /** Set for a reply that's plain text and not JSON, like a script: the longest it may be, its thinking included. A token is about 4 characters. */
+  /** Set for a reply that's plain text and not JSON, like a script, written without thinking first: the longest it may be. A token is about 4 characters. */
   readonly plainText?: { readonly maxTokens: number };
 }
 

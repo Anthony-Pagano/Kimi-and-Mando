@@ -78,7 +78,7 @@ export const SERVER_SETTINGS = {
     folder: "items",
     /** How often a script may be wrong before the item can't be made. */
     tries: 3,
-    /** The longest script and the longest reply with the AI's thinking in it. The example is about 2,700 characters, and the item maker refuses more than 20,000 too. */
+    /** The longest script and the longest reply. The example is about 2,700 characters, and the item maker refuses more than 20,000 too. */
     script: { maxCharacters: 20_000, maxTokens: 10_000 },
     /** The most of an explanation from the item maker that's kept, in characters. */
     maxErrorCharacters: 1_500,

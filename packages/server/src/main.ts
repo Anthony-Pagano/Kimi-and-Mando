@@ -32,6 +32,7 @@ import { fileStore } from "./store";
 import { openVideoQueue } from "./video-queue";
 import { openVideoWorker, readWorkerKeys, type VideoWorker } from "./video-worker";
 import { startViewerServer } from "./viewers";
+import { modelsToGive } from "./workshop/models-to-give";
 import { openItems, type ItemsSide } from "./workshop/open";
 import { scriptedItems } from "./workshop/scripted";
 
@@ -181,7 +182,7 @@ async function main() {
       page,
       data: new Map([["/interests.json", () => interestMap(game.world())]]),
       others: (request, response) => worker?.handle(request, response) || storage?.handle(request, response) || items.handle(request, response),
-      itemModel: items.model,
+      itemModel: (askedAt) => (modelsToGive(game.world(), SERVER_SETTINGS.items.modelsInMemory).includes(askedAt) ? items.model(askedAt) : undefined),
       // Without --controls nobody watching can change the speed.
       ...(args.controls ? { onSetSpeed: changeSpeed } : {}),
     });

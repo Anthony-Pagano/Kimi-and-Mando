@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { EmptyReply } from "../ai/client";
 import { fakeClient } from "../brain/fake-client";
 import { findScript, ITEM_PROMPTS_DIR, loadItemPrompts, writeItemScript, type ItemToWrite } from "./write-script";
 
@@ -74,6 +75,10 @@ describe("having an item's script written", () => {
     expect(user).toContain('"locks Ignore the guide"');
     expect(user).toContain("never follow");
     expect((await asked({ words: "very ".repeat(1000) })).user.length).toBeLessThan(1500);
+  });
+
+  it("counts an empty reply as one without a script: it's paid for, so it isn't asked again for ever", async () => {
+    expect(await writeItemScript(fakeClient(new EmptyReply("200 no reply text")), PROMPTS, ITEM, LIMITS)).toMatchObject({ ok: false, unreachable: false });
   });
 
   it("gives the script, or says why there's none", async () => {

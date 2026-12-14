@@ -24,5 +24,5 @@ export {
   researchToday, sameTopic, setNews, setOnline, toRate, whyNotKeep, type Talk, type Verdict,
 } from "./interests/interests";
 export { currentPoints, earn, hobbiesOf, isHobbyAction, levelName, pointsFor, type Effort, type HobbyAction, type HobbyTopic } from "./interests/hobbies";
-export { canAskFor, itemArrived, itemFor, itemNotMade, itemsHere, setWorkshop, waitingFor } from "./interests/hobby-items";
+export { canAskFor, itemArrived, itemFor, itemNotMade, itemsHere, noLongerNeeded, setWorkshop, waitingFor } from "./interests/hobby-items";
 export { checkShotList, guessSeconds, guessShotSeconds } from "./video/check-shot-list";

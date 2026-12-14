@@ -5,6 +5,8 @@
 //
 // A script that's wrong is a try, and there are only so many. The AI or the
 // item maker not answering isn't: that waits, longer each time, for a day at most.
+// Only what Mando is waiting for now is worked on: what's left over from another
+// game, say, would cost money for nobody.
 
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ItemToWrite, WrittenScript } from "@kimi-mando/agents";
@@ -62,6 +64,9 @@ export function openWorkshop({ folders, tools, settings, hasMoney, now, say }: W
   let started = false;
   let busy = false;
   let work = Promise.resolve();
+  /** When he asked for what he's waiting for now. Null until the game has said. */
+  let wanted: number | null = null;
+  const startedAt = now();
   /** How often in a row nobody answered. */
   let misses = 0;
   /** The last thing that went wrong with taking in what he wants, so it isn't said at every step. */
@@ -92,6 +97,7 @@ export function openWorkshop({ folders, tools, settings, hasMoney, now, say }: W
       return null;
     }
     folders.putScript(askedAt, errors.length + 1, reply.script);
+    if (record.trouble !== null) folders.keep({ ...record, trouble: null }); // the AI is back
     return reply.script;
   }
 
@@ -127,9 +133,11 @@ export function openWorkshop({ folders, tools, settings, hasMoney, now, say }: W
   }
 
   /** Writes down that nobody answered, and waits; or gives up on the item, if it has been a day. */
-  async function wasTrouble(record: ItemRecord, error: unknown): Promise<void> {
+  async function wasTrouble(before: ItemRecord, error: unknown): Promise<void> {
+    const record = folders.get(before.askedAt) ?? before;
     const why = inWords(error).slice(0, settings.maxErrorCharacters);
-    const since = record.trouble?.since ?? now();
+    // Time that the server was off doesn't count: nobody was trying.
+    const since = Math.max(record.trouble?.since ?? now(), startedAt);
     const left = since + settings.giveUpMs - now();
     const wait = settings.waitsMs[Math.min(misses, settings.waitsMs.length - 1)] ?? settings.giveUpMs;
     misses++;
@@ -143,10 +151,21 @@ export function openWorkshop({ folders, tools, settings, hasMoney, now, say }: W
     await pause(left <= 0 ? wait : Math.min(wait, left));
   }
 
+  /** For what's only bookkeeping: a disk in trouble mustn't stop the rest. */
+  function keepOrSay(record: ItemRecord): void {
+    try {
+      folders.keep(record);
+    } catch (error) {
+      say(`Couldn't write down how ${name(record)} is going: ${inWords(error)}`);
+    }
+  }
+
   async function makeAll(ours: NonNullable<typeof tools>): Promise<void> {
-    const next = (): ItemRecord | undefined => (stopping.signal.aborted ? undefined : folders.all().find(({ state }) => state === "making"));
+    const next = (): ItemRecord | undefined => (stopping.signal.aborted ? undefined : folders.all().find(({ askedAt, state }) => askedAt === wanted && state === "making"));
     for (let record = next(); record !== undefined; record = next()) {
       if (!hasMoney()) {
+        // Not trouble: it waits for as long as it takes.
+        if (record.trouble !== null) keepOrSay({ ...record, trouble: null });
         await pause(settings.noMoneyWaitMs);
         continue;
       }
@@ -169,7 +188,8 @@ export function openWorkshop({ folders, tools, settings, hasMoney, now, say }: W
     maker: {
       working: () => tools !== null,
       want(item, before) {
-        if (isSame(folders.get(item.askedAt), item)) return;
+        wanted = item.askedAt;
+        if (isSame(folders.get(item.askedAt), item)) return carryOn();
         try {
           folders.begin(item, before?.askedAt ?? null, now());
           models.delete(item.askedAt);
@@ -186,6 +206,12 @@ export function openWorkshop({ folders, tools, settings, hasMoney, now, say }: W
         const record = folders.get(item.askedAt);
         if (!isSame(record, item)) return null;
         if (record.state === "yes") return "ready";
+        // The keys were taken away. He has paid, so he isn't kept waiting for ever; but one start with a forgotten key cancels nothing.
+        const open = record.state === "making" || record.state === "waiting";
+        if (tools === null && open && now() - Math.max(record.since, record.trouble?.since ?? 0) >= settings.giveUpMs) {
+          keepOrSay({ ...record, state: "failed", since: now() });
+          return "failed";
+        }
         return record.state === "no" || record.state === "failed" ? "failed" : null;
       },
     },

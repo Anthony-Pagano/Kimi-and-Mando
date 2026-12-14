@@ -11,6 +11,8 @@ import { PNG_START } from "./small-files";
 export interface FileLimits {
   readonly maxModelBytes: number;
   readonly maxTriangles: number;
+  /** Each separate part is drawn by itself, and a great many are slow on a phone. */
+  readonly maxParts: number;
   readonly maxPictureBytes: number;
   /** The most dots wide and high. */
   readonly maxPictureSide: number;
@@ -91,11 +93,12 @@ function checkNumbers({ accessors, bufferViews, buffers }: Description, bytes: n
   }
 }
 
-/** Counts the triangles of everything that's shown. A part that comes up twice is inside itself, or in two places. */
-function countTriangles({ scenes, nodes, meshes, accessors }: Description): number {
+/** Counts the triangles and the parts of everything that's shown. A part that comes up twice is inside itself, or in two places. */
+function count({ scenes, nodes, meshes, accessors }: Description): { triangles: number; parts: number } {
   const seen = new Set<number>();
   const toSee = scenes.flatMap((scene) => scene.nodes);
   let corners = 0;
+  let parts = 0;
   for (let index = toSee.pop(); index !== undefined; index = toSee.pop()) {
     if (seen.has(index)) throw brokenDescription();
     seen.add(index);
@@ -105,27 +108,30 @@ function countTriangles({ scenes, nodes, meshes, accessors }: Description): numb
     for (const { indices, attributes } of at(meshes, mesh).primitives) {
       if (attributes.POSITION === undefined) throw brokenDescription();
       const points = at(accessors, attributes.POSITION);
+      parts++;
       corners += indices === undefined ? points.count : at(accessors, indices).count;
     }
   }
-  return Math.floor(corners / 3);
+  return { triangles: Math.floor(corners / 3), parts };
 }
 
 /** Throws what's wrong with a model, in words. */
-export function checkModel(file: Buffer, { maxModelBytes, maxTriangles }: Pick<FileLimits, "maxModelBytes" | "maxTriangles">): { readonly triangles: number } {
+export function checkModel(file: Buffer, { maxModelBytes, maxTriangles, maxParts }: Pick<FileLimits, "maxModelBytes" | "maxTriangles" | "maxParts">): { readonly triangles: number } {
   if (file.length > maxModelBytes) throw new Problem(`The model is too big: ${file.length} bytes, and at most ${maxModelBytes} are allowed.`);
   const glb = openGlb(file);
   if (glb === null) throw new Problem("The model isn't a whole GLB file.");
-  let triangles: number;
+  let counted: ReturnType<typeof count>;
   try {
     const described = readDescription(glb.text);
     const description = descriptionSchema.parse(described);
     if (!plainSchema.safeParse(described).success) throw new Problem("The model has pictures, moving parts or cameras in it, and only plain shapes are allowed.");
     checkNumbers(description, glb.numbers);
-    triangles = countTriangles(description);
+    counted = count(description);
   } catch (error) {
     throw error instanceof Problem ? error : brokenDescription();
   }
+  const { triangles, parts } = counted;
+  if (parts > maxParts) throw new Problem(`The model has ${parts} separate parts, and at most ${maxParts} are allowed. Use fewer, bigger parts.`);
   if (triangles === 0 || triangles > maxTriangles) throw new Problem(`The model has ${triangles} triangles, and it has to be 1 to ${maxTriangles}.`);
   return { triangles };
 }

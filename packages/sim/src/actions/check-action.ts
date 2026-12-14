@@ -7,8 +7,9 @@ import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
 import { videosKept, whyNotPosting } from "../content/going-up";
 import { hobbyMeant, isHobbyAction, whyNotHobby, type HobbyAction } from "../interests/hobbies";
-import { itemFor, whyNotAsk } from "../interests/hobby-items";
+import { itemFor, waitingFor, whyNotAsk } from "../interests/hobby-items";
 import { findTopic, whyNotResearch } from "../interests/interests";
+import { sameTopic } from "../interests/topics";
 import { actionPrice, effect, isDaytimeOnly, isForced, lengthRange, VIDEO_ACTIONS } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
 
@@ -83,10 +84,11 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   return VIDEO_ACTIONS.includes(action) ? checkVideoAction(world, request) : null;
 }
 
-/** Once things can be made for him, doing a hobby takes the thing that goes with it. */
+/** Once things can be made for him, doing a hobby takes the thing that goes with it. While he waits for it he makes do: that can take a day, as the author has to see it first. */
 function whyNothingToDoItWith(world: WorldState, action: HobbyAction, { topic }: ActionRequest): string | null {
   const name = hobbyMeant(world, action, topic)?.name;
   if (!world.workshop?.open || name === undefined || itemFor(world, name) !== null) return null;
+  if (sameTopic(waitingFor(world)?.hobby ?? "", name)) return null;
   return `He has nothing to do it with yet: ${name} needs something in the flat first.`;
 }
 

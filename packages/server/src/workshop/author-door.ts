@@ -6,6 +6,7 @@
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
+import { isIPv6 } from "node:net";
 
 export interface DoorSettings {
   /** Wrong passwords: the most from one visitor, and from everybody together, in `triesMs`. */
@@ -50,10 +51,17 @@ const isThisComputer = ({ headers }: IncomingMessage): boolean => /^(localhost|1
  * Who's asking. Behind Fly's front door every connection comes from Fly, which
  * adds the visitor's own address. Elsewhere somebody could make that up, and
  * so get past the limit for one visitor, but never past the one for everybody.
+ * A home with the newer, longer kind of address has an enormous number of them,
+ * and the first half is the same for all: that's what counts.
  */
 function visitorOf({ headers, socket }: IncomingMessage): string {
   const fly = headers["fly-client-ip"];
-  return typeof fly === "string" ? fly : (socket.remoteAddress ?? "");
+  const address = typeof fly === "string" ? fly : (socket.remoteAddress ?? "");
+  if (!isIPv6(address) || address.includes(".")) return address;
+  // "::" stands for as many zeros as it takes to make 8 groups.
+  const [start = "", end] = address.toLowerCase().split("::").map((part) => part.split(":").filter((group) => group !== ""));
+  const zeros = end === undefined ? 0 : 8 - start.length - end.length;
+  return [...start, ...Array<string>(zeros).fill("0"), ...(end ?? [])].slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":");
 }
 
 export function openAuthorDoor({ password, settings, now, say }: DoorOptions): AuthorDoor {

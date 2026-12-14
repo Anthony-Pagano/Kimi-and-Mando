@@ -76,6 +76,23 @@ describe("a thing for his hobby", () => {
     expect(failed.his.at(-1)).toContain("got your 10 coins back");
   });
 
+  it("is paid back once the hobby is over, however long the maker takes", async () => {
+    const item: HobbyItem = { askedAt: 5, hobby: "darts", level: 2, words: "a dart board", price: 10, state: "asked", place: 0 };
+    const { world, events } = await play(hobbyist([item]), maker(null), reply("watchTv", 10));
+    expect(events).toEqual(["itemNotMade"]);
+    expect(world.coins).toBe(210);
+  });
+
+  it("makes him think when it turns up", async () => {
+    // After asking he has nothing on, as his replies make no sense.
+    const mandoClient = scriptedClient((call) => (call === 0 ? reply("watchTv", 10) : call === 1 ? asks("a chess set") : "Hm?"));
+    const { wanted, ...ready } = maker("ready");
+    const triggers: string[] = [];
+    const itemMaker: ItemMaker = { ...ready, outcome: (item) => (wanted.length > 1 ? ready.outcome(item) : null) };
+    await runBoth(hobbyist(), { ...loadPromptSet(), videos: fakeVideoTools(videoReply("Fridge")), random: () => 0.5, minutes: 60, mandoClient, kimiClient: scriptedClient(() => kimiReply("wait")), itemMaker, onTurn: (who, { trigger }) => who === "mando" && triggers.push(trigger) });
+    expect(triggers).toContain("something you asked for turned up");
+  });
+
   it("goes to the maker with the one it replaces", async () => {
     const old: HobbyItem = { askedAt: 5, hobby: "chess", level: 1, words: "a cheap one", price: 10, state: "here", place: 0, hereAt: 6 };
     const making = maker(null);
@@ -99,6 +116,6 @@ describe("a thing for his hobby", () => {
     const arrived = { type: "itemArrived", at: NOON, hobby: "chess", level: 2, words: "a chess set" } as const;
     expect([eventForMando(arrived, hobbyist()), eventForKimi(arrived)]).toEqual(["what you asked for turned up, for chess: a chess set", "something new turned up in the flat for Mando's chess: a chess set"]);
     const failed = { type: "itemNotMade", at: NOON, hobby: "chess", words: "a chess set", price: 10 } as const;
-    expect(eventForKimi(failed)).toBe("Mando got his 10 coins back: what he asked for, for chess, couldn't be made: a chess set");
+    expect(eventForKimi(failed)).toBe("Mando got his 10 coins back: what he asked for, for chess, didn't work out: a chess set");
   });
 });

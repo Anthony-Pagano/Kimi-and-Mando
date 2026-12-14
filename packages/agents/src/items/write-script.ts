@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ChatClient } from "../ai/client";
+import { EmptyReply, type ChatClient } from "../ai/client";
 
 /** The item maker's folder with the guide and the example. Its own test of 6 items uses the same two files, so what's tested is what the site sends. */
 export const ITEM_PROMPTS_DIR = fileURLToPath(new URL("../../../items/prompt", import.meta.url));
@@ -110,6 +110,7 @@ export async function writeItemScript(client: ChatClient, { guide, example }: It
       plainText: { maxTokens },
     });
   } catch (error) {
+    if (error instanceof EmptyReply) return { ok: false, reason: "The reply was empty. Reply with one Python code block and nothing else.", unreachable: false };
     return { ok: false, reason: error instanceof Error ? error.message : String(error), unreachable: true };
   }
   const script = findScript(reply);

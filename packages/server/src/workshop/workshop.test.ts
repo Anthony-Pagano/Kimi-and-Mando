@@ -12,7 +12,7 @@ const ITEM: HobbyItem = { askedAt: 1_765_000_000_000, hobby: "surfing", level: 2
 const BETTER: HobbyItem = { ...ITEM, askedAt: ITEM.askedAt + 1000, level: 3, words: "a better board" };
 const GOOD: Made = { ok: true, model: smallModel(), picture: smallPicture(), size: [0.3, 0.3, 0.3] };
 const DAY = 24 * 60 * 60_000;
-const SETTINGS = { tries: 3, waitsMs: [1, 2], giveUpMs: DAY, noMoneyWaitMs: 1, maxErrorCharacters: 100, modelsInMemory: 1, files: { maxModelBytes: 10_000, maxTriangles: 100, maxPictureBytes: 10_000, maxPictureSide: 64 } };
+const SETTINGS = { tries: 3, waitsMs: [1, 2], giveUpMs: DAY, noMoneyWaitMs: 1, maxErrorCharacters: 100, modelsInMemory: 1, files: { maxModelBytes: 10_000, maxTriangles: 100, maxParts: 5, maxPictureBytes: 10_000, maxPictureSide: 64 } };
 
 let folder: string;
 let now: number;
@@ -118,7 +118,7 @@ describe("making an item", () => {
     expect(sent).toHaveLength(3);
   });
 
-  it("makes one at a time, oldest first, and shows the AI the script of the item it replaces", async () => {
+  it("makes one at a time, only what he's waiting for now, and shows the AI the script of the item it replaces", async () => {
     results = ["hang"];
     const first = open();
     first.maker.want(ITEM, null);
@@ -127,8 +127,10 @@ describe("making an item", () => {
     expect(written).toHaveLength(1);
     await first.stop();
     results = [GOOD];
-    open();
+    open().maker.want(BETTER, ITEM);
     await reaches("waiting", BETTER);
+    await workshop?.stop();
+    expect(record().state).toBe("making"); // left over from before, say from another game
     expect(written.map(({ words, earlier }) => [words, earlier])).toEqual([["a foam board", null], ["a better board", "script 1"]]);
   });
 });
@@ -190,19 +192,18 @@ describe("trouble", () => {
     expect(said.join("\n")).toContain("AI down");
   });
 
-  it("that lasts a day ends it, also with restarts in between", async () => {
+  it("that lasts a day ends it", async () => {
     results = [new Error("maker down")];
     const before = open();
     before.maker.want(ITEM, null);
     await vi.waitFor(() => expect(record().trouble).toEqual({ since: 1000, why: "maker down" }));
-    await before.stop();
     now += DAY - 1;
-    const after = open();
-    await vi.waitFor(() => expect(sent.length).toBeGreaterThan(2));
+    const tries = sent.length;
+    await vi.waitFor(() => expect(sent.length).toBeGreaterThan(tries + 2));
     expect(record().state).toBe("making");
     now += 1;
     await reaches("failed");
-    expect(after.maker.outcome(ITEM)).toBe("failed");
+    expect(before.maker.outcome(ITEM)).toBe("failed");
     expect(record().errors).toEqual([]);
   });
 
@@ -216,6 +217,17 @@ describe("trouble", () => {
     expect(said).toHaveLength(1); // said once, not at every step
     rmSync(folder);
     maker.want(ITEM, null);
+    await reaches("waiting");
+  });
+
+  it("counts only the time that somebody was trying: not while the server was off, nor without money", async () => {
+    scripts = [new Error("nobody there")];
+    open().maker.want(ITEM, null);
+    await vi.waitFor(() => expect(record().trouble).not.toBeNull());
+    await workshop?.stop();
+    now += 2 * DAY;
+    scripts = [new Error("nobody there"), "script 1"];
+    open().maker.want(ITEM, null);
     await reaches("waiting");
   });
 
@@ -251,6 +263,19 @@ describe("without an item maker", () => {
 });
 
 describe("giving out a model", () => {
+  it("gives him his coins back after a day of that, if it isn't ready", async () => {
+    results = ["hang"];
+    open().maker.want(ITEM, null);
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await workshop?.stop();
+    const { maker } = open(null);
+    maker.want(ITEM, null);
+    expect(maker.outcome(ITEM)).toBeNull(); // one start with a forgotten key cancels nothing
+    now += DAY;
+    expect(maker.outcome(ITEM)).toBe("failed");
+    expect(record().state).toBe("failed");
+  });
+
   it("only happens once the author has said yes", async () => {
     const { maker, answer, model } = open();
     maker.want(ITEM, null);

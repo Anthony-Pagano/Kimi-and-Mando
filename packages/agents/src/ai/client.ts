@@ -21,6 +21,9 @@ interface ErrorResponse {
   readonly error?: { readonly message?: string };
 }
 
+/** There was an answer without any text in it. It's charged all the same, so whoever asks again should count it. */
+export class EmptyReply extends Error {}
+
 /** `onPrice` is told what each reply cost, in dollars, or null if a reply came without a price. */
 export function createOpenRouterClient(
   apiKey: string,
@@ -75,7 +78,7 @@ export function createOpenRouterClient(
       if (body.error?.message) throw failure(`${response.status} ${body.error.message}`);
 
       const content = body.choices?.[0]?.message?.content;
-      if (typeof content !== "string" || content === "") throw failure(`${response.status} no reply text`);
+      if (typeof content !== "string" || content === "") throw new EmptyReply(failure(`${response.status} no reply text`).message);
       return content;
     },
   };

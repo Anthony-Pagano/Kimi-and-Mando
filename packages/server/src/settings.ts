@@ -85,7 +85,7 @@ export const SERVER_SETTINGS = {
     /** The longest the item maker may take. It stops Blender itself after 75 seconds; the rest is for getting a computer ready. */
     longestMakeMs: 10 * MINUTE,
     /** What may come back. The item maker keeps to the same sizes, but it isn't taken on trust. */
-    files: { maxModelBytes: 1_000_000, maxTriangles: 6_000, maxPictureBytes: 1_000_000, maxPictureSide: 1024 },
+    files: { maxModelBytes: 1_000_000, maxTriangles: 6_000, maxParts: 100, maxPictureBytes: 1_000_000, maxPictureSide: 1024 },
     /** When the AI or the item maker can't be reached: wait this long, longer each time, and give up on the item a day after it began. */
     waitsMs: [MINUTE, 5 * MINUTE, 15 * MINUTE, HOUR, 3 * HOUR, 6 * HOUR],
     giveUpMs: DAY,

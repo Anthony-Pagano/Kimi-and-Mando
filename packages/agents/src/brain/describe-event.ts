@@ -133,7 +133,7 @@ export function eventForMando(event: WorldEvent, world: WorldState): string | nu
     case "itemArrived":
       return `what you asked for turned up, for ${event.hobby}: ${event.words}`;
     case "itemNotMade":
-      return `got your ${event.price} coins back: what you asked for, for ${event.hobby}, couldn't be made: ${event.words}`;
+      return `got your ${event.price} coins back: what you asked for, for ${event.hobby}, didn't work out: ${event.words}`;
     case "interestPassed":
       return `nearly took up ${event.topic}, but left it: ${exchange(event, "you", "Kimi")}`;
   }
@@ -197,7 +197,7 @@ export function eventForKimi(event: WorldEvent): string | null {
     case "itemArrived":
       return `something new turned up in the flat for Mando's ${event.hobby}: ${event.words}`;
     case "itemNotMade":
-      return `Mando got his ${event.price} coins back: what he asked for, for ${event.hobby}, couldn't be made: ${event.words}`;
+      return `Mando got his ${event.price} coins back: what he asked for, for ${event.hobby}, didn't work out: ${event.words}`;
     case "statsChecked":
       return `Mando checked his stats: ${event.followers} followers, ${signed(event.gained)} since the last check`;
     default: {

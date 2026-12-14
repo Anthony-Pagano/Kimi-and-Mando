@@ -91,7 +91,7 @@ export function whyNotAsk(world: WorldState, { topic: name, about = "" }: Action
   if (why !== null) return why;
   const words = about.trim().split(/\s+/);
   if (words[0] === "") return 'Say what it should be, as the "about".';
-  return words.length > RULES.wordsMax || about.length > RULES.charsMax ? `Say what it should be in at most ${RULES.wordsMax} words.` : null;
+  return words.length > RULES.wordsMax || about.length > RULES.charsMax ? `Say what it should be in at most ${RULES.wordsMax} words and ${RULES.charsMax} characters.` : null;
 }
 
 /** He asks: the coins are paid and the place is kept. start-action.ts has checked that he can. */
@@ -111,14 +111,15 @@ function find(world: WorldState, askedAt: EpochMs): HobbyItem {
   return item;
 }
 
-/** It's made, and the author said yes: it takes its place. If the hobby is over by now, it's packed away at once. */
+/** Whether what he's waiting for is for something that's no longer a hobby of his. */
+export const noLongerNeeded = (world: WorldState, { hobby }: HobbyItem): boolean => !hobbiesOf(world).some(({ name }) => sameTopic(name, hobby));
+
+/** It's made, and the author said yes: it takes its place. If the hobby is over by now, he has his coins back instead. */
 export function itemArrived(world: WorldState, askedAt: EpochMs): StepResult {
   const item = find(world, askedAt);
   const { hobby, level, words } = item;
   const at = world.time;
-  if (!hobbiesOf(world).some(({ name }) => sameTopic(name, hobby))) {
-    return { world: withItems(world, itemsOf(world).map((one) => (one === item ? { ...one, state: "stored" } : one))), events: [] };
-  }
+  if (noLongerNeeded(world, item)) return itemNotMade(world, askedAt);
   const old = itemFor(world, hobby);
   const items = itemsOf(world).map((one): HobbyItem => {
     if (one === item) return { ...one, state: "here", hereAt: at };
@@ -127,7 +128,7 @@ export function itemArrived(world: WorldState, askedAt: EpochMs): StepResult {
   return { world: withItems(world, items), events: [{ type: "itemArrived", at, hobby, level, words }] };
 }
 
-/** It couldn't be made, or the author said no: he has his coins back. */
+/** It couldn't be made, the author said no, or he no longer needs it: he has his coins back. */
 export function itemNotMade(world: WorldState, askedAt: EpochMs): StepResult {
   const item = find(world, askedAt);
   const { hobby, words, price } = item;

@@ -13,6 +13,13 @@ Rules (the script fails review if any is broken):
 - Real-world size in metres, Z up. The item stands or lies on the floor at Z = 0, centred on X = 0, Y = 0. Its longest side is between 0.1 and 2.5 metres.
 - Use modifiers (bevel, weighted normal, subdivision with low levels) rather than very dense meshes.
 
+Plan it before you build it:
+- Start the script with a comment that lists every part: its middle, its size along X, Y and Z, and which other part it touches. Work out the numbers there, and then use those.
+- Every part touches another one. Nothing floats, and nothing sticks through a part it shouldn't.
+- A cylinder's length runs along Z. To make it run along Y, turn it 90 degrees around X; along X, 90 degrees around Y.
+- Build the item standing the way it stands in the flat. If one thing leans on another, like an instrument on its stand, work out where they touch, and turn all the parts of what leans together, with an empty object as their parent.
+- Keep it to 4 to 15 parts. Leave out what's too thin to see, like strings and spokes.
+
 How to write it (a checker reads the script first and refuses anything else):
 - It runs in Blender 4.5.
 - Import modules by their own names, without `as`, and write Blender's paths out in full every time: `bpy.data.objects.new(...)`, never `D = bpy.data`.

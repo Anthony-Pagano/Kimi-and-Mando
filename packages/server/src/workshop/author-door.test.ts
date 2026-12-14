@@ -49,6 +49,13 @@ describe("the author's door", () => {
     expect(door.knows(back(logIn(PASSWORD)))).toBe(true);
   });
 
+  it("counts a home with a great many addresses as one visitor", () => {
+    for (let i = 0; i < 20; i++) logIn("a guess", `2001:db8:1:2:${i}::5`);
+    expect(logIn(PASSWORD, "2001:db8:1:2:99::1")).toBe("shut");
+    expect(logIn(PASSWORD, "2001:db8:1:3::1")).toContain("author=");
+    expect(logIn(PASSWORD, "2001:db8::1")).toContain("author=");
+  });
+
   it("is shut for everybody after too many from everywhere, but whoever is in stays in", () => {
     const cookie = logIn(PASSWORD);
     for (let n = 0; n < 6; n++) expect(logIn("guess", `3.3.3.${n}`)).toBe("wrong");

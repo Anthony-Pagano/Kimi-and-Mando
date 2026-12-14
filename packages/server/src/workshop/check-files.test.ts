@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkModel, checkPicture } from "./check-files";
 import { BOX_NUMBERS, boxDescription, glbOf, PNG_START, pngPart, smallModel, smallPicture } from "./small-files";
 
-const LIMITS = { maxModelBytes: 10_000, maxTriangles: 100, maxPictureBytes: 10_000, maxPictureSide: 64 };
+const LIMITS = { maxModelBytes: 10_000, maxTriangles: 100, maxParts: 3, maxPictureBytes: 10_000, maxPictureSide: 64 };
 const check = (file: Buffer, limits = LIMITS) => checkModel(file, limits);
 /** The box, with something else in its description. */
 const changed = (change: object) => glbOf({ ...boxDescription(), ...change }, BOX_NUMBERS);
@@ -17,6 +17,12 @@ describe("checking a model", () => {
     const twice = changed({ nodes: [{ name: "Item", children: [1, 2] }, { mesh: 0 }, { mesh: 0 }] });
     expect(check(twice)).toEqual({ triangles: 24 });
     expect(() => check(twice, { ...LIMITS, maxTriangles: 23 })).toThrow("24 triangles");
+  });
+
+  it("refuses one in a great many parts, as each is drawn by itself", () => {
+    const parts = (many: number) => changed({ nodes: [{ name: "Item", children: Array.from({ length: many }, (_, i) => i + 1) }, ...Array.from({ length: many }, () => ({ mesh: 0 }))] });
+    expect(() => check(parts(3))).not.toThrow();
+    expect(() => check(parts(4))).toThrow("4 separate parts");
   });
 
   it("refuses what's too big, isn't a GLB, or isn't all there", () => {

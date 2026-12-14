@@ -33,6 +33,7 @@ describe("asking for something", () => {
     expect(checkAction(flat([hobby("chess", 2)]), { ...ask, topic: "darts" })).toContain("isn't a hobby");
     expect(checkAction(flat([hobby("chess", 2)]), { ...ask, about: " " })).toContain('"about"');
     expect(checkAction(flat([hobby("chess", 2)]), { ...ask, about: "very ".repeat(16) })).toContain("15 words");
+    expect(checkAction(flat([hobby("chess", 2)]), { ...ask, about: "extraordinarily ".repeat(14) })).toContain("120 characters");
     expect(checkAction(online({ topics: [hobby("chess", 2)] }), ask)).toContain("make");
     expect(checkAction({ ...flat([hobby("chess", 2)]), workshop: { open: false, items: [] } }, ask)).toContain("make");
     expect(checkAction(flat([hobby("chess", 2)]), { action: "requestItem", about: "a chess set" })).toBeNull();
@@ -83,13 +84,14 @@ describe("when it's made", () => {
     expect(events).toEqual([{ type: "itemNotMade", at: MORNING, hobby: "chess", words: "a wobbly chess set", price: 10 }]);
   });
 
-  it("is packed away when the hobby is over, also if it was still being made", () => {
+  it("is packed away when the hobby is over; one that was still being made is paid back", () => {
     const over = flat([anInterest("chess", 9)], [anItem("chess", 0)]);
     expect(tick(over, () => 0.99).world.workshop?.items[0]?.state).toBe("stored");
     const waiting = asked(flat([hobby("chess", 2)]));
     const { world, events } = itemArrived({ ...waiting, interests: { ...waiting.interests, topics: [] } }, MORNING);
-    expect(world.workshop?.items[0]?.state).toBe("stored");
-    expect(events).toEqual([]);
+    expect(world.workshop?.items).toEqual([]);
+    expect(world.coins).toBe(200);
+    expect(events).toMatchObject([{ type: "itemNotMade", price: 10 }]);
   });
 
   it("and if it becomes a hobby again he can start over", () => {
@@ -103,6 +105,10 @@ describe("doing a hobby", () => {
     expect(checkAction(flat([hobby("chess", 2)]), practise)).toContain("nothing to do it with");
     expect(checkAction(flat([hobby("chess", 2)], [anItem("chess", 0)]), practise)).toBeNull();
     expect(checkAction(online({ topics: [hobby("chess", 2)] }), practise)).toBeNull();
+    // It can be a day before the author has seen it. Until then he makes do.
+    const { world } = runTicks(asked(flat([hobby("chess", 2), hobby("darts", 2)])), 3, () => 0.99);
+    expect(checkAction(world, practise)).toBeNull();
+    expect(checkAction(world, { ...practise, topic: "darts" })).toContain("nothing to do it with");
   });
 });
 

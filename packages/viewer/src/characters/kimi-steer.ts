@@ -10,6 +10,7 @@
 import { Box3, Vector3, type Object3D } from "three";
 import type { Visuals } from "../config/visuals";
 import type { Apartment } from "../scene/apartment";
+import { placeBoxes } from "../scene/item-places";
 
 export interface KimiSteering {
   /** Takes in where the doors and Mando are now (call every frame, before the others). `him` is null when he's out. */
@@ -71,7 +72,7 @@ export function createKimiSteering(apartment: Apartment, visuals: Visuals): Kimi
     ...Object.values(apartment.furniture).filter((piece) => piece !== frontDoor).flatMap((piece) => piece.children),
     ...apartment.walls.children.flatMap((wall) => wall.children),
   ].filter((part) => !comesAndGoes.has(part) && !lights.has(part));
-  const still = [...shut, ...parts.map((part) => measure(part))]
+  const still = [...shut, ...parts.map((part) => measure(part)), ...placeBoxes(visuals)]
     .filter((box) => box.max.y > floor + margin)
     // What's all inside something bigger (a table's legs, once its top reaches the floor) changes nothing.
     .filter((box, index, all) => !all.some((other, at) => at !== index && other.containsBox(box) && !(box.containsBox(other) && index < at)));

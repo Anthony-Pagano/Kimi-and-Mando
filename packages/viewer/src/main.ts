@@ -21,6 +21,8 @@ import { createApartment } from "./scene/apartment";
 import { createBeach } from "./scene/beach";
 import { createBesideHistory } from "./scene/beside-history";
 import { createCloserView, opensClose } from "./scene/closer-view";
+import { createItems } from "./scene/items";
+import { createItemLoader } from "./scene/load-item";
 import { createOrbit, fitOrbit } from "./scene/orbit";
 import { createNeonSign } from "./scene/neon-sign";
 import { createStage } from "./scene/create-stage";
@@ -35,6 +37,7 @@ import { createCloserButton } from "./ui/closer-button";
 import { followWorld } from "./ui/follow-world";
 import { createHistoryButton } from "./ui/history-button";
 import { createHistoryPanel } from "./ui/history-panel";
+import { createItemCard } from "./ui/item-card";
 import { createLookBackBar } from "./ui/look-back-bar";
 import { createHistoryStore } from "./ui/history-store";
 import { createLiveStatus } from "./ui/live-status";
@@ -84,6 +87,14 @@ const daylight = createDaylight(stage, apartment, VISUALS);
 const beach = createBeach(stage, VISUALS, calm);
 const sign = createNeonSign(VISUALS);
 stage.scene.add(sign.group);
+// Where the world comes from: the world server, or (null) the made-up day
+// (data/which-world.ts says when).
+const address = new URLSearchParams(location.search);
+const liveUrl = whichWorld({ built: import.meta.env.PROD, href: location.href, developmentUrl: VISUALS.live.url });
+// The things for his hobbies, from the same place, and the card that says what one is.
+const items = createItems(createItemLoader(liveUrl, VISUALS), VISUALS, calm);
+stage.scene.add(items.group);
+const itemCard = createItemCard(bubbleLayer.domElement, VISUALS);
 // Everything that has happened, the history panel showing it, and the
 // bubbles. Clicking a character or their bubbles opens their history.
 const history = createHistoryStore(VISUALS.history.limit);
@@ -97,7 +108,7 @@ const bubbleScene = new Scene();
 bubbleScene.add(bubbles.group);
 // They keep clear of the open history.
 const besideHistory = createBesideHistory();
-listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) => panel.open(who), director.cloud, apartment.group);
+listenForPicks(renderer.domElement, stage.camera, { mando: director.mando.root, kimi: director.kimi.root }, VISUALS, (who) => panel.open(who), director.cloud, apartment.group, { at: items.at, onPoint: itemCard.show });
 const controls = createOrbit(stage.camera, stage.cameraTarget, VISUALS, renderer.domElement);
 // The closer view moves the camera through the orbit controls, so either can take over from the other.
 const closerView = createCloserView(controls, stage.camera, VISUALS);
@@ -133,24 +144,23 @@ renderer.setAnimationLoop((now) => {
   daylight.show(director.time, seconds);
   beach.show(daylight.at, seconds, { width: container.clientWidth, height: container.clientHeight }, director.cloud.there);
   topDisplay.at(director.time);
+  items.update(seconds);
   sign.follow(thinkFirst.world, director.time, director.mandoAt !== "away", seconds);
   bubbles.tick(seconds);
   // This updates the orbit controls too, which their damping needs every frame.
   closerView.update(seconds, director.mandoAt);
   const seen = besideHistory(stage.camera, bubbleLayer.getSize(), panel.isOpen ? VISUALS.history.width : 0);
   bubbles.fit(seen.camera, seen.window);
+  itemCard.follow(stage.camera, bubbleLayer.getSize());
   placeShown(stage.scene);
   renderer.render(stage.scene, stage.camera);
   director.cloud.draw(renderer, container.clientWidth, container.clientHeight);
   bubbleLayer.render(bubbleScene, stage.camera);
 });
 
-// Where the world comes from: the world server, or the made-up day
-// (data/which-world.ts says when). With a live world, a note shows while it's
-// connecting, and `?controls` adds the author's speed buttons (the server
-// obeys them only if it was started with --controls).
-const address = new URLSearchParams(location.search);
-const liveUrl = whichWorld({ built: import.meta.env.PROD, href: location.href, developmentUrl: VISUALS.live.url });
+// With a live world, a note shows while it's connecting, and `?controls` adds
+// the author's speed buttons (the server obeys them only if it was started
+// with --controls).
 let origin: WorldSource;
 if (liveUrl === null) {
   origin = createMadeUpDay(VISUALS);
@@ -169,6 +179,7 @@ if (liveUrl === null) {
 const source = createLookBack(origin, { hours: VISUALS.lookBack.hours, historyLimit: VISUALS.history.limit });
 // Every update goes through the history to the characters (and the sign, which says what he is seen doing) and bubbles.
 followWorld(source, history, { director: thinkFirst, bubbles });
+source.subscribe((update) => items.show(update));
 // A banner when the rent is taken, and the dark when he has moved out: over the home, and under all the rest.
 addMoments(renderer.domElement, source, VISUALS);
 // Gone to another moment: its light and its sign are there at once.

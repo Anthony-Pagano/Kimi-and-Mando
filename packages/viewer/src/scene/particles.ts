@@ -12,22 +12,22 @@
 
 import { Color, DataTexture, Group, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Object3D } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { EFFECT_NAMES, type EffectName, type EffectSource, type EffectSpec, type ParticleShapeName, type Visuals } from "../config/visuals";
+import type { EffectName, EffectSource, EffectSpec, ParticleShapeName, Visuals } from "../config/visuals";
 import { makePart } from "./shapes";
 
-export interface Particles {
+export interface Particles<Name extends string = EffectName> {
   /** The particles, one group per effect (named after it): add this to the scene. */
   readonly group: Group;
   /** Lets out exactly these effects. Particles already out finish their lives, or fade away if their effect says so. */
-  show(names: readonly EffectName[]): void;
+  show(names: readonly Name[]): void;
   /** Lets each of these out once: as many as its `burst` says, then no more. */
-  burst(names: readonly EffectName[]): void;
+  burst(names: readonly Name[]): void;
   /** Takes away everything that's out, and whatever was still to come. */
   startOver(): void;
   /** Moves every particle on by `seconds`, and lets out new ones (call every frame). */
   update(seconds: number): void;
   /** How many of an effect's particles are out right now. For tests. */
-  live(name: EffectName): number;
+  live(name: Name): number;
 }
 
 interface Particle {
@@ -94,12 +94,15 @@ function buildShape(name: ParticleShapeName, visuals: Visuals): BufferGeometry {
  * `findSource` gives the thing an effect comes from (a piece of furniture, a
  * character's head). `random` gives numbers in [0, 1), for where each
  * particle starts, how it drifts and its colour; tests pass a fixed one.
+ * `effects` are the ones to have ready: left out, all that go with what the
+ * two of them do.
  */
-export function createParticles(
+export function createParticles<Name extends string = EffectName>(
   findSource: (from: EffectSource) => Object3D,
   visuals: Visuals,
   random: () => number = Math.random,
-): Particles {
+  effects: Readonly<Record<string, EffectSpec>> = visuals.effects,
+): Particles<Name> {
   const group = new Group();
   group.name = "particles";
   // The particles' positions are in the room's frame. This group ignores
@@ -108,9 +111,8 @@ export function createParticles(
 
   const soft = softPicture(visuals.softPuffPixels);
   const shapes = new Map<ParticleShapeName, BufferGeometry>();
-  const emitters = new Map<EffectName, Emitter>();
-  for (const name of EFFECT_NAMES) {
-    const spec = visuals.effects[name];
+  const emitters = new Map<string, Emitter>();
+  for (const [name, spec] of Object.entries(effects)) {
     const geometry = shapes.get(spec.shape) ?? buildShape(spec.shape, visuals);
     shapes.set(spec.shape, geometry);
     const look = visuals.particleShapes[spec.shape];
@@ -194,7 +196,7 @@ export function createParticles(
     group,
     show(names) {
       for (const [name, emitter] of emitters) {
-        const on = names.includes(name);
+        const on = names.includes(name as Name);
         // Starting afresh: no leftover time from before.
         if (on && !emitter.on) emitter.waiting = 0;
         emitter.on = on;

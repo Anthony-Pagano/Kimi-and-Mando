@@ -104,6 +104,13 @@ describe("plain words", () => {
     expect(eventWords({ type: "interestFaded", at: 0, topic: "stargazing" })).toBe("Mando has lost interest in stargazing");
   });
 
+  it("tells what he ordered for a hobby, when it came, and when it didn't", () => {
+    const ordered = { at: 0, hobby: "surfing", words: "a cheap foam board", price: 10 } as const;
+    expect(eventWords({ ...ordered, type: "itemAsked", level: 2 })).toBe("Mando ordered something for surfing: “a cheap foam board”, for 10 coins");
+    expect(eventWords({ type: "itemArrived", at: 0, hobby: "surfing", level: 2, words: "a cheap foam board" })).toBe("Mando's new thing for surfing is here: “a cheap foam board”");
+    expect(eventWords({ ...ordered, type: "itemNotMade" })).toBe("What Mando ordered for surfing didn't work out: “a cheap foam board”. He has his 10 coins back");
+  });
+
   it("tells what just happened to him, and never calls it luck", () => {
     expect(eventWords({ type: "luckEvent", at: 0, name: "findsMoneyInCouch", coins: 8 })).toBe("Mando found money in the couch: +8 coins");
     expect(eventWords({ type: "luckEvent", at: 0, name: "parkingFine", coins: -1 })).toBe("Mando got a parking fine: −1 coin");

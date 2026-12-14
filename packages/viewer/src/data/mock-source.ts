@@ -9,9 +9,10 @@
 // (it's never taken).
 
 import type { Clock, EpochMs, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
-import type { Visuals } from "../config/visuals";
+import type { SampleItem, Visuals } from "../config/visuals";
+import { itemEvents, workshopAt } from "./mock-items";
 import { MOCK_NEEDS, needsAt, type DayOfNeeds } from "./mock-needs";
-import type { LogEntry, Moment, UpdateListener, WorldSource, WorldUpdate } from "./feed";
+import { timeOf, type LogEntry, type Moment, type UpdateListener, type WorldSource, type WorldUpdate } from "./feed";
 import {
   applyPatch,
   checkScript,
@@ -60,6 +61,8 @@ export interface MockSourceOptions {
   readonly needs?: { readonly day: DayOfNeeds; readonly everyMinutes: number };
   /** Real milliseconds until the first beat plays; left out: as long as between beats. */
   readonly firstBeatMs?: number;
+  /** The things for his hobbies that come to the flat. Left out: the world knows of none. */
+  readonly items?: readonly SampleItem[];
 }
 
 /** What happens when Mando's current action ends: where he goes, and any events. */
@@ -80,7 +83,7 @@ function stamp(event: TimelessEvent, at: EpochMs): WorldEvent {
 const event = (worldEvent: WorldEvent): LogEntry => ({ kind: "event", event: worldEvent });
 
 export function createMockSource(options: MockSourceOptions): WorldSource {
-  const { script, firstMidnight, beatIntervalMs, startAt, dayBefore = false, firstRentDue, needs, firstBeatMs = beatIntervalMs } = options;
+  const { script, firstMidnight, beatIntervalMs, startAt, dayBefore = false, firstRentDue, needs, firstBeatMs = beatIntervalMs, items } = options;
   const problems = checkScript(script);
   if (problems.length > 0) throw new Error(`The mock script can't be played: ${problems.join("; ")}`);
 
@@ -90,10 +93,10 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
   /** How fast game time runs after the latest beat (game ms per real ms); a beat with no action of its own keeps it. */
   let pace = 0;
 
-  /** The state at this time, with his needs as they are by then. */
+  /** The state at this time, with his needs and his hobbies' things as they are by then. */
   function atTime(world: WorldState, time: EpochMs): WorldState {
     const now = needs ? needsAt(needs.day, (time - firstMidnight) / MINUTE_MS) : world.mando.needs;
-    return { ...world, time, mando: { ...world.mando, needs: now } };
+    return { ...world, time, mando: { ...world.mando, needs: now }, ...(items ? { workshop: workshopAt(items, time) } : {}) };
   }
 
   /** How his needs went over the day before now, oldest first, for the first update. */
@@ -285,7 +288,8 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
     const beat = script[beatIndex]!;
     const time = beatTime(beatIndex, day);
 
-    const log = finishActionsDueBy(time);
+    // Both in order of time; what came at the same time as an action ended is told after it.
+    const log = [...finishActionsDueBy(time), ...itemEvents(items ?? [], state.time, time).map(event)].sort((a, b) => timeOf(a) - timeOf(b));
     log.push(...(beat.who === "mando" ? playMando(beat, time) : playKimi(beat, time)));
     state = atTime(state, time);
     // The beat's own action plays out over the beat. Waiting and refused
@@ -343,7 +347,7 @@ export function createMockSource(options: MockSourceOptions): WorldSource {
 }
 
 /** The made-up day as the page plays it, from the moment it opens at. */
-export function createMadeUpDay({ mock }: Visuals): WorldSource {
+export function createMadeUpDay({ mock, items }: Visuals): WorldSource {
   return createMockSource({
     script: MOCK_DAY,
     firstMidnight: Date.parse(mock.firstMidnight),
@@ -353,5 +357,6 @@ export function createMadeUpDay({ mock }: Visuals): WorldSource {
     firstRentDue: Date.parse(mock.firstRentDue),
     needs: { day: MOCK_NEEDS, everyMinutes: mock.needsEveryMinutes },
     firstBeatMs: mock.opens.firstBeatAfter * 1000,
+    items: Object.values(items.samples),
   });
 }

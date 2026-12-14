@@ -18,6 +18,39 @@
   isolation: isolate;
 }
 
+/* What one of the things for his hobbies is, over it while it's pointed at (item-card.ts puts it there). */
+.item-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* Over the bubbles, which are numbered from 1 up: whoever points at a thing wants to read this. */
+  z-index: 100;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(var(--item-width), 80vw);
+  padding: 0.5em 0.8em 0.6em;
+  border-radius: var(--history-round);
+  background: var(--history-background);
+  color: var(--history-text);
+  box-shadow: 0 0.15em 0.6em rgb(0 0 0 / 12%);
+  font: calc(var(--history-font-size) * 0.95) / 1.3 system-ui, sans-serif;
+  /* His words could have one very long word in them. */
+  overflow-wrap: anywhere;
+}
+.item-card[hidden] {
+  display: none;
+}
+.item-card h2,
+.item-card p {
+  margin: 0;
+}
+.item-card h2 {
+  font-size: 1.05em;
+}
+.item-card h2::first-letter {
+  text-transform: uppercase;
+}
+
 /* …except on the bubbles themselves. Each anchor is a point above a head, with no size. */
 .bubble-anchor {
   width: 0;

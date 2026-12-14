@@ -4,6 +4,9 @@
 // the pointer into the scene; the nearest character it hits is the one picked.
 // The cloud Mando is in while he's out is behind all of that, so it's asked
 // last, and only where nothing of the home is in front of it.
+//
+// The things for his hobbies say what they are: to a mouse that's over one,
+// and to a tap on one. Whoever stands in front of a thing comes first.
 
 import { Raycaster, Vector2, type Camera, type Object3D } from "three";
 import type { Visuals } from "../config/visuals";
@@ -35,6 +38,14 @@ export function pickAt(point: Vector2, camera: Camera, characters: Readonly<Reco
   return nearest?.who ?? null;
 }
 
+/** Things that say what they are when they're pointed at (scene/items.ts). */
+export interface Things<Thing extends { readonly distance: number }> {
+  /** The nearest one on a ray from the camera, and how far away it is. */
+  at(ray: Raycaster): Thing | null;
+  /** Called with the one that's pointed at now, or null for none. */
+  onPoint(thing: Thing | null): void;
+}
+
 /** True if a press and release are close enough, in place and time, to be a click. */
 export function isClick(moved: number, seconds: number, visuals: Visuals): boolean {
   return moved <= visuals.pick.clickPixels && seconds <= visuals.pick.clickSeconds;
@@ -44,9 +55,9 @@ export function isClick(moved: number, seconds: number, visuals: Visuals): boole
  * Listens for clicks on `canvas` and calls `onPick` with the character
  * clicked. Over a character the pointer shows there's something to click.
  * `cloud` is the one Mando is in while he's out, and `home` what may be in
- * front of it.
+ * front of it, and of the `things`.
  */
-export function listenForPicks(
+export function listenForPicks<Thing extends { readonly distance: number }>(
   canvas: HTMLElement,
   camera: Camera,
   characters: Readonly<Record<Who, Object3D>>,
@@ -54,18 +65,25 @@ export function listenForPicks(
   onPick: (who: Who) => void,
   cloud?: Pick<Cloud, "shows">,
   home?: Object3D,
+  things?: Things<Thing>,
 ): void {
-  /** Who is under the pointer. */
-  function under(event: PointerEvent): Who | null {
+  /** Whether something of the home is on this ray, nearer than so far. */
+  const homeWithin = (ray: Raycaster, distance: number): boolean => home !== undefined && ray.intersectObject(home, true).some((hit) => hit.distance < distance && showing(hit.object));
+
+  /** Who or which thing is under the pointer. */
+  function under(event: PointerEvent): { readonly who: Who | null; readonly thing: Thing | null } {
     const box = canvas.getBoundingClientRect();
     const x = ((event.clientX - box.left) / box.width) * 2 - 1;
     const y = -((event.clientY - box.top) / box.height) * 2 + 1;
     const point = new Vector2(x, y);
     const who = pickAt(point, camera, characters);
-    if (who !== null || !cloud?.shows(event.clientX - box.left, event.clientY - box.top, box.width, box.height)) return who;
+    if (who !== null) return { who, thing: null };
     const ray = new Raycaster();
     ray.setFromCamera(point, camera);
-    return home && ray.intersectObject(home, true).some(({ object }) => showing(object)) ? null : "mando";
+    const thing = things?.at(ray) ?? null;
+    if (thing !== null && !homeWithin(ray, thing.distance)) return { who: null, thing };
+    const inCloud = cloud?.shows(event.clientX - box.left, event.clientY - box.top, box.width, box.height) && !homeWithin(ray, Infinity);
+    return { who: inCloud ? "mando" : null, thing: null };
   }
 
   let press: { x: number; y: number; time: number } | null = null;
@@ -80,11 +98,18 @@ export function listenForPicks(
     const seconds = (event.timeStamp - press.time) / 1000;
     press = null;
     if (!isClick(moved, seconds, visuals)) return;
-    const who = under(event);
+    const { who, thing } = under(event);
+    things?.onPoint(thing);
     if (who) onPick(who);
   });
   canvas.addEventListener("pointermove", (event) => {
     // With a button down the camera is being turned.
-    canvas.style.cursor = event.buttons === 0 && under(event) ? "pointer" : "";
+    const { who, thing } = event.buttons === 0 ? under(event) : { who: null, thing: null };
+    canvas.style.cursor = who ? "pointer" : "";
+    // A finger only moves while it's down; what it tapped goes on saying what it is.
+    if (event.buttons === 0 && event.pointerType !== "touch") things?.onPoint(thing);
+  });
+  canvas.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") things?.onPoint(null);
   });
 }

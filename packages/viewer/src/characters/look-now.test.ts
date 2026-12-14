@@ -30,6 +30,7 @@ const WHERE: Record<MandoActionName, readonly Room[] | "away"> = {
   editVideo: ["bedroom"],
   checkFollowerStats: ROOMS,
   research: ["bedroom"],
+  requestItem: ["bedroom"],
   doDishes: ["kitchen"],
   talkToKimi: ROOMS,
   searchForItem: ROOMS,

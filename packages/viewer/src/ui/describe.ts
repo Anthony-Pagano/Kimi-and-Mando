@@ -109,6 +109,12 @@ export function eventWords(event: WorldEvent): string {
       return talkWords(`Mando nearly got into ${event.topic}, but left it`, event.words, event.kimi);
     case "interestFaded":
       return `Mando has lost interest in ${event.topic}`;
+    case "itemAsked":
+      return `Mando ordered something for ${event.hobby}: “${event.words}”, for ${count(event.price, "coin")}`;
+    case "itemArrived":
+      return `Mando's new thing for ${event.hobby} is here: “${event.words}”`;
+    case "itemNotMade":
+      return `What Mando ordered for ${event.hobby} didn't work out: “${event.words}”. He has his ${count(event.price, "coin")} back`;
     case "rentPaid":
       return `Rent paid: ${count(event.rent, "coin")}. He has ${event.coinsLeft} left`;
     case "evicted":

@@ -32,6 +32,7 @@ export function themeVariables(visuals: Visuals): Record<string, string> {
     "--who-tallest-beside": px(whoCard.tallest.beside),
     "--who-tallest-below": px(whoCard.tallest.below),
     "--who-face": px(whoCard.face),
+    "--item-width": px(visuals.items.card.width),
     "--look-back-height": px(bar.height),
     "--look-back-most": px(bar.most),
     "--look-back-left": px(bar.corners.left),

@@ -78,7 +78,7 @@ It starts a new story. The one on your computer isn't sent, and goes on separate
 
 ## The video worker
 
-Making one of Mando's videos keeps a big computer busy for 10 to 20 minutes. The site's small machine can't do that, so another computer does: the **worker**. The site holds the video to make, the worker fetches it with a key, makes it, and sends it back. A practice game on the site makes no videos (he still films, writes, edits and posts; the dice say how it does), so this is only needed for posting for real, or with `--videos`.
+Making one of Mando's videos keeps a big computer busy for about 7 minutes, and longer for a long one. The site's small machine can't do that, so another computer does: the **worker**. The site holds the video to make, the worker fetches it with a key, makes it, and sends it back. A practice game on the site makes no videos (he still films, writes, edits and posts; the dice say how it does), so this is only needed for posting for real, or with `--videos`.
 
 There are two ways to have one:
 
@@ -88,7 +88,16 @@ There are two ways to have one:
   VIDEO_WORKER_KEY=the-same-key npm run video-worker -- --site https://kimi-and-mando.fly.dev --wait
   ```
 
-- **A service that starts one when there's a video** (Trigger.dev or Modal; not chosen yet). The site sends one POST to `VIDEO_WORKER_WAKE_URL`, with `VIDEO_WORKER_WAKE_KEY` as its key, and the service then runs the command above without `--wait`. The short file that tells the service how isn't written: it can only be tried out with an account there. The site starts it at most 6 times a month (`SERVER_SETTINGS.video.worker.perMonth`), spread over the month, so it stays inside Trigger.dev's free $5. When this month's share is used, he's told Instagram isn't working at the moment.
+- **Modal, which rents out a big computer for as long as a video takes** (chosen on 14 December; works while your computer is off). The site calls `VIDEO_WORKER_WAKE_URL`, with `VIDEO_WORKER_WAKE_KEY` as its key, and `packages/video/modal_worker.py` then runs the command above there, without `--wait`. A 24-second video took 7 minutes and cost 3 cents, and Modal gives $30 of use free every month. The site starts it at most 60 times a month (`SERVER_SETTINGS.video.worker.perMonth`), the most he could ever post, so about $2. When this month's share is used, he's told Instagram isn't working at the moment.
+
+**Setting Modal up** (done on 14 December; only needed again for a new account). `modal` is their tool: `uv tool install modal`.
+
+1. `modal token new` logs this computer in. On their Usage & Billing page, set the spend limit to $0 or the lowest it takes: that's what you'd pay after the free $30.
+2. On their Secrets page, make one called `mando-video-worker` with `VIDEO_WORKER_KEY` in it, the same as the site's.
+3. `modal deploy packages/video/modal_worker.py`, from the repo's folder. It prints the address for `VIDEO_WORKER_WAKE_URL`. **Do this again after changing how his videos look or are made:** Modal keeps its own copy of the code.
+4. `modal workspace proxy-tokens create` makes the key that may start it, and `modal workspace proxy-tokens allow <its wk- part> main` lets it in. `VIDEO_WORKER_WAKE_KEY` is both parts with a dot between them: `wk-….ws-…`.
+
+`modal run packages/video/modal_worker.py` makes one example video there and saves it in `data/videos`, without the site. `modal app logs mando-videos` shows what went wrong, and `modal billing summary` what it has cost.
 
 The key is one you make up, the same on both sides: `openssl rand -hex 32`. On Fly it's a secret, like the AI key (step 3 above, with `VIDEO_WORKER_KEY`).
 
@@ -160,7 +169,7 @@ The numbers are in `SERVER_SETTINGS` (`packages/server/src/settings.ts`).
 | Someone's connection can't keep up | They're cut off; their page comes back by itself and starts from now |
 | Someone's computer disappears without a goodbye | They're let go within a minute |
 | The disk is full, or `data/` can't be written | It doesn't start, so it can't pay for the AI without counting it |
-| The video worker breaks, or its service costs more than expected | It's started at most twice for each video, and 6 times a month. A video that's sent back broken isn't used. The count is in `video-worker.json`, beside the save |
+| The video worker breaks, or its service costs more than expected | It's started at most twice for each video, and 60 times a month, and Modal has a spend limit of its own. A video that's sent back broken isn't used. The count is in `video-worker.json`, beside the save |
 | Someone without the worker's key asks for a video to make, or sends one | They're told there's nothing here, and nothing changes |
 | The AI is down | The server tries again after 5 seconds, then longer each time, up to 5 minutes |
 | Another site tries to show ours inside its own, or something nasty gets into the page | The browser refuses: every file of the page carries rules (`SAFETY` in `page.ts`) that allow only this site's own files |

@@ -1,5 +1,5 @@
 // Has his videos made on another computer, the video worker: making one takes
-// a big computer 10 to 20 minutes, and the one the world runs on is small
+// a big computer several minutes, and the one the world runs on is small
 // (docs/hosting.md, "The video worker").
 //
 // The server only ever asks the worker's service to start it. The worker then

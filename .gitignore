@@ -5,6 +5,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+__pycache__/
 
 # Secrets (AI provider keys, database URLs)
 .env

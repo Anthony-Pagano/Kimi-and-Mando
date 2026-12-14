@@ -1,4 +1,4 @@
-// The login for Instagram. It lasts 60 days, so it's renewed every week and
+// The login for Instagram. Instagram's own lasts 60 days, so it's renewed every week and
 // kept in a file only its owner can read (git-ignored, like the save). The
 // author gives the first one, in the server's environment. Giving another one
 // there, after Instagram has ended this login, replaces what's kept.

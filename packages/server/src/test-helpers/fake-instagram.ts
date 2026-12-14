@@ -63,6 +63,8 @@ export async function startFakeInstagram() {
     if (token !== fake.token) return { status: 400, body: errorBody(190, "Error validating access token") };
     if (path === "/refresh_access_token") return ok({ access_token: (fake.token = `${fake.token}+`), token_type: "bearer", expires_in: 5_183_944 });
     if (path === "/v27.0/me") return ok({ user_id: "178", username: "mando.makes", followers_count: fake.followers, id: "999" });
+    // With a key from Facebook's side the account is asked for by its number: "me" would be the person or the app behind the key.
+    if (path === "/v27.0/178" && method === "GET") return ok({ username: "mando.makes", followers_count: fake.followers, id: "178" });
     const post = /^\/v27\.0\/(\w+)\/insights$/.exec(path)?.[1];
     if (post !== undefined) return ok({ data: Object.entries(fake.insights.get(post) ?? {}).map(([name, value]) => ({ name, period: "lifetime", values: [{ value }], id: `${post}/insights/${name}/lifetime` })) });
     if (path === "/v27.0/178/media" && method === "GET") return ok({ data: [...published].reverse().map(({ id, timestamp }) => ({ id, timestamp })) });

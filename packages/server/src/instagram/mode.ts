@@ -33,16 +33,24 @@ export function isLive({ posting, scripted, speed, saved }: LockRequest, ready: 
 
 export interface InstagramKeys {
   readonly firstToken: string;
+  /** The account's number, which a key from Facebook's side needs. Null with Instagram's own login. */
+  readonly account: string | null;
   /** The site's own address, where Instagram fetches his videos. */
   readonly siteUrl: string;
 }
 
+/** How every key from Facebook's side starts. Instagram's own start with "IG". */
+const FROM_FACEBOOK = "EAA";
+
 /** The login and the site's address, from the environment. Throws with the names of those that are missing, never with a value. */
 export function readKeys(env: Readonly<Record<string, string | undefined>>): InstagramKeys {
-  const names = ["INSTAGRAM_ACCESS_TOKEN", "SITE_URL"] as const;
+  const fromFacebook = env.INSTAGRAM_ACCESS_TOKEN?.trim().startsWith(FROM_FACEBOOK) ?? false;
+  const names = ["INSTAGRAM_ACCESS_TOKEN", "SITE_URL", ...(fromFacebook ? ["INSTAGRAM_ACCOUNT_ID"] : [])];
   const missing = names.filter((name) => !env[name]?.trim());
   if (missing.length > 0) throw new Error(`Posting to Instagram also needs ${missing.join(", ")} in the server's environment.`);
-  const key = (name: (typeof names)[number]): string => (env[name] ?? "").trim();
+  const key = (name: string): string => (env[name] ?? "").trim();
   if (!key("SITE_URL").startsWith("https://")) throw new Error("SITE_URL has to start with https://.");
-  return { firstToken: key("INSTAGRAM_ACCESS_TOKEN"), siteUrl: key("SITE_URL") };
+  const account = fromFacebook ? key("INSTAGRAM_ACCOUNT_ID") : null;
+  if (account !== null && !/^\d+$/.test(account)) throw new Error("INSTAGRAM_ACCOUNT_ID has to be the account's number, only digits, and not its name.");
+  return { firstToken: key("INSTAGRAM_ACCESS_TOKEN"), account, siteUrl: key("SITE_URL") };
 }

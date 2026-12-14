@@ -1,5 +1,10 @@
 // Talking to Instagram (docs/design/instagram.md, "Uploading"): the few calls
-// needed to put a Reel up. Nothing that people write on Instagram is ever
+// needed to put a Reel up. There are two ways in, and the calls are the same:
+// - with a login from Instagram itself (graph.instagram.com);
+// - with a key from Facebook's side (graph.facebook.com), the only kind Meta
+//   gives to newer apps. That key belongs to a person or an app and not to the
+//   Instagram account, so the account has to be named by its number.
+// Nothing that people write on Instagram is ever
 // asked for. Only a live game opens this (mode.ts).
 
 import { z } from "zod";
@@ -31,7 +36,7 @@ export interface InstagramApi {
   latest(): Promise<readonly Post[]>;
   /** How many times a post was watched, and liked. Null for what it has no number for, as with a post that's gone or too new. Up to two days late. */
   numbers(post: string): Promise<{ readonly views: number | null; readonly likes: number | null }>;
-  /** A new login for the same account, good for 60 days. */
+  /** A new login for the same account, good for 60 days. Only for Instagram's own login. */
   renew(): Promise<string>;
 }
 
@@ -64,6 +69,7 @@ const idSchema = z.object({ id: z.string() });
 /** A number that may come as text. Anything else is no number, and no reason to stop. */
 const countSchema = z.union([z.number(), z.string().regex(/^\d+$/).transform(Number)]).nullable().catch(null);
 const meSchema = z.object({ user_id: z.string(), username: z.string(), followers_count: countSchema });
+const accountSchema = meSchema.omit({ user_id: true });
 const statusSchema = z.object({ status_code: z.enum(CONTAINER_STATUSES) });
 const latestSchema = z.object({ data: z.array(z.object({ id: z.string(), timestamp: z.string() })) });
 const insightsSchema = z.object({
@@ -76,12 +82,14 @@ export interface ApiOptions {
   readonly version: string;
   /** A call that takes longer is given up on. */
   readonly longestCallMs: number;
+  /** The account's number, with a key from Facebook's side. Null with Instagram's own login, which knows whose it is. */
+  readonly account: string | null;
   /** The login to use right now: it changes when it's renewed. */
   token(): string;
 }
 
-export function createInstagramApi({ baseUrl, version, longestCallMs, token }: ApiOptions): InstagramApi {
-  let userId: string | null = null;
+export function createInstagramApi({ baseUrl, version, longestCallMs, account: known, token }: ApiOptions): InstagramApi {
+  let userId = known;
 
   /** Every failure goes through here, so the login is never in a message. */
   const failure = (detail: string, blocked = false, code: number | null = null, subcode: number | null = null): InstagramError => {
@@ -124,6 +132,10 @@ export function createInstagramApi({ baseUrl, version, longestCallMs, token }: A
   }
 
   const me = async () => {
+    if (known !== null) {
+      const { username, followers_count } = await call(accountSchema, "GET", `/${version}/${known}`, { fields: "username,followers_count" });
+      return { userId: known, username, followers: followers_count };
+    }
     const found = await call(meSchema, "GET", `/${version}/me`, { fields: "user_id,username,followers_count" });
     userId = found.user_id;
     return { userId, username: found.username, followers: found.followers_count };

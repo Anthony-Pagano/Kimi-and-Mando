@@ -16,11 +16,13 @@ export interface OpenOptions {
   readonly world: WorldState;
   /** The login's first token. Asked for only if it's a live game. */
   firstToken(): string;
+  /** The account's number, if that token is from Facebook's side; otherwise null. */
+  readonly account: string | null;
   /** Where Instagram fetches his videos. Only a live game has it. */
   readonly storage: Pick<Storage, "url" | "put" | "remove"> | null;
   /** Where files go: the folder the game is kept in. */
   readonly root: string;
-  readonly settings: Omit<(typeof SERVER_SETTINGS)["instagram"], "times" | "baseUrl"> & { readonly times: UploaderTimes; readonly baseUrl: string };
+  readonly settings: Omit<(typeof SERVER_SETTINGS)["instagram"], "times" | "baseUrl" | "facebookUrl" | "renewEveryMs"> & { readonly times: UploaderTimes; readonly baseUrl: string; readonly facebookUrl: string; readonly renewEveryMs: number };
   readonly make: Make;
   say(line: string): void;
 }
@@ -35,14 +37,17 @@ export function saveThenSend(save: () => void, { content }: WorldState, instagra
   instagram?.watch(content.posted);
 }
 
-export function openInstagram({ world, firstToken, storage, root, settings, make, say }: OpenOptions): LiveInstagram | null {
+/** Instagram can't renew a key from Facebook's side. */
+const NEVER = Infinity;
+
+export function openInstagram({ world, firstToken, account, storage, root, settings, make, say }: OpenOptions): LiveInstagram | null {
   const { live } = world.content;
   if (live === null) return null;
   if (storage === null) throw new Error("A live game needs somewhere for his videos to wait for Instagram.");
-  const { baseUrl, version, longestCallMs, renewEveryMs, numbersEveryMs, times } = settings;
+  const { version, longestCallMs, renewEveryMs, numbersEveryMs, times } = settings;
   const now = (): number => Date.now();
-  const login = openLogin({ path: join(root, settings.loginPath), firstToken: firstToken(), renewEveryMs, now });
-  const api = createInstagramApi({ baseUrl, version, longestCallMs, token: login.token });
+  const login = openLogin({ path: join(root, settings.loginPath), firstToken: firstToken(), renewEveryMs: account === null ? renewEveryMs : NEVER, now });
+  const api = createInstagramApi({ baseUrl: account === null ? settings.baseUrl : settings.facebookUrl, version, longestCallMs, account, token: login.token });
   const uploader = openUploader({
     folder: join(root, settings.folder),
     make,

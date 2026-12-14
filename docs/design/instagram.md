@@ -121,7 +121,17 @@ There are two modes, and **practice** is the default.
 
 ## Uploading
 
-The author's three steps, through the Instagram API with Instagram Login (`graph.instagram.com`, v27.0):
+The author's three steps, v27.0 of Instagram's API. There are two ways in, with the same calls, and the key says which (`mode.ts`):
+
+| | Facebook's side | Instagram's own login |
+| --- | --- | --- |
+| Who can have it | **What the author's app uses.** Newer apps are only offered this ("Unified login") | Only older apps |
+| The key starts with | `EAA` | `IG` |
+| Where | `graph.facebook.com` | `graph.instagram.com` |
+| Also needs | The account's number, `INSTAGRAM_ACCOUNT_ID` | Nothing |
+| Permissions | `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights` | The same three, starting `instagram_business_` |
+| How long it lasts | Depends how it was made: some never end, others last an hour or 60 days. The server can't renew it | 60 days, renewed every week |
+
 
 1. `POST /<IG_USER_ID>/media` with `media_type: REELS`, `video_url`, `caption`, `share_to_feed: true`, and `is_ai_generated: true`, Instagram's AI label.
 2. `GET /<CONTAINER_ID>?fields=status_code` once a minute (Meta asks for no more) until `FINISHED` or `ERROR`.
@@ -139,7 +149,7 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
   - a separate AI call with a checklist: hate, sexual content, violence, self-harm, anything illegal, real people, attacks on real companies, politics, medical or money advice, asking for money, and claiming to be a real human.
   - If it fails, the video isn't made. The draft goes back to Mando with the reason, as "Instagram wouldn't take it", and he can't post it again until he has changed it. If the check can't be reached, nothing is posted and it tries again at every tick, for up to a game day; then he has it back as it was, as "the upload failed". If it answers with nonsense twice, that's a no.
   - It lowers the risk but can't remove it. Some posts the author wouldn't have chosen may go up.
-- **The login** lasts 60 days. The server renews it every week.
+- **The login:** a key from Facebook's side has to be one that never ends, as the server can't renew it. Instagram's own lasts 60 days, and the server renews it every week.
 - **Failures:** each step is retried with growing waits for up to 24 hours, then the draft goes back to him as "the upload failed". The world never waits for any of it.
 - **Restarts:** each video's progress is saved, so a restart carries on. If the server doesn't know whether a publish went through, it asks Instagram what became of it, and looks at the account's latest posts, before doing anything else, so nothing is posted twice. Until that's known the video isn't given up on either, even after the 24 hours, and no other video goes up. So nobody should post on his account by hand.
 - **No spending cap here.** The design had one of $3 a month for the checks, but a check costs about a hundredth of a cent and the voice is free, so it could never be reached. A credit limit on the OpenRouter key covers these and every other AI call.
@@ -150,7 +160,7 @@ The author's three steps, through the Instagram API with Instagram Login (`graph
 **The author's one-time setup**, at deployment, once they've opened the last lock. All keys stay in the server's environment:
 
 1. **The server:** an always-on computer with Node and the project. The computer that makes the videos also needs a font with emoji (on Linux, `fonts-noto-color-emoji`), or the emoji in his videos come out as empty boxes.
-2. **Instagram:** a professional account whose bio says Mando is an AI character. In the Meta app's dashboard, add the account and generate its login, with three permissions: read the account (`instagram_business_basic`), publish (`instagram_business_content_publish`) and read the numbers (`instagram_business_manage_insights`). That's `INSTAGRAM_ACCESS_TOKEN`. The server renews it from then on.
+2. **Instagram:** a professional account whose bio says Mando is an AI character. In the Meta app's dashboard, add the account and generate its login, with three permissions: read the account (`instagram_basic`), publish (`instagram_content_publish`) and read the numbers (`instagram_manage_insights`). That's `INSTAGRAM_ACCESS_TOKEN`. The account's number is `INSTAGRAM_ACCOUNT_ID`.
 3. **The site's address,** where Instagram fetches his videos: `SITE_URL`, like `https://kimi-and-mando.fly.dev`. And **the video worker** and its key, as the site's machine is too small to make them (docs/hosting.md, "The video worker").
 4. **The AI:** `OPENROUTER_API_KEY`, with a credit limit set on it at OpenRouter.
 5. **Start it once** with `INSTAGRAM_POSTING=live` and `--new`, and from then on without `--new`, which would start his life over. It says "LIVE", and then whose account it posts as.

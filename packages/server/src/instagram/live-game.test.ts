@@ -22,15 +22,16 @@ afterEach(async () => {
 });
 
 /** Plays the game saved in `root` until `done`, put together as the server does. `now` is the real time, which the world keeps up with. */
-async function play(root: string, done: (events: readonly WorldEvent[]) => boolean, says: string[] = []): Promise<WorldEvent[]> {
+async function play(root: string, done: (events: readonly WorldEvent[]) => boolean, says: string[] = [], account: string | null = null): Promise<WorldEvent[]> {
   const store = fileStore(join(root, "game.json"));
   const saved = store.load()!;
   const uploader = openInstagram({
     world: saved.run.world,
     firstToken: () => "FIRST-TOKEN",
+    account,
     storage: fakeStorage(fake),
     root,
-    settings: { ...SERVER_SETTINGS.instagram, baseUrl: fake.url, times: { ...times, statusEveryMs: 1, checkEveryMs: 20 }, numbersEveryMs: 20 },
+    settings: { ...SERVER_SETTINGS.instagram, baseUrl: account === null ? fake.url : "http://instagram.invalid", facebookUrl: account === null ? "http://facebook.invalid" : fake.url, ...(account === null ? {} : { renewEveryMs: 0 }), times: { ...times, statusEveryMs: 1, checkEveryMs: 20 }, numbersEveryMs: 20 },
     make: async ({ out }) => writeFileSync(out, "video"),
     say: (line) => says.push(line),
   });
@@ -70,6 +71,13 @@ describe("a whole live game", () => {
     expect(fake.published.length).toBeGreaterThan(0);
     const saved = fileStore(join(root, "game.json")).load()!;
     expect(JSON.stringify(saved)).not.toMatch(/FIRST-TOKEN/);
+  }, 30_000);
+
+  it("works the same with a key from Facebook's side, which is never renewed", async () => {
+    await play(newRoot(true), (events) => count(events, "videoUp") === 1, [], "178");
+    expect(fake.published).toHaveLength(1);
+    expect(fake.seen.map(({ path }) => path)).not.toContain("/refresh_access_token");
+    expect(fake.token).toBe("FIRST-TOKEN");
   }, 30_000);
 
   it("two days later the real views decide how it did, and what he's paid", async () => {

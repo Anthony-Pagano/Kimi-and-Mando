@@ -75,6 +75,8 @@ export const SERVER_SETTINGS = {
     /** The last lock. Only the author opens it, once they've been through it all: after that, what he posts is really on Instagram. */
     ready: false,
     baseUrl: "https://graph.instagram.com",
+    /** The same calls, with a key from Facebook's side: the only kind Meta gives to newer apps. */
+    facebookUrl: "https://graph.facebook.com",
     /** Meta keeps a version working for about two years. */
     version: "v27.0",
     /** A call that takes longer is given up on, and tried again later. */
@@ -84,7 +86,7 @@ export const SERVER_SETTINGS = {
     folder: "instagram/videos",
     /** The finished ones that Instagram may fetch. Anyone can who knows the address, so nothing else goes in here. */
     publicFolder: "instagram/public",
-    /** The login lasts 60 days. */
+    /** Instagram's own login lasts 60 days. A key from Facebook's side is never renewed. */
     renewEveryMs: 7 * DAY,
     /** How often to read how his videos are doing. Instagram's own numbers can be up to two days late. */
     numbersEveryMs: HOUR,

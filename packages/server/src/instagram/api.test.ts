@@ -7,7 +7,7 @@ import { createInstagramApi, InstagramError } from "./api";
 let fake: FakeInstagram;
 beforeEach(async () => void (fake = await startFakeInstagram()));
 afterEach(() => fake.close());
-const api = (longestCallMs = 2000) => createInstagramApi({ baseUrl: fake.url, version: "v27.0", longestCallMs, token: () => "FIRST-TOKEN" });
+const api = (longestCallMs = 2000) => createInstagramApi({ baseUrl: fake.url, version: "v27.0", longestCallMs, account: null, token: () => "FIRST-TOKEN" });
 const problem = (promise: Promise<unknown>): Promise<InstagramError> => promise.then(() => { throw new Error("it worked"); }, (error: InstagramError) => error);
 
 describe("talking to Instagram", () => {
@@ -29,6 +29,20 @@ describe("talking to Instagram", () => {
     expect(await api().me()).toEqual({ userId: "178", username: "mando.makes", followers: 0 });
     expect(await api().renew()).toBe("FIRST-TOKEN+");
     expect(Object.fromEntries(fake.seen.at(-1)!.query)).toEqual({ grant_type: "ig_refresh_token", access_token: "FIRST-TOKEN" });
+  });
+
+  it("with a key from Facebook's side, goes by the account's number and never asks who it is", async () => {
+    const facebook = createInstagramApi({ baseUrl: fake.url, version: "v27.0", longestCallMs: 2000, account: "178", token: () => "FIRST-TOKEN" });
+    fake.files.set("a.mp4", Buffer.from("video"));
+    fake.followers = 12;
+    fake.busyFor = 0;
+    const container = await facebook.createReel({ videoUrl: `${fake.url}/public/a.mp4`, caption: "" });
+    expect(await facebook.status(container)).toBe("FINISHED");
+    expect(await facebook.publish(container)).toBe("m1");
+    expect(await facebook.latest()).toMatchObject([{ id: "m1" }]);
+    expect(await facebook.me()).toEqual({ userId: "178", username: "mando.makes", followers: 12 });
+    expect(fake.seen.map(({ path }) => path)).not.toContain("/v27.0/me");
+    for (const { path, authorization } of fake.seen.filter((asked) => asked.path.startsWith("/v27.0"))) expect([path, authorization]).toEqual([path, "Bearer FIRST-TOKEN"]);
   });
 
   it("knows how many follow it, or that it doesn't know, and that never gets in the way", async () => {
@@ -88,7 +102,7 @@ describe("talking to Instagram", () => {
     const other = createServer((_, response) => (elsewhere++, response.end("{}"))).listen(0);
     const { port } = other.address() as AddressInfo;
     const moved = createServer((_, response) => response.writeHead(302, { Location: `http://localhost:${port}/` }).end()).listen(0);
-    const away = createInstagramApi({ baseUrl: `http://127.0.0.1:${(moved.address() as AddressInfo).port}`, version: "v27.0", longestCallMs: 1000, token: () => "T" });
+    const away = createInstagramApi({ baseUrl: `http://127.0.0.1:${(moved.address() as AddressInfo).port}`, version: "v27.0", account: null, longestCallMs: 1000, token: () => "T" });
     expect((await problem(away.renew())).message).toContain("no answer");
     expect(elsewhere).toBe(0);
     other.close();
@@ -98,7 +112,7 @@ describe("talking to Instagram", () => {
   it("never puts the token in an error", async () => {
     fake.wrong = () => ({ status: 400, body: errorBody(190, "Bad token FIRST-TOKEN in ?access_token=FIRST-TOKEN") });
     for (const call of [api().me, api().renew]) expect((await problem(call())).message).not.toContain("FIRST-TOKEN");
-    const nowhere = createInstagramApi({ baseUrl: "http://127.0.0.1:1", version: "v27.0", longestCallMs: 500, token: () => "FIRST TOKEN" });
+    const nowhere = createInstagramApi({ baseUrl: "http://127.0.0.1:1", version: "v27.0", account: null, longestCallMs: 500, token: () => "FIRST TOKEN" });
     expect((await problem(nowhere.renew())).message).not.toMatch(/FIRST.{1,3}TOKEN/);
   });
 });

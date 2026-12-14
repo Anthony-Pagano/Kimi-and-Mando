@@ -39,7 +39,7 @@ function open(folder: string, { make, times = {}, renewEveryMs = 7 * 24 * HOUR }
   const uploader = openUploader({
     folder,
     make: make ?? (async ({ out }) => writeFileSync(out, "video")),
-    api: createInstagramApi({ baseUrl: fake.url, version: "v27.0", longestCallMs: 1000, token: login.token }),
+    api: createInstagramApi({ baseUrl: fake.url, version: "v27.0", account: null, longestCallMs: 1000, token: login.token }),
     login,
     storage: fakeStorage(fake),
     times: { ...TIMES, ...times },

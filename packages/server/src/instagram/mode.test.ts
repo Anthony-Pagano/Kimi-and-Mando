@@ -41,9 +41,16 @@ describe("the lock on posting", () => {
 
   it("needs every key, and says which are missing without showing any", () => {
     const all = { INSTAGRAM_ACCESS_TOKEN: "t", SITE_URL: "https://mando.example" };
-    expect(readKeys(all)).toEqual({ firstToken: "t", siteUrl: "https://mando.example" });
+    expect(readKeys(all)).toEqual({ firstToken: "t", account: null, siteUrl: "https://mando.example" });
     expect(() => readKeys({ INSTAGRAM_ACCESS_TOKEN: "TOP-SECRET", SITE_URL: " " })).toThrow("Posting to Instagram also needs SITE_URL in the server's environment.");
     expect(() => readKeys({})).toThrow(/INSTAGRAM_ACCESS_TOKEN, SITE_URL/);
     expect(() => readKeys({ ...all, SITE_URL: "http://mando.example" })).toThrow(/SITE_URL.*https/);
+  });
+
+  it("needs the account's number too with a key from Facebook's side", () => {
+    const facebook = { INSTAGRAM_ACCESS_TOKEN: "EAAsecret", SITE_URL: "https://mando.example" };
+    expect(readKeys({ ...facebook, INSTAGRAM_ACCOUNT_ID: " 178 " })).toMatchObject({ firstToken: "EAAsecret", account: "178" });
+    expect(() => readKeys(facebook)).toThrow("Posting to Instagram also needs INSTAGRAM_ACCOUNT_ID in the server's environment.");
+    expect(() => readKeys({ ...facebook, INSTAGRAM_ACCOUNT_ID: "mando.makes" })).toThrow(/INSTAGRAM_ACCOUNT_ID.*only digits/);
   });
 });

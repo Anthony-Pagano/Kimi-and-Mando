@@ -184,7 +184,7 @@ async function main() {
   const { folder, waitsMs, longestMs, graceMs } = SERVER_SETTINGS.video;
   const make = worker?.make ?? runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
   const videos = makesVideos && !live ? openVideoQueue({ folder: join(data, folder), make, waitsMs, say: console.log }) : null;
-  const uploader = openInstagram({ world: game.world(), firstToken: () => keys?.firstToken ?? "", storage, root: data, settings: SERVER_SETTINGS.instagram, make, say: console.log });
+  const uploader = openInstagram({ world: game.world(), firstToken: () => keys?.firstToken ?? "", account: keys?.account ?? null, storage, root: data, settings: SERVER_SETTINGS.instagram, make, say: console.log });
   console.log(live ? "LIVE: his videos go to the real Instagram." : "Practice: nothing is posted anywhere.");
 
   let stopping = false;

@@ -18,7 +18,7 @@ const VIDEO = { postedAt: 1 };
 /** Video 1 is post p1, and so on. */
 function open({ everyMs = 5, postOf = async ({ postedAt }: { postedAt: number }): Promise<string | null> => `p${postedAt}` } = {}) {
   const said: string[] = [];
-  const api = createInstagramApi({ baseUrl: fake.url, version: "v27.0", longestCallMs: 1000, token: () => fake.token });
+  const api = createInstagramApi({ baseUrl: fake.url, version: "v27.0", account: null, longestCallMs: 1000, token: () => fake.token });
   const numbers = openNumbers({ api, postOf, everyMs, now: () => 77, say: (line) => said.push(line) });
   opened.push(numbers);
   return { numbers, said };

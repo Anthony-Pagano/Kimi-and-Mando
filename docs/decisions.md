@@ -4,7 +4,8 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| 2026-12-15 | A hobby takes 8 look-ups and a 6.5, not 5 and an 8 | The author wants hobbies to be rare, but to happen. He never gives an 8 (63 real scores: 36 sevens, 24 sixes, 3 fives), so there would have been none. By the numbers the first one now comes after one to three weeks |
+| 2026-12-15 | A hobby takes coming back 8 times, by looking it up or with a video about it, and a 6. It was 5 look-ups and an 8 | The author wants hobbies to be rare, but to happen. He never gives an 8 (63 real scores: 36 sevens, 24 sixes, 3 fives), and in about eight real game days he went back to his interests with videos, hardly ever with a look-up. By the numbers the first one now comes after two to three weeks |
+| 2026-12-15 | The list of what he can do tells him to look up more about an interest under its own name (provisional) | He looked up "yo-yo tricks", which became a topic of its own and did nothing for his yo-yos |
 | 2026-12-15 | He can give up a hobby for something he likes more, until he's Obsessed (level 4). From there it takes a 9 (provisional) | The author wants him to drop hobbies too. With a 9 from level 2 that could only happen by leaving one alone |
 | 2026-12-15 | A thing with a part that touches nothing goes back to the AI, which hears how far off it is and how big. One that is only in the wrong place is moved by code | Leaves and drumsticks hung in the air in the first pictures. With this, and two lines more in its guide, 6 of 6 came out in one piece |
 | 2026-12-15 | While a new thing for a hobby is being made, he can go on with the hobby without it (provisional) | Making one waits for the author's yes, which can take a day or more, and he would lose points for not practising |

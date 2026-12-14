@@ -609,10 +609,10 @@ export const DIALS = {
     /** An interest he sticks with (docs/design/hobbies.md, "Part 2"). */
     hobbies: {
       /**
-       * It becomes a hobby once he has looked it up this often, gives it this much, and has had it on his list this long.
-       * He gives what he likes a 6 or a 7, never an 8. At 6.5 one 6 doesn't rule it out, so the look-ups are what keeps hobbies rare.
+       * It becomes a hobby once he has come back to it this often (looked it up, or put up a video about it), gives it this much, and has had it on his list this long.
+       * He gives what he likes a 6 or a 7, never an 8. So the score only keeps out what he's cooling off on, and coming back is what keeps hobbies rare.
        */
-      becomes: { lookUps: 8, scoreFrom: 6.5, daysOnList: 3 },
+      becomes: { times: 8, scoreFrom: 6, daysOnList: 3 },
       /** Points for the first time in a day, the second time, and so on; after the last number there's nothing more that day. */
       points: { research: [10, 5], practice: [25], video: [15, 8], cheer: [5] },
       /** And for how a video about it did. */

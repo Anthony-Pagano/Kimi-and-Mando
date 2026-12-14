@@ -138,7 +138,7 @@ function perceptionText(world: WorldState, situation: Situation): string {
 /** What an action is, where its name doesn't say enough. */
 const EXPLAINED: Partial<Record<MandoActionName, string>> = {
   editVideo: "reopen a video to rewrite, cut or bin it",
-  research: 'look into something online, anything you like: say the "topic"',
+  research: 'look into something online, anything you like: say the "topic" (for more about one of your interests, its name as it is and the rest in "about")',
   practiseHobby: "do some of it at home",
   hobbyTrip: "go out and do it",
   teachKimi: "show Kimi how it's done",

@@ -8,11 +8,11 @@ Design: `design/hobbies.md`. The author asked for all of it in one go.
 - **Things in his flat:** from level 2 he can ask for something for a hobby and pays for it. The AI writes it, Modal builds it, **and the author says yes or no at `/author`** (`hosting.md`, "The things in his flat"). Then it stands in the 3D flat.
 - **The public map:** a button on the site shows everything he ever looked up, and the story of each thing.
 - **Reviewed twice by fresh reviewers:** the hobbies, and the items. What they found is fixed, each with a test.
-- **Tried with the real AI** (about 48 cents): 63 scores for things already on his list, to set the bar for a hobby; the six test things, until all six came out in one piece, for 0.18 cents each; and about four game days. In the last one he asked for juggling balls, practised while he waited, went out to juggle, and got them.
+- **Tried with the real AI** (about 1.25 dollars): 63 scores for things already on his list and about eleven game days, to set the bar for a hobby (lock picking became one, juggling slid a level, chillies faded); the six test things, until all six came out in one piece, for 0.18 cents each; and about four game days. In the last one he asked for juggling balls, practised while he waited, went out to juggle, and got them.
 - **Prompts changed,** for the author to read: one sentence and the `topic` and `about` fields in `mando.md`; two sentences and a `cheer` field in `kimi.md`. New: `packages/items/prompt/style_guide.md`, for the AI that makes the things.
-- **Not seen yet:** a hobby in the live story. He has to look one thing up 8 times, over 3 days or more, and give it a 6.5.
+- **Not seen yet:** a hobby in the live story. He has to come back to one thing 8 times, with look-ups or videos, over 3 days or more, and give it a 6.
 - **Open points for the author:**
-  - How often he goes back to something decides how many hobbies he gets, and that's a guess until the live story shows it: the first after one to three weeks, and one to three at a time. `becomes` in `dials.ts` is what to change.
+  - How often he goes back to something decides how many hobbies he gets, and that's an estimate from about eleven real game days: the first after two to three weeks, and one or two at a time. `becomes` in `dials.ts` is what to change.
   - Nobody tells the author that a thing is waiting, except `/author` itself and the server's log.
   - Of the three places for things, only the one by the kitchen counter suits something tall.
   - Practising looks much like watching TV, and going out for a hobby has no picture of its own.

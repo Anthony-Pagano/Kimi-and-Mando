@@ -24,14 +24,20 @@ const points = (world: WorldState, name = "chess") => findTopic(world, name)?.ho
 const types = (events: readonly { type: string }[]) => events.map(({ type }) => type);
 
 describe("becoming a hobby", () => {
-  it("takes 8 look-ups, a 6.5 and 3 days on his list", () => {
-    const { world, events } = updateHobbies(online({ topics: [stuckWith(8, 3, 6.5)] }));
+  it("takes coming back 8 times, a 6 and 3 days on his list", () => {
+    const { world, events } = updateHobbies(online({ topics: [stuckWith(8, 3, 6)] }));
     expect(events).toEqual([{ type: "hobbyStarted", at: MORNING, topic: "chess" }]);
     expect(findTopic(world, "chess")).toMatchObject({ status: "interest", hobby: { since: MORNING, points: 0, level: 1 }, milestones: [{ type: "kept" }, { type: "hobby" }] });
     expect(updateHobbies(world).events).toEqual([]);
-    for (const short of [stuckWith(7, 3), stuckWith(8, 2.9), stuckWith(8, 3, 6.4), { ...stuckWith(8, 3), status: "dropped" as const }]) {
+    for (const short of [stuckWith(7, 3), stuckWith(8, 2.9), stuckWith(8, 3, 5.9), { ...stuckWith(8, 3), status: "dropped" as const }]) {
       expect(updateHobbies(online({ topics: [short] })).events).toEqual([]);
     }
+  });
+
+  it("counts a video about it as coming back, just like a look-up", () => {
+    const videos = (count: number) => Array.from({ length: count }, (_, i) => ({ postedAt: MORNING - i, title: "Check", upAt: MORNING, likes: null, result: null }));
+    expect(updateHobbies(online({ topics: [{ ...stuckWith(3, 3, 6.25), videos: videos(4) }] })).events).toEqual([]);
+    expect(types(updateHobbies(online({ topics: [{ ...stuckWith(3, 3, 6.25), videos: videos(5) }] })).events)).toEqual(["hobbyStarted"]);
   });
 
   it("can still happen after an off day, with the 6s and 7s he really gives", () => {

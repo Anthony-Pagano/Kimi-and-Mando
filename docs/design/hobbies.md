@@ -8,9 +8,9 @@ Parts 2, 3 and 4 of `interests.md`. The author's full plan is `../plans/2026-12-
 
 ## Becoming a hobby
 
-An interest becomes a hobby by itself, at level 1, once all of these hold: he has looked it up 8 times, he gives it a 6.5 or more by now, and it has been on his list for 3 days. It's checked at every step. It stays one of his five interests.
+An interest becomes a hobby by itself, at level 1, once all of these hold: he has come back to it 8 times (looked it up, the first time included, or put up a video about it), he gives it a 6 or more by now, and it has been on his list for 3 days. It's checked at every step. It stays one of his five interests.
 
-The plan had 5 times and an 8. But he never gives an 8: in 63 real scores for things already on his list there were 36 sevens, 24 sixes and 3 fives. A 7 would hardly help, as a single 6 takes a 7 to 6.5 and it never gets all the way back. So one off day is fine, and having to come back 8 times is what keeps hobbies rare.
+The plan had 5 times and an 8. But he never gives an 8: in 63 real scores for things already on his list there were 36 sevens, 24 sixes and 3 fives. A 7 would hardly help, as a single 6 takes a 7 to 6.5 and it never gets all the way back. And in about eight real game days he looked up something already on his list only twice, once under another name: he goes back to things by making videos about them, mostly about one favourite. So videos count, the score only keeps out what he's cooling off on, and having to come back 8 times is what keeps hobbies rare.
 
 ## Points
 

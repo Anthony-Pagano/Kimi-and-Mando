@@ -85,11 +85,11 @@ export function practised(world: WorldState, name: string): StepResult {
   return earn(withTopic(world, { ...topic, score: Math.max(DIALS.interests.fading.below, currentScore(topic, world.time)), touchedAt: world.time }), name, "practice");
 }
 
-/** Has he stuck with it for long enough? */
+/** Has he stuck with it for long enough? Videos count too: that's how he mostly comes back to something. */
 function isReady(topic: Topic, now: EpochMs): boolean {
-  const { lookUps, scoreFrom, daysOnList } = RULES.becomes;
+  const { times, scoreFrom, daysOnList } = RULES.becomes;
   const since = topic.milestones.findLast(({ type }) => type === "kept")?.at ?? now;
-  return topic.ratings.length >= lookUps && currentScore(topic, now) >= scoreFrom && now - since >= daysOnList * MS_PER_DAY;
+  return topic.ratings.length + (topic.videos?.length ?? 0) >= times && currentScore(topic, now) >= scoreFrom && now - since >= daysOnList * MS_PER_DAY;
 }
 
 /** At every step: interests that have become hobbies, and levels lost by leaving one alone. */

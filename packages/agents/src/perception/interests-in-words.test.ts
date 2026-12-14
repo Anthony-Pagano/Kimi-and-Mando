@@ -28,6 +28,8 @@ describe("what Mando sees", () => {
     expect(perception).toContain("People are talking about: a giant pumpkin.");
     expect(perception).toMatch(/Something you've never looked into: .+\./);
     expect(available_actions).toMatch(/- research \(45 minutes; look into something online/);
+    // Or "yo-yo tricks" becomes a topic of its own, and does nothing for his yo-yos.
+    expect(available_actions).toContain('for more about one of your interests, its name as it is and the rest in "about"');
   });
 
   it("keeps ideas for things to look up for when he can", () => {

@@ -5,6 +5,7 @@
 // Each update builds a new state, so old states stay intact for logs and tests.
 
 import type { Interests, VideoAbout } from "./interests";
+import type { Workshop } from "./workshop";
 import type { ShotList } from "./shot-list";
 
 /** A moment in time: milliseconds since 1 January 1970, UTC (what Date.now() returns). */
@@ -64,6 +65,8 @@ export const MANDO_ACTIONS = [
   "practiseHobby",
   "hobbyTrip",
   "teachKimi",
+  /** Asking for something that goes with a hobby, at his desk. */
+  "requestItem",
   "doDishes",
   "talkToKimi",
   "searchForItem",
@@ -351,6 +354,12 @@ export type WorldEvent =
   | { readonly type: "interestFaded"; readonly at: EpochMs; readonly topic: string }
   /** He has stuck with an interest for long enough to call it a hobby. */
   | { readonly type: "hobbyStarted"; readonly at: EpochMs; readonly topic: string }
+  /** He has asked for something that goes with a hobby, and paid for it. */
+  | { readonly type: "itemAsked"; readonly at: EpochMs; readonly hobby: string; readonly level: number; readonly words: string; readonly price: number }
+  /** It's in his flat. */
+  | { readonly type: "itemArrived"; readonly at: EpochMs; readonly hobby: string; readonly level: number; readonly words: string }
+  /** It couldn't be made, or the author turned it down: he has his coins back. */
+  | { readonly type: "itemNotMade"; readonly at: EpochMs; readonly hobby: string; readonly words: string; readonly price: number }
   /** He's at another level of a hobby: better than before, or worse as he has let it slide. */
   | { readonly type: "hobbyLevel"; readonly at: EpochMs; readonly topic: string; readonly level: number; readonly name: string; readonly up: boolean }
   | {
@@ -459,6 +468,8 @@ export interface WorldState {
   readonly items: Readonly<Record<ItemName, ItemLocation>>;
   readonly content: ContentStats;
   readonly interests: Interests;
+  /** The things that go with his hobbies. Missing in a game without anyone to make them. Viewers only get the ones that are in the flat. */
+  readonly workshop?: Workshop;
   /** The running scoreboard: "Weeks survived: 7 · Evictions: 3". */
   readonly record: { readonly weeksSurvived: number; readonly evictions: number };
   readonly luck: LuckState;

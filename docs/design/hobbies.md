@@ -75,6 +75,15 @@ A new action, `requestItem`: at his desk, 15 minutes. Offered when a hobby has r
 
 The plan also has a library of ready-made scripts. Every script the author says yes to is kept, so that library fills up by itself; picking from it comes later **(provisional)**.
 
+## Who does what
+
+- **The simulation** (`packages/sim`): who may ask, the price, the places, when one arrives or is packed away. It never waits for the making.
+- **The server** (`packages/server/src/workshop/`): has the script written, sends it to the item maker on Modal, shows the result to the author, and gives out the models the author said yes to, at `/items/<askedAt>.glb`. Everything about one item is kept in a folder of its own under `data/items/`, so a restart carries on.
+- **The item maker** (`packages/items`): checks a script, runs it in its box, and gives back the model, a picture and some numbers.
+- **The page** (`packages/viewer`): shows the items that are in the flat, each in its place.
+
+While nobody can make items (no item maker set up), he isn't offered to ask, and his hobbies work without.
+
 ## Before it's switched on
 
 The plan's own test: 6 items, at least 5 built within 3 tries, at least 5 that the author would put in the flat, and under 1 cent each. It runs on Modal.

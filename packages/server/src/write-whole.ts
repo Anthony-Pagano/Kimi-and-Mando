@@ -12,13 +12,13 @@ export interface WriteOptions {
   readonly sure?: boolean;
 }
 
-/** Replaces the file at `path` with `text`, making its folder if needed. */
-export function writeWhole(path: string, text: string, { mode, sure = false }: WriteOptions = {}): void {
+/** Replaces the file at `path` with `content`, making its folder if needed. */
+export function writeWhole(path: string, content: string | Uint8Array, { mode, sure = false }: WriteOptions = {}): void {
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.tmp`;
   const file = openSync(temporary, "w", mode);
   try {
-    writeFileSync(file, text);
+    writeFileSync(file, content);
     if (sure) fsyncSync(file);
   } finally {
     closeSync(file);

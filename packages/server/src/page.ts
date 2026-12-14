@@ -25,7 +25,7 @@ const KINDS: Readonly<Record<string, { readonly type: string; readonly zip: bool
  * Rules the browser follows for everything we give out, as a second lock: if
  * something nasty ever got into the page, the browser still wouldn't run it.
  */
-const SAFETY = {
+export const SAFETY = {
   // Trust the kind of file we say it is; never guess.
   "x-content-type-options": "nosniff",
   // Don't tell other sites which page a visitor came from.
@@ -56,12 +56,18 @@ export interface PageFile {
 /** The page's files by their address, like "/models/mando.glb". */
 export type Page = ReadonlyMap<string, PageFile>;
 
+/** For a file that never changes: a browser keeps it for a year without asking again. */
+const FOR_EVER = "public, max-age=31536000, immutable";
+
 const asFile = (body: Buffer, { type, zip }: { readonly type: string; readonly zip: boolean }, caching: string): PageFile => (
   { type, body, zipped: zip ? gzipSync(body) : null, etag: `"${createHash("sha256").update(body).digest("hex").slice(0, 16)}"`, caching }
 );
 
 /** Data as a file of the page: for what's made while the server runs, like the map of his interests. */
 export const jsonFile = (data: unknown): PageFile => asFile(Buffer.from(JSON.stringify(data)), { type: "application/json; charset=utf-8", zip: true }, "no-cache");
+
+/** A model that's made while the server runs, and never changes after that (workshop/). */
+export const modelFile = (model: Buffer): PageFile => asFile(model, { type: "model/gltf-binary", zip: true }, FOR_EVER);
 
 /** Reads the built page in `folder`. Empty if it hasn't been built. */
 export function loadPage(folder: string): Page {
@@ -74,7 +80,7 @@ export function loadPage(folder: string): Page {
     const address = `/${relative(folder, path).split(sep).join("/")}`;
     const body = readFileSync(path);
     // Vite puts a hash of the contents in the names under assets/, so a changed file has another name.
-    page.set(address, asFile(body, kind, address.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache"));
+    page.set(address, asFile(body, kind, address.startsWith("/assets/") ? FOR_EVER : "no-cache"));
   }
   return page;
 }
@@ -96,6 +102,9 @@ const FULL_TODAY = `<!doctype html>
 </main>
 </html>
 `;
+
+/** Where the models of the things in his flat are: `/items/<askedAt>.glb`. */
+export const ITEMS_ADDRESS = "/items/";
 
 /** Answers one request for a file of the page. `limit`: the data limit, if there is one. `made`: gives a file that's made while the server runs, if there's one at that address. */
 export function givePage(page: Page, request: IncomingMessage, response: ServerResponse, limit: DataLimit | null = null, made: (address: string) => PageFile | undefined = () => undefined): void {
@@ -120,7 +129,7 @@ export function givePage(page: Page, request: IncomingMessage, response: ServerR
     etag: file.etag,
     vary: "accept-encoding",
     // Data anyone may see anyway. While building, the page comes from another port, and a browser only lets it read this if we say so.
-    ...(file.type.startsWith("application/json") ? { "access-control-allow-origin": "*" } : {}),
+    ...(file.type.startsWith("application/json") || address.startsWith(ITEMS_ADDRESS) ? { "access-control-allow-origin": "*" } : {}),
     ...SAFETY,
   };
   if (request.headers["if-none-match"] === file.etag) {

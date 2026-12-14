@@ -46,7 +46,7 @@ export function createOpenRouterClient(
               { role: "system", content: prompt.system },
               { role: "user", content: prompt.user },
             ],
-            response_format: { type: "json_object" },
+            ...(prompt.plainText === undefined ? { response_format: { type: "json_object" } } : { max_tokens: prompt.plainText.maxTokens }),
             reasoning: { effort: MODEL_SETTINGS.reasoningEffort },
             provider: MODEL_SETTINGS.provider,
           }),

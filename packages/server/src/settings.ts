@@ -72,6 +72,43 @@ export const SERVER_SETTINGS = {
      */
     worker: { file: "video-worker.json", perMonth: 60, triesPerVideo: 2, longestMs: 2 * HOUR, byItselfMs: DAY, maxBytes: 100_000_000, longestCallMs: 30_000 },
   },
+  /** Having the things in his flat made (workshop/open.ts, docs/design/hobbies.md "Part 3"). */
+  items: {
+    /** In the data folder, with a folder for each item. */
+    folder: "items",
+    /** How often a script may be wrong before the item can't be made. */
+    tries: 3,
+    /** The longest script and the longest reply with the AI's thinking in it. The example is about 2,700 characters, and the item maker refuses more than 20,000 too. */
+    script: { maxCharacters: 20_000, maxTokens: 10_000 },
+    /** The most of an explanation from the item maker that's kept, in characters. */
+    maxErrorCharacters: 1_500,
+    /** The longest the item maker may take. It stops Blender itself after 75 seconds; the rest is for getting a computer ready. */
+    longestMakeMs: 10 * MINUTE,
+    /** What may come back. The item maker keeps to the same sizes, but it isn't taken on trust. */
+    files: { maxModelBytes: 1_000_000, maxTriangles: 6_000, maxPictureBytes: 1_000_000, maxPictureSide: 1024 },
+    /** When the AI or the item maker can't be reached: wait this long, longer each time, and give up on the item a day after it began. */
+    waitsMs: [MINUTE, 5 * MINUTE, 15 * MINUTE, HOUR, 3 * HOUR, 6 * HOUR],
+    giveUpMs: DAY,
+    /** When today's AI money is used up, look again after this long. That isn't trouble: it waits for as long as it takes. */
+    noMoneyWaitMs: 10 * MINUTE,
+    /** How many models are kept ready in memory. There are at most 3 items in the flat at a time; the rest is read from the disk when someone wants it. */
+    modelsInMemory: 6,
+    /** The author's page, where each item gets a yes or a no (workshop/author-door.ts). */
+    author: {
+      /** A password that's shorter could be guessed, so the page stays shut. */
+      shortestPassword: 16,
+      /** Wrong passwords: the most from one visitor, and from everybody together, in this long. */
+      triesPerVisitor: 5,
+      triesInAll: 50,
+      triesMs: 15 * MINUTE,
+      /** How long the author stays logged in. A restart of the server ends it too. */
+      sessionMs: 7 * DAY,
+      /** On how many phones and computers at once. One more ends the oldest. */
+      maxSessions: 5,
+      /** The biggest form that's read: a password, or an item's number with a yes or a no. */
+      maxFormBytes: 2_000,
+    },
+  },
   /** Putting his videos on the real Instagram, in a live game (instagram/mode.ts). */
   instagram: {
     /** The last lock. The author opened it on 14 December 2026: with INSTAGRAM_POSTING=live, what he posts is really on Instagram. */

@@ -72,8 +72,8 @@ export const SERVER_SETTINGS = {
   },
   /** Putting his videos on the real Instagram, in a live game (instagram/mode.ts). */
   instagram: {
-    /** The last lock. Only the author opens it, once they've been through it all: after that, what he posts is really on Instagram. */
-    ready: false,
+    /** The last lock. The author opened it on 14 December 2026: with INSTAGRAM_POSTING=live, what he posts is really on Instagram. */
+    ready: true,
     baseUrl: "https://graph.instagram.com",
     /** The same calls, with a key from Facebook's side: the only kind Meta gives to newer apps. */
     facebookUrl: "https://graph.facebook.com",

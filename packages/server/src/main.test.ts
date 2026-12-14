@@ -69,14 +69,14 @@ describe("npm run server, as on a public site", () => {
     expect(JSON.parse(readFileSync(join(data, "spending.json"), "utf8"))).toMatchObject({ dollars: 0 });
   }, 30_000);
 
-  it("won't start a live game as things are, whatever its environment says", () => {
+  it("won't start a live game with scripted agents, whatever its environment says", () => {
     const { status, stderr } = spawnSync(process.execPath, ["--import", "tsx", "packages/server/src/main.ts", "--data", mkdtempSync(join(tmpdir(), "server-")), "--new", "--scripted", "--port", "0"], {
       cwd: ROOT,
       env: { ...process.env, INSTAGRAM_POSTING: "live" },
       encoding: "utf8",
       timeout: 30_000,
     });
-    expect(stderr).toContain("posting isn't finished");
+    expect(stderr).toContain("needs the real AI");
     expect(status).toBe(1); // before it touched the save
   }, 40_000);
 });

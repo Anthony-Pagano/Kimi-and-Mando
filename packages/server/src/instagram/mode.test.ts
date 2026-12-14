@@ -32,10 +32,9 @@ describe("the lock on posting", () => {
     expect(() => ask({ posting: undefined, saved: live })).toThrow(/posts to the real Instagram/);
   });
 
-  it("stays shut until real numbers are built, whatever the server says", () => {
+  it("with the last lock shut, nothing opens it, whatever the server says", () => {
     expect(() => ask({}, false)).toThrow(/isn't finished/);
     expect(() => ask({ saved: live }, false)).toThrow(/isn't finished/);
-    expect(() => isLive({ posting: "live", scripted: false, speed: null, saved: null })).toThrow(/isn't finished/); // as it is now
     expect(ask({ posting: undefined }, false)).toBe(false);
   });
 

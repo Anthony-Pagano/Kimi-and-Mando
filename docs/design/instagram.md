@@ -108,7 +108,7 @@ There are two modes, and **practice** is the default.
 | Everything else: the safety check, the limits, refused drafts | The same | The same |
 
 - `INSTAGRAM_POSTING=live` is set only on the deployed server. It's never in the repo or in `.env.example` as a live value, and a `.env` file can't set it: it's read before that file is.
-- **The last lock:** live mode refuses to start until the author has been through build step 5 and says yes (`instagram.ready` in the server's settings, still `false`). Everything it waited for is built.
+- **The last lock:** live mode refuses to start while `instagram.ready` in the server's settings is `false`. The author opened it on 14 December.
 - **Neither kind of save starts as the other.** A live save refuses to run anywhere without the switch, and a practice save refuses to run with it.
 - Practice mode makes no request to Instagram at all, and a test checks this.
 - **Going live starts a new game:** no memories, drafts or coins carried over, so everything he remembers about his videos is true.

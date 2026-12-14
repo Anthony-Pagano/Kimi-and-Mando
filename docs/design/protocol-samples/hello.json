@@ -1,6 +1,6 @@
 {
   "type": "hello",
-  "protocol": 6,
+  "protocol": 7,
   "state": {
     "time": 1797773400000,
     "coins": 30,

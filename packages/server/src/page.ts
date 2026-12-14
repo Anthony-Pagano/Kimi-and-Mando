@@ -42,7 +42,7 @@ const SAFETY = {
   ].join("; "),
 } as const;
 
-interface PageFile {
+export interface PageFile {
   readonly type: string;
   readonly body: Buffer;
   /** The same, zipped, for browsers that can unzip it (all of them). */
@@ -56,6 +56,13 @@ interface PageFile {
 /** The page's files by their address, like "/models/mando.glb". */
 export type Page = ReadonlyMap<string, PageFile>;
 
+const asFile = (body: Buffer, { type, zip }: { readonly type: string; readonly zip: boolean }, caching: string): PageFile => (
+  { type, body, zipped: zip ? gzipSync(body) : null, etag: `"${createHash("sha256").update(body).digest("hex").slice(0, 16)}"`, caching }
+);
+
+/** Data as a file of the page: for what's made while the server runs, like the map of his interests. */
+export const jsonFile = (data: unknown): PageFile => asFile(Buffer.from(JSON.stringify(data)), { type: "application/json; charset=utf-8", zip: true }, "no-cache");
+
 /** Reads the built page in `folder`. Empty if it hasn't been built. */
 export function loadPage(folder: string): Page {
   const page = new Map<string, PageFile>();
@@ -66,14 +73,8 @@ export function loadPage(folder: string): Page {
     const path = join(entry.parentPath, entry.name);
     const address = `/${relative(folder, path).split(sep).join("/")}`;
     const body = readFileSync(path);
-    page.set(address, {
-      type: kind.type,
-      body,
-      zipped: kind.zip ? gzipSync(body) : null,
-      etag: `"${createHash("sha256").update(body).digest("hex").slice(0, 16)}"`,
-      // Vite puts a hash of the contents in the names under assets/, so a changed file has another name.
-      caching: address.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
-    });
+    // Vite puts a hash of the contents in the names under assets/, so a changed file has another name.
+    page.set(address, asFile(body, kind, address.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache"));
   }
   return page;
 }
@@ -96,8 +97,8 @@ const FULL_TODAY = `<!doctype html>
 </html>
 `;
 
-/** Answers one request for a file of the page. `limit`: the data limit, if there is one. */
-export function givePage(page: Page, request: IncomingMessage, response: ServerResponse, limit: DataLimit | null = null): void {
+/** Answers one request for a file of the page. `limit`: the data limit, if there is one. `made`: gives a file that's made while the server runs, if there's one at that address. */
+export function givePage(page: Page, request: IncomingMessage, response: ServerResponse, limit: DataLimit | null = null, made: (address: string) => PageFile | undefined = () => undefined): void {
   if (request.method !== "GET" && request.method !== "HEAD") return say(response, 405, "This site is only for watching.");
   const path = (request.url ?? "/").split("?")[0] ?? "/";
   // The host asks this every minute to see if the server works. It must say yes even when today's data is used up.
@@ -108,7 +109,7 @@ export function givePage(page: Page, request: IncomingMessage, response: ServerR
     return;
   }
   if (limit !== null && !limit.restOfPage()) return say(response, 503, "Full for today.");
-  const file = page.get(address);
+  const file = made(address) ?? page.get(address);
   if (file === undefined) {
     return say(response, 404, page.size === 0 ? "The page hasn't been built. Run npm run build, then start the server again." : "There's nothing here.");
   }
@@ -118,6 +119,8 @@ export function givePage(page: Page, request: IncomingMessage, response: ServerR
     "cache-control": file.caching,
     etag: file.etag,
     vary: "accept-encoding",
+    // Data anyone may see anyway. While building, the page comes from another port, and a browser only lets it read this if we say so.
+    ...(file.type.startsWith("application/json") ? { "access-control-allow-origin": "*" } : {}),
     ...SAFETY,
   };
   if (request.headers["if-none-match"] === file.etag) {

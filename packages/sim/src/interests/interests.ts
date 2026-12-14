@@ -7,32 +7,16 @@
 //   3. he rates it: rateTopic. Or it came to nothing: gotNowhere;
 //   4. he may want to keep it: keepInterest or passOnInterest.
 
-import type { EpochMs, Findings, Interests, Milestone, Reading, Topic, VideoAbout, WorldState } from "@kimi-mando/shared";
+import type { Findings, Interests, Milestone, Reading, Topic, PostedVideo, WorldState } from "@kimi-mando/shared";
 import type { StepResult } from "../actions/finish-action";
 import { sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
+import { earn } from "./hobbies";
 import { STARTER_TOPICS } from "./starter-topics";
+import { currentScore, findTopic, interestsOf, MS_PER_DAY, reached, sameTopic, withInterests, withTopic } from "./topics";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-/** "  Rock   Climbing" and "rock climbing" are the same topic. */
-const plain = (name: string): string => name.trim().replace(/\s+/g, " ").toLowerCase();
-export const sameTopic = (one: string, other: string): boolean => plain(one) === plain(other);
-
-export const findTopic = ({ interests }: WorldState, name: string): Topic | undefined => interests.topics.find((topic) => sameTopic(topic.name, name));
-
-/** How much he likes it by now: an interest he leaves alone slowly loses points. */
-export function currentScore({ score, status, touchedAt }: Topic, now: EpochMs): number {
-  if (status !== "interest") return score;
-  const { afterDays, perDay } = DIALS.interests.fading;
-  const days = (now - touchedAt) / MS_PER_DAY;
-  return Math.max(DIALS.interests.score.min, score - Math.max(0, days - afterDays) * perDay);
-}
-
-/** What's on his list, best liked first. */
-export const interestsOf = ({ interests, time }: WorldState): readonly Topic[] =>
-  interests.topics.filter(({ status }) => status === "interest").sort((a, b) => currentScore(b, time) - currentScore(a, time));
+export { currentScore, findTopic, interestsOf, sameTopic } from "./topics";
 
 /** How often he has looked something up today (Sydney). */
 export const researchToday = ({ interests: { today }, time }: WorldState): number => (today.date === sydneyDate(time) ? today.count : 0);
@@ -67,14 +51,6 @@ export function startReading(world: WorldState, topic: string, about: string | u
 
 /** What he has looked up and can make up his mind about now; null if there's nothing. If the answer comes late, that waits until he has nothing else on: he can't tell Kimi about it in his sleep or from work. */
 export const toRate = ({ interests: { reading }, mando }: WorldState): Reading | null => (mando.activity === null ? reading : null);
-
-const withInterests = (world: WorldState, change: Partial<Interests>): WorldState => ({ ...world, interests: { ...world.interests, ...change } });
-const withTopic = (world: WorldState, topic: Topic, change: Partial<Interests> = {}): WorldState => {
-  const { topics } = world.interests;
-  const known = topics.some((other) => sameTopic(other.name, topic.name));
-  return withInterests(world, { ...change, topics: known ? topics.map((other) => (sameTopic(other.name, topic.name) ? topic : other)) : [...topics, topic] });
-};
-const reached = (topic: Topic, milestone: Milestone): readonly Milestone[] => [...topic.milestones, milestone];
 
 /** Whether there's a search, and any left this month. */
 export const setOnline = (world: WorldState, online: boolean): WorldState => (online === world.interests.online ? world : withInterests(world, { online }));
@@ -129,11 +105,11 @@ export function rateTopic(world: WorldState, { score: given, reason, from }: Ver
     facts: [...facts, ...findings.facts.filter(({ text }) => !facts.some((old) => sameTopic(old.text, text)))],
     ratings: [...(known?.ratings ?? []), { at: time, score, reason, ...(about === null ? {} : { about }) }],
     milestones: known?.milestones ?? [],
+    ...(known?.hobby === undefined ? {} : { hobby: known.hobby }),
   };
-  return {
-    world: withTopic(world, topic, { reading: null }),
-    events: [{ type: "topicRated", at: time, topic: name, ...(about === null ? {} : { about }), score, reason }],
-  };
+  // For a hobby it's also a step towards getting better at it.
+  const step = earn(withTopic(world, topic, { reading: null }), name, "research");
+  return { world: step.world, events: [{ type: "topicRated", at: time, topic: name, ...(about === null ? {} : { about }), score, reason }, ...step.events] };
 }
 
 /** Why a topic can't go on his list, in place of `instead` if he names one; null if it can. */
@@ -149,6 +125,8 @@ export function whyNotKeep(world: WorldState, name: string, instead: string | nu
   const old = list.find((other) => sameTopic(other.name, instead));
   if (old === undefined) return `${instead} isn't one of your interests.`;
   if (swappedAt !== null && world.time - swappedAt < swapDays * MS_PER_DAY) return `You gave one up less than ${swapDays} days ago: stick with what you have for now.`;
+  const { swap } = DIALS.interests.hobbies;
+  if ((old.hobby?.level ?? 0) >= swap.fromLevel && topic.score < swap.scoreFrom) return `${old.name} is a proper hobby of yours: only a ${swap.scoreFrom} or more is worth giving that up for.`;
   if (currentScore(old, world.time) >= topic.score) return `You like ${old.name} at least as much.`;
   return null;
 }
@@ -160,6 +138,9 @@ export interface Talk {
 }
 const said = ({ words, kimi }: Talk): Pick<Milestone, "words" | "kimi"> => ({ ...(words === "" ? {} : { words }), ...(kimi === "" ? {} : { kimi }) });
 
+/** Off his list, it's no longer a hobby. What it once was stays in its milestones. */
+const noHobby = ({ hobby: _, ...rest }: Topic): Topic => rest;
+
 /** It goes on his list, in place of `instead` if he names one. whyNotKeep must have said it can. */
 export function keepInterest(world: WorldState, name: string, talk: Talk, instead: string | null): StepResult {
   const reason = whyNotKeep(world, name, instead);
@@ -169,7 +150,7 @@ export function keepInterest(world: WorldState, name: string, talk: Talk, instea
   const old = instead === null ? undefined : findTopic(world, instead);
   let now = world;
   if (old !== undefined) {
-    const given: Topic = { ...old, status: "dropped", score: currentScore(old, at), milestones: reached(old, { at, type: "dropped", ...said(talk), other: topic.name }) };
+    const given: Topic = { ...noHobby(old), status: "dropped", score: currentScore(old, at), milestones: reached(old, { at, type: "dropped", ...said(talk), other: topic.name }) };
     now = withTopic(now, given, { swappedAt: at });
   }
   const kept: Topic = { ...topic, status: "interest", touchedAt: at, milestones: reached(topic, { at, type: "kept", ...said(talk), ...(old === undefined ? {} : { other: old.name }) }) };
@@ -195,15 +176,15 @@ export function fadeInterests(world: WorldState): StepResult {
   const at = world.time;
   const cold = interestsOf(world).filter((topic) => currentScore(topic, at) < DIALS.interests.fading.below);
   let now = world;
-  for (const topic of cold) now = withTopic(now, { ...topic, status: "faded", score: currentScore(topic, at), milestones: reached(topic, { at, type: "faded" }) });
+  for (const topic of cold) now = withTopic(now, { ...noHobby(topic), status: "faded", score: currentScore(topic, at), milestones: reached(topic, { at, type: "faded" }) });
   return { world: now, events: cold.map(({ name }) => ({ type: "interestFaded", at, topic: name })) };
 }
 
-/** A video about something he looked up is out: that keeps the interest warm, and the fact is used. */
-export function videoWasAbout(world: WorldState, about: VideoAbout | undefined): WorldState {
+/** A video about something he looked up is out: that keeps the interest warm, the fact is used, and for a hobby it gives points. */
+export function videoWasAbout(world: WorldState, { about, postedAt, upAt, likes, result, list: { title } }: PostedVideo): StepResult {
   const topic = about === undefined ? undefined : findTopic(world, about.topic);
-  if (about === undefined || topic === undefined) return world;
+  if (about === undefined || topic === undefined) return { world, events: [] };
   const at = world.time;
   const facts = topic.facts.map((fact) => (about.fact !== null && fact.usedAt === undefined && sameTopic(fact.text, about.fact) ? { ...fact, usedAt: at } : fact));
-  return withTopic(world, { ...topic, score: currentScore(topic, at), touchedAt: at, facts });
+  return earn(withTopic(world, { ...topic, score: currentScore(topic, at), touchedAt: at, facts, videos: [...(topic.videos ?? []), { postedAt, title, upAt, likes, result }] }), topic.name, "video");
 }

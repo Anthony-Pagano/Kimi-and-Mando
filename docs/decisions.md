@@ -4,6 +4,10 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | Hobbies, items and the public map are built in one go, without stopping for review after each (`design/hobbies.md`) | The author asked for all of it |
+| 2026-12-14 | Every hobby has the same three things to do: practise it, go out for it, teach Kimi (provisional) | The plan wants actions for each hobby, but he can pick anything in the world as one. The hobby's name makes the difference |
+| 2026-12-14 | Kimi says herself when she's cheering him on about a hobby, with a field in her reply (provisional) | Code can't tell a kind word from nagging |
+| 2026-12-14 | Nobody in the flat knows about points, only the level's name. The audience sees both (provisional) | Points would make them talk like a game |
 | 2026-12-14 | Mando looks things up on the real web with Tavily, rates them, and keeps at most 5 as interests (`design/interests.md`, part 1) | The author's plan and choice of search. His videos were nearly all about Kimi nagging him |
 | 2026-12-14 | What he reads goes through a separate AI call with no memories, then through checks in code. He only sees the form that's left | His videos go up with nobody checking, so no stranger's page may tell him what to say |
 | 2026-12-14 | A topic by itself is searched for as "strange and funny facts about" it (provisional) | The plain word brought up encyclopedia pages, and all his reasons were "textbook" and "homework" |

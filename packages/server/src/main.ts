@@ -24,6 +24,7 @@ import { loadPage } from "./page";
 import { pastFile, saveAll } from "./past-store";
 import { runVideoMaker } from "./run-video-maker";
 import { scriptedAgents } from "./scripted";
+import { interestMap } from "./interest-map";
 import { searchesOrNone } from "./searches";
 import { SERVER_SETTINGS } from "./settings";
 import { openSpending, type Spending } from "./spending";
@@ -170,6 +171,7 @@ async function main() {
       ...(args.open ? { dataPerMonth: { limit: SERVER_SETTINGS.dataPerMonth, path: join(data, SERVER_SETTINGS.dataSentFile), now: Date.now } } : {}),
       hello: game.hello,
       page,
+      data: new Map([["/interests.json", () => interestMap(game.world())]]),
       others: (request, response) => worker?.handle(request, response) || storage?.handle(request, response) || false,
       // Without --controls nobody watching can change the speed.
       ...(args.controls ? { onSetSpeed: changeSpeed } : {}),

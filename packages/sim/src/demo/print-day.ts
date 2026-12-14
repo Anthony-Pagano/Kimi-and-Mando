@@ -108,6 +108,10 @@ function describe(event: WorldEvent): string {
       return `leaves ${event.topic} after all`;
     case "interestFaded":
       return `is over ${event.topic}`;
+    case "hobbyStarted":
+      return `${event.topic} is a hobby now`;
+    case "hobbyLevel":
+      return `${event.up ? "gets better" : "gets worse"} at ${event.topic}: "${event.name}"`;
     case "evicted":
       return `evicted: ${event.coinsTaken} coins taken, ${event.followersLost} followers lost`;
   }

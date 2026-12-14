@@ -6,6 +6,7 @@
 import { CONTENT_OUTCOMES, type ContentOutcome, type ContentStats, type EpochMs, type PostedVideo, type WorldEvent, type WorldState } from "@kimi-mando/shared";
 import type { StepResult } from "../actions/finish-action";
 import { DIALS } from "../config/dials";
+import { videoTurnedOut } from "../interests/hobbies";
 import { clamp } from "../util/clamp";
 
 const HOUR = 3_600_000;
@@ -80,9 +81,10 @@ export function takeNumbers(before: WorldState, postedAt: EpochMs, numbers: Numb
   const { views, likes, filmedAt, list } = video;
   const result = outcomeFor(views ?? 0);
   const { world, coins, capped, events } = payFor(before, result);
+  const learned = videoTurnedOut(world, video, result);
   return {
-    world: put(world, { ...video, result, settledAt: before.time }),
-    events: [{ type: "videoResult", at: before.time, video: { filmedAt, title: list.title }, outcome: result, coins, ...capped, views, likes }, ...events],
+    world: put(learned.world, { ...video, result, settledAt: before.time }),
+    events: [{ type: "videoResult", at: before.time, video: { filmedAt, title: list.title }, outcome: result, coins, ...capped, views, likes }, ...events, ...learned.events],
   };
 }
 

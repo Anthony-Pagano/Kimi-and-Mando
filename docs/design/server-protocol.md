@@ -24,7 +24,7 @@ Thoughts stay private on the wire all the same. Nothing the viewer sends reaches
 ### `hello`: once, on connect
 
 ```json
-{ "type": "hello", "protocol": 6, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
+{ "type": "hello", "protocol": 7, "state": { ...WorldState }, "clock": { ...Clock }, "backlog": [ ...LogEntry ], "past": [ ...PastMoment ] }
 ```
 
 - `protocol`: the version number. If it isn't the one the viewer was built for, show an error rather than guess.
@@ -130,3 +130,7 @@ With the page built (`npm run build`), watch at http://127.0.0.1:8787/. `docs/ho
 - **The daily spending limit:** each reply says what it cost, and the server adds it up for the day (Sydney time) in `data/spending.json`. At the limit the world waits until midnight, then catches up; viewers see it stand still. A step that has begun is finished, so a day can go over by a cent or so. A reply without a price counts as $0.005. A fast-forward reaches the limit after about 5 game days. If the count can't be read or written, the server doesn't start, and says why.
 - **When the AI fails** (rate limit, provider down), the server waits 5 s before the next step, doubling up to 5 min while it keeps failing, and prints one line saying why. The first turn that succeeds resets the wait.
 - **At startup** a real-time game says how far it is behind the clock (it catches up) or ahead of it (it waits).
+
+## The map of his interests
+
+Not a message: the page fetches `/interests.json` when someone opens the map (`InterestMap` in `packages/shared/src/interest-map.ts`, made by `packages/server/src/interest-map.ts`). It has everything he ever looked up, so it would be too much to send at every step. It's made again only after the next step, and counts towards the month's data. It leaves out the addresses of the pages he read.

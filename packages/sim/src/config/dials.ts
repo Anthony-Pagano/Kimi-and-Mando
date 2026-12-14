@@ -319,6 +319,26 @@ export const DIALS = {
       energy: -5,
       boredomPerHour: -8,
     },
+    /** Three things to do for a hobby (interests.hobbies.actionsFrom says from which level). */
+    practiseHobby: {
+      big: false,
+      minutes: 60,
+      energy: -10,
+      boredomPerHour: -15,
+    },
+    hobbyTrip: {
+      big: true,
+      minutes: 120,
+      daytimeOnly: true,
+      energy: -20,
+      boredomPerHour: -25,
+    },
+    teachKimi: {
+      big: false,
+      minutes: 30,
+      energy: -5,
+      boredomPerHour: -15,
+    },
     doDishes: {
       big: false,
       minutes: 15,
@@ -580,6 +600,31 @@ export const DIALS = {
     mehShown: 8,
     /** How many unused facts about each interest he sees when he thinks of a video. */
     factsShown: 3,
+    /** An interest he sticks with (docs/design/hobbies.md, "Part 2"). */
+    hobbies: {
+      /** It becomes a hobby once he has looked it up this often, gives it this much, and has had it on his list this long. */
+      becomes: { lookUps: 5, scoreFrom: 8, daysOnList: 3 },
+      /** Points for the first time in a day, the second time, and so on; after the last number there's nothing more that day. */
+      points: { research: [10, 5], practice: [25], video: [15, 8], cheer: [5] },
+      /** And for how a video about it did. */
+      videoResult: { dead: 0, eh: 5, decent: 10, big: 20, viral: 40 },
+      /** Level 1 to 5, and the points each takes. */
+      levels: [
+        { name: "Curious", points: 0 },
+        { name: "Hobbyist", points: 60 },
+        { name: "Into it", points: 180 },
+        { name: "Obsessed", points: 400 },
+        { name: "Master", points: 800 },
+      ],
+      /** The level each thing to do takes. */
+      actionsFrom: { practiseHobby: 2, hobbyTrip: 3, teachKimi: 4 },
+      /** From this level he makes videos about it as someone who knows what he's talking about. */
+      expertFrom: 4,
+      /** After `afterDays` without any points it loses `perDay` a day. */
+      neglect: { afterDays: 3, perDay: 10 },
+      /** Giving up a hobby of this level for something new takes this score. */
+      swap: { fromLevel: 2, scoreFrom: 9 },
+    },
   },
 
   // ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 // only the names of things.
 
 import type { Topic, VideoAbout, WorldState } from "@kimi-mando/shared";
-import { currentScore, DIALS, interestsOf, newsToday, randomTopic, sameTopic } from "@kimi-mando/sim";
+import { currentScore, DIALS, interestsOf, levelName, newsToday, randomTopic, sameTopic } from "@kimi-mando/sim";
 
 /** "7", or "6.5" for one that has moved. */
 export const scoreText = (score: number): string => String(Math.round(score * 10) / 10);
@@ -17,6 +17,12 @@ export const interestList = (world: WorldState): string => interestsOf(world).ma
 const lookedUp = (world: WorldState): readonly Topic[] =>
   world.interests.topics.filter(({ status }) => status !== "interest").sort((a, b) => a.touchedAt - b.touchedAt).slice(-DIALS.interests.mehShown);
 
+/** His hobbies with the name of his level, never the points. In the order he found them, as the line for Kimi may not say which he likes best. */
+function hobbyLine({ interests }: WorldState, start: string): string[] {
+  const all = interests.topics.flatMap(({ name, hobby }) => (hobby === undefined ? [] : [`${name} ("${levelName(hobby.level)}")`]));
+  return all.length === 0 ? [] : [`${start}: ${all.join(", ")}.`];
+}
+
 /** What Mando has in mind about it on any turn. Ideas for something to look up are only there when he could. */
 export function interestLinesForMando(world: WorldState, canLookUp: boolean): string[] {
   const mine = interestsOf(world);
@@ -25,6 +31,7 @@ export function interestLinesForMando(world: WorldState, canLookUp: boolean): st
   const idea = randomTopic(world);
   return [
     ...(mine.length === 0 ? [] : [`Your interests, and how much you like them out of 10: ${mine.map((topic) => named(topic, world)).join(", ")}.`]),
+    ...hobbyLine(world, "Your hobbies, the ones you've stuck with, and how good you are"),
     ...(!canLookUp || left.length === 0 ? [] : [`You also looked up: ${left.map((topic) => named(topic, world)).join(", ")}.`]),
     ...(!canLookUp || news.length === 0 ? [] : [`People are talking about: ${news.join("; ")}.`]),
     ...(!canLookUp || idea === null ? [] : [`Something you've never looked into: ${idea}.`]),
@@ -39,6 +46,7 @@ export function interestLinesForKimi(world: WorldState): string[] {
   const mine = world.interests.topics.filter(({ status }) => status === "interest");
   return [
     ...(mine.length === 0 ? [] : [`What he's into: ${names(mine)}.`]),
+    ...hobbyLine(world, "His hobbies, the ones he has stuck with, and how good he is"),
     ...(left.length === 0 ? [] : [`Other things he has looked up: ${names(left)}.`]),
   ];
 }
@@ -59,9 +67,10 @@ function factsWaiting({ content: { drafts, posting, live } }: WorldState): reado
 export function interestsForVideos(world: WorldState): ForVideos {
   const waiting = factsWaiting(world);
   const facts: { topic: string; fact: string }[] = [];
-  const lines = interestsOf(world).flatMap(({ name, facts: known }) => {
+  const lines = interestsOf(world).flatMap(({ name, facts: known, hobby }) => {
     const unused = known.filter(({ text, usedAt }) => usedAt === undefined && !waiting.includes(text)).slice(-DIALS.interests.factsShown);
-    return [`- ${name}`, ...unused.map(({ text }) => `  - fact ${facts.push({ topic: name, fact: text })}: ${text}`)];
+    const expert = hobby !== undefined && hobby.level >= DIALS.interests.hobbies.expertFrom;
+    return [`- ${name}${hobby === undefined ? "" : `, a hobby of yours${expert ? ": you know what you're talking about by now, and you can show it" : ""}`}`, ...unused.map(({ text }) => `  - fact ${facts.push({ topic: name, fact: text })}: ${text}`)];
   });
   return { text: lines.length === 0 ? "" : ["## What you're into right now", "", ...lines].join("\n"), topics: interestsOf(world).map(({ name }) => name), facts };
 }

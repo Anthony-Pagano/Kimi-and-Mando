@@ -8,7 +8,7 @@
 // says nothing, and he tries again next time.
 
 import type { ActionRequest, EpochMs, WorldState } from "@kimi-mando/shared";
-import { readNote, startAction, VIDEO_ACTIONS } from "@kimi-mando/sim";
+import { isHobbyAction, readNote, startAction, VIDEO_ACTIONS } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import type { VideoNote } from "../content/past-videos";
@@ -64,6 +64,8 @@ export interface TurnResult<Mind> {
   readonly spoken: string | null;
   /** The turn's action went ahead and was only talk (or waiting): it keeps a conversation going rather than ending it. */
   readonly talking: boolean;
+  /** The hobby of his that Kimi said something encouraging about, if she did and he heard it. */
+  readonly cheer?: string;
 }
 
 export async function mandoTurn(
@@ -110,6 +112,7 @@ export async function mandoTurn(
     action: parsed.response.action,
     ...(minutes === undefined ? {} : { minutes }),
     ...(video === undefined || !VIDEO_ACTIONS.includes(parsed.response.action) ? {} : { video }),
+    ...(topic === undefined || !isHobbyAction(parsed.response.action) ? {} : { topic }),
     ...(parsed.response.action !== "research" ? {} : { ...(topic === undefined ? {} : { topic }), ...(about === undefined ? {} : { about }), ...(again === true ? { again } : {}) }),
   };
   memory = rememberThought(memory, { at, text: thought });

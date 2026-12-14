@@ -4,7 +4,7 @@
 // until it hears how that went. One is told from the others by `postedAt`:
 // the same draft posted again after a failure is another upload.
 
-import type { Draft, EpochMs, LiveInstagram, WorldState } from "@kimi-mando/shared";
+import type { Draft, EpochMs, LiveInstagram, PostedVideo, WorldState } from "@kimi-mando/shared";
 import type { StepResult } from "../actions/finish-action";
 import { sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
@@ -59,8 +59,9 @@ function settle(world: WorldState, postedAt: EpochMs): { video: Draft; world: Wo
  */
 export function videoIsUp(before: WorldState, postedAt: EpochMs, wentUpAt: EpochMs): StepResult {
   const { video, world } = settle(before, postedAt);
-  const posted = withOneMore(world.content, { ...asPosted(video), postedAt, upAt: Math.max(world.time, wentUpAt), views: null, likes: null, result: null });
-  return { world: videoWasAbout({ ...world, content: { ...world.content, posted } }, video.about), events: [{ type: "videoUp", at: world.time, video: nameOf(video) }] };
+  const up: PostedVideo = { ...asPosted(video), postedAt, upAt: Math.max(world.time, wentUpAt), views: null, likes: null, result: null };
+  const out = videoWasAbout({ ...world, content: { ...world.content, posted: withOneMore(world.content, up) } }, up);
+  return { world: out.world, events: [{ type: "videoUp", at: world.time, video: nameOf(video) }, ...out.events] };
 }
 
 /** It couldn't be made or uploaded: he has it back as it was. */

@@ -7,6 +7,7 @@ import { activityBoredomRate, energyRate } from "../actions/catalogue";
 import { finishAction, type StepResult } from "../actions/finish-action";
 import { nextRentDue, sydneyDate } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
+import { updateHobbies } from "../interests/hobbies";
 import { fadeInterests } from "../interests/interests";
 import { findItems } from "../items/hidden-items";
 import { fireLuck, rollDay, rollWeek } from "../luck/weekly-luck";
@@ -29,7 +30,8 @@ const MS_PER_MINUTE = 60 * 1000;
  * - then the same for Kimi's action (her own fun also ends if he's just come home),
  * - if the weekly rent deadline has passed, rent day: the rent is taken or he's
  *   evicted, fortune moves and Kimi's points reset (rent-day.ts),
- * - an interest he has left alone for too long is off his list,
+ * - an interest he has left alone for too long is off his list, one he has
+ *   stuck with becomes a hobby, and a hobby he neglects can drop a level,
  * - after an eviction, moving out starts as soon as he's free,
  * - and while he's awake at home, he might stumble on a hidden item.
  * Returns a new state and what happened; the state passed in is left untouched.
@@ -77,6 +79,7 @@ export function tick(
   if (sydneyDate(world.time) !== sydneyDate(moved.time)) step = { ...step, world: rollDay(step.world, luckRandom) };
   step = then(step, fireLuck(step.world, luckRandom));
   step = then(step, fadeInterests(step.world));
+  step = then(step, updateHobbies(step.world));
   // After an eviction, moving out starts the moment he's free (right away, or when he wakes).
   if (step.world.mando.movingOutPending && step.world.mando.activity === null) step = then(step, startMovingOut(step.world));
   // While he's awake at home, he might stumble on something Kimi hid. Not while

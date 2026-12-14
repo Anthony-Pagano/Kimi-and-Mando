@@ -62,7 +62,7 @@ export function mandoActivityText(world: WorldState): string {
   const { activity } = world.mando;
   if (activity === null) return "not doing anything right now";
   if (isAsleep(world)) return `asleep until ${clockTime(activity.endsAt)}`;
-  return `busy with ${activity.action} until ${clockTime(activity.endsAt)}`;
+  return `busy with ${activity.action}${activity.hobby === undefined ? "" : ` (${activity.hobby})`} until ${clockTime(activity.endsAt)}`;
 }
 
 /** Recent actions and thoughts together, oldest first. */

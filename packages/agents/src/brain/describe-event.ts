@@ -3,7 +3,7 @@
 // Mando never learns about her points or that she hid something; Kimi never
 // learns whether he worked out she hid it, unless he says so.
 
-import type { KimiActionName, LuckEventName, WorldEvent, WorldState } from "@kimi-mando/shared";
+import type { KimiActionName, LuckEventName, MandoActionName, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { findTopic, isAsleep } from "@kimi-mando/sim";
 import { paidText, resultText, viewsText } from "../content/results-in-words";
 import { plural } from "../perception/common";
@@ -51,13 +51,23 @@ const evictionCosts = (coinsTaken: number, followersLost: number, who: { readonl
 const exchange = ({ words, kimi }: { readonly words: string; readonly kimi: string }, he: string, she: string): string =>
   `${he} said "${words}"${kimi === "" ? "" : `, ${she} said "${kimi}"`}`;
 
+/** What he did for a hobby, once he's done. `kimi` is what the one remembering it calls her. */
+function hobbyDone(action: MandoActionName, hobby: string, kimi: "you" | "Kimi"): string {
+  if (action === "hobbyTrip") return `went out for a while to do some ${hobby}`;
+  return action === "teachKimi" ? `taught ${kimi} a bit of ${hobby}` : `practised ${hobby}`;
+}
+
 /** The events about Mando himself, worded without a subject ("started workShift"). */
 function mandoOwn(event: WorldEvent, whose: "your" | "his" = "his"): string | null {
   switch (event.type) {
     case "actionStarted":
-      return `started ${event.action} (${event.minutes} min)`;
+      return `started ${event.action}${event.hobby === undefined ? "" : `: ${event.hobby}`} (${event.minutes} min)`;
     case "actionFinished":
-      return `finished ${event.action}`;
+      return event.hobby === undefined ? `finished ${event.action}` : hobbyDone(event.action, event.hobby, "Kimi");
+    case "hobbyStarted":
+      return `stuck with ${event.topic} for so long that it's a hobby now`;
+    case "hobbyLevel":
+      return event.up ? `got better at ${event.topic}: "${event.name}" now` : `let ${event.topic} slide: back to "${event.name}"`;
     case "videoFilmed":
       return `filmed a video: "${event.video.title}"`;
     case "videoRefused":
@@ -132,6 +142,8 @@ export function eventForMando(event: WorldEvent, world: WorldState): string | nu
 /** The event as Kimi experiences it, or null if it isn't worth remembering. */
 export function eventForKimi(event: WorldEvent): string | null {
   switch (event.type) {
+    case "actionFinished":
+      return `Mando ${event.hobby === undefined ? `finished ${event.action}` : hobbyDone(event.action, event.hobby, "you")}`;
     case "kimiActionStarted":
       return `you started ${event.action}`;
     case "kimiActionFinished":

@@ -10,7 +10,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { viewerMessageSchema, type ServerMessage, type Speed } from "@kimi-mando/shared";
 import { WebSocket, WebSocketServer } from "ws";
 import { limitData, type DataPerMonth } from "./data-limit";
-import { givePage, type Page } from "./page";
+import { givePage, jsonFile, type Page, type PageFile } from "./page";
 import { SERVER_SETTINGS } from "./settings";
 
 export interface ViewerServer {
@@ -39,6 +39,8 @@ export interface ViewerServerOptions {
   readonly hello: () => ServerMessage;
   /** The built page to give out. Left out, there's only the live world. */
   readonly page?: Page;
+  /** What there is to fetch besides the page, by its address: made when it's asked for, and again only after the next update. */
+  readonly data?: ReadonlyMap<string, () => unknown>;
   /** The most data to send in a month, and the file to count it in. Left out, there's no limit. */
   readonly dataPerMonth?: { readonly limit: DataPerMonth; readonly path: string; readonly now: () => number };
   /** Asked first about every request. True if it has answered: the video worker's and Instagram's aren't for the page. */
@@ -64,8 +66,17 @@ function speedAskedFor(data: unknown): Speed | null {
 export async function startViewerServer(options: ViewerServerOptions): Promise<ViewerServer> {
   const { maxViewers, maxBehindBytes, pingMs }: ViewerLimits = { ...SERVER_SETTINGS, ...options.limits };
   const page: Page = options.page ?? new Map();
+  /** What was asked for since the last update. */
+  const fetched = new Map<string, PageFile>();
+  const made = (address: string): PageFile | undefined => {
+    const make = options.data?.get(address);
+    if (make === undefined) return undefined;
+    const file = fetched.get(address) ?? jsonFile(make());
+    fetched.set(address, file);
+    return file;
+  };
   const web = createServer((request, response) => {
-    if (!options.others?.(request, response)) givePage(page, request, response, dataLimit);
+    if (!options.others?.(request, response)) givePage(page, request, response, dataLimit, made);
   });
   const data = options.dataPerMonth;
   const dataLimit = data ? limitData(web, data.limit, { path: data.path, now: data.now, log: console.log }) : null;
@@ -138,6 +149,7 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
     host,
     broadcast(message) {
       hello = null;
+      fetched.clear();
       const text = JSON.stringify(message);
       for (const socket of watching.keys()) {
         if (socket.bufferedAmount > maxBehindBytes) socket.terminate();

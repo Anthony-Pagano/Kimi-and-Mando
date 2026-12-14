@@ -23,4 +23,5 @@ export {
   currentScore, findTopic, foundOut, gotNowhere, interestsOf, keepInterest, newsToday, passOnInterest, randomTopic, rateTopic,
   researchToday, sameTopic, setNews, setOnline, toRate, whyNotKeep, type Talk, type Verdict,
 } from "./interests/interests";
+export { currentPoints, earn, hobbiesOf, isHobbyAction, levelName, pointsFor, type Effort, type HobbyAction, type HobbyTopic } from "./interests/hobbies";
 export { checkShotList, guessSeconds, guessShotSeconds } from "./video/check-shot-list";

@@ -1,7 +1,7 @@
 // What Mando looks up and what he makes of it (docs/design/interests.md).
 // All of it stays in the saved game, for the public map that comes later.
 
-import type { EpochMs } from "./world";
+import type { ContentOutcome, EpochMs } from "./world";
 
 /** Something true he read, in one short sentence. */
 export interface Fact {
@@ -41,14 +41,41 @@ export type TopicStatus = "meh" | "interest" | "faded" | "dropped";
 /** Something that happened to a topic, for its story on the map. */
 export interface Milestone {
   readonly at: EpochMs;
-  /** passed: he could have kept it, and didn't. */
-  readonly type: "kept" | "passed" | "dropped" | "faded";
+  /** passed: he could have kept it, and didn't. hobby: it became one. */
+  readonly type: "kept" | "passed" | "dropped" | "faded" | "hobby" | "levelUp" | "levelDown";
+  /** For levelUp and levelDown: the level he's at from then on. */
+  readonly level?: number;
   /** What he said out loud about it, if anything. */
   readonly words?: string;
   /** What Kimi said to that, if anything. */
   readonly kimi?: string;
   /** The other topic, when one took the other's place. */
   readonly other?: string;
+}
+
+/** How good he is at an interest he has stuck with (docs/design/hobbies.md, "Part 2"). */
+export interface Hobby {
+  /** When it became a hobby. */
+  readonly since: EpochMs;
+  /** As of `touchedAt`. Left alone it's worth less by now: currentPoints (packages/sim). */
+  readonly points: number;
+  /** 1 to 5. */
+  readonly level: number;
+  /** When it last earned points. */
+  readonly touchedAt: EpochMs;
+  /** What already counted on a Sydney date, as each only counts so often in a day. */
+  readonly today: { readonly date: string; readonly research: number; readonly video: number; readonly practice: number; readonly cheer: number };
+}
+
+/** A video of his about it that's up. Kept here for good, as the world only holds his last few videos. */
+export interface TopicVideo {
+  /** Which video it is, as for any other he posted. */
+  readonly postedAt: EpochMs;
+  readonly title: string;
+  readonly upAt: EpochMs;
+  readonly likes: number | null;
+  /** How it did, once that's decided. */
+  readonly result: ContentOutcome | null;
 }
 
 /** Something he has looked up at least once. */
@@ -68,6 +95,10 @@ export interface Topic {
   /** Oldest first, and so are the milestones. */
   readonly ratings: readonly Rating[];
   readonly milestones: readonly Milestone[];
+  /** Oldest first; missing if there are none. */
+  readonly videos?: readonly TopicVideo[];
+  /** Only while it's a hobby, which is always one of his interests. */
+  readonly hobby?: Hobby;
 }
 
 /** Something he's looking up, until he has rated it. */

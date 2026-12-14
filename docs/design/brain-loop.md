@@ -36,6 +36,7 @@ Numbers such as needs, belief and fatigue become feelings in the prompt ("you're
 - Mando doesn't know luck exists, and never sees Kimi's points or costs.
 - Kimi can see Mando's money and follower stats, but never his thoughts.
 - She sees what he looks up and what's on his list of interests, but never his scores or reasons: those are his opinion until he says it (`interests.md`).
+- Both of them know how good he is at a hobby by the level's name, never by points. Kimi's reply can say she's cheering him on about one (`cheer`), and that only counts if he hears it (`hobbies.md`).
 - What strangers write on the web reaches neither of them. A separate AI call reads it, and Mando sees only the form it fills in, once code has checked it (`interests.md`).
 
 ## When they think

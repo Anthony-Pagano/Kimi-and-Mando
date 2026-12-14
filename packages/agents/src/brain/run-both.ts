@@ -12,7 +12,7 @@
 // later tick, so there's never a loop within one tick.
 
 import type { Draft, WorldEvent, WorldState } from "@kimi-mando/shared";
-import { DIALS, isForced, mandoCanHear, tick } from "@kimi-mando/sim";
+import { DIALS, earn, isForced, mandoCanHear, tick } from "@kimi-mando/sim";
 import type { ChatClient } from "../ai/client";
 import { AGENT_SETTINGS, type NeedsDisplay } from "../config/settings";
 import type { VideoTools } from "../content/write-video";
@@ -154,6 +154,18 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
     else if (spoken !== null) linesInARow++;
   };
 
+  /** Each remembers what they noticed. Starts are remembered by the turn that made them. */
+  const notice = (event: WorldEvent): void => {
+    onEvent?.(event, world);
+    // His own chosen starts are remembered by his turn; a forced one (moving out) is remembered here.
+    const ownStart = event.type === "actionStarted" && !isForced(event.action);
+    if (!ownStart) mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
+    if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
+    mando = { ...mando, longTerm: rememberEventForMando(mando.longTerm, event, world) };
+    kimi = { ...kimi, longTerm: rememberEventForKimi(kimi.longTerm, event) };
+    if (event.type === "itemFound" && event.caughtKimi) mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, uncovered(lies, event.item)) };
+  };
+
   const mandoTakesTurn = async (trigger: string) => {
     const result = await mandoTurn(world, mando, mandoClient, mandoPrompt, trigger, { heard: mandoHeard, talkAllowed: linesInARow < cap }, display);
     world = result.world;
@@ -167,7 +179,7 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
       const activity = world.mando.activity;
       if (activity !== null) {
         const minutes = (activity.endsAt - activity.startedAt) / 60_000;
-        kimi = { ...kimi, memory: remember(kimi.memory, world.time, eventForKimi({ type: "actionStarted", at: world.time, action: activity.action, minutes })) };
+        kimi = { ...kimi, memory: remember(kimi.memory, world.time, eventForKimi({ type: "actionStarted", at: world.time, action: activity.action, minutes, ...(activity.hobby === undefined ? {} : { hobby: activity.hobby }) })) };
       }
     }
     if (result.spoken !== null) {
@@ -198,6 +210,11 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
       kimi = { ...kimi, longTerm: keepBig(kimi.longTerm, world.time, fightMomentForKimi(action, result.spoken)) };
     }
     onTurn?.("kimi", result.record, world, result.spoken);
+    if (result.cheer !== undefined) {
+      const step = earn(world, result.cheer, "cheer");
+      world = step.world;
+      step.events.forEach(notice);
+    }
   };
 
   if (!state.begun) {
@@ -210,17 +227,6 @@ export async function stepRun(state: RunState, options: StepOptions): Promise<Ru
   const step = tick(world, findRandom, luckRandom);
   world = step.world;
   onTick?.(world);
-  /** Each remembers what they noticed. Starts are remembered by the turn that made them. */
-  const notice = (event: WorldEvent): void => {
-    onEvent?.(event, world);
-    // His own chosen starts are remembered by his turn; a forced one (moving out) is remembered here.
-    const ownStart = event.type === "actionStarted" && !isForced(event.action);
-    if (!ownStart) mando = { ...mando, memory: remember(mando.memory, event.at, eventForMando(event, world)) };
-    if (event.type !== "kimiActionStarted") kimi = { ...kimi, memory: remember(kimi.memory, event.at, eventForKimi(event)) };
-    mando = { ...mando, longTerm: rememberEventForMando(mando.longTerm, event, world) };
-    kimi = { ...kimi, longTerm: rememberEventForKimi(kimi.longTerm, event) };
-    if (event.type === "itemFound" && event.caughtKimi) mando = { ...mando, longTerm: keepBig(mando.longTerm, event.at, uncovered(lies, event.item)) };
-  };
   step.events.forEach(notice);
 
   // He writes what he has filmed, and what he has posted is checked.

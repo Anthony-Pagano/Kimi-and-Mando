@@ -42,11 +42,12 @@ export const mandoResponseSchema = z.object({
 
 export type MandoResponse = z.infer<typeof mandoResponseSchema>;
 
-/** Kimi's reply, in the shape prompts/kimi.md asks for. Her actions all have a fixed length. */
+/** Kimi's reply, in the shape prompts/kimi.md asks for. Her actions all have a fixed length. `cheer` is the hobby of his she's cheering him on about, if she is. */
 export const kimiResponseSchema = z.object({
   thought: z.string().min(1),
   speech: z.string(),
   action: z.enum(KIMI_ACTIONS),
+  cheer: optionalWords.catch(undefined),
   mood: optionalMood(KIMI_MOODS),
 });
 

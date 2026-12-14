@@ -5,7 +5,7 @@
 // item was hidden: he only notices he can't find it.
 
 import { MANDO_ACTIONS, type ItemLocation, type KimiActionName, type MandoActionName, type WorldState } from "@kimi-mando/shared";
-import { actionPrice, checkAction, DIALS, lengthRange, noShiftsLeftToday, planFor, sydneyDate, VIDEO_ACTIONS, videosKept } from "@kimi-mando/sim";
+import { actionPrice, checkAction, DIALS, hobbiesOf, isHobbyAction, lengthRange, noShiftsLeftToday, planFor, sydneyDate, VIDEO_ACTIONS, videosKept } from "@kimi-mando/sim";
 import type { NeedsDisplay } from "../config/settings";
 import { notSettledText } from "../content/results-in-words";
 import { longTermText, type LongTermMemory } from "../memory/long-term";
@@ -22,6 +22,8 @@ export interface Option {
   readonly minutes: { readonly min: number; readonly max: number };
   /** For posting and editing: the videos he can do it to, counting from 1. */
   readonly videos?: readonly number[];
+  /** For the things he does for a hobby: which ones he can do it for. */
+  readonly hobbies?: readonly string[];
 }
 
 /**
@@ -30,13 +32,17 @@ export interface Option {
  * Talking to Kimi is left out once the conversation has hit its cap.
  */
 export function availableOptions(world: WorldState, talkAllowed = true): readonly Option[] {
-  return MANDO_ACTIONS.flatMap((action) => {
+  return MANDO_ACTIONS.flatMap((action): readonly Option[] => {
     if (action === "talkToKimi" && !talkAllowed) return [];
     const minutes = lengthRange(action);
     const request = { action, ...(minutes.min === minutes.max ? {} : { minutes: minutes.min }) };
     if (VIDEO_ACTIONS.includes(action)) {
       const videos = world.content.drafts.map((_, i) => i + 1).filter((video) => checkAction(world, { ...request, video }) === null);
       return videos.length === 0 ? [] : [{ action, minutes, videos }];
+    }
+    if (isHobbyAction(action)) {
+      const hobbies = hobbiesOf(world).map(({ name }) => name).filter((topic) => checkAction(world, { ...request, topic }) === null);
+      return hobbies.length === 0 ? [] : [{ action, minutes, hobbies }];
     }
     // Any topic will do to see whether he could look something up at all.
     const asked = action === "research" ? { ...request, topic: "anything", again: true } : request;
@@ -129,13 +135,16 @@ function perceptionText(world: WorldState, situation: Situation): string {
 const EXPLAINED: Partial<Record<MandoActionName, string>> = {
   editVideo: "reopen a video to rewrite, cut or bin it",
   research: 'look into something online, anything you like: say the "topic"',
+  practiseHobby: "do some of it at home",
+  hobbyTrip: "go out and do it",
+  teachKimi: "show Kimi how it's done",
 };
 
 /** The food that's in the price of an outing: its name doesn't say so. How much it fills him up is in dials.ts. */
 const FOOD_INCLUDED: Partial<Record<MandoActionName, string>> = { shoppingSpree: "lunch included", arcadeTrip: "snack included" };
 
 /** One line of his list: the action, how long it takes, what it costs him if it isn't free, any food in the price, and which videos he can choose. */
-function optionLine({ action, minutes: { min, max }, videos }: Option, { content }: WorldState): string {
+function optionLine({ action, minutes: { min, max }, videos, hobbies }: Option, { content }: WorldState): string {
   const price = actionPrice(action);
   const food = FOOD_INCLUDED[action];
   const explained = EXPLAINED[action];
@@ -150,6 +159,7 @@ function optionLine({ action, minutes: { min, max }, videos }: Option, { content
     basics,
     ...(explained === undefined ? [] : [explained]),
     ...(choices === undefined ? [] : [`say which "video": ${choices}`]),
+    ...(hobbies === undefined ? [] : [`say which hobby as the "topic": ${hobbies.join(", ")}`]),
   ];
   return `- ${action} (${details.join("; ")})`;
 }

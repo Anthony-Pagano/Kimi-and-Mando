@@ -5,6 +5,7 @@
 import type { ContentStats, Needs, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { DIALS } from "../config/dials";
 import { clamp } from "../util/clamp";
+import { practised } from "../interests/hobbies";
 import { findItems } from "../items/hidden-items";
 import { effect } from "./catalogue";
 
@@ -71,7 +72,11 @@ export function finishAction(world: WorldState, findRandom: () => number): StepR
     },
   };
 
-  const finished: WorldEvent = { type: "actionFinished", at: world.time, action };
+  const finished: WorldEvent = { type: "actionFinished", at: world.time, action, ...(activity.hobby === undefined ? {} : { hobby: activity.hobby }) };
+  if (activity.hobby !== undefined) {
+    const done = practised(next, activity.hobby);
+    return { world: done.world, events: [finished, ...done.events] };
+  }
   if (action === "checkFollowerStats") {
     const gained = content.followers - content.followersAtLastCheck;
     return {

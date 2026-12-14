@@ -8,6 +8,7 @@
 import type { ActionRequest, Boosts, ContentStats, Draft, KimiHelp, MandoLocation, WorldEvent, WorldState } from "@kimi-mando/shared";
 import { ACTION_PLACES, effect, VIDEO_ACTIONS } from "./catalogue";
 import { sydneyDate } from "../clock/sydney-time";
+import { hobbyMeant, isHobbyAction } from "../interests/hobbies";
 import { startReading } from "../interests/interests";
 import { actionMinutes, checkAction } from "./check-action";
 import { shiftsToday } from "./shifts";
@@ -47,6 +48,9 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
   // With just one video, he needn't say which.
   const chosen = VIDEO_ACTIONS.includes(action) ? world.content.drafts[(request.video ?? 1) - 1] : undefined;
 
+  const name = isHobbyAction(action) ? hobbyMeant(world, action, request.topic)?.name : undefined;
+  const hobby = name === undefined ? {} : { hobby: name };
+
   const next: WorldState = {
     ...world,
     coins: world.coins + coinsSpent,
@@ -60,6 +64,7 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
         startedAt: world.time,
         endsAt: world.time + minutes * MS_PER_MINUTE,
         ...(Object.keys(boosts).length > 0 ? { boosts } : {}),
+        ...hobby,
       },
     },
     help: helpLeft,
@@ -76,7 +81,7 @@ export function startAction(world: WorldState, request: ActionRequest): StartRes
     },
   };
 
-  return { ok: true, world: next, event: { type: "actionStarted", at: world.time, action, minutes } };
+  return { ok: true, world: next, event: { type: "actionStarted", at: world.time, action, minutes, ...hobby } };
 }
 
 /** The video he posts leaves his drafts at once; the one he edits stays among them. */

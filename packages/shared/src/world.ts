@@ -60,6 +60,10 @@ export const MANDO_ACTIONS = [
   "checkFollowerStats",
   /** Looking something up in the real world, at his desk (docs/design/interests.md). */
   "research",
+  /** Three things to do for a hobby of his, each from a higher level (docs/design/hobbies.md). */
+  "practiseHobby",
+  "hobbyTrip",
+  "teachKimi",
   "doDishes",
   "talkToKimi",
   "searchForItem",
@@ -81,7 +85,7 @@ export interface ActionRequest {
   readonly minutes?: number;
   /** Only for posting and editing: which of his drafts, counting from 1. Not needed when he has just one. */
   readonly video?: number;
-  /** Only for research, which needs it: what to look up. */
+  /** For research, which needs it: what to look up. And for the things he does for a hobby: which one. */
   readonly topic?: string;
   /** Only for research: what exactly about it. */
   readonly about?: string;
@@ -105,6 +109,8 @@ export interface Activity {
   readonly startedAt: EpochMs;
   readonly endsAt: EpochMs;
   readonly boosts?: Boosts;
+  /** Which of his hobbies, if it's something he does for one. */
+  readonly hobby?: string;
 }
 
 /** Everything about Mando the world tracks. */
@@ -343,13 +349,19 @@ export type WorldEvent =
   | { readonly type: "interestPassed"; readonly at: EpochMs; readonly topic: string; readonly words: string; readonly kimi: string }
   /** He hasn't touched it for so long that it's off his list. */
   | { readonly type: "interestFaded"; readonly at: EpochMs; readonly topic: string }
+  /** He has stuck with an interest for long enough to call it a hobby. */
+  | { readonly type: "hobbyStarted"; readonly at: EpochMs; readonly topic: string }
+  /** He's at another level of a hobby: better than before, or worse as he has let it slide. */
+  | { readonly type: "hobbyLevel"; readonly at: EpochMs; readonly topic: string; readonly level: number; readonly name: string; readonly up: boolean }
   | {
       readonly type: "actionStarted";
       readonly at: EpochMs;
       readonly action: MandoActionName;
       readonly minutes: number;
+      /** Which of his hobbies, if it's something he does for one. */
+      readonly hobby?: string;
     }
-  | { readonly type: "actionFinished"; readonly at: EpochMs; readonly action: MandoActionName }
+  | { readonly type: "actionFinished"; readonly at: EpochMs; readonly action: MandoActionName; readonly hobby?: string }
   | {
       readonly type: "kimiActionStarted";
       readonly at: EpochMs;

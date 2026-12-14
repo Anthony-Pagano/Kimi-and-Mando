@@ -84,7 +84,7 @@ export async function kimiTurn(
     };
   }
 
-  const { thought, speech, action, mood } = parsed.response;
+  const { thought, speech, action, cheer, mood } = parsed.response;
   let memory = rememberThought(mind.memory, { at, text: thought });
   const said = { at, trigger, thought, speech, action: { action }, ...(mood === undefined ? {} : { mood }) };
 
@@ -111,6 +111,7 @@ export async function kimiTurn(
     record: { ...said, outcome: "started", reason: null },
     spoken,
     talking: action === "wait" || isTalking(action),
+    ...(spoken === null || cheer === undefined ? {} : { cheer }),
   };
 }
 

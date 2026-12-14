@@ -6,6 +6,7 @@ import { toSydneyTime } from "../clock/sydney-time";
 import { DIALS } from "../config/dials";
 import { hiddenItems } from "../items/hidden-items";
 import { videosKept, whyNotPosting } from "../content/going-up";
+import { isHobbyAction, whyNotHobby } from "../interests/hobbies";
 import { findTopic, whyNotResearch } from "../interests/interests";
 import { actionPrice, effect, isDaytimeOnly, isForced, lengthRange, VIDEO_ACTIONS } from "./catalogue";
 import { noShiftsLeftToday, shiftsToday } from "./shifts";
@@ -75,6 +76,7 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
   if (action === "searchForItem" && hiddenItems(world).length === 0) return "Nothing's missing.";
 
   if (action === "research") return checkResearch(world, request);
+  if (isHobbyAction(action)) return whyNotHobby(world, action, request);
 
   return VIDEO_ACTIONS.includes(action) ? checkVideoAction(world, request) : null;
 }

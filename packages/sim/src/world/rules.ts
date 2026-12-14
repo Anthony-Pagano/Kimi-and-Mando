@@ -68,6 +68,8 @@ export function ruleBreaks(world: WorldState): RuleBreak[] {
 
   const interests = interestsOf(world).length;
   if (interests > DIALS.interests.most) broken("interests within the limit", `Mando has ${interests} interests, more than ${DIALS.interests.most}.`);
+  const strayHobby = world.interests.topics.find(({ hobby, status }) => hobby !== undefined && status !== "interest");
+  if (strayHobby !== undefined) broken("a hobby is an interest", `${strayHobby.name} is a hobby but not on his list.`);
   const lookedUp = researchToday(world);
   if (lookedUp > DIALS.interests.perDay) broken("research per day", `Mando looked up ${lookedUp} things today, more than ${DIALS.interests.perDay}.`);
 

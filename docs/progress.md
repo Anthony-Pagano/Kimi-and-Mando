@@ -1,5 +1,12 @@
 # Progress
 
+## Step 10, parts 2 to 4: hobbies, items and the map (being built, on the branch `step-10-hobbies`)
+
+- **Done:** the rules for hobbies (becoming one, points, levels, three things to do, getting worse), what the two of them see and say about them, and the data for the public map. Three scripted weeks ran with no rule broken.
+- **Being built:** the map on the page, how he looks doing a hobby, and the item maker.
+- **Not started:** asking for items in the game, the author's page to say yes or no, and showing them in the flat.
+- **Not tried with the real AI yet:** that needs the author's yes. Changed prompts: one sentence and the `topic` field in `mando.md`; two sentences and a `cheer` field in `kimi.md`.
+
 ## Step 10, part 1: research and interests (built, merged and put live on 14 December)
 
 - **What's new:** Mando looks things up at his desk, says how much he liked it, and takes up the few things he really likes after hearing Kimi out. They come up in his talk and his videos, and fade if he leaves them alone. Design: `design/interests.md`.

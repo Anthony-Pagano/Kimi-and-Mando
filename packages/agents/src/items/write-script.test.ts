@@ -29,8 +29,12 @@ describe("finding the script in a reply", () => {
     expect(findScript(SCRIPT)).toBe(SCRIPT);
   });
 
-  it("finds nothing in a chat, an empty block or a reply that was cut off", () => {
-    for (const reply of ["Sorry, I can't do that.", "", "```python\n```", "```python\nimport bpy\nroot = bpy.da"]) expect([reply, findScript(reply)]).toEqual([reply, null]);
+  it("takes what there is of a reply that was cut off", () => {
+    expect(findScript("```python\nimport bpy\nroot = bpy.da")).toBe("import bpy\nroot = bpy.da\n");
+  });
+
+  it("finds nothing in a chat or an empty block", () => {
+    for (const reply of ["Sorry, I can't do that.", "", "```python\n```"]) expect([reply, findScript(reply)]).toEqual([reply, null]);
   });
 });
 
@@ -38,8 +42,8 @@ describe("having an item's script written", () => {
   it("sends the guide and the example first, always the same, and then the item", async () => {
     const first = await asked();
     const second = await asked({ hobby: "bees", level: 4 });
-    expect(first.system).toContain(PROMPTS.guide);
-    expect(first.system).toContain(PROMPTS.example);
+    // Word for word what packages/items/item_prompt.py sends, so its test of 6 items says something about the site too.
+    expect(first.system).toBe("You write Blender scripts.\nExample of a good script in the house style:\n```python\nimport bpy\n# a surfboard\n```");
     expect(second.system).toBe(first.system);
     expect(first.user).toContain("lock picking");
     expect(first.user).toContain("a fat brass padlock");

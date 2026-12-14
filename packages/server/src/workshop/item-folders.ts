@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import type { HobbyItem } from "@kimi-mando/shared";
 import { z } from "zod";
+import { inWords } from "../in-words";
 import { writeWhole } from "../write-whole";
 
 /**
@@ -65,6 +66,15 @@ const RECORD = "item.json";
 export function openItemFolders(folder: string, say: (line: string) => void): ItemFolders {
   const path = (askedAt: number, name: string): string => join(folder, String(askedAt), name);
   const read = (askedAt: number, name: string): Buffer | null => (existsSync(path(askedAt, name)) ? readFileSync(path(askedAt, name)) : null);
+  /** The same for what's shown to visitors: a disk in trouble is "not there" to them, and mustn't stop the server. */
+  function show(askedAt: number, name: string): Buffer | null {
+    try {
+      return read(askedAt, name);
+    } catch (error) {
+      say(`Couldn't read ${path(askedAt, name)}: ${inWords(error)}`);
+      return null;
+    }
+  }
   /** Waits until it's really on the disk: each of these took an AI call, a computer or the author to get. */
   const write = (askedAt: number, name: string, content: string | Buffer): void => writeWhole(path(askedAt, name), content, { sure: true });
 
@@ -112,7 +122,7 @@ export function openItemFolders(folder: string, say: (line: string) => void): It
       write(askedAt, "item.glb", model);
       write(askedAt, "item.png", picture);
     },
-    model: (askedAt) => read(askedAt, "item.glb"),
-    picture: (askedAt) => read(askedAt, "item.png"),
+    model: (askedAt) => show(askedAt, "item.glb"),
+    picture: (askedAt) => show(askedAt, "item.png"),
   };
 }

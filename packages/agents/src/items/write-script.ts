@@ -66,9 +66,13 @@ const MOST_OF_HIS_WORDS = 200;
 const quoted = (text: string): string =>
   `"${text.replace(/["`\s\p{C}]+/gu, " ").trim().slice(0, MOST_OF_HIS_WORDS)}"`;
 
-const code = (script: string): string => `\`\`\`python\n${script.trimEnd()}\n\`\`\``;
+const code = (script: string): string => `\`\`\`python\n${script}\`\`\``;
 
-/** The item as the AI is told about it. */
+/**
+ * The item as the AI is told about it. It's put together as in the item maker's
+ * own test (packages/items/item_prompt.py), with two things added: his words are
+ * in quotes with a warning, and the last try comes back with what was wrong.
+ */
 function aboutItem({ hobby, level, words, earlier, lastTry }: ItemToWrite): string {
   const parts = [
     `Hobby: ${quoted(hobby)}. Mastery level: ${level} of 5.\nBuild: ${quoted(words)}.`,
@@ -85,12 +89,12 @@ function aboutItem({ hobby, level, words, earlier, lastTry }: ItemToWrite): stri
   return parts.join("\n\n");
 }
 
-/** The script in a reply: the longest code block, or the whole reply if it's only code. Null if there's none, or if it was cut off halfway. */
+/** The script in a reply: the longest code block, or the whole reply if there's none. Null if that isn't a script. */
 export function findScript(reply: string): string | null {
   const text = reply.replaceAll("\r\n", "\n");
-  const blocks = [...text.matchAll(/```(?:python|py)?[ \t]*\n([\s\S]*?)```/g)].map((match) => match[1] ?? "");
-  const longest = blocks.reduce((best, block) => (block.length > best.length ? block : best), "");
-  const script = (text.includes("```") ? longest : text).trim();
+  // A reply that was cut off never closes its block: then it goes on to the end, and the item maker finds the mistake.
+  const blocks = [...text.matchAll(/```(?:python|py)?[ \t]*\n([\s\S]*?)(?:```|$)/g)].map((match) => match[1] ?? "");
+  const script = (blocks.length === 0 ? text : blocks.reduce((best, block) => (block.length > best.length ? block : best))).trim();
   // Without this import, a script can't make anything.
   return /^(import|from) .*\bbpy\b/m.test(script) ? `${script}\n` : null;
 }
@@ -101,7 +105,7 @@ export async function writeItemScript(client: ChatClient, { guide, example }: It
   try {
     reply = await client.complete({
       // The same for every item and first, so the AI's host can remember it, which makes it cheaper.
-      system: `${guide.trimEnd()}\n\nExample of a good script in the house style:\n${code(example)}`,
+      system: `${guide}\nExample of a good script in the house style:\n${code(example)}`,
       user: aboutItem(item),
       plainText: { maxTokens },
     });
@@ -109,7 +113,7 @@ export async function writeItemScript(client: ChatClient, { guide, example }: It
     return { ok: false, reason: error instanceof Error ? error.message : String(error), unreachable: true };
   }
   const script = findScript(reply);
-  if (script === null) return { ok: false, reason: "There was no whole Python script in the reply. Reply with one Python code block and nothing else, and keep it short enough to finish.", unreachable: false };
+  if (script === null) return { ok: false, reason: "There was no script in the reply. Reply with one Python code block and nothing else.", unreachable: false };
   if (script.length > maxCharacters) return { ok: false, reason: `The script was ${script.length} characters long, and at most ${maxCharacters} are allowed. Use fewer, simpler shapes.`, unreachable: false };
   return { ok: true, script };
 }

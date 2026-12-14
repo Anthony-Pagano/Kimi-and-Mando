@@ -103,8 +103,11 @@ const FULL_TODAY = `<!doctype html>
 </html>
 `;
 
-/** Where the models of the things in his flat are: `/items/<askedAt>.glb`. */
-export const ITEMS_ADDRESS = "/items/";
+/** Which of the things in his flat an address is for, by when he asked for it: `/items/<askedAt>.glb`. Null if it isn't for one. */
+export function itemAt(address: string): number | null {
+  const askedAt = /^\/items\/([0-9]{1,15})\.glb$/.exec(address)?.[1];
+  return askedAt === undefined ? null : Number(askedAt);
+}
 
 /** Answers one request for a file of the page. `limit`: the data limit, if there is one. `made`: gives a file that's made while the server runs, if there's one at that address. */
 export function givePage(page: Page, request: IncomingMessage, response: ServerResponse, limit: DataLimit | null = null, made: (address: string) => PageFile | undefined = () => undefined): void {
@@ -129,7 +132,7 @@ export function givePage(page: Page, request: IncomingMessage, response: ServerR
     etag: file.etag,
     vary: "accept-encoding",
     // Data anyone may see anyway. While building, the page comes from another port, and a browser only lets it read this if we say so.
-    ...(file.type.startsWith("application/json") || address.startsWith(ITEMS_ADDRESS) ? { "access-control-allow-origin": "*" } : {}),
+    ...(file.type.startsWith("application/json") || itemAt(address) !== null ? { "access-control-allow-origin": "*" } : {}),
     ...SAFETY,
   };
   if (request.headers["if-none-match"] === file.etag) {

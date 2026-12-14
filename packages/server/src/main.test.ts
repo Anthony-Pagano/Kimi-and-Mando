@@ -13,6 +13,7 @@ import { WebSocket } from "ws";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const KEY = "sk-made-up-key-for-this-test";
+const PASSWORD = "a made-up password for this test";
 
 let program: ChildProcess | null = null;
 afterEach(() => {
@@ -34,7 +35,7 @@ describe("npm run server, as on a public site", () => {
     const data = mkdtempSync(join(tmpdir(), "server-"));
     const server = spawn(process.execPath, ["--import", "tsx", "packages/server/src/main.ts", "--new", "--dollars-a-day", "0", "--port", "0", "--data", data], {
       cwd: ROOT,
-      env: { ...process.env, OPENROUTER_API_KEY: KEY },
+      env: { ...process.env, OPENROUTER_API_KEY: KEY, AUTHOR_PASSWORD: PASSWORD, ITEM_MAKER_URL: "", ITEM_MAKER_KEY: "" },
     });
     program = server;
     let output = "";
@@ -61,10 +62,16 @@ describe("npm run server, as on a public site", () => {
     a.socket.close();
     b.socket.close();
 
+    const site = address.replace("ws:", "http:");
+    expect(await (await fetch(`${site}author`)).text()).toContain('type="password"');
+    expect((await fetch(`${site}author/in`, { method: "POST", body: new URLSearchParams({ password: "a guess" }) })).status).toBe(403);
+    expect((await fetch(`${site}items/1.glb`)).status).toBe(404);
+
     server.kill("SIGTERM");
     expect(await ended).toBe(0);
     expect(output).toContain("Saved at");
     expect(output).not.toContain(KEY);
+    expect(output).not.toContain(PASSWORD);
     expect(existsSync(join(data, "game.json"))).toBe(true);
     expect(JSON.parse(readFileSync(join(data, "spending.json"), "utf8"))).toMatchObject({ dollars: 0 });
   }, 30_000);

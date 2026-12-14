@@ -38,6 +38,9 @@ describe("the items' folders", () => {
     folders.putFiles(200, Buffer.from("model"), Buffer.from("picture"));
     expect(String(folders.model(200))).toBe("model");
     expect(String(folders.picture(200))).toBe("picture");
+    mkdirSync(join(folder, "1000", "item.glb")); // can't be read as a file
+    expect(folders.model(1000)).toBeNull();
+    expect(said).toHaveLength(1);
   });
 
   it("pass over anything else in there, and say so if an item's file is damaged", () => {

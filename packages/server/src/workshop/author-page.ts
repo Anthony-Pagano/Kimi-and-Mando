@@ -91,7 +91,7 @@ function itemsPage(items: readonly ItemRecord[]): string {
   );
 }
 
-/** Reads a form, up to a limit. Null if it isn't one. Throws if it's too big, which cuts the connection. */
+/** Reads a form, up to a limit. Null if it isn't one. Throws if it's too big, or if whoever sent it is gone. */
 async function readForm(request: IncomingMessage, maxBytes: number): Promise<URLSearchParams | null> {
   if (!(request.headers["content-type"] ?? "").startsWith("application/x-www-form-urlencoded")) return null;
   const parts: Buffer[] = [];
@@ -115,7 +115,7 @@ export function authorPage({ door, workshop, maxFormBytes, say }: AuthorPageOpti
 
   function look(address: string, request: IncomingMessage, response: ServerResponse): void {
     const inside = door.knows(request);
-    if (address === HOME) return send(response, 200, inside ? itemsPage(workshop.items()) : loginPage());
+    if (address === HOME || address === `${HOME}/`) return send(response, 200, inside ? itemsPage(workshop.items()) : loginPage());
     const asked = /^\/author\/([0-9]{1,15})\.png$/.exec(address)?.[1];
     const picture = inside && asked !== undefined ? workshop.picture(Number(asked)) : null;
     return picture === null ? nothing(response) : send(response, 200, picture, { "content-type": "image/png" });
@@ -141,7 +141,12 @@ export function authorPage({ door, workshop, maxFormBytes, say }: AuthorPageOpti
     if (from !== undefined && from !== "same-origin") return plain(response, 403, "Only this site's own page can do that.");
     const known = address === `${HOME}/in` || ((address === `${HOME}/answer` || address === `${HOME}/out`) && door.knows(request));
     if (!known) return nothing(response);
-    const form = await readForm(request, maxFormBytes);
+    let form: URLSearchParams | null;
+    try {
+      form = await readForm(request, maxFormBytes);
+    } catch {
+      return void response.destroy(); // nothing of it is used, so there's nothing to say either
+    }
     if (form === null) return plain(response, 400, "That isn't a form.");
     if (address === `${HOME}/in`) return logIn(form, request, response);
     if (address === `${HOME}/answer`) return answer(form, response);
@@ -154,8 +159,8 @@ export function authorPage({ door, workshop, maxFormBytes, say }: AuthorPageOpti
     if (address !== HOME && !address.startsWith(`${HOME}/`)) return false;
     if (request.method === "POST") {
       change(address, request, response).catch((error: unknown) => {
-        if (inWords(error) !== "too big" && !request.destroyed) say(`The author's page couldn't do that: ${inWords(error)}`);
-        response.destroy();
+        say(`The author's page couldn't do that: ${inWords(error)}`);
+        plain(response, 500, "That didn't work. The server's log says why.");
       });
     } else if (request.method === "GET" || request.method === "HEAD") look(address, request, response);
     else nothing(response);

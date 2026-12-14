@@ -16,16 +16,19 @@ const ITEM: ItemRecord = {
 let items: ItemRecord[];
 let answers: [number, boolean][];
 let said: string[];
+let diskFull: boolean;
 let server: ViewerServer;
 
 beforeEach(async () => {
   items = [ITEM];
   answers = [];
   said = [];
+  diskFull = false;
   const workshop: AuthorPageOptions["workshop"] = {
     items: () => items,
     picture: (askedAt) => (askedAt === ITEM.askedAt ? smallPicture() : null),
     answer: (askedAt, yes) => {
+      if (diskFull) throw new Error("the disk is full");
       answers.push([askedAt, yes]);
       return true;
     },
@@ -91,6 +94,13 @@ describe("the author's page", () => {
     expect(answers).toEqual([[ITEM.askedAt, true], [ITEM.askedAt, false]]);
     for (const form of ["", "item=1", "item=&answer=yes", "item=x&answer=yes", `item=${ITEM.askedAt}&answer=maybe`]) expect((await ask("/author/answer", { cookie, form })).status).toBe(400);
     expect(answers).toHaveLength(2);
+  });
+
+  it("says so when an answer couldn't be kept", async () => {
+    const { cookie } = await logIn();
+    diskFull = true;
+    expect((await ask("/author/answer", { cookie, form: `item=${ITEM.askedAt}&answer=yes` })).status).toBe(500);
+    expect(said).toEqual(["The author's page couldn't do that: the disk is full"]);
   });
 
   it("changes nothing for an address alone, or for a form on another site", async () => {

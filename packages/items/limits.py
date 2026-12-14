@@ -12,8 +12,7 @@ LIMITS = {
     "triangles": 6_000,
     "smallest": 0.1,  # metres, along its longest side
     "biggest": 2.5,  # metres, along its longest side
-    "off_the_floor": 0.05,  # metres above or below the floor that nobody would notice
-    "off_the_middle": 0.3,  # metres its middle may be away from X = 0, Y = 0
+    "gap": 0.02,  # metres between two parts that nobody would notice in the flat
     # The picture, in pixels (it's square), and how carefully it's drawn: more is smoother and slower.
     "picture_pixels": 512,
     "picture_samples": 32,

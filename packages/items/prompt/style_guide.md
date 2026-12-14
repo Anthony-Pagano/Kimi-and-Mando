@@ -15,8 +15,10 @@ Rules (the script fails review if any is broken):
 
 Plan it before you build it:
 - Start the script with a comment that lists every part: its middle, its size along X, Y and Z, and which other part it touches. Work out the numbers there, and then use those.
-- Every part touches another one. Nothing floats, and nothing sticks through a part it shouldn't.
+- Every part stands on the floor or touches one that does, if only through others. The checker measures this and refuses what floats. Where one part ends and the next begins, like a branch and its leaves, work out the end point from the first one's middle, length and angle, and let the next one sink in a little. Nothing floats, and nothing sticks through a part it shouldn't.
+- A cube made with `size=1` and then scaled by (x, y, z) is exactly x by y by z metres: never halve those. A sphere or a cylinder takes a radius, so there you do halve the width.
 - A cylinder's length runs along Z. To make it run along Y, turn it 90 degrees around X; along X, 90 degrees around Y.
+- Its front, the side people look at, faces -Y: an instrument's strings and sound hole, a lens, a dial. Its back, with what it leans on, is towards +Y.
 - Build the item standing the way it stands in the flat. If one thing leans on another, like an instrument on its stand, work out where they touch, and turn all the parts of what leans together, with an empty object as their parent.
 - Keep it to 4 to 15 parts. Leave out what's too thin to see, like strings and spokes.
 

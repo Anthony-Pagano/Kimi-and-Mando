@@ -71,7 +71,7 @@ A new action, `requestItem`: at his desk, 15 minutes. Offered when a hobby has r
 1. The request waits in the saved game, and the server asks the item maker.
 2. The AI that plays Mando writes a Blender script, given a style guide, one good example, and for an upgrade the script of the item it replaces. It plans first: a list of the parts and what each one touches, so nothing floats. It writes without thinking first: thinking cost nine times as much and sometimes left no room for the script.
 3. **Safety:** a check on the script's structure (not on its text, which can be tricked) only lets through the allowed modules and calls. Then Blender runs it on Modal in a box of its own with no internet, no keys and a time limit. Nothing written by the AI ever runs on the author's computer or on the site's.
-4. **Shape checks:** something is there, it has a root called "Item", under 6,000 triangles, at most 100 parts, a sensible size. On a mistake the AI gets the error and tries again, 3 times at most.
+4. **Shape checks:** something is there, it has a root called "Item", under 6,000 triangles, at most 100 parts, a sensible size, and nothing that floats: every part stands on the floor or is joined to one that does, with at most 2 cm between. Code puts it in the middle of the floor by itself. On a mistake the AI gets the error and tries again, 3 times at most.
 5. **The author says yes or no** to every item, on a page with its picture, behind a password. Nothing turns up in the flat without that.
 6. It appears in its place, replacing the one before. Mando notices and can say something about it.
 

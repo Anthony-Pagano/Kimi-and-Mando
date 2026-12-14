@@ -22,6 +22,7 @@ import bpy
 from allowed_names import BUILTINS, MODULES
 from limits import LIMITS
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 SCRIPT_NAME = "item script"  # what Python calls the script in its error messages
 
@@ -84,7 +85,7 @@ def parents_of(part: bpy.types.Object) -> list[bpy.types.Object]:
 
 
 def check_shape(parts: list[bpy.types.Object]) -> tuple[dict, Vector, Vector]:
-    """The item's numbers, and its lowest and highest corner."""
+    """Checks the item and puts it in the middle of the floor. Gives its numbers, and its lowest and highest corner."""
     triangles = 0
     for part in parts:
         part.data.calc_loop_triangles()
@@ -107,18 +108,69 @@ def check_shape(parts: list[bpy.types.Object]) -> tuple[dict, Vector, Vector]:
     measured = f"it's {size.x:.2f} m wide, {size.y:.2f} m deep and {size.z:.2f} m high"
     if not LIMITS["smallest"] <= max(size) <= LIMITS["biggest"]:
         raise ShapeProblem(f"{measured}. Its longest side has to be between {LIMITS['smallest']} and {LIMITS['biggest']} m")
-    if abs(low.z) > LIMITS["off_the_floor"]:
-        where = "above" if low.z > 0 else "below"
-        raise ShapeProblem(f"its lowest point is {abs(low.z):.2f} m {where} the floor. Move the whole item so its lowest point is at Z = 0")
-    middle = (low + high) / 2
-    if max(abs(middle.x), abs(middle.y)) > LIMITS["off_the_middle"]:
-        raise ShapeProblem(f"its middle is at X = {middle.x:.2f}, Y = {middle.y:.2f}. Move the whole item so its middle is at X = 0, Y = 0")
+    # Put on the floor, with its middle at X = 0, Y = 0. Only where it is was off, so it isn't worth asking the AI again.
+    move = Vector((-(low.x + high.x) / 2, -(low.y + high.y) / 2, -low.z))
+    bpy.context.scene.objects["Item"].matrix_world.translation += move
+    bpy.context.view_layer.update()
+    low, high = low + move, high + move
+    check_nothing_floats(parts)
 
     materials = {material.name for part in parts for material in part.data.materials if material}
     if not materials:
         raise ShapeProblem("no part has a material. Give every part a colour")
     numbers = {"triangles": triangles, "parts": len(parts), "materials": len(materials), "size": [round(side, 3) for side in size]}
     return numbers, low, high
+
+
+def check_nothing_floats(parts: list[bpy.types.Object]) -> None:
+    """Every part has to stand on the floor, or touch one that does, or one that touches that one, and so on."""
+    waiting = []
+    reached = []
+    for part in parts:
+        corners = [part.matrix_world @ point.co for point in part.data.vertices]
+        faces = [tuple(face.vertices) for face in part.data.polygons]
+        if not faces:
+            continue  # nothing to see of it
+        # A BVH tree is the part's surface, sorted so that what's near a point is found quickly.
+        shape = (part.name, corners, BVHTree.FromPolygons(corners, faces))
+        stands = min(corner.z for corner in corners) <= LIMITS["gap"]
+        (reached if stands else waiting).append(shape)
+
+    # Goes on from the ones on the floor. `reached` grows while we go through it.
+    for shape in reached:
+        touching = [other for other in waiting if distance(shape, other) <= LIMITS["gap"]]
+        waiting = [other for other in waiting if other not in touching]
+        reached.extend(touching)
+    if waiting:
+        floating = [describe_gap(shape, reached) for shape in waiting[:10]]
+        raise ShapeProblem(
+            f"these parts float in the air, as nothing joins them to the rest: {'; '.join(floating)}. "
+            "Check that each is as big as you planned, work out where the part it belongs to really ends, and move it there so that it sinks in a little"
+        )
+
+
+def distance(one: tuple, other: tuple) -> float:
+    """How far apart two parts are, in metres. 0 if they go through each other, or one is inside the other."""
+    (_, corners, tree), (_, other_corners, other_tree) = one, other
+    if tree.overlap(other_tree):
+        return 0.0
+    return min(nearest(corners, other_tree), nearest(other_corners, tree))
+
+
+def nearest(corners: list[Vector], tree: BVHTree) -> float:
+    """From the closest of these corners to the part's surface, for two parts that don't go through each other."""
+    found = [(corner, *tree.find_nearest(corner)) for corner in corners]
+    # All of them behind the surface: then they're inside the part.
+    if all((corner - place).dot(outwards) < 0 for corner, place, outwards, _, _ in found):
+        return 0.0
+    return min(away for *_, away in found)
+
+
+def describe_gap(shape: tuple, others: list[tuple]) -> str:
+    name, corners, _ = shape
+    closest = min(others, key=lambda other: distance(shape, other))
+    size = [max(corner[side] for corner in corners) - min(corner[side] for corner in corners) for side in range(3)]
+    return f'"{name}" ({distance(shape, closest):.2f} m away from "{closest[0]}", and really {size[0]:.2f} by {size[1]:.2f} by {size[2]:.2f} m big)'
 
 
 def save_model(path: pathlib.Path) -> None:

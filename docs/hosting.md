@@ -115,7 +115,7 @@ When Mando asks for something for a hobby, the AI writes a script for it in Blen
 
 | Secret | What it is |
 | --- | --- |
-| `ITEM_MAKER_URL` | The address that `modal deploy packages/items/modal_items.py` prints. Do that again after changing the Python files in `packages/items` |
+| `ITEM_MAKER_URL` | The address that `modal deploy packages/items/modal_items.py` prints. Do that again after changing the Python files in `packages/items`; `modal run packages/items/try_the_shapes.py` then shows whether the checks still hold |
 | `ITEM_MAKER_KEY` | A Modal key of the form `wk-….ws-…`, made as for the video worker (its step 4). The same one will do for both |
 | `AUTHOR_PASSWORD` | One you make up, at least 16 characters. After a few wrong ones the page stops answering for a while |
 

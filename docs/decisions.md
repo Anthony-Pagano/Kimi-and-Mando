@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-15 | A thing with a part that touches nothing goes back to the AI, which hears how far off it is and how big. One that is only in the wrong place is moved by code | Leaves and drumsticks hung in the air in the first pictures. With this, and two lines more in its guide, 6 of 6 came out in one piece |
 | 2026-12-15 | While a new thing for a hobby is being made, he can go on with the hobby without it (provisional) | Making one waits for the author's yes, which can take a day or more, and he would lose points for not practising |
 | 2026-12-15 | If a hobby ends while its thing is being made, he gets his coins back and it's no longer made (provisional) | He would have paid for something that never turns up |
 | 2026-12-15 | The AI writes the scripts for his things without thinking first, and lists the parts and what each one touches before it builds | With thinking, a guitar used up all the room and came back empty. Without, 6 of 6 worked and cost a ninth. The list is there because parts floated in the air |

@@ -66,8 +66,8 @@ export function newGame(world: WorldState, seed: number, speed: Speed): SavedGam
   return { version: SAVE_VERSION, speed, run: startRun(world), dice: diceStates(diceFromSeed(seed)), history: [] };
 }
 
-/** What whoever runs the game wants to hear about: his videos, and trouble looking things up. And a live game's way to Instagram. */
-export type VideoNews = Pick<StepOptions, "onPosted" | "onVideoTrouble" | "onInterestTrouble" | "instagram">;
+/** What whoever runs the game wants to hear about: his videos, and trouble looking things up. And what makes things outside the game: a live one's way to Instagram, and the maker of things for his hobbies. */
+export type VideoNews = Pick<StepOptions, "onPosted" | "onVideoTrouble" | "onInterestTrouble" | "instagram" | "itemMaker">;
 
 /** Opens a saved game, with the last game day for its viewers if that was kept. */
 export function openGame(saved: SavedGame, agents: Agents, past: readonly PastMoment[] = [], videoNews: VideoNews = {}): Game {

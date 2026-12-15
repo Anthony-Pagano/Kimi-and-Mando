@@ -178,11 +178,13 @@ describe("editing", () => {
     expect(events).toEqual([{ type: "videoEdited", at: world.time, video: { filmedAt: 2, title: "Better" }, was: "Second" }]);
   });
 
-  it("a refused video he changes is no longer about what he looked up; one he changes by choice still is", () => {
+  it("a refused video he changes is about what he looked up only while it still says so; one he changes by choice still is", () => {
     const about = { topic: "lock picking", fact: null };
     const open = (draft: typeof refused) => runTicks(start(withDrafts(fresh(), aDraft(1, "First"), draft), edit(2)), 30 / TICK).world;
-    const after = (draft: typeof refused) => finishEdit(open(draft), { decision: "change", list: aList("Better") }).world.content.drafts[1]!;
+    const after = (draft: typeof refused, list = aList("My guardian angel teaches me to cook")) => finishEdit(open(draft), { decision: "change", list }).world.content.drafts[1]!;
     expect(after({ ...refused, about }).about).toBeUndefined();
+    expect(after({ ...refused, about }, aList("Lock Picking, the legal way")).about).toEqual(about);
+    expect(after({ ...refused, about }, { ...aList("Cutting the door shot"), caption: "Practice lock only #LockPicking" }).about).toEqual(about);
     const { refused: _, ...unrefused } = refused;
     expect(after({ ...unrefused, about }).about).toEqual(about);
   });

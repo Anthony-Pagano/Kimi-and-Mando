@@ -12,6 +12,7 @@ import type { ContentStats, Draft, PostedVideo, ShotList, VideoAbout, VideoEdit,
 import type { StepResult } from "../actions/finish-action";
 import { videoTurnedOut } from "../interests/hobbies";
 import { videoWasAbout } from "../interests/interests";
+import { mentions } from "../interests/topics";
 import { payFor, withOneMore } from "./results";
 import { rollPayout } from "./roll-payout";
 
@@ -108,6 +109,10 @@ export function uploadFailed(world: WorldState): StepResult {
   };
 }
 
+/** Everything he wrote for a video, as one text. */
+const wordsOf = ({ title, caption, shots }: ShotList, idea: string | null | undefined): string =>
+  [idea ?? "", title, caption, ...shots.flatMap(({ line, onScreen }) => [line, onScreen])].join(" ");
+
 /** The draft he has finished editing, when what he did with it isn't settled yet; null if there's none. */
 export function toEdit({ content: { drafts, editing }, mando }: WorldState): Draft | null {
   if (editing === null || mando.activity?.action === "editVideo") return null;
@@ -140,9 +145,10 @@ export function finishEdit(world: WorldState, edit: VideoEdit, tooMuchLike?: Vid
   if (edit.decision !== "change" || JSON.stringify(edit.list) === JSON.stringify(draft.list)) {
     return done(put(draft), { type: "videoLeftAlone", at: world.time, video: nameOf(draft) });
   }
-  // Changed to get past Instagram, it's no longer about what he looked up: it
-  // mustn't count towards that becoming a hobby (docs/design/hobbies.md).
+  // Changed to get past Instagram, it can turn into a video about something
+  // else: then it's no longer about what he looked up (docs/design/hobbies.md).
   const { refused, tooMuchLike: before, about, ...rest } = draft;
-  const changed: Draft = { ...rest, ...(refused === undefined && about !== undefined ? { about } : {}), ...kept({ idea: edit.idea, tooMuchLike: tooMuchLike === undefined ? before : tooMuchLike }), list: edit.list };
+  const stillAbout = about !== undefined && (refused === undefined || mentions(wordsOf(edit.list, edit.idea), about.topic));
+  const changed: Draft = { ...rest, ...(stillAbout ? { about } : {}), ...kept({ idea: edit.idea, tooMuchLike: tooMuchLike === undefined ? before : tooMuchLike }), list: edit.list };
   return done(tooMuchLike === undefined ? put(changed) : unwarned(put(changed)), { type: "videoEdited", at: world.time, video: nameOf(changed), was: draft.list.title });
 }

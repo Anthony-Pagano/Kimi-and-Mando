@@ -12,7 +12,7 @@ An interest becomes a hobby by itself, at level 1, once all of these hold: he ha
 
 The plan had 5 times and an 8. But he never gives an 8: in 63 real scores for things already on his list there were 36 sevens, 24 sixes and 3 fives. A 7 would hardly help, as a single 6 takes a 7 to 6.5 and it never gets all the way back. And in about eight real game days he looked up something already on his list only twice, once under another name: he goes back to things by making videos about them, mostly about one favourite. So videos count, the score only keeps out what he's cooling off on, and having to come back 8 times is what keeps hobbies rare.
 
-A video Instagram turned down that he then changes to get it past no longer counts for what it was about: in a test, two refused lock picking videos came back as one about cooking and one about returning a parcel, and both still counted.
+A video Instagram turned down that he then changes to get it past counts for what it was about only if what he wrote still names it (title, caption, what he says or shows on screen), as code can't tell otherwise; if not, it gives that topic nothing at all: in a test, two refused lock picking videos came back as one about cooking and one about returning a parcel, and both still counted.
 
 ## Points
 
@@ -69,7 +69,7 @@ A new action, `requestItem`: at his desk, 15 minutes. Offered when a hobby has r
 - **Price:** level 2: 10 coins, 3: 15, 4: 25, 5: 40 **(provisional)**. Refused if paying leaves him with less than the rent, counted as the plan has it.
 - **Places:** 3 in the flat **(provisional)**. A hobby that ended gives its place back, and its item goes to storage. With no place free he can't ask for a new hobby's first item.
 - **One at a time.** The coins are paid when he asks, and come back if it can't be made or the author turns it down. The 3 days count from when he asked, also when it came to nothing. If the hobby ends before it's there, he gets the coins back too, and it's no longer made.
-- **What it's for:** once things can be made, he needs the one for a hobby in the flat before he can practise it, go out for it or teach it. An older version will do, and while a new one is on its way he makes do without.
+- **What it's for:** once things can be made, he needs the one for a hobby in the flat before he can practise it (from level 2: at level 1 there's nothing to make yet), go out for it or teach it. An older version will do, and while a new one is on its way he makes do without.
 - **His words** for it keep to the same rules as his videos, as everyone can read them.
 
 ## Making it

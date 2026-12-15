@@ -140,7 +140,9 @@ export function finishEdit(world: WorldState, edit: VideoEdit, tooMuchLike?: Vid
   if (edit.decision !== "change" || JSON.stringify(edit.list) === JSON.stringify(draft.list)) {
     return done(put(draft), { type: "videoLeftAlone", at: world.time, video: nameOf(draft) });
   }
-  const { refused: _, tooMuchLike: before, ...rest } = draft;
-  const changed: Draft = { ...rest, ...kept({ idea: edit.idea, tooMuchLike: tooMuchLike === undefined ? before : tooMuchLike }), list: edit.list };
+  // Changed to get past Instagram, it's no longer about what he looked up: it
+  // mustn't count towards that becoming a hobby (docs/design/hobbies.md).
+  const { refused, tooMuchLike: before, about, ...rest } = draft;
+  const changed: Draft = { ...rest, ...(refused === undefined && about !== undefined ? { about } : {}), ...kept({ idea: edit.idea, tooMuchLike: tooMuchLike === undefined ? before : tooMuchLike }), list: edit.list };
   return done(tooMuchLike === undefined ? put(changed) : unwarned(put(changed)), { type: "videoEdited", at: world.time, video: nameOf(changed), was: draft.list.title });
 }

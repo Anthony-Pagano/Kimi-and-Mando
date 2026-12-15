@@ -178,6 +178,15 @@ describe("editing", () => {
     expect(events).toEqual([{ type: "videoEdited", at: world.time, video: { filmedAt: 2, title: "Better" }, was: "Second" }]);
   });
 
+  it("a refused video he changes is no longer about what he looked up; one he changes by choice still is", () => {
+    const about = { topic: "lock picking", fact: null };
+    const open = (draft: typeof refused) => runTicks(start(withDrafts(fresh(), aDraft(1, "First"), draft), edit(2)), 30 / TICK).world;
+    const after = (draft: typeof refused) => finishEdit(open(draft), { decision: "change", list: aList("Better") }).world.content.drafts[1]!;
+    expect(after({ ...refused, about }).about).toBeUndefined();
+    const { refused: _, ...unrefused } = refused;
+    expect(after({ ...unrefused, about }).about).toEqual(about);
+  });
+
   it("a change says anew what it's about and what it's too much like; leaving it alone changes neither", () => {
     const alike = { ...aDraft(1, "First"), idea: "Old idea.", tooMuchLike: NIGHT_FIVE };
     const open = runTicks(start(withDrafts(fresh(), alike), edit(1)), 30 / TICK).world;

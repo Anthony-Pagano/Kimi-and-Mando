@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-15 | A video Instagram turned down, changed to get it past, no longer counts for what it was about | In a test, lock picking became a hobby only because two refused lock picking videos still counted after he changed them into one about cooking and one about returning a parcel. Without them he had come back 6 times, not 8 |
 | 2026-12-15 | A hobby takes coming back 8 times, by looking it up or with a video about it, and a 6. It was 5 look-ups and an 8 | The author wants hobbies to be rare, but to happen. He never gives an 8 (63 real scores: 36 sevens, 24 sixes, 3 fives), and in about eight real game days he went back to his interests with videos, hardly ever with a look-up. By the numbers the first one now comes after two to three weeks |
 | 2026-12-15 | The list of what he can do tells him to look up more about an interest under its own name (provisional) | He looked up "yo-yo tricks", which became a topic of its own and did nothing for his yo-yos |
 | 2026-12-15 | He can give up a hobby for something he likes more, until he's Obsessed (level 4). From there it takes a 9 (provisional) | The author wants him to drop hobbies too. With a 9 from level 2 that could only happen by leaving one alone |

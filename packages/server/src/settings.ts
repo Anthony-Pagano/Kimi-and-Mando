@@ -120,6 +120,11 @@ export const SERVER_SETTINGS = {
     version: "v27.0",
     /** A call that takes longer is given up on, and tried again later. */
     longestCallMs: 2 * 60_000,
+    /**
+     * Added under every caption after his own words, so people on Instagram can find the site.
+     * {site} is the site's address. No hashtags or tags: his own count towards Instagram's limits.
+     */
+    captionEnd: "Mando is an AI. Watch him live, and read what he's really thinking, at {site} (link in bio)",
     /** In the data folder, where the login and the videos on their way up are kept. */
     loginPath: "instagram/login.json",
     folder: "instagram/videos",

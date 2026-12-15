@@ -33,7 +33,7 @@ afterEach(async () => {
   await fake.close();
 });
 
-function open(folder: string, { make, times = {}, renewEveryMs = 7 * 24 * HOUR }: { make?: Make; times?: Partial<UploaderTimes>; renewEveryMs?: number } = {}) {
+function open(folder: string, { make, times = {}, renewEveryMs = 7 * 24 * HOUR, captionEnd = "" }: { make?: Make; times?: Partial<UploaderTimes>; renewEveryMs?: number; captionEnd?: string } = {}) {
   const said: string[] = [];
   const login = openLogin({ path: join(newFolder(), "login.json"), firstToken: "FIRST-TOKEN", now: ticking, renewEveryMs });
   const uploader = openUploader({
@@ -43,6 +43,7 @@ function open(folder: string, { make, times = {}, renewEveryMs = 7 * 24 * HOUR }
     login,
     storage: fakeStorage(fake),
     times: { ...TIMES, ...times },
+    captionEnd,
     now: ticking,
     say: (line) => said.push(line),
   });
@@ -57,6 +58,15 @@ const publishes = () => fake.seen.filter(({ path }) => path.endsWith("/media_pub
 const isPublish = ({ path }: Seen): boolean => path.endsWith("/media_publish");
 
 describe("the uploader", () => {
+  it("puts the line about the site under his caption, on Instagram only", async () => {
+    const { uploader } = open(newFolder(), { captionEnd: "Watch him live at example.site" });
+    await until(() => uploader.working(now));
+    uploader.send([video()]);
+    await until(() => uploader.outcome(video()) === "up");
+    expect(fake.published.map(({ caption }) => caption)).toEqual(["Fridge #sydney\n\nWatch him live at example.site"]);
+    expect(video().list.caption).toBe("Fridge #sydney");
+  });
+
   it("makes his video, stores it, puts it up with his caption, and says so", async () => {
     const folder = newFolder();
     const jobs: Parameters<Make>[0][] = [];

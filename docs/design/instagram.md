@@ -139,7 +139,8 @@ The author's three steps, v27.0 of Instagram's API. There are two ways in, with 
 
 - **`video_url` must be public**, so the video first goes to online storage, with a random name. **(changed while building, for the author to confirm)** That's the site itself, under `/videos/`, deleting each file a week after it's posted. It was going to be Cloudflare R2, which needs one more account, with a card.
 - **What to upload** is the list of videos that the saved world says are on their way up, so nothing else can ever go up. Each one's progress is written down after every step, in `data/instagram/videos/`.
-- **The account** is a professional one whose bio says Mando is an AI character. An app that only serves its owner's account needs no Meta app review.
+- **The account** is a professional one whose bio says Mando is an AI character. An app that only serves its owner's account needs no Meta app review. The site goes in the profile's website link, by hand in the app: Instagram's API can't change the profile.
+- **A line under every caption,** after his own words: "Mando is an AI. Watch him live, and read what he's really thinking, at kimi-and-mando.fly.dev (link in bio)", with the site taken from `SITE_URL`. The author asked for it (15 December), so that people on Instagram know there's a site where you can watch him and read his thoughts. It's added only on the way up (`packages/server/src/instagram/caption.ts`, the words in `settings.ts`): his world, Kimi and the safety check only ever see his own caption, and he still writes every word of it. A link in a caption can't be tapped, hence "link in bio". If the two are too long for Instagram, his words are cut short, never the line.
 - **(proposed) At most 2 uploads in a real Sydney day**, his natural limit. After that the action isn't offered until tomorrow.
 
 ## Running by itself

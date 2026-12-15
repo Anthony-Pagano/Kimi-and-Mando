@@ -24,6 +24,8 @@ export interface OpenOptions {
   readonly root: string;
   readonly settings: Omit<(typeof SERVER_SETTINGS)["instagram"], "times" | "baseUrl" | "facebookUrl" | "renewEveryMs"> & { readonly times: UploaderTimes; readonly baseUrl: string; readonly facebookUrl: string; readonly renewEveryMs: number };
   readonly make: Make;
+  /** The line put under every caption, after his own words (caption.ts). */
+  readonly captionEnd: string;
   say(line: string): void;
 }
 
@@ -40,7 +42,7 @@ export function saveThenSend(save: () => void, { content }: WorldState, instagra
 /** Instagram can't renew a key from Facebook's side. */
 const NEVER = Infinity;
 
-export function openInstagram({ world, firstToken, account, storage, root, settings, make, say }: OpenOptions): LiveInstagram | null {
+export function openInstagram({ world, firstToken, account, storage, root, settings, captionEnd, make, say }: OpenOptions): LiveInstagram | null {
   const { live } = world.content;
   if (live === null) return null;
   if (storage === null) throw new Error("A live game needs somewhere for his videos to wait for Instagram.");
@@ -55,6 +57,7 @@ export function openInstagram({ world, firstToken, account, storage, root, setti
     login,
     storage,
     times,
+    captionEnd,
     now,
     say,
   });

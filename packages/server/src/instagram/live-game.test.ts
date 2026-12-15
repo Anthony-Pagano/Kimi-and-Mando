@@ -33,6 +33,7 @@ async function play(root: string, done: (events: readonly WorldEvent[]) => boole
     root,
     settings: { ...SERVER_SETTINGS.instagram, baseUrl: account === null ? fake.url : "http://instagram.invalid", facebookUrl: account === null ? "http://facebook.invalid" : fake.url, ...(account === null ? {} : { renewEveryMs: 0 }), times: { ...times, statusEveryMs: 1, checkEveryMs: 20 }, numbersEveryMs: 20 },
     make: async ({ out }) => writeFileSync(out, "video"),
+    captionEnd: "",
     say: (line) => says.push(line),
   });
   const game = openGame(saved, scriptedAgents(), [], { instagram: { working: () => uploader?.working(Date.now()) ?? false, outcome: (video) => uploader?.outcome(video) ?? null, wentUpAt: (video) => uploader?.wentUpAt(video) ?? null, followers: () => uploader?.followers() ?? null, numbers: (video) => uploader?.numbers(video) ?? null } });

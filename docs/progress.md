@@ -1,5 +1,10 @@
 # Progress
 
+## Instagram points to the site (15 December)
+
+- **A line under every caption,** after his own words, says he's an AI you can watch live, thoughts and all, at the site (link in bio). Added only on the way up (`design/instagram.md`, "Posting").
+- **For the author, by hand in the Instagram app:** put the site in the profile's website link, as the line says "link in bio". Instagram's API can't change the profile, or the caption of a post that's already up.
+
 ## Step 10, parts 2 to 4: hobbies, items and the map (built and put live on 15 December)
 
 Design: `design/hobbies.md`. The author asked for all of it in one go.

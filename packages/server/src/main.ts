@@ -17,6 +17,7 @@ import { createWorld, DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { parseServerArgs } from "./args";
 import { newGame, openGame, type Agents } from "./game";
 import { isLive, readKeys, type InstagramKeys } from "./instagram/mode";
+import { captionEnd } from "./instagram/caption";
 import { openInstagram, saveThenSend } from "./instagram/open";
 import { createStorage } from "./instagram/storage";
 import { howFarFromRealTime, runGame } from "./pace";
@@ -209,7 +210,7 @@ async function main() {
   const { folder, waitsMs, longestMs, graceMs } = SERVER_SETTINGS.video;
   const make = worker?.make ?? runVideoMaker({ longestMs, graceMs, program: VIDEO_PROGRAM });
   const videos = makesVideos && !live ? openVideoQueue({ folder: join(data, folder), make, waitsMs, say: console.log }) : null;
-  const uploader = openInstagram({ world: game.world(), firstToken: () => keys?.firstToken ?? "", account: keys?.account ?? null, storage, root: data, settings: SERVER_SETTINGS.instagram, make, say: console.log });
+  const uploader = openInstagram({ world: game.world(), firstToken: () => keys?.firstToken ?? "", account: keys?.account ?? null, storage, root: data, settings: SERVER_SETTINGS.instagram, captionEnd: keys === null ? "" : captionEnd(keys.siteUrl), make, say: console.log });
   items.start();
   console.log(live ? "LIVE: his videos go to the real Instagram." : "Practice: nothing is posted anywhere.");
 

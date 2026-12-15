@@ -25,6 +25,7 @@ import { inWords } from "../in-words";
 import { clearHalfMade, clock, type Make } from "../video-queue";
 import { writeWhole } from "../write-whole";
 import { InstagramError, type InstagramApi } from "./api";
+import { withEnd } from "./caption";
 import type { Login } from "./login";
 import type { UpVideo } from "./numbers";
 import type { Storage } from "./storage";
@@ -68,6 +69,8 @@ export interface UploaderOptions {
   readonly login: Login;
   readonly storage: Pick<Storage, "url" | "put" | "remove">;
   readonly times: UploaderTimes;
+  /** The line put under every caption on Instagram, after his own words (caption.ts); "" for none. */
+  readonly captionEnd: string;
   now(): number;
   say(line: string): void;
 }
@@ -88,7 +91,7 @@ const progressSchema = z.object({
 });
 type Progress = z.infer<typeof progressSchema>;
 
-export function openUploader({ folder, make, api, login, storage, times, now, say }: UploaderOptions): Uploader {
+export function openUploader({ folder, make, api, login, storage, times, captionEnd, now, say }: UploaderOptions): Uploader {
   const stopping = new AbortController();
   let wanted: readonly Draft[] = [];
   let loginWorks = false;
@@ -242,7 +245,7 @@ export function openUploader({ folder, make, api, login, storage, times, now, sa
     }
     if (progress.container === null) {
       try {
-        progress = write(id, { ...progress, container: await api.createReel({ videoUrl: storage.url(progress.name), caption: video.list.caption }) });
+        progress = write(id, { ...progress, container: await api.createReel({ videoUrl: storage.url(progress.name), caption: withEnd(video.list.caption, captionEnd) }) });
       } catch (error) {
         write(id, { ...progress, stored: false }); // it may be the stored video that's wrong
         throw error;

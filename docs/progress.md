@@ -4,7 +4,7 @@
 
 Design: `design/hobbies.md`. The author asked for all of it in one go.
 
-- **Hobbies:** what he sticks with becomes a hobby with five levels. He can practise it, go out for it and teach it to Kimi, and gets worse if he leaves it alone.
+- **Hobbies:** what he sticks with becomes a hobby with five levels. He can practise it from the start, go out for it and teach it to Kimi, and gets worse if he leaves it alone.
 - **Things in his flat:** from level 2 he can ask for something for a hobby and pays for it. The AI writes it, Modal builds it, **and the author says yes or no at `/author`** (`hosting.md`, "The things in his flat"). Then it stands in the 3D flat.
 - **The public map:** a button on the site shows everything he ever looked up, and the story of each thing.
 - **Reviewed twice by fresh reviewers:** the hobbies, and the items. What they found is fixed, each with a test.

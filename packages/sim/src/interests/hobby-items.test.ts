@@ -103,6 +103,8 @@ describe("doing a hobby", () => {
   it("needs its thing in the flat, once things can be made", () => {
     const practise = { action: "practiseHobby", topic: "chess" } as const;
     expect(checkAction(flat([hobby("chess", 2)]), practise)).toContain("nothing to do it with");
+    // Nothing is made for a hobby he's only curious about, so he makes do.
+    expect(checkAction(flat([hobby("chess", 1)]), practise)).toBeNull();
     expect(checkAction(flat([hobby("chess", 2)], [anItem("chess", 0)]), practise)).toBeNull();
     expect(checkAction(online({ topics: [hobby("chess", 2)] }), practise)).toBeNull();
     // It can be a day before the author has seen it. Until then he makes do.

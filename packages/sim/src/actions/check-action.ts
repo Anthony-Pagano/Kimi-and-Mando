@@ -86,8 +86,11 @@ export function checkAction(world: WorldState, request: ActionRequest): string |
 
 /** Once things can be made for him, doing a hobby takes the thing that goes with it. While he waits for it he makes do: that can take a day, as the author has to see it first. */
 function whyNothingToDoItWith(world: WorldState, action: HobbyAction, { topic }: ActionRequest): string | null {
-  const name = hobbyMeant(world, action, topic)?.name;
-  if (!world.workshop?.open || name === undefined || itemFor(world, name) !== null) return null;
+  const meant = hobbyMeant(world, action, topic);
+  if (!world.workshop?.open || meant === undefined || itemFor(world, meant.name) !== null) return null;
+  // Nothing is made for a hobby before its first item's level, so until then he makes do.
+  if (meant.hobby.level < DIALS.interests.hobbies.items.fromLevel) return null;
+  const { name } = meant;
   if (sameTopic(waitingFor(world)?.hobby ?? "", name)) return null;
   return `He has nothing to do it with yet: ${name} needs something in the flat first.`;
 }

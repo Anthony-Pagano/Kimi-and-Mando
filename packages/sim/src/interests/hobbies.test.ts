@@ -122,8 +122,8 @@ describe("doing it", () => {
   const at = (level: number, time = MORNING + 4 * 3_600_000) => ({ ...online({ topics: [aHobby("chess", [0, 60, 180, 400, 800][level - 1], level, { touchedAt: time })] }), time });
 
   it("is for those who are good enough at it", () => {
-    expect(checkAction(at(1), { action: "practiseHobby", topic: "chess" })).toContain("Hobbyist");
-    expect(checkAction(at(2), { action: "practiseHobby", topic: "chess" })).toBeNull();
+    expect(checkAction(at(1), { action: "practiseHobby", topic: "chess" })).toBeNull();
+    expect(checkAction(at(1), { action: "hobbyTrip", topic: "chess" })).toContain("Into it");
     expect(checkAction(at(2), { action: "hobbyTrip", topic: "chess" })).toContain("Into it");
     expect(checkAction(at(3), { action: "hobbyTrip", topic: "Chess" })).toBeNull();
     expect(checkAction(at(3), { action: "teachKimi", topic: "chess" })).toContain("Obsessed");

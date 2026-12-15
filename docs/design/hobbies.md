@@ -28,8 +28,8 @@ He and Kimi never see numbers of points, only the level's name. The audience see
 
 | Level | Name | Points | What's new |
 | --- | --- | --- | --- |
-| 1 | Curious | 0 | It's a hobby |
-| 2 | Hobbyist | 60 | He can practise it. His first item (part 3) |
+| 1 | Curious | 0 | It's a hobby. He can practise it |
+| 2 | Hobbyist | 60 | His first item (part 3) |
 | 3 | Into it | 180 | He can go out and do it. A better item |
 | 4 | Obsessed | 400 | He can teach Kimi. He makes videos about it as someone who knows. A better item |
 | 5 | Master | 800 | A title by his name. The last item |
@@ -40,11 +40,13 @@ Three new actions, the same for every hobby **(provisional)**: the hobby gives t
 
 | Action | From level | Where | Minutes | Effects |
 | --- | --- | --- | --- | --- |
-| `practiseHobby` | 2 | living area | 60 | energy -10, boredom -15 an hour |
+| `practiseHobby` | 1 | living area | 60 | energy -10, boredom -15 an hour |
 | `hobbyTrip` | 3 | away, by day | 120 | energy -20, boredom -25 an hour |
 | `teachKimi` | 4 | living area | 30 | energy -5, boredom -15 an hour |
 
-Once part 3 is in, all three need the hobby's item to be in the flat. That's a rule of the plan; until then they work without.
+Once part 3 is in, all three need the hobby's item to be in the flat. That's a rule of the plan; until then they work without. At level 1 nothing is made for it yet, so he practises without.
+
+The plan had practising from level 2. But coming back 8 times is what makes it a hobby, and that uses up his first rush for it: lock picking would have had about 73 points in its first five days, and once it was a hobby he left it alone. With only look-ups (which he rarely does for what he knows) and videos (mostly dead, so 15 points each), a new hobby would hardly ever reach 60. When he could practise, he did: 5 times in 3 days with yo-yos.
 
 ## Kimi cheering him on
 

@@ -4,6 +4,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-15 | He can practise a hobby from level 1 (Curious), without an item until level 2. It was from level 2 (provisional) | Coming back 8 times uses up his first rush for it, and after lock picking became a hobby he left it alone. With only look-ups and mostly dead videos, a new hobby would hardly ever reach the 60 points of level 2. When he could practise, he did: 5 times in 3 days with yo-yos. The author asked for something to be done if he couldn't progress |
 | 2026-12-15 | A video Instagram turned down, changed to get it past, no longer counts for what it was about | In a test, lock picking became a hobby only because two refused lock picking videos still counted after he changed them into one about cooking and one about returning a parcel. Without them he had come back 6 times, not 8 |
 | 2026-12-15 | A hobby takes coming back 8 times, by looking it up or with a video about it, and a 6. It was 5 look-ups and an 8 | The author wants hobbies to be rare, but to happen. He never gives an 8 (63 real scores: 36 sevens, 24 sixes, 3 fives), and in about eight real game days he went back to his interests with videos, hardly ever with a look-up. By the numbers the first one now comes after two to three weeks |
 | 2026-12-15 | The list of what he can do tells him to look up more about an interest under its own name (provisional) | He looked up "yo-yo tricks", which became a topic of its own and did nothing for his yo-yos |

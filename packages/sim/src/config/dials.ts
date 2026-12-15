@@ -625,8 +625,11 @@ export const DIALS = {
         { name: "Obsessed", points: 400 },
         { name: "Master", points: 800 },
       ],
-      /** The level each thing to do takes. */
-      actionsFrom: { practiseHobby: 2, hobbyTrip: 3, teachKimi: 4 },
+      /**
+       * The level each thing to do takes. Practising is there from the start: what makes it a hobby
+       * uses up his first rush for it, and with only look-ups and videos a new one hardly ever grew.
+       */
+      actionsFrom: { practiseHobby: 1, hobbyTrip: 3, teachKimi: 4 },
       /** From this level he makes videos about it as someone who knows what he's talking about. */
       expertFrom: 4,
       /** After `afterDays` without any points it loses `perDay` a day. */

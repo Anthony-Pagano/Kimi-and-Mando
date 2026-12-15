@@ -75,7 +75,7 @@ Every action is labelled big or small in code. Big actions take hours, can't be 
 | Edit a video | Bedroom (his desk) | 30 to 60m | He reopens one of his videos and changes it, leaves it or bins it; energy −5, boredom down a little. One that Instagram refused can't be posted until he changes it |
 | Check follower stats | Anywhere | 5m | Mood swings with the numbers. In a live game he also sees the real views and likes of his latest videos |
 | Look something up | Bedroom (his desk) | 45m | He searches for a topic he picks, reads about it and decides how much he likes it (`interests.md`); energy −5, boredom down a little. At most 3 a day, and only while the server has a search |
-| Practise a hobby | Living area | 1h | From level 2 of a hobby (`hobbies.md`); energy −10, boredom −15 an hour |
+| Practise a hobby | Living area | 1h | From level 1 of a hobby (`hobbies.md`); energy −10, boredom −15 an hour |
 | Go out for a hobby | Out, by day | 2h | From level 3; energy −20, boredom −25 an hour |
 | Teach Kimi a hobby | Living area | 30m | From level 4; energy −5, boredom −15 an hour |
 | Ask for something for a hobby | Bedroom | 15m | From level 2; 10, 15, 25 or 40 coins by level, never the rent money; boredom −5 an hour |

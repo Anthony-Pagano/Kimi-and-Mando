@@ -32,6 +32,28 @@ describe("the page about how Kimi feels", () => {
     expect(low).toBeGreaterThan(high ?? Infinity);
   });
 
+  it("shows each part's own points in its own chart, under the right names", () => {
+    const parts = (first: number): Mood => ({ score: 10 * first + 5, answers: mood(0).answers.map((answer, index) => ({ ...answer, points: (first + index) % 5 })) });
+    const charts = moodBody([{ date: "2026-12-24", kimi: parts(1), recentOnly: parts(3) }]).split("<svg").slice(1);
+    const said = (chart = ""): string | undefined => /<title>([^<]*)<\/title>/.exec(chart)?.[1];
+    expect(said(charts[0])).toBe("Thu 24 Dec\nAll her memories: 15\nOnly recent memories: 35");
+    MOOD_MEASURES.forEach((measure, index) => {
+      expect(charts[index + 1]).toContain(`aria-label="${measure} over time"`);
+      expect(said(charts[index + 1])).toBe(`Thu 24 Dec\nAll her memories: ${(1 + index) % 5}\nOnly recent memories: ${(3 + index) % 5}`);
+    });
+  });
+
+  it("gives each line its own colour and numbers, and puts the nights as far apart as they were", () => {
+    const html = moodBody([night("2026-12-20", 4, 0), night("2026-12-21", 4, 0), night("2026-12-24", 4, 0)]);
+    expect(html).toContain('var(--kimi)"></i>All her memories');
+    expect(html).toContain('var(--recentOnly)"></i>Only recent memories');
+    const dots = (name: string) => [...(html.split("</svg>")[0] ?? "").matchAll(new RegExp(`<circle class="${name}" cx="([0-9.]+)" cy="([0-9.]+)"`, "g"))].map((match) => [Number(match[1]), Number(match[2])] as const);
+    const [first, second, third] = dots("kimi").map(([x]) => x) as [number, number, number];
+    expect(second).toBeGreaterThan(first);
+    expect((third - second) / (second - first)).toBeCloseTo(3, 1);
+    expect(dots("kimi")[0]?.[1]).toBeLessThan(dots("recentOnly")[0]?.[1] ?? 0); // the better one is higher
+  });
+
   it("leaves a gap for a night without an answer, and for a night that's missing", () => {
     expect(herLines(moodBody([night("2026-12-20", 1), night("2026-12-21", 2), night("2026-12-22", 3)]))).toHaveLength(1);
     expect(herLines(moodBody([night("2026-12-20", 1), night("2026-12-21", 2), night("2026-12-22", null), night("2026-12-23", 3), night("2026-12-24", 3)]))).toHaveLength(2);

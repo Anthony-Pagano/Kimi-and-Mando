@@ -7,7 +7,7 @@
 - **Cost:** two calls a night, about 0.2 cents.
 - **Not live yet:** nights before it's put online can't be asked about afterwards.
 - **For the author:** the questions are in `prompts/mood-questions.md`. The words around them, `prompts/mood-kimi.md`, are a draft by the builder.
-- **Open:** whether viewers should see it, and whether to ask a few times each night and take the average.
+- **Open:** see `open-questions.md`: whether viewers should see it, and whether to ask a few times each night.
 
 ## Instagram points to the site (15 December)
 

@@ -63,6 +63,28 @@ describe("asking Kimi every night, beside a real game", () => {
     expect(mood.nights()).toEqual([]);
   });
 
+  it("forgets the nights that are still to come in an older save", async () => {
+    const { mood } = open();
+    await play(mood.watch);
+    await vi.waitFor(() => expect(mood.nights()).toHaveLength(1));
+    mood.carryOn(LATE + 60 * 60_000); // Monday
+    expect(mood.nights()).toHaveLength(1);
+    mood.carryOn(LATE);
+    expect(mood.nights()).toEqual([]);
+  });
+
+  it("asks nothing of scripted agents, but a new game still starts over", async () => {
+    const real = open().mood;
+    await play(real.watch);
+    await vi.waitFor(() => expect(real.nights()).toHaveLength(1));
+    const scripted = openMood({ client: null, data, settings: SERVER_SETTINGS.mood, hasMoney: () => true, say: (line) => said.push(line) });
+    await play(scripted.watch);
+    await scripted.stop();
+    scripted.startOver();
+    expect(open().mood.nights()).toEqual([]);
+    expect(said).toEqual([]);
+  });
+
   it("never asks if the questions can't be used, and says why, but the server goes on", async () => {
     const client = fakeClient(REPLY);
     const broken = () => { throw new Error("prompts/mood-questions.md can't be used: Hope is in it twice."); };

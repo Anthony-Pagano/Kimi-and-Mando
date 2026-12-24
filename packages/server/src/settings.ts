@@ -117,6 +117,10 @@ export const SERVER_SETTINGS = {
     waitsMs: [MINUTE, 5 * MINUTE, 15 * MINUTE, HOUR, 3 * HOUR],
     /** When today's AI money is used up, look again after this long. */
     noMoneyWaitMs: 10 * MINUTE,
+    /** Stopping waits this long for an answer that's on its way. All of stopping has to fit in fly.toml's kill_timeout. */
+    stopWaitMs: 10_000,
+    /** The page writes out her answers for this many nights. Its charts show all of them. */
+    nightsWrittenOut: 60,
   },
   /** Putting his videos on the real Instagram, in a live game (instagram/mode.ts). */
   instagram: {

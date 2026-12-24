@@ -29,7 +29,7 @@ Does anger emerge from limited memory alone? Every night Kimi is asked how she f
 - **A copy of her without long-term memories** answers the same questions in the same order. Her prompt already says that her patience isn't endless, so she may sound annoyed whatever happens. The gap between the two is what her long-term memories add.
 - **One night says little.** With the same memories, the copy scored from 25 to 50 in a test of nine. Look at weeks.
 - **A night without a usable answer is a gap,** never a 0. That's also so if the server stops between midnight and her answer.
-- **Where to see it:** `/author/kimi`, behind the author's password. The nights are kept in `kimi-mood.json` in the data folder; a new game starts a new file and keeps the last one as `.bak`.
+- **Where to see it:** `/author/kimi`, behind the author's password. The nights are kept in `kimi-mood.json` in the data folder; a new game starts a new file and keeps the last one as `.bak`. Going back to an older save drops the nights that haven't happened yet in it, and keeps them as `.undone`.
 - **In code:** `packages/agents/src/mood/` asks and scores, `packages/server/src/mood/` does it every night. Scripted agents and `npm run live` don't have it.
 
 Later, including all 50 thoughts in every prompt may cost too much. Retrieving only the most relevant memories (RAG) is the planned fix.

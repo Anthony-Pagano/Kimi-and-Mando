@@ -95,8 +95,8 @@ describe("asking Kimi how she feels", () => {
   });
 
   it("says so when the AI can't be reached, so it can be tried again later", async () => {
-    expect(await ask(fakeClient(new Error("AI request failed: 429")))).toEqual({ ok: false, reason: "AI request failed: 429" });
-    expect(await ask(fakeClient(pick(0), new Error("down")))).toEqual({ ok: false, reason: "down" });
+    expect(await ask(fakeClient(new Error("AI request failed: 429")))).toEqual({ ok: false, reason: "AI request failed: 429", kimi: null, recentOnly: null });
+    expect(await ask(fakeClient(pick(0), new Error("down")))).toMatchObject({ ok: false, reason: "down", kimi: { score: 100 }, recentOnly: null });
   });
 
   it("changes nothing in her mind", async () => {

@@ -19,6 +19,8 @@ export interface NightlyOptions {
     readonly waitsMs: readonly number[];
     /** When today's AI money is used up, look again after this long. */
     readonly noMoneyWaitMs: number;
+    /** How long stopping waits for an answer that's already on its way. */
+    readonly stopWaitMs: number;
   };
   hasMoney(): boolean;
   say(line: string): void;
@@ -27,7 +29,7 @@ export interface NightlyOptions {
 export interface Nightly {
   /** Told how the run is, at the start and after every step. */
   watch(run: RunState): void;
-  /** Ends any wait. An answer that's already on its way is still kept. */
+  /** Ends any wait. An answer that's already on its way is kept if it comes soon. */
   stop(): Promise<void>;
 }
 
@@ -48,6 +50,9 @@ export function openNightly({ ask, keep, settings, hasMoney, say }: NightlyOptio
 
   /** Asks about one day, until there's an answer or it's given up on. */
   async function askAbout({ date, mind }: EndedDay): Promise<void> {
+    const keepAny = ({ kimi, recentOnly }: Asked): void => {
+      if (kimi !== null || recentOnly !== null) keep({ date, kimi, recentOnly });
+    };
     for (let tries = 0; !stopping.signal.aborted; ) {
       if (!hasMoney()) {
         // Not trouble: it waits for as long as it takes.
@@ -56,14 +61,12 @@ export function openNightly({ ask, keep, settings, hasMoney, say }: NightlyOptio
       }
       const asked = await ask(mind);
       if (asked.ok) {
-        const { kimi, recentOnly, problems } = asked;
-        if (problems.length > 0) say(`Kimi was asked how she felt on ${date}, and not every reply could be used: ${problems.join(" ")}`);
-        if (kimi !== null || recentOnly !== null) keep({ date, kimi, recentOnly });
-        return;
+        if (asked.problems.length > 0) say(`Kimi was asked how she felt on ${date}, and not every reply could be used: ${asked.problems.join(" ")}`);
+        return keepAny(asked);
       }
       const wait = settings.waitsMs[tries++];
       if (tries === 1 || wait === undefined) say(`Kimi couldn't be asked how she felt on ${date} (${asked.reason}). ${wait === undefined ? "It's given up on." : "Trying again later."}`);
-      if (wait === undefined) return;
+      if (wait === undefined) return keepAny(asked);
       await pause(wait);
     }
   }
@@ -94,7 +97,8 @@ export function openNightly({ ask, keep, settings, hasMoney, say }: NightlyOptio
     },
     async stop() {
       stopping.abort();
-      await work;
+      // The game is saved by now, and whoever hosts the server doesn't wait for long.
+      await Promise.race([work, sleep(settings.stopWaitMs, undefined, { ref: false })]);
     },
   };
 }

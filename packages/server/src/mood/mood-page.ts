@@ -5,6 +5,7 @@
 import { MOOD_MEASURES, MOST_POINTS, type Mood, type MoodMeasure } from "@kimi-mando/agents";
 import { toSydneyTime } from "@kimi-mando/sim";
 import { safeText } from "../safe-text";
+import { SERVER_SETTINGS } from "../settings";
 import type { MoodNight } from "./mood-file";
 
 /** The two lines in every chart, in the order they're drawn: she comes last, on top. */
@@ -14,8 +15,6 @@ const LINES = [
 ] as const;
 
 const DAY_MS = 24 * 60 * 60_000;
-/** Her answers are shown for this many nights. The charts show all of them. */
-const NIGHTS_WRITTEN_OUT = 60;
 
 /** How a chart is laid out, in its own units. */
 interface Layout {
@@ -128,6 +127,6 @@ export function moodBody(nights: readonly MoodNight[]): string {
     legend,
     chart(nights, (mood) => mood.score, 100, [0, 50, 100], BIG, "Her score over time"),
     `<h2>The five parts</h2>\n<div class="parts">${parts.join("\n")}</div>`,
-    `<h2>What she answered</h2>\n${nights.slice(-NIGHTS_WRITTEN_OUT).reverse().map(nightBlock).join("\n")}`,
+    `<h2>What she answered</h2>\n${nights.slice(-SERVER_SETTINGS.mood.nightsWrittenOut).reverse().map(nightBlock).join("\n")}`,
   ].filter((block) => block !== "").join("\n");
 }

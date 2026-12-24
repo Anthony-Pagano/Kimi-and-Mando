@@ -111,8 +111,7 @@ async function main() {
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
-  // Scripted agents have no feelings to ask about.
-  const mood = args.scripted ? null : openMood({ client: agents.kimiClient, data, settings: SERVER_SETTINGS.mood, hasMoney: () => !spending?.usedUp(), say: console.log });
+  const mood = openMood({ client: args.scripted ? null : agents.kimiClient, data, settings: SERVER_SETTINGS.mood, hasMoney: () => !spending?.usedUp(), say: console.log });
   let live: boolean;
   let keys: InstagramKeys | null;
   let worker: VideoWorker | null;
@@ -130,7 +129,7 @@ async function main() {
     worker = workerKeys === null ? null : openVideoWorker({ ...workerKeys, path: join(data, file), settings, now: Date.now });
     items = args.scripted
       ? scriptedItems()
-      : openItems({ env: process.env, client: agents.mandoClient, data, settings: SERVER_SETTINGS.items, hasMoney: () => !spending?.usedUp(), now: Date.now, say: console.log, ...(mood === null ? {} : { moodNights: mood.nights }) });
+      : openItems({ env: process.env, client: agents.mandoClient, data, settings: SERVER_SETTINGS.items, hasMoney: () => !spending?.usedUp(), now: Date.now, say: console.log, moodNights: mood.nights });
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
@@ -196,9 +195,10 @@ async function main() {
   if (fresh) {
     pastStore.save(game.past());
     store.startOver(game.saved());
-    mood?.startOver();
+    mood.startOver();
     console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}. (Any old save is kept as ${savePath}.bak.)`);
   } else {
+    mood.carryOn(game.world().time);
     console.log(`Carrying on the saved game at ${toSydneyTime(game.world().time).label} Sydney time.`);
   }
   const gap = howFarFromRealTime(game.world().time, game.speed(), Date.now());
@@ -218,7 +218,7 @@ async function main() {
   items.start();
   console.log(live ? "LIVE: his videos go to the real Instagram." : "Practice: nothing is posted anywhere.");
 
-  mood?.watch(game.saved().run);
+  mood.watch(game.saved().run);
 
   let stopping = false;
   let wake = () => {};
@@ -252,7 +252,7 @@ async function main() {
     save: () => saveThenSend(() => saveAll(game, pastStore, store), game.world(), uploader),
     onUpdate: (update) => {
       viewers.broadcast(update);
-      mood?.watch(game.saved().run);
+      mood.watch(game.saved().run);
       const time = toSydneyTime(update.state.time).label;
       for (const entry of update.log) console.log(`${time}  ${describe(entry)}`);
     },
@@ -264,8 +264,10 @@ async function main() {
   await uploader?.stop();
   await viewers.close();
   await items.stop();
-  await mood?.stop();
+  await mood.stop();
   console.log(`Saved at ${toSydneyTime(game.world().time).label}. Start again to carry on.`);
+  // Everything is saved and closed. An answer from the AI that nobody waits for any more would keep the program open.
+  process.exit(0);
 }
 
 await main();

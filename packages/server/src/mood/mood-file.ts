@@ -3,7 +3,7 @@
 // ever stops the server. But the nights can't be asked again: a file that can't
 // be read is put aside and never written over.
 
-import { existsSync, readFileSync, renameSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, renameSync } from "node:fs";
 import type { Mood } from "@kimi-mando/agents";
 import { inWords } from "../in-words";
 import { writeWhole } from "../write-whole";
@@ -26,6 +26,12 @@ export interface MoodFile {
   add(night: MoodNight): void;
   /** For a new game: the old one's nights are kept beside it. */
   startOver(): void;
+  /**
+   * For carrying on a game: drops this day and all after it. There are none,
+   * unless someone went back to an older save. What she said about days that
+   * now go another way is kept beside it.
+   */
+  dropFrom(date: string): void;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
@@ -77,6 +83,20 @@ export function moodFile(path: string, say: (line: string) => void): MoodFile {
       } catch (error) {
         say(`Couldn't put aside how Kimi felt in the last game: ${inWords(error)}`);
       }
+    },
+    dropFrom(date) {
+      const before = nights.filter((night) => night.date < date);
+      if (before.length === nights.length) return;
+      // Not .bak: that may be the last game's, and this could be a return to it.
+      const aside = `${path}.undone`;
+      try {
+        copyFileSync(path, aside);
+      } catch (error) {
+        return say(`Couldn't put aside how Kimi felt from ${date} on, so it stays: ${inWords(error)}`);
+      }
+      say(`This save is from ${date}, so how Kimi felt that day and later hasn't happened yet. It's kept as ${aside}.`);
+      nights = before;
+      save();
     },
   };
 }

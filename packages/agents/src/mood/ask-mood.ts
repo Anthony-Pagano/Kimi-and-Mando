@@ -46,18 +46,25 @@ export const loadMoodTools = (): MoodTools => ({
   questions: parseMoodQuestions(loadPrompt("mood-questions")),
 });
 
+interface Both {
+  /** Null if no reply of hers could be used. */
+  readonly kimi: Mood | null;
+  /** The same questions to a copy of her without long-term memories. What's between the two is what those memories add. */
+  readonly recentOnly: Mood | null;
+}
+
 export type Asked =
-  | {
+  | (Both & {
       readonly ok: true;
-      /** Null if no reply of hers could be used. */
-      readonly kimi: Mood | null;
-      /** The same questions to a copy of her without long-term memories. What's between the two is what those memories add. */
-      readonly recentOnly: Mood | null;
       /** Why there's a null, for the log. */
       readonly problems: readonly string[];
-    }
-  /** The AI couldn't be reached, so it's worth trying again later. */
-  | { readonly ok: false; readonly reason: string };
+    })
+  /**
+   * The AI couldn't be reached for at least one of them, so it's worth trying
+   * again later: both, as they have to see the answers in the same order. The
+   * one that did answer is still here, for when there's no next try.
+   */
+  | (Both & { readonly ok: false; readonly reason: string });
 
 /** The questions as she sees them have letters, not numbers. */
 const letter = (index: number): string => String.fromCharCode("a".charCodeAt(0) + index);
@@ -107,12 +114,12 @@ export async function askMood(
     ask(client, prompt, { recent_memories: memoryText(mind.memory), long_term_memories: longTermText(longTerm), questions: asked }, (text) => readMood(text, questions));
 
   const both = await Promise.all([askWith(mind.longTerm), askWith(EMPTY_LONG_TERM)]);
+  const [kimi = null, recentOnly = null] = both.map((answer) => (answer.ok ? answer.response : null));
   const problems: string[] = [];
   for (const answer of both) {
     if (answer.ok) continue;
-    if (answer.unreachable) return { ok: false, reason: answer.reason };
+    if (answer.unreachable) return { ok: false, reason: answer.reason, kimi, recentOnly };
     problems.push(answer.reason);
   }
-  const [kimi, recentOnly] = both.map((answer) => (answer.ok ? answer.response : null));
-  return { ok: true, kimi: kimi ?? null, recentOnly: recentOnly ?? null, problems };
+  return { ok: true, kimi, recentOnly, problems };
 }

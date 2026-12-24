@@ -54,6 +54,17 @@ describe("the nights she was asked", () => {
     expect(readFileSync(`${path}.bak`, "utf8")).toContain("2026-12-24");
   });
 
+  it("drops the nights that haven't happened yet in an older save, and keeps them beside it", () => {
+    const file = open();
+    for (const date of ["2026-12-21", "2026-12-22", "2026-12-23"]) file.add(night(date));
+    file.dropFrom("2026-12-24"); // the usual start: nothing to drop
+    expect([file.nights().length, existsSync(`${path}.undone`), said.length]).toEqual([3, false, 0]);
+    file.dropFrom("2026-12-22");
+    expect(open().nights().map(({ date }) => date)).toEqual(["2026-12-21"]);
+    expect(readFileSync(`${path}.undone`, "utf8")).toContain("2026-12-23");
+    expect(said.join()).toContain(`${path}.undone`);
+  });
+
   it("goes on when the disk is in trouble, and writes that night down with the next", () => {
     const blocked = join(path, "in-a-file", "kimi-mood.json");
     writeFileSync(path, "a file where a folder should be");

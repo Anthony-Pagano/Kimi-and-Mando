@@ -14,6 +14,7 @@ const run = (time: number, thought = "x"): RunState => ({
   world: { ...createWorld(BEFORE_MIDNIGHT), time },
   kimi: { ...NEW_KIMI_MIND, lastThoughtAt: time, memory: { actions: [], thoughts: [{ at: time, text: thought }] } },
 });
+const DOWN: Asked = { ok: false, reason: "AI request failed: 429", kimi: null, recentOnly: null };
 const GOOD: Asked = { ok: true, kimi: { score: 60, answers: [] }, recentOnly: { score: 70, answers: [] }, problems: [] };
 
 let nights: MoodNight[];
@@ -31,7 +32,7 @@ beforeEach(() => {
       return replies.shift() ?? GOOD;
     },
     keep: (night) => nights.push(night),
-    settings: { waitsMs: [1, 1], noMoneyWaitMs: 1 },
+    settings: { waitsMs: [1, 1], noMoneyWaitMs: 1, stopWaitMs: 1_000 },
     hasMoney: () => money,
     say: (line) => said.push(line),
   });
@@ -69,15 +70,14 @@ describe("asking her every night", () => {
   });
 
   it("tries again later when the AI can't be reached, with the same mind, and gives up in the end", async () => {
-    const down: Asked = { ok: false, reason: "AI request failed: 429" };
-    replies = [down];
+    replies = [DOWN];
     nightly.watch(run(BEFORE_MIDNIGHT, "that night"));
     nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE, "later"));
     await settle();
     expect(thoughts()).toEqual(["that night", "that night"]);
     expect(nights).toHaveLength(1);
 
-    replies = [down, down, down];
+    replies = [DOWN, DOWN, DOWN];
     nightly.watch(run(BEFORE_MIDNIGHT + DAY + 5 * MINUTE));
     await settle();
     expect(asked).toHaveLength(5);
@@ -106,8 +106,55 @@ describe("asking her every night", () => {
     expect(said[0]).toContain("it wasn't JSON");
   });
 
+  it("keeps the one that did answer when it gives up on a night", async () => {
+    replies = [DOWN, DOWN, { ...DOWN, kimi: { score: 60, answers: [] } }];
+    nightly.watch(run(BEFORE_MIDNIGHT));
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
+    await settle();
+    expect(nights).toEqual([{ date: "2026-12-24", kimi: { score: 60, answers: [] }, recentOnly: null }]);
+  });
+
+  /** An AI that only answers when told to. */
+  const slow = (stopWaitMs: number) => {
+    const waiting: (() => void)[] = [];
+    nightly = openNightly({
+      ask: (mind) => (asked.push(mind), new Promise((resolve) => waiting.push(() => resolve(GOOD)))),
+      keep: (night) => nights.push(night),
+      settings: { waitsMs: [], noMoneyWaitMs: 1, stopWaitMs },
+      hasMoney: () => true,
+      say: () => {},
+    });
+    return { answer: () => waiting.shift()?.() };
+  };
+
+  it("never asks about two days at the same time", async () => {
+    const { answer } = slow(1);
+    for (let day = 0; day < 3; day++) nightly.watch(run(BEFORE_MIDNIGHT + day * DAY));
+    await settle();
+    expect(asked).toHaveLength(1);
+    answer();
+    await settle();
+    expect(asked).toHaveLength(2);
+  });
+
+  it("keeps an answer that's on its way when it's stopped, but doesn't wait long for it", async () => {
+    const patient = slow(5_000);
+    nightly.watch(run(BEFORE_MIDNIGHT));
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
+    const stopped = nightly.stop();
+    patient.answer();
+    await stopped;
+    expect(nights).toHaveLength(1);
+
+    slow(1);
+    nightly.watch(run(BEFORE_MIDNIGHT));
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
+    await nightly.stop(); // or this test runs out of time
+    expect(nights).toHaveLength(1);
+  });
+
   it("stops at once, even in the middle of a wait", async () => {
-    nightly = openNightly({ ask: async (mind) => (asked.push(mind), { ok: false, reason: "down" }), keep: () => {}, settings: { waitsMs: [DAY], noMoneyWaitMs: DAY }, hasMoney: () => true, say: () => {} });
+    nightly = openNightly({ ask: async (mind) => (asked.push(mind), DOWN), keep: () => {}, settings: { waitsMs: [DAY], noMoneyWaitMs: DAY, stopWaitMs: DAY }, hasMoney: () => true, say: () => {} });
     nightly.watch(run(BEFORE_MIDNIGHT));
     nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
     await settle();

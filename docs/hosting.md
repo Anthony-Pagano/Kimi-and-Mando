@@ -109,6 +109,8 @@ The finished videos wait for Instagram on the site itself, at a random address u
 
 When Mando asks for something for a hobby, the AI writes a script for it in Blender, a program for 3D models. A program on Modal, the **item maker**, checks the script and runs it in a closed box, and you say yes or no to what comes out. The building costs a few seconds of Modal's free $30, and the AI's part is about a tenth of a cent for each thing.
 
+**How Kimi feels about him,** night by night, is at `/author/kimi`, with the same password.
+
 **Saying yes or no:** open `/author` on the site (https://kimi-and-mando.fly.dev/author) and give the password. Each thing waits there with its picture. A yes puts it in the flat, a no gives him his coins back. Neither can be taken back. Nobody tells you that something is waiting: look there now and then.
 
 **Setting it up.** Three secrets on Fly, as in step 3 above:

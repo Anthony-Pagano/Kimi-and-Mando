@@ -63,6 +63,7 @@ These are starting values to tune in fast-forward mode before launch. Need rates
 | Dead videos in a row | 5 | When a dry spell becomes something they both remember |
 | Past videos | His last 10 when he writes; Kimi sees the last 3 | How much each has to go on, and what each turn costs |
 | His note on a video | Up to 200 characters | One lesson, not an essay |
+| Kimi's reason for an answer about how she feels | Up to 300 characters | One sentence. It isn't scored |
 | Video length | 1 to 12 shots, 5 to 60 seconds | How much he can put in one video |
 | Guessing the length | 2.5 words a second, plus half a second a shot; a silent shot is 2 seconds | Stops him writing a video that's too long to make. Measured on his first two |
 | Reason for a refusal | Up to 120 characters | A checker that goes on is cut short |

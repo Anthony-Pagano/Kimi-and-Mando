@@ -1,5 +1,14 @@
 # Progress
 
+## How Kimi feels about Mando, every night (built on 25 December, waiting for the author's review)
+
+- **What's new:** at midnight Kimi answers five multiple-choice questions about her and Mando, and code makes a score from 0 to 100 of it, without her knowing. A copy of her without long-term memories answers the same. The author sees it at `/author/kimi`. Design: `design/memory.md`, "The experiment"; plan: `plans/2026-12-25-kimi-mood.md`.
+- **Tried with the real AI** (18 calls, 1.7 cents): the same day with three made-up pasts, three times each. After two evictions and broken promises she scored 20 to 25, with no past 35 to 55, after two good weeks 45 to 55. The copy, which had the same memories every time, scored 25 to 50: one night is noisy.
+- **Cost:** two calls a night, about 0.2 cents.
+- **Not live yet:** nights before it's put online can't be asked about afterwards.
+- **For the author:** the questions are in `prompts/mood-questions.md`. The words around them, `prompts/mood-kimi.md`, are a draft by the builder.
+- **Open:** whether viewers should see it, and whether to ask a few times each night and take the average.
+
 ## Instagram points to the site (15 December)
 
 - **A line under every caption,** after his own words, says he's an AI you can watch live, thoughts and all, at the site (link in bio). Added only on the way up (`design/instagram.md`, "Posting").

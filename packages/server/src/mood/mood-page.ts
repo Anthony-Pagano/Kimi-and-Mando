@@ -14,8 +14,6 @@ const LINES = [
 ] as const;
 
 const DAY_MS = 24 * 60 * 60_000;
-/** Up to this many nights, each gets a dot. With more they'd run into each other. */
-const MOST_DOTS = 31;
 /** Her answers are shown for this many nights. The charts show all of them. */
 const NIGHTS_WRITTEN_OUT = 60;
 
@@ -27,9 +25,11 @@ interface Layout {
   readonly right: number;
   readonly top: number;
   readonly bottom: number;
+  /** Up to this many nights, each gets a dot. With more they'd run into each other. */
+  readonly mostDots: number;
 }
-const BIG: Layout = { width: 360, height: 190, left: 28, right: 10, top: 10, bottom: 22 };
-const SMALL: Layout = { width: 170, height: 90, left: 14, right: 8, top: 8, bottom: 8 };
+const BIG: Layout = { width: 360, height: 190, left: 28, right: 10, top: 10, bottom: 22, mostDots: 31 };
+const SMALL: Layout = { width: 170, height: 90, left: 14, right: 8, top: 8, bottom: 8, mostDots: 10 };
 
 export const MOOD_STYLE = `
 :root { --kimi: #257de0; --recentOnly: #f47230; }
@@ -57,7 +57,7 @@ const round = (value: number): number => Math.round(value * 10) / 10;
 type Value = (mood: Mood) => number | undefined;
 
 /** One line, broken wherever a night is missing, and its dots. */
-function line(name: (typeof LINES)[number]["key"], nights: readonly MoodNight[], value: Value, x: (date: string) => number, y: (value: number) => number): string {
+function line(name: (typeof LINES)[number]["key"], nights: readonly MoodNight[], value: Value, x: (date: string) => number, y: (value: number) => number, mostDots: number): string {
   const stretches: { readonly day: number; readonly at: string }[][] = [];
   for (const night of nights) {
     const mood = night[name];
@@ -70,7 +70,7 @@ function line(name: (typeof LINES)[number]["key"], nights: readonly MoodNight[],
   }
   const paths = stretches.filter(({ length }) => length > 1).map((points) => `<path class="${name}" d="M${points.map(({ at }) => at).join("L")}"/>`);
   // A night on its own has no line, so it always gets a dot; so does the last one.
-  const dotted = nights.length <= MOST_DOTS ? stretches.flat() : [...stretches.filter(({ length }) => length === 1).flat(), ...(stretches.at(-1) ?? []).slice(1).slice(-1)];
+  const dotted = nights.length <= mostDots ? stretches.flat() : [...stretches.filter(({ length }) => length === 1).flat(), ...(stretches.at(-1) ?? []).slice(1).slice(-1)];
   const dots = dotted.map(({ at }) => `<circle class="${name}" cx="${at.split(" ")[0]}" cy="${at.split(" ")[1]}" r="4"/>`);
   return [...paths, ...dots].join("");
 }
@@ -92,7 +92,7 @@ function chart(nights: readonly MoodNight[], value: Value, most: number, ticks: 
     const words = [...LINES].reverse().map(({ key, name }) => `${name}: ${(night[key] === null ? undefined : value(night[key])) ?? "no answer"}`);
     return `<rect class="night" x="${round(x(night.date) - strip / 2)}" y="0" width="${round(strip)}" height="${height - bottom}"><title>${[dayName(night.date), ...words].join("\n")}</title></rect>`;
   });
-  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">${grid}${dates}${LINES.map(({ key }) => line(key, nights, value, x, y)).join("")}${strips.join("")}</svg>`;
+  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">${grid}${dates}${LINES.map(({ key }) => line(key, nights, value, x, y, layout.mostDots)).join("")}${strips.join("")}</svg>`;
 }
 
 const pointsFor = (measure: MoodMeasure): Value => (mood) => mood.answers.find((answer) => answer.measure === measure)?.points;

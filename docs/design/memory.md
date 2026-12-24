@@ -20,6 +20,16 @@ Memory is split into short-term and long-term so it stays small without forgetti
 
 ## The experiment
 
-Does anger emerge from limited memory alone? Score the mood of Kimi's thoughts over time and chart it, for example "Kimi's mood over 30 days".
+Does anger emerge from limited memory alone? Every night Kimi is asked how she feels about Mando, and the answers are charted over time.
+
+- **Five multiple-choice questions** at midnight, Sydney time, about the day that just ended, with her mind as it was at the last step before midnight (so before the rent and the weekly reflection on a Sunday). They measure warmth, patience, trust, hope and letting go. The words are the author's, in `prompts/mood-questions.md`.
+- **The score** is worked out by code: 4 points for the best answer down to 0 for the worst, added up and turned into 0 to 100. 100 is close and trusting, 0 is deeply resentful.
+- **She never knows it's counted.** She sees the answers in a new random order every night, with no numbers. She also says why in a sentence, which isn't scored.
+- **It changes nothing.** Her answers don't go into her memory, to Mando, to viewers or into the world, or the questions could cause what they measure. There's still no stat for feelings.
+- **A copy of her without long-term memories** answers the same questions in the same order. Her prompt already says that her patience isn't endless, so she may sound annoyed whatever happens. The gap between the two is what her long-term memories add.
+- **One night says little.** With the same memories, the copy scored from 25 to 50 in a test of nine. Look at weeks.
+- **A night without a usable answer is a gap,** never a 0. That's also so if the server stops between midnight and her answer.
+- **Where to see it:** `/author/kimi`, behind the author's password. The nights are kept in `kimi-mood.json` in the data folder; a new game starts a new file and keeps the last one as `.bak`.
+- **In code:** `packages/agents/src/mood/` asks and scores, `packages/server/src/mood/` does it every night. Scripted agents and `npm run live` don't have it.
 
 Later, including all 50 thoughts in every prompt may cost too much. Retrieving only the most relevant memories (RAG) is the planned fix.

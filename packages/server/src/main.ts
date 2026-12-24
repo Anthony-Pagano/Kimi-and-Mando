@@ -20,6 +20,7 @@ import { isLive, readKeys, type InstagramKeys } from "./instagram/mode";
 import { captionEnd } from "./instagram/caption";
 import { openInstagram, saveThenSend } from "./instagram/open";
 import { createStorage } from "./instagram/storage";
+import { openMood } from "./mood/open";
 import { howFarFromRealTime, runGame } from "./pace";
 import { loadPage } from "./page";
 import { pastFile, saveAll } from "./past-store";
@@ -110,6 +111,8 @@ async function main() {
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
+  // Scripted agents have no feelings to ask about.
+  const mood = args.scripted ? null : openMood({ client: agents.kimiClient, data, settings: SERVER_SETTINGS.mood, hasMoney: () => !spending?.usedUp(), say: console.log });
   let live: boolean;
   let keys: InstagramKeys | null;
   let worker: VideoWorker | null;
@@ -127,7 +130,7 @@ async function main() {
     worker = workerKeys === null ? null : openVideoWorker({ ...workerKeys, path: join(data, file), settings, now: Date.now });
     items = args.scripted
       ? scriptedItems()
-      : openItems({ env: process.env, client: agents.mandoClient, data, settings: SERVER_SETTINGS.items, hasMoney: () => !spending?.usedUp(), now: Date.now, say: console.log });
+      : openItems({ env: process.env, client: agents.mandoClient, data, settings: SERVER_SETTINGS.items, hasMoney: () => !spending?.usedUp(), now: Date.now, say: console.log, ...(mood === null ? {} : { moodNights: mood.nights }) });
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
@@ -193,6 +196,7 @@ async function main() {
   if (fresh) {
     pastStore.save(game.past());
     store.startOver(game.saved());
+    mood?.startOver();
     console.log(`New game at ${toSydneyTime(game.world().time).label} Sydney time, seed ${seed}. (Any old save is kept as ${savePath}.bak.)`);
   } else {
     console.log(`Carrying on the saved game at ${toSydneyTime(game.world().time).label} Sydney time.`);
@@ -213,6 +217,8 @@ async function main() {
   const uploader = openInstagram({ world: game.world(), firstToken: () => keys?.firstToken ?? "", account: keys?.account ?? null, storage, root: data, settings: SERVER_SETTINGS.instagram, captionEnd: keys === null ? "" : captionEnd(keys.siteUrl), make, say: console.log });
   items.start();
   console.log(live ? "LIVE: his videos go to the real Instagram." : "Practice: nothing is posted anywhere.");
+
+  mood?.watch(game.saved().run);
 
   let stopping = false;
   let wake = () => {};
@@ -246,6 +252,7 @@ async function main() {
     save: () => saveThenSend(() => saveAll(game, pastStore, store), game.world(), uploader),
     onUpdate: (update) => {
       viewers.broadcast(update);
+      mood?.watch(game.saved().run);
       const time = toSydneyTime(update.state.time).label;
       for (const entry of update.log) console.log(`${time}  ${describe(entry)}`);
     },
@@ -257,6 +264,7 @@ async function main() {
   await uploader?.stop();
   await viewers.close();
   await items.stop();
+  await mood?.stop();
   console.log(`Saved at ${toSydneyTime(game.world().time).label}. Start again to carry on.`);
 }
 

@@ -1,0 +1,117 @@
+import { NEW_KIMI_MIND, startRun, type Asked, type KimiMind, type RunState } from "@kimi-mando/agents";
+import { createWorld } from "@kimi-mando/sim";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MoodNight } from "./mood-file";
+import { openNightly, type Nightly } from "./nightly";
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const BEFORE_MIDNIGHT = Date.parse("2026-12-24T12:55:00Z"); // Thu 24 Dec 23:55 Sydney
+
+/** The run at a moment, with a mind that can be told from the others. */
+const run = (time: number, thought = "x"): RunState => ({
+  ...startRun(createWorld(BEFORE_MIDNIGHT)),
+  world: { ...createWorld(BEFORE_MIDNIGHT), time },
+  kimi: { ...NEW_KIMI_MIND, lastThoughtAt: time, memory: { actions: [], thoughts: [{ at: time, text: thought }] } },
+});
+const GOOD: Asked = { ok: true, kimi: { score: 60, answers: [] }, recentOnly: { score: 70, answers: [] }, problems: [] };
+
+let nights: MoodNight[];
+let said: string[];
+let asked: KimiMind[];
+let replies: Asked[];
+let money: boolean;
+let nightly: Nightly;
+
+beforeEach(() => {
+  [nights, said, asked, replies, money] = [[], [], [], [], true];
+  nightly = openNightly({
+    ask: async (mind) => {
+      asked.push(mind);
+      return replies.shift() ?? GOOD;
+    },
+    keep: (night) => nights.push(night),
+    settings: { waitsMs: [1, 1], noMoneyWaitMs: 1 },
+    hasMoney: () => money,
+    say: (line) => said.push(line),
+  });
+});
+afterEach(() => nightly.stop());
+/** Long enough for everything above to be done many times over. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+const thoughts = () => asked.map(({ memory }) => memory.thoughts[0]?.text);
+
+describe("asking her every night", () => {
+  it("asks once when the day ends, with her mind from before midnight", async () => {
+    nightly.watch(run(BEFORE_MIDNIGHT - 5 * MINUTE, "earlier"));
+    nightly.watch(run(BEFORE_MIDNIGHT, "last of the day"));
+    await settle();
+    expect(asked).toHaveLength(0);
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE, "a new day"));
+    nightly.watch(run(BEFORE_MIDNIGHT + 10 * MINUTE, "still that day"));
+    await settle();
+    expect(thoughts()).toEqual(["last of the day"]);
+    expect(nights).toEqual([{ date: "2026-12-24", kimi: { score: 60, answers: [] }, recentOnly: { score: 70, answers: [] } }]);
+  });
+
+  it("asks about every day it catches up on, one after the other", async () => {
+    for (let day = 0; day < 4; day++) nightly.watch(run(BEFORE_MIDNIGHT + day * DAY, `day ${day}`));
+    await settle();
+    expect(thoughts()).toEqual(["day 0", "day 1", "day 2"]);
+    expect(nights.map(({ date }) => date)).toEqual(["2026-12-24", "2026-12-25", "2026-12-26"]);
+  });
+
+  it("doesn't ask about a day that she hasn't lived yet", async () => {
+    nightly.watch(startRun(createWorld(BEFORE_MIDNIGHT)));
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
+    await settle();
+    expect(asked).toHaveLength(0);
+  });
+
+  it("tries again later when the AI can't be reached, with the same mind, and gives up in the end", async () => {
+    const down: Asked = { ok: false, reason: "AI request failed: 429" };
+    replies = [down];
+    nightly.watch(run(BEFORE_MIDNIGHT, "that night"));
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE, "later"));
+    await settle();
+    expect(thoughts()).toEqual(["that night", "that night"]);
+    expect(nights).toHaveLength(1);
+
+    replies = [down, down, down];
+    nightly.watch(run(BEFORE_MIDNIGHT + DAY + 5 * MINUTE));
+    await settle();
+    expect(asked).toHaveLength(5);
+    expect(nights).toHaveLength(1); // a gap, not a zero
+    expect(said.join("\n")).toMatch(/2026-12-25.*429/);
+    nightly.watch(run(BEFORE_MIDNIGHT + 2 * DAY + 5 * MINUTE));
+    await settle();
+    expect(nights.map(({ date }) => date)).toEqual(["2026-12-24", "2026-12-26"]);
+  });
+
+  it("waits while today's AI money is used up", async () => {
+    money = false;
+    nightly.watch(run(BEFORE_MIDNIGHT));
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
+    await settle();
+    expect(asked).toHaveLength(0);
+    money = true;
+    await vi.waitFor(() => expect(nights).toHaveLength(1));
+  });
+
+  it("keeps a night with one of the two missing, and says why; with both missing it's a gap", async () => {
+    replies = [{ ok: true, kimi: null, recentOnly: { score: 70, answers: [] }, problems: ["it wasn't JSON"] }, { ok: true, kimi: null, recentOnly: null, problems: ["no", "no"] }];
+    for (let day = 0; day < 3; day++) nightly.watch(run(BEFORE_MIDNIGHT + day * DAY));
+    await settle();
+    expect(nights).toEqual([{ date: "2026-12-24", kimi: null, recentOnly: { score: 70, answers: [] } }]);
+    expect(said[0]).toContain("it wasn't JSON");
+  });
+
+  it("stops at once, even in the middle of a wait", async () => {
+    nightly = openNightly({ ask: async (mind) => (asked.push(mind), { ok: false, reason: "down" }), keep: () => {}, settings: { waitsMs: [DAY], noMoneyWaitMs: DAY }, hasMoney: () => true, say: () => {} });
+    nightly.watch(run(BEFORE_MIDNIGHT));
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
+    await settle();
+    await nightly.stop();
+    expect(asked).toHaveLength(1);
+  });
+});

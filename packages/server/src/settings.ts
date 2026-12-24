@@ -109,6 +109,15 @@ export const SERVER_SETTINGS = {
       maxFormBytes: 2_000,
     },
   },
+  /** Asking Kimi every night how she feels about him (mood/open.ts, docs/design/memory.md "The experiment"). */
+  mood: {
+    /** In the data folder, with every night so far. */
+    file: "kimi-mood.json",
+    /** When the AI can't be reached: wait this long, longer each time. After the last, that night stays a gap. */
+    waitsMs: [MINUTE, 5 * MINUTE, 15 * MINUTE, HOUR, 3 * HOUR],
+    /** When today's AI money is used up, look again after this long. */
+    noMoneyWaitMs: 10 * MINUTE,
+  },
   /** Putting his videos on the real Instagram, in a live game (instagram/mode.ts). */
   instagram: {
     /** The last lock. The author opened it on 14 December 2026: with INSTAGRAM_POSTING=live, what he posts is really on Instagram. */

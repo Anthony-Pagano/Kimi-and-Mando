@@ -4,6 +4,7 @@
 //
 //   GET  /author               the items, or the question for the password
 //   GET  /author/<askedAt>.png an item's picture
+//   GET  /author/kimi          how Kimi feels about him, night by night
 //   POST /author/in            the password
 //   POST /author/answer        a yes or a no
 //   POST /author/out           logs out
@@ -13,7 +14,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { toSydneyTime } from "@kimi-mando/sim";
 import { inWords } from "../in-words";
+import type { MoodNight } from "../mood/mood-file";
+import { MOOD_STYLE, moodBody } from "../mood/mood-page";
 import { SAFETY } from "../page";
+import { safeText as text } from "../safe-text";
 import type { AuthorDoor } from "./author-door";
 import type { ItemRecord } from "./item-folders";
 import type { ItemWorkshop } from "./workshop";
@@ -22,10 +26,13 @@ export interface AuthorPageOptions {
   readonly door: AuthorDoor;
   readonly workshop: Pick<ItemWorkshop, "items" | "picture" | "answer">;
   readonly maxFormBytes: number;
+  /** Every night she was asked how she feels. Without it that page isn't there. */
+  readonly moodNights?: () => readonly MoodNight[];
   say(line: string): void;
 }
 
 const HOME = "/author";
+const MOOD = `${HOME}/kimi`;
 
 /** The same rules as the rest of the site (page.ts), but stricter: no scripts at all, and forms only to this site. Nothing here is kept by the browser or anyone on the way. */
 const HEADERS = {
@@ -46,12 +53,8 @@ button, input { flex: 1; min-width: 0; min-height: 3rem; font: inherit; border-r
 button[value=yes] { background: #2e7d5b; color: #fff; } button[value=no] { background: #a8433a; color: #fff; }
 `;
 
-/** Makes text safe to put in HTML: what he and the AI wrote is shown as it is, and never becomes part of the page. */
-const SAFE: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const text = (value: string): string => value.replace(/[&<>"']/g, (character) => SAFE[character] ?? "");
-
-const whole = (body: string): string =>
-  `<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>Things for the flat</title>\n<style>${STYLE}</style>\n<h1>Things for the flat</h1>\n${body}\n</html>\n`;
+const whole = (body: string, title = "Things for the flat", style = ""): string =>
+  `<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${title}</title>\n<style>${STYLE}${style}</style>\n<h1>${title}</h1>\n${body}\n</html>\n`;
 
 const loginPage = (problem = ""): string =>
   whole(`${problem === "" ? "" : `<p role="alert">${text(problem)}</p>\n`}<form method="post" action="${HOME}/in"><input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" required autofocus><button>Log in</button></form>`);
@@ -81,13 +84,16 @@ function itemBlock(record: ItemRecord): string {
   ].filter((line) => line !== "").join("\n");
 }
 
-function itemsPage(items: readonly ItemRecord[]): string {
+const moodPage = (nights: readonly MoodNight[]): string =>
+  whole(`<p><a href="${HOME}">Things for the flat</a></p>\n${moodBody(nights)}`, "How Kimi feels about Mando", MOOD_STYLE);
+
+function itemsPage(items: readonly ItemRecord[], withMood: boolean): string {
   const waiting = items.filter(({ state }) => state === "waiting");
   const making = items.filter(({ state }) => state === "making");
   const earlier = items.filter(({ state }) => state !== "waiting" && state !== "making").reverse(); // the newest first
   const part = (title: string, some: readonly ItemRecord[]): string => (some.length === 0 ? "" : `<h2>${title}</h2>\n${some.map(itemBlock).join("\n")}\n`);
   return whole(
-    `${waiting.length === 0 ? "<p>Nothing is waiting for you.</p>\n" : ""}${part("Waiting for you", waiting)}${part("Being made", making)}${part("Earlier", earlier)}<form method="post" action="${HOME}/out"><button>Log out</button></form>`,
+    `${withMood ? `<p><a href="${MOOD}">How Kimi feels about Mando</a></p>\n` : ""}${waiting.length === 0 ? "<p>Nothing is waiting for you.</p>\n" : ""}${part("Waiting for you", waiting)}${part("Being made", making)}${part("Earlier", earlier)}<form method="post" action="${HOME}/out"><button>Log out</button></form>`,
   );
 }
 
@@ -105,7 +111,7 @@ async function readForm(request: IncomingMessage, maxBytes: number): Promise<URL
 }
 
 /** Answers everything under /author. False if the request isn't for it. */
-export function authorPage({ door, workshop, maxFormBytes, say }: AuthorPageOptions): (request: IncomingMessage, response: ServerResponse) => boolean {
+export function authorPage({ door, workshop, maxFormBytes, moodNights, say }: AuthorPageOptions): (request: IncomingMessage, response: ServerResponse) => boolean {
   const send = (response: ServerResponse, status: number, body: string | Buffer, more: Record<string, string> = {}): void =>
     void response.writeHead(status, { ...HEADERS, "content-type": "text/html; charset=utf-8", ...more }).end(body);
   const plain = (response: ServerResponse, status: number, words: string): void => send(response, status, `${words}\n`, { "content-type": "text/plain; charset=utf-8" });
@@ -115,7 +121,8 @@ export function authorPage({ door, workshop, maxFormBytes, say }: AuthorPageOpti
 
   function look(address: string, request: IncomingMessage, response: ServerResponse): void {
     const inside = door.knows(request);
-    if (address === HOME || address === `${HOME}/`) return send(response, 200, inside ? itemsPage(workshop.items()) : loginPage());
+    if (address === HOME || address === `${HOME}/`) return send(response, 200, inside ? itemsPage(workshop.items(), moodNights !== undefined) : loginPage());
+    if (address === MOOD && inside && moodNights !== undefined) return send(response, 200, moodPage(moodNights()));
     const asked = /^\/author\/([0-9]{1,15})\.png$/.exec(address)?.[1];
     const picture = inside && asked !== undefined ? workshop.picture(Number(asked)) : null;
     return picture === null ? nothing(response) : send(response, 200, picture, { "content-type": "image/png" });

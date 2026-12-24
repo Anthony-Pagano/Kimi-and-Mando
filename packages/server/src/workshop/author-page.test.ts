@@ -1,6 +1,7 @@
 import { request, type IncomingHttpHeaders } from "node:http";
 import type { ServerMessage } from "@kimi-mando/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { MoodNight } from "../mood/mood-file";
 import { startViewerServer, type ViewerServer } from "../viewers";
 import { openAuthorDoor } from "./author-door";
 import { authorPage, type AuthorPageOptions } from "./author-page";
@@ -17,6 +18,7 @@ let items: ItemRecord[];
 let answers: [number, boolean][];
 let said: string[];
 let diskFull: boolean;
+let nights: MoodNight[];
 let server: ViewerServer;
 
 beforeEach(async () => {
@@ -34,7 +36,8 @@ beforeEach(async () => {
     },
   };
   const door = openAuthorDoor({ password: PASSWORD, settings: { triesPerVisitor: 3, triesInAll: 10, triesMs: 60_000, sessionMs: 60_000, maxSessions: 5 }, now: Date.now, say: (line) => said.push(line) });
-  const page = authorPage({ door, workshop, maxFormBytes: 500, say: (line) => said.push(line) });
+  nights = [{ date: "2026-12-24", kimi: { score: 35, answers: [] }, recentOnly: null }];
+  const page = authorPage({ door, workshop, maxFormBytes: 500, moodNights: () => nights, say: (line) => said.push(line) });
   server = await startViewerServer({ port: 0, hello: () => ({ type: "hello" }) as unknown as ServerMessage, others: page });
 });
 afterEach(() => server.close());
@@ -61,12 +64,23 @@ const logIn = async (password = PASSWORD) => {
 };
 
 describe("the author's page", () => {
+  it("shows the author how Kimi feels, with a way there and back", async () => {
+    const { cookie } = await logIn();
+    expect(String((await ask("/author", { cookie })).body)).toContain('href="/author/kimi"');
+    const { status, headers, body } = await ask("/author/kimi", { cookie });
+    expect([status, headers["cache-control"]]).toEqual([200, "no-store"]);
+    expect(String(body)).toContain("<h1>How Kimi feels about Mando</h1>");
+    expect(String(body)).toContain("35 <small>out of 100");
+    expect(String(body)).toContain('href="/author"');
+    expect(String(body)).not.toContain("<script");
+  });
+
   it("shows a stranger only the question for the password", async () => {
     const { status, body } = await ask("/author");
     expect(status).toBe(200);
     expect(String(body)).toContain('type="password"');
     expect(String(body)).not.toContain("surfing");
-    for (const path of [`/author/${ITEM.askedAt}.png`, "/author/answer", "/author/in", "/author/nothing", "/author/../data/game.json"]) expect([path, (await ask(path)).status]).toEqual([path, 404]);
+    for (const path of [`/author/${ITEM.askedAt}.png`, "/author/answer", "/author/in", "/author/nothing", "/author/kimi", "/author/../data/game.json"]) expect([path, (await ask(path)).status]).toEqual([path, 404]);
     expect((await ask("/author/answer", { form: `item=${ITEM.askedAt}&answer=yes` })).status).toBe(404);
     expect(answers).toEqual([]);
   });

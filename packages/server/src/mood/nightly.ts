@@ -1,0 +1,100 @@
+// Notices that a day in their world has ended, and has Kimi asked about it, with
+// her mind as it was at the last step before midnight. That's before the rent is
+// taken on a Sunday night, and before anything of the new day.
+//
+// It happens beside the game: the world doesn't wait for the answers, and what
+// comes of them never goes back into it. One day is asked about at a time, so
+// catching up after a stop doesn't send a lot of questions at once.
+
+import { setTimeout as sleep } from "node:timers/promises";
+import type { Asked, KimiMind, RunState } from "@kimi-mando/agents";
+import { sydneyDate } from "@kimi-mando/sim";
+import type { MoodNight } from "./mood-file";
+
+export interface NightlyOptions {
+  ask(mind: KimiMind): Promise<Asked>;
+  keep(night: MoodNight): void;
+  readonly settings: {
+    /** How long to wait after each time the AI couldn't be reached. After the last, that night stays a gap. */
+    readonly waitsMs: readonly number[];
+    /** When today's AI money is used up, look again after this long. */
+    readonly noMoneyWaitMs: number;
+  };
+  hasMoney(): boolean;
+  say(line: string): void;
+}
+
+export interface Nightly {
+  /** Told how the run is, at the start and after every step. */
+  watch(run: RunState): void;
+  /** Ends any wait. An answer that's already on its way is still kept. */
+  stop(): Promise<void>;
+}
+
+/** A day that has ended, and her mind at the end of it. */
+interface EndedDay {
+  readonly date: string;
+  readonly mind: KimiMind;
+}
+
+export function openNightly({ ask, keep, settings, hasMoney, say }: NightlyOptions): Nightly {
+  const stopping = new AbortController();
+  const waiting: EndedDay[] = [];
+  let last: EndedDay | null = null;
+  let busy = false;
+  let work = Promise.resolve();
+
+  const pause = (ms: number): Promise<unknown> => sleep(ms, undefined, { signal: stopping.signal }).catch(() => {}); // stopping ends the wait
+
+  /** Asks about one day, until there's an answer or it's given up on. */
+  async function askAbout({ date, mind }: EndedDay): Promise<void> {
+    for (let tries = 0; !stopping.signal.aborted; ) {
+      if (!hasMoney()) {
+        // Not trouble: it waits for as long as it takes.
+        await pause(settings.noMoneyWaitMs);
+        continue;
+      }
+      const asked = await ask(mind);
+      if (asked.ok) {
+        const { kimi, recentOnly, problems } = asked;
+        if (problems.length > 0) say(`Kimi was asked how she felt on ${date}, and not every reply could be used: ${problems.join(" ")}`);
+        if (kimi !== null || recentOnly !== null) keep({ date, kimi, recentOnly });
+        return;
+      }
+      const wait = settings.waitsMs[tries++];
+      if (tries === 1 || wait === undefined) say(`Kimi couldn't be asked how she felt on ${date} (${asked.reason}). ${wait === undefined ? "It's given up on." : "Trying again later."}`);
+      if (wait === undefined) return;
+      await pause(wait);
+    }
+  }
+
+  async function askAll(): Promise<void> {
+    for (let day = waiting.shift(); day !== undefined && !stopping.signal.aborted; day = waiting.shift()) {
+      try {
+        await askAbout(day);
+      } catch (error) {
+        say(`Kimi couldn't be asked how she felt on ${day.date}: ${String(error)}`);
+      }
+    }
+    busy = false;
+  }
+
+  return {
+    watch({ world, kimi }) {
+      const date = sydneyDate(world.time);
+      // Dates written like this sort by time. Before her first thought she has had no day to look back on.
+      if (last !== null && date > last.date && last.mind.lastThoughtAt !== null) {
+        waiting.push(last);
+        if (!busy) {
+          busy = true;
+          work = askAll();
+        }
+      }
+      last = { date, mind: kimi };
+    },
+    async stop() {
+      stopping.abort();
+      await work;
+    },
+  };
+}

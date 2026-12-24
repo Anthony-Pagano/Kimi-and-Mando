@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { loadItemPrompts, writeItemScript, type ChatClient, type ItemPrompts } from "@kimi-mando/agents";
 import type { ItemMaker } from "@kimi-mando/shared";
 import { inWords } from "../in-words";
+import type { MoodNight } from "../mood/mood-file";
 import type { PageFile } from "../page";
 import type { SERVER_SETTINGS } from "../settings";
 import { openAuthorDoor } from "./author-door";
@@ -39,12 +40,14 @@ export interface ItemsOptions {
   hasMoney(): boolean;
   now(): number;
   say(line: string): void;
+  /** How Kimi feels, night by night, for the author's page. */
+  readonly moodNights?: () => readonly MoodNight[];
   /** Others than the real ones, for tests. */
   readonly make?: MakeItem;
   readonly prompts?: ItemPrompts;
 }
 
-export function openItems({ env, client, data, settings, hasMoney, now, say, ...forTests }: ItemsOptions): ItemsSide {
+export function openItems({ env, client, data, settings, hasMoney, now, say, moodNights, ...forTests }: ItemsOptions): ItemsSide {
   const { maker, password, problems } = readWorkshopKeys(env, settings.author.shortestPassword);
   problems.forEach(say);
 
@@ -68,7 +71,7 @@ export function openItems({ env, client, data, settings, hasMoney, now, say, ...
   say(tools !== null ? "Things for his flat can be made. The author says yes or no at /author." : "No things for his flat: that takes ITEM_MAKER_URL, ITEM_MAKER_KEY and AUTHOR_PASSWORD.");
 
   const workshop = openWorkshop({ folders: openItemFolders(join(data, settings.folder), say), tools, settings, hasMoney, now, say });
-  const page = password === null ? null : authorPage({ door: openAuthorDoor({ password, settings: settings.author, now, say }), workshop, maxFormBytes: settings.author.maxFormBytes, say });
+  const page = password === null ? null : authorPage({ door: openAuthorDoor({ password, settings: settings.author, now, say }), workshop, maxFormBytes: settings.author.maxFormBytes, ...(moodNights === undefined ? {} : { moodNights }), say });
   return {
     maker: workshop.maker,
     model: workshop.model,

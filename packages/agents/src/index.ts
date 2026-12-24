@@ -17,6 +17,8 @@ export { createTavilySearch, type SearchCounter, type WebSearch } from "./web/se
 export { openInBackground, type OpeningTable } from "./originality/word-table";
 export { MODEL_SETTINGS } from "./config/model";
 export { AGENT_SETTINGS, type NeedsDisplay } from "./config/settings";
+export { askMood, loadMoodTools, type Asked, type Mood, type MoodAnswer, type MoodTools } from "./mood/ask-mood";
+export { MOOD_MEASURES, MOST_POINTS, type MoodMeasure } from "./mood/questions";
 export { EMPTY_MEMORY, type ShortTermMemory } from "./memory/short-term";
 export { describeConfidence, describeMess, describeNeeds, isGroggy } from "./perception/feelings";
 export { kimiOptions, kimiPromptValues } from "./perception/kimi-view";

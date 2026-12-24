@@ -57,6 +57,9 @@ export const INTEREST_WANT_PLACEHOLDERS = ["topic", "findings", "score", "reason
 export const INTEREST_KIMI_PLACEHOLDERS = ["day", "time", "rent", "time_until_rent", "money", "topic", "interests", "words", "recent_memories", "long_term_memories", "problem"] as const;
 export const INTEREST_DECIDE_PLACEHOLDERS = ["topic", "score", "reason", "room", "words", "kimi", "interests", "recent_memories", "long_term_memories", "problem"] as const;
 
+/** The placeholders in prompts/mood-kimi.md. */
+export const MOOD_PLACEHOLDERS = ["recent_memories", "long_term_memories", "questions", "problem"] as const;
+
 export type MandoPlaceholder = (typeof MANDO_PLACEHOLDERS)[number];
 export type KimiPlaceholder = (typeof KIMI_PLACEHOLDERS)[number];
 export type PromptValues = Readonly<Record<string, string>>;

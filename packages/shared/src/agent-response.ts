@@ -81,3 +81,10 @@ export const nudgeSchema = z.object({ speech: z.string().trim() });
 
 /** And what he does, having heard her. */
 export const keepSchema = z.object({ keep: z.boolean() });
+
+/**
+ * What Kimi answers to the questions about her and Mando (docs/design/memory.md,
+ * "The experiment"): under each question's letter, the answer she picked and why.
+ * Whether it's one of the answers is checked in the agents package.
+ */
+export const moodReplySchema = z.record(z.string(), z.object({ answer: z.string(), why: z.string() }));

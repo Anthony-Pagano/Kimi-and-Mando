@@ -695,6 +695,15 @@ export const DIALS = {
   },
 
   // ---------------------------------------------------------------------------
+  // How Kimi feels about Mando, asked every night
+  // docs/design/memory.md, "The experiment"
+  // ---------------------------------------------------------------------------
+  mood: {
+    /** The longest reason accepted for an answer, in characters (one short sentence). */
+    whyMaxChars: 300,
+  },
+
+  // ---------------------------------------------------------------------------
   // Mando's videos
   // docs/design/instagram.md, "The shot list"
   // ---------------------------------------------------------------------------

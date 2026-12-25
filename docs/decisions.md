@@ -5,6 +5,7 @@ Newest first. Each entry: the decision and why. Details live in the design files
 | Date | Decision | Why |
 | --- | --- | --- |
 | 2026-12-25 | Kimi is asked five multiple-choice questions every night, and code turns the answers into a score from 0 to 100 for how she feels about Mando (`design/memory.md`, "The experiment") | The author's idea. The experiment had never been measured. Multiple choice needs no AI to rate the answers, and the same answer always counts the same |
+| 2026-12-25 | She's asked three times a night, and her score is the average | One answer is noisy. It was changed before the first night, so every night is measured the same way |
 | 2026-12-25 | She never learns that it's counted, and her answers go to nobody but the author | The author's idea. If she remembered the questions, they could cause the resentment they measure |
 | 2026-12-25 | A copy of her without long-term memories answers the same questions | Her prompt already says her patience isn't endless. Only the gap between the two shows what memory does |
 | 2026-12-25 | The scores are on the author's page only, not on the public site (provisional) | It wasn't decided whether viewers should see them |

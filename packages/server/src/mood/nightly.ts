@@ -7,7 +7,7 @@
 // catching up after a stop doesn't send a lot of questions at once.
 
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Asked, KimiMind, RunState } from "@kimi-mando/agents";
+import type { Asked, KimiMind, Mood, RunState } from "@kimi-mando/agents";
 import { sydneyDate } from "@kimi-mando/sim";
 import type { MoodNight } from "./mood-file";
 
@@ -15,7 +15,9 @@ export interface NightlyOptions {
   ask(mind: KimiMind): Promise<Asked>;
   keep(night: MoodNight): void;
   readonly settings: {
-    /** How long to wait after each time the AI couldn't be reached. After the last, that night stays a gap. */
+    /** One answer is noisy, so she's asked this many times in a night. */
+    readonly timesANight: number;
+    /** How long to wait after each time the AI couldn't be reached. After the last, that night has only what she answered by then: a gap if that's nothing. */
     readonly waitsMs: readonly number[];
     /** When today's AI money is used up, look again after this long. */
     readonly noMoneyWaitMs: number;
@@ -48,12 +50,18 @@ export function openNightly({ ask, keep, settings, hasMoney, say }: NightlyOptio
 
   const pause = (ms: number): Promise<unknown> => sleep(ms, undefined, { signal: stopping.signal }).catch(() => {}); // stopping ends the wait
 
-  /** Asks about one day, until there's an answer or it's given up on. */
+  /** Asks about one day as many times as it's set to, or until it's given up on. */
   async function askAbout({ date, mind }: EndedDay): Promise<void> {
-    const keepAny = ({ kimi, recentOnly }: Asked): void => {
-      if (kimi !== null || recentOnly !== null) keep({ date, kimi, recentOnly });
+    const kimi: Mood[] = [];
+    const recentOnly: Mood[] = [];
+    /** After every time, so a stop halfway doesn't lose the first answers. */
+    const keepAny = (asked: Asked): void => {
+      if (asked.kimi !== null) kimi.push(asked.kimi);
+      if (asked.recentOnly !== null) recentOnly.push(asked.recentOnly);
+      if (kimi.length > 0 || recentOnly.length > 0) keep({ date, kimi: [...kimi], recentOnly: [...recentOnly] });
     };
-    for (let tries = 0; !stopping.signal.aborted; ) {
+    let failures = 0;
+    for (let times = 0; times < settings.timesANight && !stopping.signal.aborted; ) {
       if (!hasMoney()) {
         // Not trouble: it waits for as long as it takes.
         await pause(settings.noMoneyWaitMs);
@@ -62,10 +70,12 @@ export function openNightly({ ask, keep, settings, hasMoney, say }: NightlyOptio
       const asked = await ask(mind);
       if (asked.ok) {
         if (asked.problems.length > 0) say(`Kimi was asked how she felt on ${date}, and not every reply could be used: ${asked.problems.join(" ")}`);
-        return keepAny(asked);
+        keepAny(asked);
+        times++;
+        continue;
       }
-      const wait = settings.waitsMs[tries++];
-      if (tries === 1 || wait === undefined) say(`Kimi couldn't be asked how she felt on ${date} (${asked.reason}). ${wait === undefined ? "It's given up on." : "Trying again later."}`);
+      const wait = settings.waitsMs[failures++];
+      if (failures === 1 || wait === undefined) say(`Kimi couldn't be asked how she felt on ${date} (${asked.reason}). ${wait === undefined ? "It's given up on." : "Trying again later."}`);
       if (wait === undefined) return keepAny(asked);
       await pause(wait);
     }

@@ -32,7 +32,7 @@ beforeEach(() => {
       return replies.shift() ?? GOOD;
     },
     keep: (night) => nights.push(night),
-    settings: { waitsMs: [1, 1], noMoneyWaitMs: 1, stopWaitMs: 1_000 },
+    settings: { timesANight: 1, waitsMs: [1, 1], noMoneyWaitMs: 1, stopWaitMs: 1_000 },
     hasMoney: () => money,
     say: (line) => said.push(line),
   });
@@ -52,7 +52,7 @@ describe("asking her every night", () => {
     nightly.watch(run(BEFORE_MIDNIGHT + 10 * MINUTE, "still that day"));
     await settle();
     expect(thoughts()).toEqual(["last of the day"]);
-    expect(nights).toEqual([{ date: "2026-12-24", kimi: { score: 60, answers: [] }, recentOnly: { score: 70, answers: [] } }]);
+    expect(nights).toEqual([{ date: "2026-12-24", kimi: [{ score: 60, answers: [] }], recentOnly: [{ score: 70, answers: [] }] }]);
   });
 
   it("asks about every day it catches up on, one after the other", async () => {
@@ -102,7 +102,7 @@ describe("asking her every night", () => {
     replies = [{ ok: true, kimi: null, recentOnly: { score: 70, answers: [] }, problems: ["it wasn't JSON"] }, { ok: true, kimi: null, recentOnly: null, problems: ["no", "no"] }];
     for (let day = 0; day < 3; day++) nightly.watch(run(BEFORE_MIDNIGHT + day * DAY));
     await settle();
-    expect(nights).toEqual([{ date: "2026-12-24", kimi: null, recentOnly: { score: 70, answers: [] } }]);
+    expect(nights).toEqual([{ date: "2026-12-24", kimi: [], recentOnly: [{ score: 70, answers: [] }] }]);
     expect(said[0]).toContain("it wasn't JSON");
   });
 
@@ -111,7 +111,7 @@ describe("asking her every night", () => {
     nightly.watch(run(BEFORE_MIDNIGHT));
     nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
     await settle();
-    expect(nights).toEqual([{ date: "2026-12-24", kimi: { score: 60, answers: [] }, recentOnly: null }]);
+    expect(nights).toEqual([{ date: "2026-12-24", kimi: [{ score: 60, answers: [] }], recentOnly: [] }]);
   });
 
   /** An AI that only answers when told to. */
@@ -120,12 +120,60 @@ describe("asking her every night", () => {
     nightly = openNightly({
       ask: (mind) => (asked.push(mind), new Promise((resolve) => waiting.push(() => resolve(GOOD)))),
       keep: (night) => nights.push(night),
-      settings: { waitsMs: [], noMoneyWaitMs: 1, stopWaitMs },
+      settings: { timesANight: 1, waitsMs: [], noMoneyWaitMs: 1, stopWaitMs },
       hasMoney: () => true,
       say: () => {},
     });
     return { answer: () => waiting.shift()?.() };
   };
+
+  /** She's asked three times about a night. `night` is what's kept of it in the end. */
+  const threeTimes = (waitsMs = [1, 1]) => {
+    let night: MoodNight | null = null;
+    nightly = openNightly({
+      ask: async (mind) => (asked.push(mind), replies.shift() ?? GOOD),
+      keep: (kept) => (night = kept),
+      settings: { timesANight: 3, waitsMs, noMoneyWaitMs: 1, stopWaitMs: 1_000 },
+      hasMoney: () => money,
+      say: (line) => said.push(line),
+    });
+    nightly.watch(run(BEFORE_MIDNIGHT, "that night"));
+    nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE, "later"));
+    return () => night;
+  };
+  const scored = (kimi: number | null, recentOnly: number | null): Asked => ({ ok: true, kimi: kimi === null ? null : { score: kimi, answers: [] }, recentOnly: recentOnly === null ? null : { score: recentOnly, answers: [] }, problems: [] });
+  const scores = (night: MoodNight | null) => [night?.kimi.map(({ score }) => score), night?.recentOnly.map(({ score }) => score)];
+
+  it("asks as many times as it's set to, with the same mind, and keeps every usable answer", async () => {
+    replies = [scored(20, 40), scored(30, null), scored(25, 50)];
+    const night = threeTimes();
+    await settle();
+    expect(thoughts()).toEqual(["that night", "that night", "that night"]);
+    expect(scores(night())).toEqual([[20, 30, 25], [40, 50]]);
+  });
+
+  it("asks only the times that are left after the AI couldn't be reached, and keeps what there is when it gives up", async () => {
+    replies = [scored(20, 40), DOWN, scored(30, 50), scored(25, 45)];
+    let night = threeTimes();
+    await settle();
+    expect(asked).toHaveLength(4);
+    expect(scores(night())).toEqual([[20, 30, 25], [40, 50, 45]]);
+    await nightly.stop();
+
+    replies = [scored(20, 40), DOWN, DOWN, DOWN];
+    night = threeTimes();
+    await settle();
+    expect(asked).toHaveLength(4 + 4);
+    expect(scores(night())).toEqual([[20], [40]]);
+  });
+
+  it("has kept the first answers if it's stopped before the last", async () => {
+    replies = [scored(20, 40), DOWN];
+    const night = threeTimes([DAY]);
+    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    await nightly.stop();
+    expect(scores(night())).toEqual([[20], [40]]);
+  });
 
   it("never asks about two days at the same time", async () => {
     const { answer } = slow(1);
@@ -154,7 +202,7 @@ describe("asking her every night", () => {
   });
 
   it("stops at once, even in the middle of a wait", async () => {
-    nightly = openNightly({ ask: async (mind) => (asked.push(mind), DOWN), keep: () => {}, settings: { waitsMs: [DAY], noMoneyWaitMs: DAY, stopWaitMs: DAY }, hasMoney: () => true, say: () => {} });
+    nightly = openNightly({ ask: async (mind) => (asked.push(mind), DOWN), keep: () => {}, settings: { timesANight: 1, waitsMs: [DAY], noMoneyWaitMs: DAY, stopWaitMs: DAY }, hasMoney: () => true, say: () => {} });
     nightly.watch(run(BEFORE_MIDNIGHT));
     nightly.watch(run(BEFORE_MIDNIGHT + 5 * MINUTE));
     await settle();

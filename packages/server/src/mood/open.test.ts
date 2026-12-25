@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fakeClient, loadMoodTools } from "@kimi-mando/agents";
-import { createWorld } from "@kimi-mando/sim";
+import { createWorld, DIALS } from "@kimi-mando/sim";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { newGame, openGame } from "../game";
 import { scriptedAgents } from "../scripted";
@@ -14,6 +14,8 @@ import { openMood } from "./open";
 const LATE = Date.parse("2026-12-20T12:40:00Z"); // Sun 20 Dec 23:40 Sydney: rent is taken at midnight
 const STEPS = 8; // to 00:15
 const { questions } = loadMoodTools();
+/** Once for every time she's asked in a night. */
+const times = <T>(one: T): T[] => Array.from({ length: DIALS.mood.timesANight }, () => one);
 const WHY = "He owes me an apology for Tuesday.";
 const REPLY = JSON.stringify(Object.fromEntries(questions.map(({ answers }, index) => ["abcde"[index], { answer: answers[3], why: WHY }])));
 
@@ -40,12 +42,14 @@ describe("asking Kimi every night, beside a real game", () => {
   it("keeps what she answered for the author, and leaves the game exactly as it would have been", async () => {
     const { client, mood } = open();
     const watched = await play(mood.watch);
-    await vi.waitFor(() => expect(mood.nights()).toHaveLength(1));
-    expect(mood.nights()[0]).toMatchObject({ date: "2026-12-20", kimi: { score: 25 }, recentOnly: { score: 25 } });
+    await vi.waitFor(() => expect(mood.nights()[0]?.kimi).toHaveLength(DIALS.mood.timesANight));
+    expect(mood.nights()[0]).toMatchObject({ date: "2026-12-20", kimi: times({ score: 25 }), recentOnly: times({ score: 25 }) });
 
     const unwatched = await play(() => {});
     expect(watched.saved()).toEqual(unwatched.saved());
     expect(JSON.stringify([watched.saved(), watched.hello(), watched.past()])).not.toContain(WHY);
+    // The answers are shuffled again each time, so their order can't lean the average one way.
+    expect(new Set(client.prompts.map(({ user }) => user.split("## The questions")[1])).size).toBeGreaterThan(1);
     // It was her mind from before midnight: the rent and her look back on the week came after.
     expect(client.prompts[0]?.user).not.toMatch(/rent came out|evicted|Looking back on each week/);
     expect(watched.saved().run.kimi.longTerm.reflections).toHaveLength(1);

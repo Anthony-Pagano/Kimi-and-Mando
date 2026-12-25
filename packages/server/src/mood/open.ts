@@ -5,7 +5,7 @@
 
 import { join } from "node:path";
 import { askMood, loadMoodTools, type ChatClient, type MoodTools } from "@kimi-mando/agents";
-import { sydneyDate } from "@kimi-mando/sim";
+import { DIALS, sydneyDate } from "@kimi-mando/sim";
 import { inWords } from "../in-words";
 import type { SERVER_SETTINGS } from "../settings";
 import { moodFile, type MoodFile } from "./mood-file";
@@ -42,5 +42,5 @@ export function openMood({ client, data, settings, hasMoney, say, tools = loadMo
     return never;
   }
   // Math.random and not the game's dice: those would then fall differently, and asking would change what happens.
-  return { ...kept, ...openNightly({ ask: (mind) => askMood(client, ready, mind, Math.random), keep: file.add, settings, hasMoney, say }) };
+  return { ...kept, ...openNightly({ ask: (mind) => askMood(client, ready, mind, Math.random), keep: file.add, settings: { ...settings, timesANight: DIALS.mood.timesANight }, hasMoney, say }) };
 }

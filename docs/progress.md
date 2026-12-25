@@ -4,10 +4,11 @@
 
 - **What's new:** at midnight Kimi answers five multiple-choice questions about her and Mando, and code makes a score from 0 to 100 of it, without her knowing. A copy of her without long-term memories answers the same. The author sees it at `/author/kimi`. Design: `design/memory.md`, "The experiment"; plan: `plans/2026-12-25-kimi-mood.md`.
 - **Tried with the real AI** (18 calls, 1.7 cents): the same day with three made-up pasts, three times each. After two evictions and broken promises she scored 20 to 25, with no past 35 to 55, after two good weeks 45 to 55. The copy, which had the same memories every time, scored 25 to 50: one night is noisy.
-- **Cost:** two calls a night, about 0.2 cents.
+- **Three times a night,** with the average as her score. Tried with the real AI on the same made-up pasts: after two evictions she averaged 18 (15, 25, 15) and the copy 28; after two good weeks 50 (55, 50, 45) and the copy 45.
+- **Cost:** six calls a night, about half a cent.
 - **Live** since 6:00 on Friday 25 December, so that's the first day she's asked about, at midnight that night. Days before it can't be asked about afterwards.
 - **For the author:** the questions are in `prompts/mood-questions.md`. The words around them, `prompts/mood-kimi.md`, are a draft by the builder.
-- **Open:** see `open-questions.md`: whether viewers should see it, and whether to ask a few times each night.
+- **Open:** see `open-questions.md`: whether viewers should see it.
 
 ## Instagram points to the site (15 December)
 

@@ -699,6 +699,8 @@ export const DIALS = {
   // docs/design/memory.md, "The experiment"
   // ---------------------------------------------------------------------------
   mood: {
+    /** How many times she's asked in a night, each time with the answers in a new order. Her score is the average. */
+    timesANight: 3,
     /** The longest reason accepted for an answer, in characters (one short sentence). */
     whyMaxChars: 300,
   },

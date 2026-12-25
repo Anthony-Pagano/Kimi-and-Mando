@@ -13,10 +13,10 @@ const MOOD_VERSION = 1;
 export interface MoodNight {
   /** The day she was asked about, in Sydney: "2026-12-24". */
   readonly date: string;
-  /** Null if her reply couldn't be used. */
-  readonly kimi: Mood | null;
-  /** A copy of her with only her recent memories. */
-  readonly recentOnly: Mood | null;
+  /** Every time she was asked that night and gave a usable answer. Her score is the average. */
+  readonly kimi: readonly Mood[];
+  /** The same for a copy of her with only her recent memories. */
+  readonly recentOnly: readonly Mood[];
 }
 
 export interface MoodFile {
@@ -35,10 +35,10 @@ export interface MoodFile {
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
-const isMood = (value: unknown): boolean => value === null || (isObject(value) && typeof value.score === "number" && Array.isArray(value.answers));
+const areMoods = (value: unknown): boolean => Array.isArray(value) && value.every((mood) => isObject(mood) && typeof mood.score === "number" && Array.isArray(mood.answers));
 /** A light check; what's inside the answers is trusted, as this server wrote it. */
 const isNight = (value: unknown): value is MoodNight =>
-  isObject(value) && typeof value.date === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value.date) && isMood(value.kimi) && isMood(value.recentOnly);
+  isObject(value) && typeof value.date === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value.date) && areMoods(value.kimi) && areMoods(value.recentOnly);
 
 /** Throws if the file can't be used. */
 function read(path: string): readonly MoodNight[] {

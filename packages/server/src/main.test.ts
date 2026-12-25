@@ -64,7 +64,7 @@ async function asAuthor(site: string, path: string): Promise<{ status: number; b
   return { status: page.status, body: await page.text() };
 }
 
-const moodNights = (...dates: string[]) => JSON.stringify({ version: 1, nights: dates.map((date) => ({ date, kimi: { score: 90, answers: [] }, recentOnly: null })) });
+const moodNights = (...dates: string[]) => JSON.stringify({ version: 1, nights: dates.map((date) => ({ date, kimi: [{ score: 90, answers: [] }], recentOnly: [] })) });
 
 describe("npm run server, as on a public site", () => {
   it("asks Kimi at midnight how she feels, and shows only the author", async () => {

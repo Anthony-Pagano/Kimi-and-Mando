@@ -36,7 +36,7 @@ beforeEach(async () => {
     },
   };
   const door = openAuthorDoor({ password: PASSWORD, settings: { triesPerVisitor: 3, triesInAll: 10, triesMs: 60_000, sessionMs: 60_000, maxSessions: 5 }, now: Date.now, say: (line) => said.push(line) });
-  nights = [{ date: "2026-12-24", kimi: { score: 35, answers: [] }, recentOnly: null }];
+  nights = [{ date: "2026-12-24", kimi: [{ score: 35, answers: [] }], recentOnly: [] }];
   const page = authorPage({ door, workshop, maxFormBytes: 500, moodNights: () => nights, say: (line) => said.push(line) });
   server = await startViewerServer({ port: 0, hello: () => ({ type: "hello" }) as unknown as ServerMessage, others: page });
 });

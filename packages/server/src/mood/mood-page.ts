@@ -2,8 +2,8 @@
 // what she answered. It's part of the author's page (workshop/author-page.ts),
 // so it's plain HTML and SVG without any script.
 
-import { MOOD_MEASURES, MOST_POINTS, type Mood, type MoodMeasure } from "@kimi-mando/agents";
-import { toSydneyTime } from "@kimi-mando/sim";
+import { MOOD_MEASURES, MOST_POINTS, type Mood, type MoodAnswer, type MoodMeasure } from "@kimi-mando/agents";
+import { DIALS, toSydneyTime } from "@kimi-mando/sim";
 import { safeText } from "../safe-text";
 import { SERVER_SETTINGS } from "../settings";
 import type { MoodNight } from "./mood-file";
@@ -52,15 +52,28 @@ const dayName = (date: string): string => toSydneyTime(Date.parse(`${date}T02:00
 const dayNumber = (date: string): number => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
 const round = (value: number): number => Math.round(value * 10) / 10;
 
-/** What a chart shows of a mood. */
-type Value = (mood: Mood) => number | undefined;
+/** What a chart shows of a night: a number from all the times she was asked. */
+type Value = (moods: readonly Mood[]) => number | undefined;
+
+const average = (numbers: readonly number[]): number | undefined => (numbers.length === 0 ? undefined : numbers.reduce((sum, number) => sum + number, 0) / numbers.length);
+
+const scoreOf: Value = (moods) => {
+  const score = average(moods.map(({ score }) => score));
+  return score === undefined ? undefined : Math.round(score);
+};
+
+const answersTo = (measure: MoodMeasure, moods: readonly Mood[]): readonly MoodAnswer[] => moods.flatMap(({ answers }) => answers.filter((answer) => answer.measure === measure));
+
+const pointsFor = (measure: MoodMeasure): Value => (moods) => {
+  const points = average(answersTo(measure, moods).map(({ points }) => points));
+  return points === undefined ? undefined : round(points);
+};
 
 /** One line, broken wherever a night is missing, and its dots. */
 function line(name: (typeof LINES)[number]["key"], nights: readonly MoodNight[], value: Value, x: (date: string) => number, y: (value: number) => number, mostDots: number): string {
   const stretches: { readonly day: number; readonly at: string }[][] = [];
   for (const night of nights) {
-    const mood = night[name];
-    const height = mood === null ? undefined : value(mood);
+    const height = value(night[name]);
     if (height === undefined) continue;
     const point = { day: dayNumber(night.date), at: `${round(x(night.date))} ${round(y(height))}` };
     const current = stretches.at(-1);
@@ -88,44 +101,51 @@ function chart(nights: readonly MoodNight[], value: Value, most: number, ticks: 
   // A strip over each night: pointing at it says the numbers.
   const strip = days === 0 ? room : room / days;
   const strips = nights.map((night) => {
-    const words = [...LINES].reverse().map(({ key, name }) => `${name}: ${(night[key] === null ? undefined : value(night[key])) ?? "no answer"}`);
+    const words = [...LINES].reverse().map(({ key, name }) => `${name}: ${value(night[key]) ?? "no answer"}`);
     return `<rect class="night" x="${round(x(night.date) - strip / 2)}" y="0" width="${round(strip)}" height="${height - bottom}"><title>${[dayName(night.date), ...words].join("\n")}</title></rect>`;
   });
   return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">${grid}${dates}${LINES.map(({ key }) => line(key, nights, value, x, y, layout.mostDots)).join("")}${strips.join("")}</svg>`;
 }
 
-const pointsFor = (measure: MoodMeasure): Value => (mood) => mood.answers.find((answer) => answer.measure === measure)?.points;
-
 /** What her long-term memories do to the score, for the last night. */
-function difference({ kimi, recentOnly }: MoodNight): string {
-  if (kimi === null || recentOnly === null) return "";
-  const more = kimi.score - recentOnly.score;
+function difference(night: MoodNight): string {
+  const [kimi, recentOnly] = [scoreOf(night.kimi), scoreOf(night.recentOnly)];
+  if (kimi === undefined || recentOnly === undefined) return "";
+  const more = kimi - recentOnly;
   const how = more === 0 ? "the same as" : `${Math.abs(more)} ${more < 0 ? "lower" : "higher"} than`;
-  return `<p>That's ${how} a copy of her with only her recent memories (${recentOnly.score}).</p>`;
+  return `<p>That's ${how} a copy of her with only her recent memories (${recentOnly}).</p>`;
 }
 
-const written = (name: string, mood: Mood | null): string =>
-  `<h3>${name}${mood === null ? "" : `: ${mood.score}`}</h3>\n${
-    mood === null
-      ? "<p>No usable answer.</p>"
-      : `<dl>${mood.answers.map(({ measure, question, answer, points, why }) => `<dt>${safeText(question)}</dt><dd>${safeText(answer)} <span class="small">(${safeText(measure)}, ${points} of ${MOST_POINTS})</span></dd>${why === "" ? "" : `<dd class="small">“${safeText(why)}”</dd>`}`).join("")}</dl>`
-  }`;
+/** One question, and what she answered each time that night. */
+function writtenQuestion(measure: MoodMeasure, moods: readonly Mood[]): string {
+  const answers = answersTo(measure, moods);
+  if (answers[0] === undefined) return "";
+  const said = answers.map(({ answer, points, why }) => `<dd>${safeText(answer)} <span class="small">(${points})${why === "" ? "" : ` “${safeText(why)}”`}</span></dd>`);
+  return `<dt>${safeText(answers[0].question)} <span class="small">(${measure}: ${pointsFor(measure)(moods)} of ${MOST_POINTS})</span></dt>${said.join("")}`;
+}
+
+function written(name: string, moods: readonly Mood[]): string {
+  const score = scoreOf(moods);
+  if (score === undefined) return `<h3>${name}</h3>\n<p>No usable answer.</p>`;
+  const times = moods.length === 1 ? "" : `<p class="small">Asked ${moods.length} times: ${moods.map((mood) => mood.score).join(", ")}.</p>\n`;
+  return `<h3>${name}: ${score}</h3>\n${times}<dl>${MOOD_MEASURES.map((measure) => writtenQuestion(measure, moods)).join("")}</dl>`;
+}
 
 /** One night, to open: all her answers, and then the copy's. */
 const nightBlock = (night: MoodNight): string =>
-  `<details><summary>${dayName(night.date)}: ${night.kimi?.score ?? "no answer"}</summary>\n${[...LINES].reverse().map(({ key, name }) => written(name, night[key])).join("\n")}\n</details>`;
+  `<details><summary>${dayName(night.date)}: ${scoreOf(night.kimi) ?? "no answer"}</summary>\n${[...LINES].reverse().map(({ key, name }) => written(name, night[key])).join("\n")}\n</details>`;
 
 /** The page without what's around it. */
 export function moodBody(nights: readonly MoodNight[]): string {
   if (nights.length === 0) return "<p>Nothing yet. She's asked every night at midnight, Sydney time.</p>";
-  const latest = nights.findLast(({ kimi }) => kimi !== null);
+  const latest = nights.findLast(({ kimi }) => kimi.length > 0);
   const legend = `<p class="legend">${[...LINES].reverse().map(({ key, name }) => `<span><i style="background: var(--${key})"></i>${name}</span>`).join("")}</p>`;
   const parts = MOOD_MEASURES.map((measure) => `<section><h3>${measure}</h3>${chart(nights, pointsFor(measure), MOST_POINTS, [0, MOST_POINTS], SMALL, `${measure} over time`)}</section>`);
   return [
-    latest?.kimi ? `<p class="score">${latest.kimi.score} <small>out of 100 on ${dayName(latest.date)}</small></p>\n${difference(latest)}` : "",
-    `<p class="small">How she feels about Mando: 100 is close and trusting, 0 is deeply resentful. One night says little, so look at how it goes over weeks.</p>`,
+    latest !== undefined ? `<p class="score">${scoreOf(latest.kimi)} <small>out of 100 on ${dayName(latest.date)}</small></p>\n${difference(latest)}` : "",
+    `<p class="small">How she feels about Mando: 100 is close and trusting, 0 is deeply resentful. Each score is the average of the ${DIALS.mood.timesANight} times she's asked that night. One night still says little, so look at how it goes over weeks.</p>`,
     legend,
-    chart(nights, (mood) => mood.score, 100, [0, 50, 100], BIG, "Her score over time"),
+    chart(nights, scoreOf, 100, [0, 50, 100], BIG, "Her score over time"),
     `<h2>The five parts</h2>\n<div class="parts">${parts.join("\n")}</div>`,
     `<h2>What she answered</h2>\n${nights.slice(-SERVER_SETTINGS.mood.nightsWrittenOut).reverse().map(nightBlock).join("\n")}`,
   ].filter((block) => block !== "").join("\n");

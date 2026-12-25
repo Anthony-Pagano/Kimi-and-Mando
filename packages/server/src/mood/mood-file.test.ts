@@ -7,7 +7,7 @@ import { moodFile, type MoodNight } from "./mood-file";
 let path: string;
 let said: string[];
 const open = () => moodFile(path, (line) => said.push(line));
-const night = (date: string, score = 50): MoodNight => ({ date, kimi: { score, answers: [] }, recentOnly: null });
+const night = (date: string, score = 50): MoodNight => ({ date, kimi: [{ score, answers: [] }], recentOnly: [] });
 
 beforeEach(() => {
   path = join(mkdtempSync(join(tmpdir(), "mood-")), "kimi-mood.json");
@@ -32,7 +32,7 @@ describe("the nights she was asked", () => {
   });
 
   it("puts a file it can't read aside, and never writes over it", () => {
-    for (const broken of ["{ not JSON", '{"version":99,"nights":[]}', '{"version":1,"nights":[{"date":5}]}']) {
+    for (const broken of ["{ not JSON", '{"version":99,"nights":[]}', '{"version":1,"nights":[{"date":5}]}', '{"version":1,"nights":[{"date":"2026-12-24","kimi":{"score":5,"answers":[]},"recentOnly":[]}]}']) {
       writeFileSync(path, broken);
       const file = open();
       expect(file.nights()).toEqual([]);

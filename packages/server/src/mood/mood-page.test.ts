@@ -4,7 +4,7 @@ import type { MoodNight } from "./mood-file";
 import { moodBody } from "./mood-page";
 
 const mood = (points: number, why = "He tried."): Mood => ({ score: points * 25, answers: MOOD_MEASURES.map((measure) => ({ measure, question: `About ${measure}?`, answer: `answer ${points}`, points, why })) });
-const night = (date: string, kimi: number | null, recentOnly: number | null = 3): MoodNight => ({ date, kimi: kimi === null ? null : mood(kimi), recentOnly: recentOnly === null ? null : mood(recentOnly) });
+const night = (date: string, kimi: number | null, recentOnly: number | null = 3): MoodNight => ({ date, kimi: kimi === null ? [] : [mood(kimi)], recentOnly: recentOnly === null ? [] : [mood(recentOnly)] });
 /** The lines of the first chart, for her with all her memories. */
 const herLines = (html: string): string[] => [...(html.split("</svg>")[0] ?? "").matchAll(/<path class="kimi" d="([^"]*)"/g)].map((match) => match[1] ?? "");
 
@@ -26,6 +26,20 @@ describe("the page about how Kimi feels", () => {
     expect(moodBody([night("2026-12-24", 3)])).toMatch(/the same/);
   });
 
+  it("shows the average of all the times she was asked that night, and each answer", () => {
+    const html = moodBody([{ date: "2026-12-24", kimi: [mood(1, "First why."), mood(1), mood(2, "Third why.")], recentOnly: [mood(3), mood(4)] }]);
+    expect(html).toContain("33 <small>out of 100"); // 25, 25 and 50
+    expect(html).toMatch(/55 lower/); // than 75 and 100, so 88
+    const said = [...html.matchAll(/<title>([^<]*)<\/title>/g)].map((match) => match[1]);
+    expect(said[0]).toBe("Thu 24 Dec\nAll her memories: 33\nOnly recent memories: 88");
+    expect(said[1]).toBe("Thu 24 Dec\nAll her memories: 1.3\nOnly recent memories: 3.5");
+    expect(html).toContain("Asked 3 times: 25, 25, 50.");
+    expect(html).toContain("Asked 2 times: 75, 100.");
+    for (const words of ["First why.", "Third why.", "answer 1", "answer 2"]) expect(html).toContain(words);
+    expect(html.match(/About Trust\?/g)).toHaveLength(2); // once for her and once for the copy, not for every time
+    expect(moodBody([night("2026-12-24", 2)])).not.toContain("Asked 1 time");
+  });
+
   it("puts better feelings higher up", () => {
     const [line = ""] = herLines(moodBody([night("2026-12-23", 0), night("2026-12-24", 4)]));
     const [low, high] = [...line.matchAll(/[ML][0-9.]+ ([0-9.]+)/g)].map((match) => Number(match[1]));
@@ -34,7 +48,7 @@ describe("the page about how Kimi feels", () => {
 
   it("shows each part's own points in its own chart, under the right names", () => {
     const parts = (first: number): Mood => ({ score: 10 * first + 5, answers: mood(0).answers.map((answer, index) => ({ ...answer, points: (first + index) % 5 })) });
-    const charts = moodBody([{ date: "2026-12-24", kimi: parts(1), recentOnly: parts(3) }]).split("<svg").slice(1);
+    const charts = moodBody([{ date: "2026-12-24", kimi: [parts(1)], recentOnly: [parts(3)] }]).split("<svg").slice(1);
     const said = (chart = ""): string | undefined => /<title>([^<]*)<\/title>/.exec(chart)?.[1];
     expect(said(charts[0])).toBe("Thu 24 Dec\nAll her memories: 15\nOnly recent memories: 35");
     MOOD_MEASURES.forEach((measure, index) => {
@@ -68,7 +82,7 @@ describe("the page about how Kimi feels", () => {
   });
 
   it("shows her answers, the newest night first, and never as part of the page", () => {
-    const nasty: MoodNight = { date: "2026-12-24", kimi: mood(1, `<script>alert("x")</script>`), recentOnly: null };
+    const nasty: MoodNight = { date: "2026-12-24", kimi: [mood(1, `<script>alert("x")</script>`)], recentOnly: [] };
     const html = moodBody([night("2026-12-23", 4), nasty]);
     expect(html).not.toContain("<script");
     expect(html).toContain("&lt;script&gt;");

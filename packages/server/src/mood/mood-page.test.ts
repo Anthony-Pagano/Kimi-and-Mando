@@ -33,11 +33,11 @@ describe("the page about how Kimi feels", () => {
     const said = [...html.matchAll(/<title>([^<]*)<\/title>/g)].map((match) => match[1]);
     expect(said[0]).toBe("Thu 24 Dec\nAll her memories: 33\nOnly recent memories: 88");
     expect(said[1]).toBe("Thu 24 Dec\nAll her memories: 1.3\nOnly recent memories: 3.5");
-    expect(html).toContain("Asked 3 times: 25, 25, 50.");
-    expect(html).toContain("Asked 2 times: 75, 100.");
+    expect(html).toContain("3 usable answers: 25, 25, 50.");
+    expect(html).toContain("2 usable answers: 75, 100.");
     for (const words of ["First why.", "Third why.", "answer 1", "answer 2"]) expect(html).toContain(words);
     expect(html.match(/About Trust\?/g)).toHaveLength(2); // once for her and once for the copy, not for every time
-    expect(moodBody([night("2026-12-24", 2)])).not.toContain("Asked 1 time");
+    expect(moodBody([night("2026-12-24", 2)])).toContain("1 usable answer: 50."); // so a noisy night can be told from the others
   });
 
   it("puts better feelings higher up", () => {

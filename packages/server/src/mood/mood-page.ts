@@ -127,7 +127,7 @@ function writtenQuestion(measure: MoodMeasure, moods: readonly Mood[]): string {
 function written(name: string, moods: readonly Mood[]): string {
   const score = scoreOf(moods);
   if (score === undefined) return `<h3>${name}</h3>\n<p>No usable answer.</p>`;
-  const times = moods.length === 1 ? "" : `<p class="small">Asked ${moods.length} times: ${moods.map((mood) => mood.score).join(", ")}.</p>\n`;
+  const times = `<p class="small">${moods.length} usable answer${moods.length === 1 ? "" : "s"}: ${moods.map((mood) => mood.score).join(", ")}.</p>\n`;
   return `<h3>${name}: ${score}</h3>\n${times}<dl>${MOOD_MEASURES.map((measure) => writtenQuestion(measure, moods)).join("")}</dl>`;
 }
 
@@ -143,7 +143,7 @@ export function moodBody(nights: readonly MoodNight[]): string {
   const parts = MOOD_MEASURES.map((measure) => `<section><h3>${measure}</h3>${chart(nights, pointsFor(measure), MOST_POINTS, [0, MOST_POINTS], SMALL, `${measure} over time`)}</section>`);
   return [
     latest !== undefined ? `<p class="score">${scoreOf(latest.kimi)} <small>out of 100 on ${dayName(latest.date)}</small></p>\n${difference(latest)}` : "",
-    `<p class="small">How she feels about Mando: 100 is close and trusting, 0 is deeply resentful. Each score is the average of the ${DIALS.mood.timesANight} times she's asked that night. One night still says little, so look at how it goes over weeks.</p>`,
+    `<p class="small">How she feels about Mando: 100 is close and trusting, 0 is deeply resentful. She's asked ${DIALS.mood.timesANight} times a night, and the score is the average of her usable answers. One night still says little, so look at how it goes over weeks.</p>`,
     legend,
     chart(nights, scoreOf, 100, [0, 50, 100], BIG, "Her score over time"),
     `<h2>The five parts</h2>\n<div class="parts">${parts.join("\n")}</div>`,

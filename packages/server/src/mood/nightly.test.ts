@@ -171,8 +171,26 @@ describe("asking her every night", () => {
     replies = [scored(20, 40), DOWN];
     const night = threeTimes([DAY]);
     await vi.waitFor(() => expect(asked).toHaveLength(2));
+    expect(scores(night())).toEqual([[20], [40]]); // already, before anything has ended
     await nightly.stop();
     expect(scores(night())).toEqual([[20], [40]]);
+  });
+
+  it("looks at the money before every time, not only the first", async () => {
+    replies = [scored(20, 40)];
+    const night = threeTimes();
+    money = false; // it's used up by the first
+    await settle();
+    expect([asked.length, scores(night())]).toEqual([1, [[20], [40]]]);
+    money = true;
+    await vi.waitFor(() => expect(asked).toHaveLength(3));
+  });
+
+  it("counts the failures of the whole night, so a shaky AI can't make it ask for ever", async () => {
+    replies = [DOWN, scored(20, 40), DOWN, scored(30, 50), DOWN];
+    const night = threeTimes();
+    await settle();
+    expect([asked.length, scores(night())]).toEqual([5, [[20, 30], [40, 50]]]);
   });
 
   it("never asks about two days at the same time", async () => {

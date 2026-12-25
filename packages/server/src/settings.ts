@@ -113,7 +113,7 @@ export const SERVER_SETTINGS = {
   mood: {
     /** In the data folder, with every night so far. */
     file: "kimi-mood.json",
-    /** When the AI can't be reached: wait this long, longer each time. After the last, that night stays a gap. */
+    /** When the AI can't be reached: wait this long, longer each time. After the last, that night has only what she answered by then: a gap if that's nothing. */
     waitsMs: [MINUTE, 5 * MINUTE, 15 * MINUTE, HOUR, 3 * HOUR],
     /** When today's AI money is used up, look again after this long. */
     noMoneyWaitMs: 10 * MINUTE,
